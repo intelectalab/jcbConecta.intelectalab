@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
+import * as api from '../services/cotizaciones'
+import { erroresCampos, mensajeError } from '../utils/errores'
+import useRecurso from './useRecurso'
+
+/** Lista de cotizaciones (filtrada por la API según el usuario) y acciones sobre ellas. */
+export default function useCotizaciones() {
+  const [estado, setEstado] = useState('')
+  const lista = useRecurso(() => api.listarCotizaciones(estado), [estado])
+  const [detalle, setDetalle] = useState(null)
+
+  const abrir = useCallback((id) => api.detalleCotizacion(id).then(setDetalle).catch((e) => toast.error(mensajeError(e))), [])
+  // Enlace directo desde la búsqueda global: ?abrir=<id> abre el detalle (E17).
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const id = params.get('abrir')
+    if (id) { abrir(Number(id)); setParams({}, { replace: true }) }
+  }, [params, abrir, setParams])
+  const refrescar = useCallback(async (id) => { await lista.recargar(); if (id) await abrir(id) }, [lista, abrir])
+
+  const accion = useCallback(async (fn, id, cerrar = false) => {
+    const r = await fn()
+    toast.success(r.message)
+    if (cerrar) setDetalle(null)
+    await refrescar(cerrar ? null : id)
+    return r
+  }, [refrescar])
+
+  const seguro = (fn) => async (...a) => { try { return await fn(...a) } catch (e) { toast.error(mensajeError(e)); return null } }
+
+  return {
+    lista, estado, setEstado, detalle, abrir, cerrar: () => setDetalle(null),
+    responder: (id, datos) => accion(() => api.responderCotizacion(id, datos), id),
+    aceptar: seguro((id, modalidad) => accion(() => api.aceptarCotizacion(id, modalidad), id, true)),
+    rechazar: seguro((id) => accion(() => api.rechazarCotizacion(id), id, true)),
+    contraofertar: (id, precio, comentario) => accion(() => api.enviarContraoferta(id, precio, comentario), id),
+    resolverContraoferta: seguro((id, aceptar) => accion(() => api.resolverContraoferta(id, aceptar), id)),
+  }
+}
+
+/** Uso de cotizaciones del mes según el plan (usadas, límite, plan e incoterms). */
+export function useUsoCotizaciones() {
+  return useRecurso(api.usoCotizaciones)
+}
+
+/**
+ * Solicitud de cotización desde la ficha. solicitar(datos) avisa y lleva a Mis cotizaciones; si falla relanza el
+ * error para que el formulario muestre los errores por campo. solicitarSimple(datos) además avisa el error y
+ * devuelve { ok, errores }.
+ */
+export function useSolicitarCotizacion() {
+  const navegar = useNavigate()
+  const solicitar = async (datos) => {
+    const r = await api.solicitarCotizacion(datos)
+    toast.success(r.message)
+    navegar('/mis-cotizaciones')
+  }
+  const solicitarSimple = async (datos) => {
+    try { await solicitar(datos); return { ok: true, errores: {} } } catch (e) { toast.error(mensajeError(e)); return { ok: false, errores: erroresCampos(e) } }
+  }
+  return { solicitar, solicitarSimple }
+}
+
+/** Muestras previas a la compra: lista y acciones (enviar, recibir, aprobar, rechazar). */
+export function useMuestras() {
+  const r = useRecurso(api.listarMuestras)
+  /** Ejecuta la acción sobre la muestra. Devuelve true si salió bien. */
+  const accion = async (id, a, guia) => {
+    try { toast.success((await api.accionMuestra(id, a, guia)).message); r.recargar(); return true } catch (e) { toast.error(mensajeError(e)); return false }
+  }
+  return { ...r, accion }
+}

@@ -1,0 +1,17 @@
+/**
+ * Catálogo de estados del frontend (regla 6, E23). Cada valor es igual a la constante del modelo del backend
+ * (por ejemplo, Cotizacion::RESPONDIDA). Las pantallas comparan con estas constantes, nunca con textos sueltos.
+ */
+export const PRODUCTO = { EN_REVISION: 'En revisión', PUBLICADO: 'Publicado', RECHAZADO: 'Rechazado', PAUSADO: 'Pausado' }
+export const COTIZACION = { SOLICITADA: 'Solicitada', RESPONDIDA: 'Respondida', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada', VENCIDA: 'Vencida' }
+export const CONTRAOFERTA = { PENDIENTE: 'Pendiente', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada' }
+export const MUESTRA = { SOLICITADA: 'Solicitada', ENVIADA: 'Enviada', RECIBIDA: 'Recibida', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' }
+export const CHAT_MENSAJE = { PUBLICADO: 'Publicado', PENDIENTE: 'Pendiente', APROBADO: 'Aprobado', BLOQUEADO: 'Bloqueado' }
+export const CHAT_APELACION = { PENDIENTE: 'Pendiente', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada' }
+export const DOCUMENTO = { PENDIENTE: 'Pendiente', VERIFICADO: 'Verificado' }
+export const FABRICANTE = { INVITADO: 'Invitado', EN_REVISION: 'En revisión', APROBADO: 'Aprobado', SUSPENDIDO: 'Suspendido', RECHAZADO: 'Rechazado' }
+export const SOLICITUD_PLAN = { PENDIENTE: 'Pendiente', APLICADA: 'Aplicada', RECHAZADA: 'Rechazada' }
+export const INCIDENCIA = { ABIERTA: 'Abierta', RESUELTA: 'Resuelta' }
+export const RECEPCION = { CONFORME: 'Conforme', CON_OBSERVACIONES: 'Con observaciones' }
+export const REFERIDO = { INVITADO: 'Invitado', REGISTRADO: 'Registrado', EN_EVALUACION: 'En evaluación', CALIFICADO: 'Calificado', RECHAZADO: 'Rechazado' }
+export const TICKET = { ABIERTO: 'Abierto', RESPONDIDO: 'Respondido', CERRADO: 'Cerrado' }

@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\BorradoLogicoEnCascada;
+use App\Models\Concerns\RegistraAutor;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
+
+/** Orden de compra: se crea al aceptar una cotización y se sigue con los hitos TRADE PROTECT. */
+class Orden extends Model
+{
+    use BorradoLogicoEnCascada, RegistraAutor;
+
+    public const MODALIDADES = ['A' => 'A · Intermediación', 'B' => 'B · Trading'];
+
+    /** Etapas: 0 = Pendiente de anticipo; 1 a 6 = hitos TRADE PROTECT (nombres únicos, P-12 y P-13). */
+    public const ETAPAS = ['Pendiente de anticipo', 'Anticipo confirmado', 'Producción iniciada', 'Control de calidad',
+        'Despachado desde Gamarra', 'Recibido en JCB', 'Entregado al comprador'];
+
+    /** Quién registra cada hito. 1: al vincular el anticipo; 5: al registrar la recepción (P-18). */
+    public const RESPONSABLE = [1 => 'JCB', 2 => 'Fabricante', 3 => 'Fabricante', 4 => 'Fabricante', 5 => 'JCB', 6 => 'JCB'];
+
+    /** Desfase de cada hito sobre un plazo de 24 días (se escala con el plazo de la orden). */
+    public const DESFASES = [1 => 0, 2 => 3, 3 => 10, 4 => 14, 5 => 17, 6 => 24];
+
+    /** Estado logístico según la etapa. */
+    public const LOGISTICA = [0 => 'Pendiente de anticipo', 1 => 'En fabricante', 2 => 'En fabricante', 3 => 'En fabricante',
+        4 => 'En tránsito a almacén JCB', 5 => 'Recibido en JCB · listo para envío', 6 => 'Entregado al comprador'];
+
+    /** Estados de cada hito en el expediente (E23). */
+    public const HITO_COMPLETADO = 'Completado';
+    public const HITO_EN_CURSO = 'En curso';
+    public const HITO_PENDIENTE = 'Pendiente';
+
+    /** Estados del saldo contra despacho (E23): pagado, por cobrar (desde el despacho, hito 4) o programado. */
+    public const SALDO_PAGADO = 'Pagado';
+    public const SALDO_POR_COBRAR = 'Por cobrar';
+    public const SALDO_PROGRAMADO = 'Programado';
+
+    public const TERMINOS = [
+        'El precio, la cantidad y el plazo acordados quedan fijos desde la aceptación.',
+        'La modalidad comercial (A o B) queda bloqueada y no puede cambiarse.',
+        'El anticipo se aplica a esta orden y se libera por hitos TRADE PROTECT.',
+        'Cualquier diferencia de calidad o cantidad se reporta como incidencia dentro de las :horas horas de la recepción.',
+        'El contacto comercial fuera de la plataforma está restringido durante la operación.',
+    ];
+
+    /** Plazo para reportar incidencias: el congelado al crear la orden (las órdenes sin él usan el vigente). */
+    public function horasIncidencia(): int
+    {
+        return (int) ($this->horas_incidencia ?? \App\Support\Reglas::valor('incidencia_horas'));
+    }
+
+    /** Términos de la orden con su plazo de incidencias (E22): no cambian si después se modifica la configuración. */
+    public function textosTerminos(): array
+    {
+        $horas = (string) $this->horasIncidencia();
+
+        return array_map(fn ($t) => str_replace(':horas', $horas, $t), self::TERMINOS);
+    }
+
+    protected $table = 'ordenes';
+
+    protected $fillable = ['codigo', 'cotizacion_id', 'comprador_id', 'fabricante_id', 'producto_id', 'cantidad', 'precio_unitario',
+        'precio_incluye_impuesto', 'modalidad', 'porcentaje_jcb', 'valor_mercaderia', 'monto_jcb', 'total_comprador',
+        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'saldo_pagado_at', 'saldo_referencia'];
+
+    protected function casts(): array
+    {
+        return ['precio_unitario' => 'decimal:2', 'precio_incluye_impuesto' => 'boolean', 'porcentaje_jcb' => 'decimal:2',
+            'valor_mercaderia' => 'decimal:2', 'monto_jcb' => 'decimal:2', 'total_comprador' => 'decimal:2', 'hito_actual' => 'integer', 'horas_incidencia' => 'integer',
+            'saldo_pagado_at' => 'datetime'];
+    }
+
+    /** Regla 6: al llegar a "Entregado al comprador", el anticipo comprometido pasa a "Aplicado" (P-07). */
+    protected static function booted(): void
+    {
+        static::updated(function (Orden $o) {
+            if ($o->wasChanged('hito_actual') && $o->hito_actual === 6) {
+                $o->anticipo()->where('estado', Anticipo::COMPROMETIDO)->get()->each->update(['estado' => Anticipo::APLICADO]);
+            }
+        });
+    }
+
+    public function cotizacion(): BelongsTo
+    {
+        return $this->belongsTo(Cotizacion::class);
+    }
+
+    public function comprador(): BelongsTo
+    {
+        return $this->belongsTo(Comprador::class);
+    }
+
+    public function fabricante(): BelongsTo
+    {
+        return $this->belongsTo(Fabricante::class);
+    }
+
+    public function producto(): BelongsTo
+    {
+        return $this->belongsTo(Producto::class)->withTrashed();
+    }
+
+    public function anticipo(): HasOne
+    {
+        return $this->hasOne(Anticipo::class);
+    }
+
+    public function hitos(): HasMany
+    {
+        return $this->hasMany(OrdenHito::class)->orderBy('numero');
+    }
+
+    public function evidencias(): HasMany
+    {
+        return $this->hasMany(OrdenEvidencia::class)->orderBy('id');
+    }
+
+    public function terminos(): HasMany
+    {
+        return $this->hasMany(OrdenTermino::class);
+    }
+
+    public function incidencias(): HasMany
+    {
+        return $this->hasMany(Incidencia::class)->orderBy('id');
+    }
+
+    public function recepcion(): HasOne
+    {
+        return $this->hasOne(Recepcion::class);
+    }
+
+    public function calificacion(): HasOne
+    {
+        return $this->hasOne(Calificacion::class);
+    }
+
+    public function movimientos(): HasMany
+    {
+        return $this->hasMany(AlmacenMovimiento::class)->orderBy('id');
+    }
+
+    public function envio(): HasOne
+    {
+        return $this->hasOne(Envio::class);
+    }
+
+    public function pagosFabricante(): HasMany
+    {
+        return $this->hasMany(PagoFabricante::class)->orderBy('fecha')->orderBy('id');
+    }
+
+    /**
+     * Precio unitario sin impuesto, congelado con la orden (regla 7, P-03): sale del valor de la mercadería
+     * calculado al aceptar, así no cambia si después se modifica la tasa de impuesto.
+     */
+    public function precioSinImpuesto(): float
+    {
+        return $this->cantidad > 0 ? round((float) $this->valor_mercaderia / $this->cantidad, 2) : 0.0;
+    }
+
+    /** Monto del saldo contra despacho que paga el comprador: total menos el anticipo de la condición de pago. */
+    public function montoSaldo(): float
+    {
+        return round((float) $this->total_comprador - $this->anticipoSugerido(), 2);
+    }
+
+    /** Unidades en almacén: ingresos menos salidas (regla 4.4). Usa los movimientos cargados si los hay. */
+    public function saldoAlmacen(): int
+    {
+        $m = $this->relationLoaded('movimientos') ? $this->movimientos : $this->movimientos()->get();
+
+        return (int) $m->sum(fn ($x) => $x->tipo === AlmacenMovimiento::INGRESO ? $x->cantidad : -$x->cantidad);
+    }
+
+    /** Pagado al fabricante y saldo por pagar (valor de la mercadería menos lo pagado, sin negativos; P-02). */
+    public function pagadoFabricante(): float
+    {
+        $p = $this->relationLoaded('pagosFabricante') ? $this->pagosFabricante : $this->pagosFabricante()->get();
+
+        return round((float) $p->sum('monto'), 2);
+    }
+
+    public function saldoFabricante(): float
+    {
+        return max(0, round((float) $this->valor_mercaderia - $this->pagadoFabricante(), 2));
+    }
+
+    public function etapa(): string
+    {
+        return self::ETAPAS[$this->hito_actual] ?? self::ETAPAS[0];
+    }
+
+    public function terminosCompletos(): bool
+    {
+        return $this->terminos()->count() === 2;
+    }
+
+    /** Porcentaje de anticipo que pide la condición de pago (P-06). */
+    public function porcentajeAnticipo(): int
+    {
+        return preg_match('/^(\d+)\s*%/', (string) $this->condicion_pago, $m) ? (int) $m[1] : 100;
+    }
+
+    public function anticipoSugerido(): float
+    {
+        return round((float) $this->total_comprador * $this->porcentajeAnticipo() / 100, 2);
+    }
+
+    /** Crea el plan de hitos (fechas planificadas) a partir de la fecha de la orden y su plazo. */
+    public function crearPlanHitos(): void
+    {
+        $escala = ($this->plazo_dias ?: 24) / 24;
+        $inicio = Carbon::parse($this->created_at ?? now());
+        foreach (self::DESFASES as $n => $d) {
+            $this->hitos()->firstOrCreate(['numero' => $n], ['fecha_plan' => $inicio->copy()->addDays((int) round($d * $escala) + 2)->toDateString()]);
+        }
+    }
+
+    /**
+     * Montos de la orden según la modalidad (P-02):
+     *  A · Intermediación: el comprador paga el valor de la mercadería + la comisión de JCB.
+     *  B · Trading: JCB revende con su margen: precio al comprador = valor x (1 + margen).
+     * En ambas JCB paga el valor de la mercadería al fabricante. Por eso el total es el mismo cálculo.
+     */
+    public static function calcularMontos(int $cantidad, float $precio, float $porcentaje): array
+    {
+        $valor = round($cantidad * $precio, 2);
+        $jcb = round($valor * $porcentaje / 100, 2);
+
+        return ['valor_mercaderia' => $valor, 'monto_jcb' => $jcb, 'total_comprador' => round($valor + $jcb, 2)];
+    }
+
+    /** Las órdenes no se borran (documento cerrado). */
+    public function motivoNoBorrable(): ?string
+    {
+        return 'Las órdenes no se pueden eliminar.';
+    }
+}

@@ -1,0 +1,26 @@
+import { X } from 'lucide-react'
+import { useEffect } from 'react'
+
+/** Ventana modal. Se cierra con Escape o con el botón Cerrar. */
+export default function Modal({ abierto, titulo, alCerrar, children, pie, ancho = 'max-w-lg' }) {
+  useEffect(() => {
+    if (!abierto) return undefined
+    const tecla = (e) => e.key === 'Escape' && alCerrar()
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [abierto, alCerrar])
+
+  if (!abierto) return null
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
+      <div role="dialog" aria-modal="true" aria-label={titulo} className={`flex max-h-[90vh] w-full ${ancho} flex-col rounded-tarjeta bg-superficie shadow-xl`}>
+        <header className="flex items-center justify-between border-b border-borde px-4 py-3">
+          <h2 className="text-base font-semibold">{titulo}</h2>
+          <button type="button" onClick={alCerrar} aria-label="Cerrar" className="rounded-control p-1 text-texto-suave hover:bg-superficie-alt"><X className="size-5" /></button>
+        </header>
+        <div className="overflow-y-auto px-4 py-4">{children}</div>
+        {pie && <footer className="flex justify-end gap-2 border-t border-borde px-4 py-3">{pie}</footer>}
+      </div>
+    </div>
+  )
+}

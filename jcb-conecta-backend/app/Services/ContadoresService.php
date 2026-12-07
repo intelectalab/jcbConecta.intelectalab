@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Anticipo;
+use App\Models\ChatApelacion;
+use App\Models\ChatMensaje;
+use App\Models\Comprador;
+use App\Models\Cotizacion;
+use App\Models\Fabricante;
+use App\Models\Orden;
+use App\Models\Producto;
+use App\Models\Referido;
+use App\Models\SolicitudPlan;
+use App\Models\Ticket;
+use App\Models\User;
+
+/**
+ * Contadores del menú lateral: lo que espera una acción del usuario en cada módulo.
+ * Cada regla es la misma que usa la pantalla del módulo (estado pendiente de ese módulo).
+ */
+class ContadoresService
+{
+    public function para(User $user): array
+    {
+        $e = $user->empresa();
+        $reglas = $e instanceof Comprador ? [
+            'mis_cotizaciones' => fn () => Cotizacion::where('comprador_id', $e->id)->where('estado', Cotizacion::RESPONDIDA)->count(),
+            'ayuda' => fn () => Ticket::where('empresa_type', 'comprador')->where('empresa_id', $e->id)->where('estado', Ticket::RESPONDIDO)->count(),
+        ] : ($e instanceof Fabricante ? [
+            'solicitudes' => fn () => Cotizacion::where('fabricante_id', $e->id)->where('estado', Cotizacion::SOLICITADA)->count(),
+            'ayuda' => fn () => Ticket::where('empresa_type', 'fabricante')->where('empresa_id', $e->id)->where('estado', Ticket::RESPONDIDO)->count(),
+        ] : [
+            'cotizaciones' => fn () => Cotizacion::where('estado', Cotizacion::SOLICITADA)->count(),
+            'advance' => fn () => Anticipo::whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION])->count(),
+            'recepcion' => fn () => Orden::where('hito_actual', 4)->count(),
+            'chat_revision' => fn () => ChatMensaje::where('estado', ChatMensaje::PENDIENTE)->count() + ChatApelacion::where('estado', ChatApelacion::PENDIENTE)->count(),
+            'catalogo_moderacion' => fn () => Producto::where('estado', Producto::EN_REVISION)->count(),
+            'evaluacion' => fn () => Fabricante::where('estado', Fabricante::EN_REVISION)->count(),
+            'membresias' => fn () => SolicitudPlan::where('estado', SolicitudPlan::PENDIENTE)->count(),
+            'referidos' => fn () => Referido::whereIn('estado', [Referido::REGISTRADO, Referido::EN_EVALUACION])->count(),
+            'ayuda' => fn () => Ticket::where('estado', Ticket::ABIERTO)->count(),
+        ]);
+
+        return collect($reglas)->filter(fn ($_, $modulo) => $user->puedeUsarModulo($modulo))
+            ->map(fn ($regla) => $regla())->filter()->all();
+    }
+}

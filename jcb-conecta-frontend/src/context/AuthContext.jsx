@@ -1,0 +1,89 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import * as authApi from '../services/auth'
+import { borrarToken, guardarToken, leerToken } from '../utils/almacenSesion'
+
+const AuthContext = createContext(null)
+const EVENTOS_ACTIVIDAD = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart']
+
+export function AuthProvider({ children }) {
+  const [usuario, setUsuario] = useState(null)
+  const [cargando, setCargando] = useState(Boolean(leerToken()))
+  const ultimaActividad = useRef(0)
+
+  const limpiar = useCallback((mensaje) => {
+    borrarToken()
+    setUsuario(null)
+    if (mensaje) toast.error(mensaje, { id: 'sesion' })
+  }, [])
+
+  // Recuperar la sesión guardada al abrir la aplicación.
+  useEffect(() => {
+    if (!leerToken()) return
+    authApi.yo().then(setUsuario).catch(() => borrarToken()).finally(() => setCargando(false))
+  }, [])
+
+  // El interceptor de axios avisa cuando la API responde 401.
+  useEffect(() => {
+    const alFinalizar = (e) => limpiar(e.detail || 'Tu sesión terminó. Ingresa de nuevo.')
+    window.addEventListener('sesion-finalizada', alFinalizar)
+    return () => window.removeEventListener('sesion-finalizada', alFinalizar)
+  }, [limpiar])
+
+  // Cierre por inactividad en el navegador (la API también lo aplica).
+  useEffect(() => {
+    if (!usuario) return undefined
+    const marcar = () => { ultimaActividad.current = Date.now() }
+    marcar()
+    EVENTOS_ACTIVIDAD.forEach((ev) => window.addEventListener(ev, marcar, { passive: true }))
+    const limiteMs = (usuario.inactividad_minutos ?? 30) * 60 * 1000
+    const intervalo = setInterval(() => {
+      if (Date.now() - ultimaActividad.current > limiteMs) {
+        authApi.salir().catch(() => {})
+        limpiar('Tu sesión se cerró por inactividad. Ingresa de nuevo.')
+      }
+    }, 30000)
+    return () => {
+      EVENTOS_ACTIVIDAD.forEach((ev) => window.removeEventListener(ev, marcar))
+      clearInterval(intervalo)
+    }
+  }, [usuario, limpiar])
+
+  const completarIngreso = useCallback((respuesta, mantener) => {
+    guardarToken(respuesta.token, mantener)
+    ultimaActividad.current = Date.now()
+    setUsuario(respuesta.usuario)
+    return { paso: 'listo' }
+  }, [])
+
+  /** Primer paso. Devuelve { paso: 'listo' } o { paso: 'dos-pasos', ... } si falta el código. */
+  const ingresar = useCallback(async (correo, password, mantener) => {
+    const r = await authApi.ingresar(correo, password)
+    if (r.requiere_dos_pasos) return { paso: 'dos-pasos', ...r }
+    return completarIngreso(r, mantener)
+  }, [completarIngreso])
+
+  const verificarDosPasos = useCallback(async (tokenTemporal, codigo, mantener) => {
+    const r = await authApi.verificarDosPasos(tokenTemporal, codigo)
+    return completarIngreso(r, mantener)
+  }, [completarIngreso])
+
+  const salir = useCallback(async () => {
+    try { await authApi.salir() } catch { /* la sesión puede haber vencido */ }
+    limpiar()
+  }, [limpiar])
+
+  const refrescarUsuario = useCallback(async () => setUsuario(await authApi.yo()), [])
+
+  const valor = useMemo(() => ({ usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario }),
+    [usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario])
+
+  return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth debe usarse dentro de AuthProvider')
+  return ctx
+}

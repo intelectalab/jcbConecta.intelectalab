@@ -1,0 +1,240 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Comprador;
+use App\Models\EmpresaDocumento;
+use App\Models\EvaluacionCriterio;
+use App\Models\Fabricante;
+use App\Models\Notificacion;
+use App\Models\Plan;
+use App\Models\User;
+use App\Notifications\EnlaceContrasena;
+use App\Notifications\InvitacionFabricante;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class EmpresasTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        Notification::fake();
+    }
+
+    private function pdf(string $nombre = 'doc.pdf'): UploadedFile
+    {
+        return UploadedFile::fake()->create($nombre, 200, 'application/pdf');
+    }
+
+    private function registrarFabricante(array $extra = []): \Illuminate\Testing\TestResponse
+    {
+        return $this->post('/api/registro', $extra + [
+            'tipo' => 'fabricante', 'razon_social' => 'Textiles Prueba SAC', 'identificador' => '20999999991', 'rubro' => 'Polos', 'punto_produccion' => 'Jr. Gamarra 1',
+            'ciudad' => 'Lima', 'contacto' => 'Rosa Pérez', 'correo' => 'rosa@textiles.test', 'acepta' => '1',
+            'documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf()],
+        ], ['Accept' => 'application/json']);
+    }
+
+    public function test_registro_de_fabricante_crea_empresa_usuario_inactivo_documentos_y_aviso(): void
+    {
+        $admin = $this->crearUsuario();
+        $this->registrarFabricante()->assertCreated();
+
+        $f = Fabricante::where('ruc', '20999999991')->firstOrFail();
+        $this->assertSame(Fabricante::EN_REVISION, $f->estado);
+        $this->assertSame('Básico', $f->plan->nombre);
+        $user = User::where('email', 'rosa@textiles.test')->firstOrFail();
+        $this->assertFalse($user->activo);
+        $this->assertSame($f->id, $user->fabricante_id);
+        $this->assertSame(2, $f->documentos()->count());
+        Storage::disk('local')->assertExists($f->documentos()->first()->ruta);
+        $this->assertSame(2, $user->consentimientos()->count());
+        $this->assertTrue(Notificacion::where('user_id', $admin->id)->where('texto', 'like', '%Textiles Prueba SAC%')->exists());
+
+        // Mientras está en evaluación no puede ingresar, y el mensaje lo explica.
+        $user->update(['password' => 'Clave-Prueba-123']);
+        $this->postJson('/api/auth/login', ['correo' => 'rosa@textiles.test', 'password' => 'Clave-Prueba-123'])
+            ->assertStatus(403)->assertJsonPath('message', 'Tu solicitud está en evaluación por JCB. Te avisaremos por correo cuando tu cuenta esté activa.');
+    }
+
+    public function test_registro_exige_documentos_obligatorios_terminos_e_identificador_unico(): void
+    {
+        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
+            'contacto' => 'Ana', 'correo' => 'ana@x.test'], ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonValidationErrors(['acepta']);
+
+        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
+            'contacto' => 'Ana', 'correo' => 'ana@x.test', 'acepta' => '1', 'documentos' => ['registro_mercantil' => $this->pdf()]],
+            ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['documentos']);
+
+        $this->registrarFabricante()->assertCreated();
+        $this->registrarFabricante(['correo' => 'otro@textiles.test'])->assertStatus(422)->assertJsonValidationErrors(['identificador']);
+    }
+
+    public function test_archivo_con_tipo_no_permitido_se_rechaza(): void
+    {
+        $this->registrarFabricante(['documentos' => [
+            'ficha_ruc' => UploadedFile::fake()->create('virus.exe', 10, 'application/octet-stream'),
+            'documento_representante' => $this->pdf(),
+        ]])->assertStatus(422)->assertJsonValidationErrors(['documentos.ficha_ruc']);
+    }
+
+    public function test_aprobar_exige_cuatro_documentos_y_puntaje_y_luego_envia_acceso(): void
+    {
+        $this->registrarFabricante()->assertCreated();
+        $f = Fabricante::firstOrFail();
+        $this->actuarComo();
+
+        $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'aprobar'])->assertStatus(422)
+            ->assertJsonPath('errors.accion.0', 'Para aprobar se requieren al menos 4 documentos verificados.');
+
+        // Se agregan y verifican 4 documentos.
+        foreach (['fotos_taller', 'muestras_producto'] as $tipo) {
+            app(\App\Services\DocumentoService::class)->guardar($f, \App\Models\TipoDocumento::where('clave', $tipo)->first(), $this->pdf());
+        }
+        foreach ($f->documentos()->get() as $d) {
+            $this->patchJson("/api/evaluacion/{$f->id}/documentos/{$d->id}", ['verificado' => true])->assertOk();
+        }
+        $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'aprobar'])->assertStatus(422)
+            ->assertJsonPath('errors.accion.0', 'Evalúa los 4 criterios antes de aprobar.');
+
+        $bajos = EvaluacionCriterio::pluck('id')->mapWithKeys(fn ($id) => [$id => 2])->all();
+        $this->putJson("/api/evaluacion/{$f->id}/puntajes", ['puntajes' => $bajos])->assertOk()->assertJsonPath('puntaje', 2);
+        $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'aprobar'])->assertStatus(422)
+            ->assertJsonPath('errors.accion.0', 'El puntaje promedio debe ser de al menos 3.0.');
+
+        $buenos = EvaluacionCriterio::pluck('id')->mapWithKeys(fn ($id) => [$id => 4])->all();
+        $this->putJson("/api/evaluacion/{$f->id}/puntajes", ['puntajes' => $buenos])->assertOk();
+        $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'aprobar'])->assertOk();
+
+        $this->assertSame(Fabricante::APROBADO, $f->fresh()->estado);
+        $user = User::where('fabricante_id', $f->id)->first();
+        $this->assertTrue($user->activo);
+        Notification::assertSentTo($user, EnlaceContrasena::class, fn ($n) => $n->tipo === EnlaceContrasena::CREAR);
+    }
+
+    public function test_rechazar_y_suspender_bloquean_el_acceso(): void
+    {
+        $this->registrarFabricante()->assertCreated();
+        $f = Fabricante::firstOrFail();
+        $this->actuarComo();
+        $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'rechazar'])->assertOk();
+        $this->assertSame(Fabricante::RECHAZADO, $f->fresh()->estado);
+        // Un rechazado no puede suspenderse.
+        $this->patchJson("/api/fabricantes/{$f->id}/estado", ['accion' => 'suspender'])->assertStatus(422);
+    }
+
+    public function test_invitacion_crea_fabricante_invitado_y_el_registro_la_usa(): void
+    {
+        $this->actuarComo();
+        $this->postJson('/api/fabricantes/invitar', ['nombre' => 'Uniformes Prueba', 'rubro' => 'Uniformes', 'correo' => 'uni@prueba.test'])->assertCreated();
+        $f = Fabricante::where('razon_social', 'Uniformes Prueba')->firstOrFail();
+        $this->assertSame(Fabricante::INVITADO, $f->estado);
+
+        $token = null;
+        Notification::assertSentOnDemand(InvitacionFabricante::class, function ($n) use (&$token) {
+            $token = $n->token;
+
+            return true;
+        });
+        $this->getJson("/api/registro/invitacion/{$token}")->assertOk()->assertJsonPath('rubro', 'Uniformes');
+
+        $this->registrarFabricante(['invitacion' => $token, 'razon_social' => 'Uniformes Prueba SAC'])->assertCreated();
+        $this->assertSame(1, Fabricante::count(), 'El registro completa al fabricante invitado; no crea otro.');
+        $this->assertSame(Fabricante::EN_REVISION, $f->fresh()->estado);
+        $this->getJson("/api/registro/invitacion/{$token}")->assertStatus(404);
+    }
+
+    public function test_comprador_aprobado_activo_suspendido(): void
+    {
+        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'Distribuidora Prueba', 'identificador' => 'J-123',
+            'ciudad' => 'Caracas', 'contacto' => 'Luis', 'correo' => 'luis@dp.test', 'acepta' => '1',
+            'documentos' => ['registro_mercantil' => $this->pdf(), 'cedula_representante' => $this->pdf()]], ['Accept' => 'application/json'])->assertCreated();
+        $c = Comprador::firstOrFail();
+        $this->assertSame(Comprador::PENDIENTE, $c->estado);
+        $this->assertSame('Venezuela', $c->pais);
+
+        $this->actuarComo();
+        $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'suspender'])->assertStatus(422);
+        $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'aprobar'])->assertOk();
+        $this->assertTrue(User::where('comprador_id', $c->id)->first()->activo);
+        $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'suspender'])->assertOk();
+        $this->assertFalse(User::where('comprador_id', $c->id)->first()->activo);
+    }
+
+    public function test_documentos_solo_los_ve_la_empresa_duena_o_jcb(): void
+    {
+        $this->registrarFabricante()->assertCreated();
+        $doc = EmpresaDocumento::firstOrFail();
+        $duena = User::where('email', 'rosa@textiles.test')->first();
+        $duena->update(['activo' => true]);
+
+        Sanctum::actingAs($duena, ['acceso']);
+        $this->get("/api/archivos/documentos/{$doc->id}")->assertOk();
+
+        $otro = $this->crearUsuario('comprador');
+        Sanctum::actingAs($otro, ['acceso']);
+        $this->getJson("/api/archivos/documentos/{$doc->id}")->assertStatus(403);
+
+        Sanctum::actingAs($this->crearUsuario('almacen'), ['acceso']);
+        $this->getJson("/api/archivos/documentos/{$doc->id}")->assertStatus(403);
+
+        Sanctum::actingAs($this->crearUsuario('comercial'), ['acceso']);
+        $this->get("/api/archivos/documentos/{$doc->id}")->assertOk();
+    }
+
+    public function test_portal_usa_la_empresa_del_usuario_y_no_ids_externos(): void
+    {
+        $plan = Plan::inicial('comprador');
+        $a = Comprador::create(['razon_social' => 'A', 'rif' => 'J-A', 'pais' => 'Venezuela', 'ciudad' => 'X', 'contacto' => 'a', 'plan_id' => $plan->id, 'estado' => 'Activo', 'fecha_alta' => today()]);
+        $b = Comprador::create(['razon_social' => 'B', 'rif' => 'J-B', 'pais' => 'Venezuela', 'ciudad' => 'X', 'contacto' => 'b', 'plan_id' => $plan->id, 'estado' => 'Activo', 'fecha_alta' => today()]);
+        $dirB = $b->direcciones()->create(['nombre' => 'Almacén B', 'principal' => true]);
+
+        $userA = $this->crearUsuario('comprador', ['comprador_id' => $a->id]);
+        Sanctum::actingAs($userA, ['acceso']);
+        $this->getJson('/api/mi-empresa')->assertOk()->assertJsonPath('razon_social', 'A');
+        $this->postJson('/api/mi-empresa/direcciones', ['nombre' => 'Almacén principal'])->assertCreated();
+        $this->getJson('/api/mi-empresa/direcciones')->assertOk()->assertJsonCount(1)->assertJsonPath('0.principal', true);
+        $this->patchJson("/api/mi-empresa/direcciones/{$dirB->id}/principal")->assertStatus(404);
+
+        // Un fabricante no tiene direcciones de entrega.
+        $fab = Fabricante::create(['razon_social' => 'F', 'rubro' => 'x', 'plan_id' => Plan::inicial('fabricante')->id, 'estado' => 'Aprobado', 'fecha_alta' => today()]);
+        Sanctum::actingAs($this->crearUsuario('fabricante', ['fabricante_id' => $fab->id]), ['acceso']);
+        $this->getJson('/api/mi-empresa/direcciones')->assertStatus(403);
+    }
+
+    public function test_solicitud_de_plan_y_aplicacion_por_jcb(): void
+    {
+        $plan = Plan::inicial('comprador');
+        $business = Plan::deTipo('comprador')->where('nombre', 'Business')->first();
+        $c = Comprador::create(['razon_social' => 'C', 'rif' => 'J-C', 'pais' => 'Venezuela', 'ciudad' => 'X', 'contacto' => 'c', 'plan_id' => $plan->id, 'estado' => 'Activo', 'fecha_alta' => today()]);
+        Sanctum::actingAs($this->crearUsuario('comprador', ['comprador_id' => $c->id]), ['acceso']);
+
+        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => Plan::inicial('fabricante')->id])->assertStatus(422);
+        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => $business->id])->assertCreated();
+        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => $business->id])->assertStatus(422);
+        $this->assertSame('Starter', $c->fresh()->plan->nombre, 'El plan no cambia hasta que JCB lo aplique.');
+
+        $this->actuarComo('finanzas');
+        $id = $this->getJson('/api/membresias/solicitudes')->assertOk()->json('0.id');
+        $this->postJson("/api/membresias/solicitudes/{$id}/aplicar", [])->assertStatus(422);
+        $this->postJson("/api/membresias/solicitudes/{$id}/aplicar", ['referencia_pago' => 'Transf. 123'])->assertOk();
+        $this->assertSame('Business', $c->fresh()->plan->nombre);
+    }
+
+    public function test_actualizar_plan_valida_campos_por_tipo(): void
+    {
+        $this->actuarComo();
+        $pro = Plan::deTipo('fabricante')->where('nombre', 'Pro')->first();
+        $this->putJson("/api/membresias/planes/{$pro->id}", ['precio_mensual' => 45, 'precio_incluye_impuesto' => false,
+            'video_max_segundos' => 240, 'nivel_recomendacion' => 2, 'limite_productos' => 60, 'capacidad_mensual' => 5000])->assertOk();
+        $this->assertSame(240, $pro->fresh()->video_max_segundos);
+        $this->putJson("/api/membresias/planes/{$pro->id}", ['precio_mensual' => 45, 'precio_incluye_impuesto' => false,
+            'video_max_segundos' => 240, 'nivel_recomendacion' => 2, 'limite_cotizaciones_mes' => 5])->assertStatus(422);
+    }
+}

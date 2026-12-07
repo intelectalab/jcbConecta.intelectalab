@@ -1,0 +1,237 @@
+<?php
+
+/*
+| Permisos de la API por ruta (nombre de ruta => módulos que la permiten).
+| Valores especiales:
+|   'publica'     sin sesión.
+|   'autenticado' cualquier usuario con sesión (funciones comunes a todos los roles).
+| Toda ruta de la API debe estar aquí; tests/Feature/RutasDeclaradasTest.php falla si falta alguna.
+*/
+
+return [
+    // Acceso
+    'auth.login' => 'publica',
+    'auth.recuperar' => 'publica',
+    'auth.restablecer' => 'publica',
+    'auth.dos-pasos' => 'publica',
+    'auth.logout' => 'autenticado',
+    'auth.yo' => 'autenticado',
+    'menu' => 'autenticado',
+
+    // Notificaciones (campana)
+    'notificaciones.index' => 'autenticado',
+    'notificaciones.leer-todas' => 'autenticado',
+
+    // Mi cuenta y seguridad
+    'cuenta.perfil' => ['cuenta'],
+    'cuenta.preferencias' => ['cuenta'],
+    'cuenta.preferencias.guardar' => ['cuenta'],
+    'cuenta.password' => ['cuenta'],
+    'cuenta.sesiones' => ['cuenta'],
+    'cuenta.sesiones.cerrar' => ['cuenta'],
+    'cuenta.dos-pasos.iniciar' => ['cuenta'],
+    'cuenta.dos-pasos.confirmar' => ['cuenta'],
+    'cuenta.dos-pasos.desactivar' => ['cuenta'],
+    'cuenta.privacidad' => ['cuenta'],
+    'cuenta.privacidad.aceptar' => ['cuenta'],
+
+    // Equipo y permisos
+    'equipo.index' => ['equipo'],
+    'equipo.store' => ['equipo'],
+    'equipo.update' => ['equipo'],
+    'equipo.reenviar-acceso' => ['equipo'],
+    'equipo.permisos' => ['equipo'],
+
+    // Bitácora de auditoría
+    'bitacora.index' => ['bitacora'],
+
+    // Configuración
+    'configuracion.index' => ['configuracion'],
+    'configuracion.update' => ['configuracion'],
+
+    // Papelera
+    'papelera.entidades' => ['papelera'],
+    'papelera.index' => ['papelera'],
+    'papelera.restaurar' => ['papelera'],
+
+    // Registro (Crear cuenta)
+    'registro.opciones' => 'publica',
+    'registro.invitacion' => 'publica',
+    'registro.store' => 'publica',
+
+    // Fabricantes
+    'fabricantes.index' => ['fabricantes'],
+    'fabricantes.invitar' => ['fabricantes'],
+    'fabricantes.estado' => ['fabricantes'],
+    'fabricantes.plan' => ['fabricantes'],
+
+    // Evaluación de fabricantes
+    'evaluacion.index' => ['evaluacion'],
+    'evaluacion.show' => ['evaluacion'],
+    'evaluacion.documento' => ['evaluacion'],
+    'evaluacion.puntajes' => ['evaluacion'],
+    'evaluacion.decision' => ['evaluacion'],
+
+    // Compradores
+    'compradores.index' => ['compradores'],
+    'compradores.documentos' => ['compradores'],
+    'compradores.documentos.verificar' => ['compradores'],
+    'compradores.estado' => ['compradores'],
+    'compradores.plan' => ['compradores'],
+
+    // Membresías (JCB). Configuración muestra los límites de video de los planes.
+    'membresias.planes' => ['membresias', 'configuracion'],
+    'membresias.planes.update' => ['membresias'],
+    'membresias.solicitudes' => ['membresias'],
+    'membresias.solicitudes.aplicar' => ['membresias'],
+    'membresias.solicitudes.rechazar' => ['membresias'],
+
+    // Portal de la empresa
+    'mi-empresa.show' => ['cuenta', 'perfil_fabricante'],
+    'mi-empresa.update' => ['cuenta'],
+    'mi-empresa.documentos' => ['verificacion', 'cuenta'],
+    'mi-empresa.verificacion' => ['verificacion'],
+    'mi-empresa.direcciones' => ['cuenta'],
+    'mi-empresa.direcciones.store' => ['cuenta'],
+    'mi-empresa.direcciones.principal' => ['cuenta'],
+    'mi-membresia.show' => ['membresia'],
+    'mi-membresia.solicitar' => ['membresia'],
+
+    // Archivos privados: el permiso se verifica sobre cada archivo (DocumentoService::puedeVer).
+    'archivos.documento' => 'autenticado',
+
+    // Fotos y videos de productos: la firma temporal es el permiso (solo la genera la API para quien puede ver el producto).
+    'media.imagen' => 'publica',
+    'media.video' => 'publica',
+    'media.evidencia' => 'publica',
+
+    // Búsqueda global: cada sección se filtra según los módulos del usuario (BusquedaService).
+    'buscar' => 'autenticado',
+
+    // Mis productos (fabricante)
+    'mis-productos.index' => ['mis_productos'],
+    'mis-productos.store' => ['mis_productos'],
+    'mis-productos.show' => ['mis_productos'],
+    'mis-productos.update' => ['mis_productos'],
+    'mis-productos.pausa' => ['mis_productos'],
+    'mis-productos.destroy' => ['mis_productos'],
+
+    // Catálogo y videos (JCB)
+    'catalogo-admin.index' => ['catalogo_moderacion'],
+    'catalogo-admin.show' => ['catalogo_moderacion'],
+    'catalogo-admin.moderar' => ['catalogo_moderacion'],
+
+    // Recomendaciones (JCB)
+    'recomendaciones.index' => ['recomendaciones'],
+    'recomendaciones.update' => ['recomendaciones'],
+
+    // Catálogo del comprador. La ficha también la ve el fabricante (sus productos y los publicados).
+    'catalogo.index' => ['catalogo'],
+    'catalogo.producto' => ['catalogo', 'mis_productos'],
+    'favoritos.alternar' => ['catalogo', 'favoritos'],
+    'favoritos.index' => ['favoritos'],
+    'recomendados' => ['recomendados'],
+    'fabricantes-verificados.index' => ['fabricantes_verificados'],
+    'fabricantes-verificados.show' => ['fabricantes_verificados', 'catalogo'],
+
+    // Cotizaciones: la consulta se filtra por empresa (CotizacionService::visiblesPara).
+    'cotizaciones.index' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
+    'cotizaciones.show' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
+    'cotizaciones.uso' => ['catalogo', 'mis_cotizaciones'],
+    'cotizaciones.store' => ['catalogo'],
+    'cotizaciones.responder' => ['solicitudes'],
+    'cotizaciones.contraoferta.resolver' => ['solicitudes'],
+    'cotizaciones.rechazar' => ['mis_cotizaciones'],
+    'cotizaciones.contraoferta' => ['mis_cotizaciones'],
+    'cotizaciones.aceptar' => ['mis_cotizaciones'],
+
+    // Muestras
+    'muestras.index' => ['muestras'],
+    'muestras.accion' => ['muestras'],
+
+    // Chat protegido
+    'chat.index' => ['chat'],
+    'chat.abrir' => ['chat'],
+    'chat.show' => ['chat'],
+    'chat.enviar' => ['chat'],
+    'chat.apelar' => ['chat'],
+
+    // Chat · revisión (JCB)
+    'chat-revision.index' => ['chat_revision'],
+    'chat-revision.hilo' => ['chat_revision'],
+    'chat-revision.revisar' => ['chat_revision'],
+    'chat-revision.apelacion' => ['chat_revision'],
+
+    // Órdenes TRADE PROTECT: la consulta se filtra por empresa (OrdenService::visiblesPara) y cada acción valida la parte.
+    'ordenes.index' => ['ordenes', 'mis_ordenes'],
+    'ordenes.show' => ['ordenes', 'mis_ordenes', 'advance', 'recepcion', 'planificacion'],
+    'ordenes.hito' => ['ordenes', 'mis_ordenes'],
+    'ordenes.terminos' => ['mis_ordenes'],
+    'ordenes.evidencias' => ['mis_ordenes'],
+    'ordenes.incidencias.store' => ['ordenes', 'mis_ordenes'],
+    'ordenes.incidencias.responder' => ['mis_ordenes'],
+    'ordenes.incidencias.resolver' => ['ordenes'],
+    'ordenes.calificar' => ['mis_ordenes'],
+    'ordenes.saldo' => ['advance'],
+    'ordenes.documento' => ['ordenes', 'mis_ordenes'],
+
+    // ADVANCE CONTROL y Mis anticipos
+    'anticipos.index' => ['advance', 'mis_anticipos'],
+    'anticipos.store' => ['mis_anticipos'],
+    'anticipos.accion' => ['advance'],
+    'anticipos.vinculables' => ['advance'],
+    'anticipos.comprobante' => ['advance', 'mis_anticipos', 'ordenes'],
+
+    // Recepción y logística
+    'recepcion.index' => ['recepcion'],
+    'recepcion.store' => ['recepcion'],
+
+    // Planificación
+    'planificacion.index' => ['planificacion'],
+
+    // Almacén
+    'almacen.index' => ['almacen'],
+    'almacen.ingreso' => ['almacen'],
+    'almacen.salida' => ['almacen'],
+
+    // Embalaje y envío
+    'envios.index' => ['envios'],
+    'envios.guardar' => ['envios'],
+    'envios.foto' => ['envios'],
+
+    // Pagos al fabricante y registro económico
+    'pagos-fabricante.index' => ['pagos_fabricante'],
+    'pagos-fabricante.show' => ['pagos_fabricante'],
+    'pagos-fabricante.store' => ['pagos_fabricante'],
+    'pagos-fabricante.comprobante' => ['pagos_fabricante'],
+
+    // Portal de la empresa: la consulta usa la empresa del usuario.
+    'estado-cuenta.index' => ['estado_cuenta'],
+    'estado-cuenta.pdf' => ['estado_cuenta'],
+    'mis-proveedores.index' => ['mis_proveedores'],
+    'mis-proveedores.recompra' => ['mis_proveedores'],
+    'mis-clientes.index' => ['mis_clientes'],
+
+    // Paneles. Los contadores se filtran por los módulos del usuario (ContadoresService).
+    'menu.contadores' => 'autenticado',
+    'centro-control' => ['panel'],
+    'reportes' => ['reportes'],
+    'inicio' => ['inicio'],
+
+    // Referidos
+    'referidos.index' => ['referidos'],
+    'referidos.avanzar' => ['referidos'],
+    'referidos.configurar' => ['referidos'],
+    'recomienda.index' => ['recomienda'],
+    'recomienda.invitar' => ['recomienda'],
+    'recomienda.canjear' => ['recomienda'],
+
+    // Ayuda y soporte: la consulta se filtra por usuario o empresa; JCB ve todos (SoporteService).
+    'ayuda.index' => ['ayuda'],
+    'ayuda.tickets.abrir' => ['ayuda'],
+    'ayuda.tickets.responder' => ['ayuda'],
+    'ayuda.tickets.cerrar' => ['ayuda'],
+    'ayuda.paso' => ['ayuda'],
+    'comunicados.index' => ['comunicados'],
+    'comunicados.store' => ['comunicados'],
+];

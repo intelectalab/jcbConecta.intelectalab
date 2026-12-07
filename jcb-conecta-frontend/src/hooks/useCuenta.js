@@ -1,0 +1,77 @@
+import { useCallback } from 'react'
+import toast from 'react-hot-toast'
+import { useAuth } from '../context/AuthContext'
+import * as cuentaApi from '../services/cuenta'
+import { abrirTicket } from '../services/paneles'
+import { erroresCampos, mensajeError } from '../utils/errores'
+import useRecurso from './useRecurso'
+
+/** Preferencias de notificación (se guardan al cambiar cada interruptor). */
+export function usePreferencias() {
+  const r = useRecurso(cuentaApi.obtenerPreferencias)
+  const cambiar = useCallback(async (evento, canal, valor) => {
+    const anteriores = r.datos
+    const nuevas = r.datos.map((p) => (p.evento === evento ? { ...p, [canal]: valor } : p))
+    r.setDatos(nuevas)
+    try { await cuentaApi.guardarPreferencias(nuevas.map(({ evento: e, app, correo }) => ({ evento: e, app, correo }))) } catch (e) {
+      r.setDatos(anteriores); toast.error(mensajeError(e))
+    }
+  }, [r])
+  return { ...r, cambiar }
+}
+
+export function useSesiones() {
+  const r = useRecurso(cuentaApi.obtenerSesiones)
+  const cerrar = useCallback(async (id) => {
+    try { toast.success((await cuentaApi.cerrarSesionRemota(id)).message); r.recargar() } catch (e) { toast.error(mensajeError(e)) }
+  }, [r])
+  return { ...r, cerrar }
+}
+
+export function usePrivacidad() {
+  const { refrescarUsuario } = useAuth()
+  const r = useRecurso(cuentaApi.obtenerPrivacidad)
+  const aceptar = useCallback(async () => {
+    try { toast.success((await cuentaApi.aceptarPrivacidad()).message); r.recargar(); refrescarUsuario() } catch (e) { toast.error(mensajeError(e)) }
+  }, [r, refrescarUsuario])
+  // E18: "Solicitar mis datos" abre un ticket de soporte con un asunto fijo.
+  const solicitarDatos = useCallback(async () => {
+    try {
+      const t = await abrirTicket({ asunto: 'Solicitud de mis datos personales', mensaje: 'Solicito una copia de los datos personales que la plataforma guarda sobre mí y mi empresa.' })
+      toast.success(t.message)
+    } catch (e) { toast.error(mensajeError(e)) }
+  }, [])
+  return { ...r, aceptar, solicitarDatos }
+}
+
+/** Acción de un formulario de la cuenta: si falla avisa y devuelve los errores por campo. Devuelve { ok, errores, respuesta }. */
+async function formulario(fn) {
+  try { return { ok: true, errores: {}, respuesta: await fn() } } catch (e) { toast.error(mensajeError(e)); return { ok: false, errores: erroresCampos(e) } }
+}
+
+const avisar = (r) => { toast.success(r.message); return r }
+
+/** Datos del usuario: guarda el nombre y actualiza la sesión. */
+export function usePerfilUsuario() {
+  const { refrescarUsuario } = useAuth()
+  const guardar = (nombre) => formulario(async () => { avisar(await cuentaApi.actualizarPerfil(nombre)); await refrescarUsuario() })
+  return { guardar }
+}
+
+/** Cambio de contraseña del usuario. */
+export function useCambiarContrasena() {
+  return { cambiar: (datos) => formulario(async () => avisar(await cuentaApi.cambiarPassword(datos))) }
+}
+
+/**
+ * Verificación en dos pasos: iniciar devuelve la clave a registrar en la app; confirmar y desactivar avisan,
+ * llaman a alTerminar (para cerrar la ventana) y actualizan la sesión.
+ */
+export function useDosPasos() {
+  const { refrescarUsuario } = useAuth()
+  return {
+    iniciar: () => formulario(cuentaApi.iniciarDosPasos),
+    confirmar: (codigo, alTerminar) => formulario(async () => { avisar(await cuentaApi.confirmarDosPasos(codigo)); alTerminar?.(); await refrescarUsuario() }),
+    desactivar: (password, alTerminar) => formulario(async () => { avisar(await cuentaApi.desactivarDosPasos(password)); alTerminar?.(); await refrescarUsuario() }),
+  }
+}

@@ -1,0 +1,302 @@
+<?php
+
+use App\Http\Controllers\API\AlmacenController;
+use App\Http\Controllers\API\AnticipoController;
+use App\Http\Controllers\API\ArchivoController;
+use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\BusquedaController;
+use App\Http\Controllers\API\CatalogoAdminController;
+use App\Http\Controllers\API\CatalogoController;
+use App\Http\Controllers\API\ChatController;
+use App\Http\Controllers\API\ChatRevisionController;
+use App\Http\Controllers\API\BitacoraController;
+use App\Http\Controllers\API\CompradorController;
+use App\Http\Controllers\API\ConfiguracionController;
+use App\Http\Controllers\API\CotizacionController;
+use App\Http\Controllers\API\CuentaComercialController;
+use App\Http\Controllers\API\CuentaController;
+use App\Http\Controllers\API\EnvioController;
+use App\Http\Controllers\API\EquipoController;
+use App\Http\Controllers\API\EvaluacionController;
+use App\Http\Controllers\API\FabricanteController;
+use App\Http\Controllers\API\MediaController;
+use App\Http\Controllers\API\MembresiaController;
+use App\Http\Controllers\API\MenuController;
+use App\Http\Controllers\API\MiEmpresaController;
+use App\Http\Controllers\API\MisProductosController;
+use App\Http\Controllers\API\MuestraController;
+use App\Http\Controllers\API\NotificacionController;
+use App\Http\Controllers\API\OrdenController;
+use App\Http\Controllers\API\PagoFabricanteController;
+use App\Http\Controllers\API\PanelController;
+use App\Http\Controllers\API\ReferidoController;
+use App\Http\Controllers\API\SoporteController;
+use App\Http\Controllers\API\PapeleraController;
+use App\Http\Controllers\API\PlanificacionController;
+use App\Http\Controllers\API\RecepcionController;
+use App\Http\Controllers\API\RecomendacionesController;
+use App\Http\Controllers\API\RegistroController;
+use Illuminate\Support\Facades\Route;
+
+/*
+| Toda ruta debe tener nombre y estar declarada en config/permisos_rutas.php.
+| El middleware "permiso" aplica esa tabla; el test RutasDeclaradasTest lo verifica.
+*/
+
+// Públicas
+Route::middleware(['permiso'])->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('auth.login');
+    Route::middleware('throttle:publica')->group(function () {
+        Route::post('auth/recuperar', [AuthController::class, 'recuperar'])->name('auth.recuperar');
+        Route::post('auth/restablecer', [AuthController::class, 'restablecer'])->name('auth.restablecer');
+        Route::get('registro/opciones', [RegistroController::class, 'opciones'])->name('registro.opciones');
+        Route::get('registro/invitacion/{token}', [RegistroController::class, 'invitacion'])->name('registro.invitacion');
+        Route::post('registro', [RegistroController::class, 'store'])->name('registro.store');
+    });
+});
+
+// Fotos y videos de productos: URL firmada y temporal que la API entrega a quien puede ver el producto.
+Route::middleware(['signed', 'permiso'])->group(function () {
+    Route::get('media/imagenes/{imagen}', [MediaController::class, 'imagen'])->whereNumber('imagen')->name('media.imagen');
+    Route::get('media/videos/{producto}', [MediaController::class, 'video'])->whereNumber('producto')->name('media.video');
+    Route::get('media/evidencias/{evidencia}', [MediaController::class, 'evidencia'])->whereNumber('evidencia')->name('media.evidencia');
+});
+
+// Segundo paso del ingreso (solo con token temporal)
+Route::middleware(['auth:sanctum', 'ability:dos-pasos', 'throttle:publica', 'permiso'])
+    ->post('auth/dos-pasos', [AuthController::class, 'dosPasos'])->name('auth.dos-pasos');
+
+// Autenticadas
+Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->group(function () {
+    Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+    Route::get('auth/yo', [AuthController::class, 'yo'])->name('auth.yo');
+    Route::get('menu', [MenuController::class, 'index'])->name('menu');
+
+    Route::get('notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
+    Route::post('notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
+
+    Route::prefix('cuenta')->name('cuenta.')->group(function () {
+        Route::put('perfil', [CuentaController::class, 'actualizarPerfil'])->name('perfil');
+        Route::get('preferencias', [CuentaController::class, 'preferencias'])->name('preferencias');
+        Route::put('preferencias', [CuentaController::class, 'guardarPreferencias'])->name('preferencias.guardar');
+        Route::put('password', [CuentaController::class, 'cambiarPassword'])->name('password');
+        Route::get('sesiones', [CuentaController::class, 'sesiones'])->name('sesiones');
+        Route::delete('sesiones/{id}', [CuentaController::class, 'cerrarSesion'])->whereNumber('id')->name('sesiones.cerrar');
+        Route::post('dos-pasos', [CuentaController::class, 'iniciarDosPasos'])->name('dos-pasos.iniciar');
+        Route::post('dos-pasos/confirmar', [CuentaController::class, 'confirmarDosPasos'])->name('dos-pasos.confirmar');
+        Route::delete('dos-pasos', [CuentaController::class, 'desactivarDosPasos'])->name('dos-pasos.desactivar');
+        Route::get('privacidad', [CuentaController::class, 'privacidad'])->name('privacidad');
+        Route::post('privacidad', [CuentaController::class, 'aceptarPrivacidad'])->name('privacidad.aceptar');
+    });
+
+    Route::prefix('equipo')->name('equipo.')->group(function () {
+        Route::get('/', [EquipoController::class, 'index'])->name('index');
+        Route::post('/', [EquipoController::class, 'store'])->name('store');
+        Route::patch('{usuario}', [EquipoController::class, 'update'])->whereNumber('usuario')->name('update');
+        Route::post('{usuario}/reenviar-acceso', [EquipoController::class, 'reenviarAcceso'])->whereNumber('usuario')->name('reenviar-acceso');
+        Route::get('permisos', [EquipoController::class, 'permisos'])->name('permisos');
+    });
+
+    Route::get('bitacora', [BitacoraController::class, 'index'])->name('bitacora.index');
+
+    Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
+    Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+
+    Route::get('papelera', [PapeleraController::class, 'entidades'])->name('papelera.entidades');
+    Route::get('papelera/{entidad}', [PapeleraController::class, 'index'])->name('papelera.index');
+    Route::post('papelera/{entidad}/{id}/restaurar', [PapeleraController::class, 'restaurar'])->whereNumber('id')->name('papelera.restaurar');
+
+    // Fabricantes
+    Route::get('fabricantes', [FabricanteController::class, 'index'])->name('fabricantes.index');
+    Route::post('fabricantes/invitar', [FabricanteController::class, 'invitar'])->name('fabricantes.invitar');
+    Route::patch('fabricantes/{fabricante}/estado', [FabricanteController::class, 'estado'])->whereNumber('fabricante')->name('fabricantes.estado');
+    Route::patch('fabricantes/{fabricante}/plan', [FabricanteController::class, 'plan'])->whereNumber('fabricante')->name('fabricantes.plan');
+
+    // Evaluación de fabricantes
+    Route::prefix('evaluacion')->name('evaluacion.')->whereNumber(['fabricante', 'documento'])->group(function () {
+        Route::get('/', [EvaluacionController::class, 'index'])->name('index');
+        Route::get('{fabricante}', [EvaluacionController::class, 'show'])->name('show');
+        Route::patch('{fabricante}/documentos/{documento}', [EvaluacionController::class, 'documento'])->name('documento');
+        Route::put('{fabricante}/puntajes', [EvaluacionController::class, 'puntajes'])->name('puntajes');
+        Route::post('{fabricante}/decision', [EvaluacionController::class, 'decision'])->name('decision');
+    });
+
+    // Compradores
+    Route::prefix('compradores')->name('compradores.')->whereNumber(['comprador', 'documento'])->group(function () {
+        Route::get('/', [CompradorController::class, 'index'])->name('index');
+        Route::get('{comprador}/documentos', [CompradorController::class, 'documentos'])->name('documentos');
+        Route::patch('{comprador}/documentos/{documento}', [CompradorController::class, 'verificarDocumento'])->name('documentos.verificar');
+        Route::patch('{comprador}/estado', [CompradorController::class, 'estado'])->name('estado');
+        Route::patch('{comprador}/plan', [CompradorController::class, 'plan'])->name('plan');
+    });
+
+    // Membresías (JCB)
+    Route::prefix('membresias')->name('membresias.')->group(function () {
+        Route::get('planes', [MembresiaController::class, 'planes'])->name('planes');
+        Route::put('planes/{plan}', [MembresiaController::class, 'actualizarPlan'])->whereNumber('plan')->name('planes.update');
+        Route::get('solicitudes', [MembresiaController::class, 'solicitudes'])->name('solicitudes');
+        Route::post('solicitudes/{solicitud}/aplicar', [MembresiaController::class, 'aplicar'])->whereNumber('solicitud')->name('solicitudes.aplicar');
+        Route::post('solicitudes/{solicitud}/rechazar', [MembresiaController::class, 'rechazar'])->whereNumber('solicitud')->name('solicitudes.rechazar');
+    });
+
+    // Portal de la empresa (comprador o fabricante)
+    Route::get('mi-empresa', [MiEmpresaController::class, 'show'])->name('mi-empresa.show');
+    Route::put('mi-empresa', [MiEmpresaController::class, 'update'])->name('mi-empresa.update');
+    Route::post('mi-empresa/documentos', [MiEmpresaController::class, 'subirDocumento'])->name('mi-empresa.documentos');
+    Route::get('mi-empresa/verificacion', [MiEmpresaController::class, 'verificacion'])->name('mi-empresa.verificacion');
+    Route::get('mi-empresa/direcciones', [MiEmpresaController::class, 'direcciones'])->name('mi-empresa.direcciones');
+    Route::post('mi-empresa/direcciones', [MiEmpresaController::class, 'agregarDireccion'])->name('mi-empresa.direcciones.store');
+    Route::patch('mi-empresa/direcciones/{id}/principal', [MiEmpresaController::class, 'hacerPrincipal'])->whereNumber('id')->name('mi-empresa.direcciones.principal');
+    Route::get('mi-membresia', [MiEmpresaController::class, 'membresia'])->name('mi-membresia.show');
+    Route::post('mi-membresia/solicitud', [MiEmpresaController::class, 'solicitarPlan'])->name('mi-membresia.solicitar');
+
+    // Archivos privados (el controlador verifica el permiso sobre cada archivo)
+    Route::get('archivos/documentos/{documento}', [ArchivoController::class, 'documento'])->whereNumber('documento')->name('archivos.documento');
+
+    // Búsqueda global
+    Route::get('buscar', [BusquedaController::class, 'index'])->name('buscar');
+
+    // Mis productos (fabricante)
+    Route::prefix('mis-productos')->name('mis-productos.')->whereNumber('id')->group(function () {
+        Route::get('/', [MisProductosController::class, 'index'])->name('index');
+        Route::post('/', [MisProductosController::class, 'store'])->name('store');
+        Route::get('{id}', [MisProductosController::class, 'show'])->name('show');
+        Route::post('{id}', [MisProductosController::class, 'update'])->name('update');
+        Route::patch('{id}/pausa', [MisProductosController::class, 'pausa'])->name('pausa');
+        Route::delete('{id}', [MisProductosController::class, 'destroy'])->name('destroy');
+    });
+
+    // Catálogo y videos (JCB)
+    Route::get('catalogo-admin', [CatalogoAdminController::class, 'index'])->name('catalogo-admin.index');
+    Route::get('catalogo-admin/{producto}', [CatalogoAdminController::class, 'show'])->whereNumber('producto')->name('catalogo-admin.show');
+    Route::patch('catalogo-admin/{producto}/moderar', [CatalogoAdminController::class, 'moderar'])->whereNumber('producto')->name('catalogo-admin.moderar');
+
+    // Recomendaciones (JCB)
+    Route::get('recomendaciones', [RecomendacionesController::class, 'index'])->name('recomendaciones.index');
+    Route::put('recomendaciones', [RecomendacionesController::class, 'update'])->name('recomendaciones.update');
+
+    // Catálogo del comprador
+    Route::get('catalogo', [CatalogoController::class, 'index'])->name('catalogo.index');
+    Route::get('catalogo/{producto}', [CatalogoController::class, 'show'])->whereNumber('producto')->name('catalogo.producto');
+    Route::post('favoritos/{producto}', [CatalogoController::class, 'alternarFavorito'])->whereNumber('producto')->name('favoritos.alternar');
+    Route::get('favoritos', [CatalogoController::class, 'favoritos'])->name('favoritos.index');
+    Route::get('recomendados', [CatalogoController::class, 'recomendados'])->name('recomendados');
+    Route::get('fabricantes-verificados', [CatalogoController::class, 'fabricantes'])->name('fabricantes-verificados.index');
+    Route::get('fabricantes-verificados/{fabricante}', [CatalogoController::class, 'fabricante'])->whereNumber('fabricante')->name('fabricantes-verificados.show');
+
+    // Cotizaciones (JCB, comprador y fabricante: cada uno ve las suyas)
+    Route::prefix('cotizaciones')->name('cotizaciones.')->whereNumber('id')->group(function () {
+        Route::get('/', [CotizacionController::class, 'index'])->name('index');
+        Route::get('uso', [CotizacionController::class, 'uso'])->name('uso');
+        Route::post('/', [CotizacionController::class, 'store'])->name('store');
+        Route::get('{id}', [CotizacionController::class, 'show'])->name('show');
+        Route::post('{id}/responder', [CotizacionController::class, 'responder'])->name('responder');
+        Route::post('{id}/rechazar', [CotizacionController::class, 'rechazar'])->name('rechazar');
+        Route::post('{id}/contraoferta', [CotizacionController::class, 'contraoferta'])->name('contraoferta');
+        Route::post('{id}/contraoferta/resolver', [CotizacionController::class, 'resolverContraoferta'])->name('contraoferta.resolver');
+        Route::post('{id}/aceptar', [CotizacionController::class, 'aceptar'])->name('aceptar');
+    });
+
+    // Muestras
+    Route::get('muestras', [MuestraController::class, 'index'])->name('muestras.index');
+    Route::post('muestras/{id}/accion', [MuestraController::class, 'accion'])->whereNumber('id')->name('muestras.accion');
+
+    // Chat protegido (comprador y fabricante)
+    Route::prefix('chat')->name('chat.')->whereNumber('id')->group(function () {
+        Route::get('hilos', [ChatController::class, 'index'])->name('index');
+        Route::post('hilos', [ChatController::class, 'abrir'])->name('abrir');
+        Route::get('hilos/{id}', [ChatController::class, 'show'])->name('show');
+        Route::post('hilos/{id}/mensajes', [ChatController::class, 'enviar'])->name('enviar');
+        Route::post('mensajes/{id}/apelar', [ChatController::class, 'apelar'])->name('apelar');
+    });
+
+    // Chat · revisión (JCB)
+    Route::prefix('chat-revision')->name('chat-revision.')->whereNumber('id')->group(function () {
+        Route::get('/', [ChatRevisionController::class, 'index'])->name('index');
+        Route::get('hilos/{id}', [ChatRevisionController::class, 'hilo'])->name('hilo');
+        Route::post('mensajes/{id}/revisar', [ChatRevisionController::class, 'revisar'])->name('revisar');
+        Route::post('apelaciones/{id}', [ChatRevisionController::class, 'apelacion'])->name('apelacion');
+    });
+
+    // Órdenes TRADE PROTECT (JCB todas; comprador y fabricante las suyas)
+    Route::prefix('ordenes')->name('ordenes.')->whereNumber(['id', 'incidencia'])->group(function () {
+        Route::get('/', [OrdenController::class, 'index'])->name('index');
+        Route::get('{id}', [OrdenController::class, 'show'])->name('show');
+        Route::post('{id}/hitos', [OrdenController::class, 'hito'])->name('hito');
+        Route::post('{id}/terminos', [OrdenController::class, 'terminos'])->name('terminos');
+        Route::post('{id}/evidencias', [OrdenController::class, 'evidencia'])->name('evidencias');
+        Route::post('{id}/incidencias', [OrdenController::class, 'reportarIncidencia'])->name('incidencias.store');
+        Route::post('{id}/incidencias/{incidencia}/responder', [OrdenController::class, 'responderIncidencia'])->name('incidencias.responder');
+        Route::post('{id}/incidencias/{incidencia}/resolver', [OrdenController::class, 'resolverIncidencia'])->name('incidencias.resolver');
+        Route::post('{id}/calificacion', [OrdenController::class, 'calificar'])->name('calificar');
+        Route::post('{id}/saldo', [OrdenController::class, 'saldo'])->name('saldo');
+        Route::get('{id}/documentos/{clave}', [OrdenController::class, 'documento'])->where('clave', '[a-z_]+')->name('documento');
+    });
+
+    // ADVANCE CONTROL (JCB) y Mis anticipos (comprador)
+    Route::prefix('anticipos')->name('anticipos.')->whereNumber('id')->group(function () {
+        Route::get('/', [AnticipoController::class, 'index'])->name('index');
+        Route::post('/', [AnticipoController::class, 'store'])->name('store');
+        Route::post('{id}/accion', [AnticipoController::class, 'accion'])->name('accion');
+        Route::get('{id}/ordenes', [AnticipoController::class, 'vinculables'])->name('vinculables');
+        Route::get('{id}/comprobante', [AnticipoController::class, 'comprobante'])->name('comprobante');
+    });
+
+    // Recepción y logística (JCB)
+    Route::get('recepcion', [RecepcionController::class, 'index'])->name('recepcion.index');
+    Route::post('recepcion/{id}', [RecepcionController::class, 'store'])->whereNumber('id')->name('recepcion.store');
+
+    // Planificación (JCB y fabricante)
+    Route::get('planificacion', [PlanificacionController::class, 'index'])->name('planificacion.index');
+
+    // Almacén (JCB)
+    Route::get('almacen', [AlmacenController::class, 'index'])->name('almacen.index');
+    Route::post('almacen/ingresos', [AlmacenController::class, 'ingreso'])->name('almacen.ingreso');
+    Route::post('almacen/{id}/salida', [AlmacenController::class, 'salida'])->whereNumber('id')->name('almacen.salida');
+
+    // Embalaje y envío (JCB)
+    Route::get('envios', [EnvioController::class, 'index'])->name('envios.index');
+    Route::post('envios/{id}', [EnvioController::class, 'guardar'])->whereNumber('id')->name('envios.guardar');
+    Route::get('envios/{id}/foto', [EnvioController::class, 'foto'])->whereNumber('id')->name('envios.foto');
+
+    // Pagos al fabricante y registro económico (JCB)
+    Route::prefix('pagos-fabricante')->name('pagos-fabricante.')->whereNumber(['id', 'pago'])->group(function () {
+        Route::get('/', [PagoFabricanteController::class, 'index'])->name('index');
+        Route::get('{id}', [PagoFabricanteController::class, 'show'])->name('show');
+        Route::post('{id}', [PagoFabricanteController::class, 'store'])->name('store');
+        Route::get('comprobantes/{pago}', [PagoFabricanteController::class, 'comprobante'])->name('comprobante');
+    });
+
+    // Estado de cuenta y Mis proveedores (comprador); Mis clientes (fabricante)
+    Route::get('estado-cuenta', [CuentaComercialController::class, 'estadoCuenta'])->name('estado-cuenta.index');
+    Route::get('estado-cuenta/pdf', [CuentaComercialController::class, 'estadoCuentaPdf'])->name('estado-cuenta.pdf');
+    Route::get('mis-proveedores', [CuentaComercialController::class, 'proveedores'])->name('mis-proveedores.index');
+    Route::post('mis-proveedores/recompra/{orden}', [CuentaComercialController::class, 'recomprar'])->whereNumber('orden')->name('mis-proveedores.recompra');
+    Route::get('mis-clientes', [CuentaComercialController::class, 'clientes'])->name('mis-clientes.index');
+
+    // Paneles
+    Route::get('menu/contadores', [PanelController::class, 'contadores'])->name('menu.contadores');
+    Route::get('centro-control', [PanelController::class, 'centroControl'])->name('centro-control');
+    Route::get('reportes', [PanelController::class, 'reportes'])->name('reportes');
+    Route::get('inicio', [PanelController::class, 'inicio'])->name('inicio');
+
+    // Programa de referidos (JCB) y Recomienda y gana (empresas)
+    Route::get('referidos', [ReferidoController::class, 'index'])->name('referidos.index');
+    Route::post('referidos/{id}/estado', [ReferidoController::class, 'avanzar'])->whereNumber('id')->name('referidos.avanzar');
+    Route::put('referidos/configuracion', [ReferidoController::class, 'configurar'])->name('referidos.configurar');
+    Route::get('recomienda', [ReferidoController::class, 'mio'])->name('recomienda.index');
+    // E31: hasta 20 recomendaciones por hora por usuario.
+    Route::post('recomienda', [ReferidoController::class, 'invitar'])->middleware('throttle:20,60')->name('recomienda.invitar');
+    Route::post('recomienda/canje', [ReferidoController::class, 'canjear'])->name('recomienda.canjear');
+
+    // Ayuda y soporte, comunicados
+    Route::prefix('ayuda')->name('ayuda.')->whereNumber(['id', 'paso'])->group(function () {
+        Route::get('/', [SoporteController::class, 'index'])->name('index');
+        Route::post('tickets', [SoporteController::class, 'abrir'])->name('tickets.abrir');
+        Route::post('tickets/{id}/mensajes', [SoporteController::class, 'responder'])->name('tickets.responder');
+        Route::post('tickets/{id}/cerrar', [SoporteController::class, 'cerrar'])->name('tickets.cerrar');
+        Route::post('pasos/{paso}', [SoporteController::class, 'paso'])->name('paso');
+    });
+    Route::get('comunicados', [SoporteController::class, 'comunicados'])->name('comunicados.index');
+    Route::post('comunicados', [SoporteController::class, 'comunicar'])->name('comunicados.store');
+});

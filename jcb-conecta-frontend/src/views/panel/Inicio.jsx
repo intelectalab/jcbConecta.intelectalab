@@ -1,0 +1,174 @@
+import { Banknote, FileText, Gift, Package, Plus, Search, ShieldCheck, Star, Tag } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import GrillaProductos from '../../components/catalogo/GrillaProductos'
+import ModalesExploracion from '../../components/catalogo/ModalesExploracion'
+import Boton from '../../components/common/Boton'
+import Cargando from '../../components/common/Cargando'
+import EncabezadoPagina from '../../components/common/EncabezadoPagina'
+import EstadoVacio from '../../components/common/EstadoVacio'
+import { Calificacion } from '../../components/common/Estrellas'
+import GraficoBarras from '../../components/common/GraficoBarras'
+import MensajeError from '../../components/common/MensajeError'
+import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import { BarraAvance } from '../../components/ordenes/Avance'
+import useExploracion from '../../hooks/useExploracion'
+import { useInicio } from '../../hooks/usePaneles'
+import { duracion, fecha, monto, serieMensual } from '../../utils/formato'
+
+/** Inicio del comprador y del fabricante: indicadores, accesos y Recomienda y gana. */
+export default function Inicio() {
+  const r = useInicio()
+  const exp = useExploracion(() => r.recargar())
+  if (r.error) return <MensajeError mensaje={r.error} alReintentar={r.recargar} />
+  if (!r.datos) return <Cargando />
+  return r.datos.tipo === 'comprador' ? <><InicioComprador d={r.datos} exp={exp} /><ModalesExploracion exp={exp} /></> : <InicioFabricante d={r.datos} />
+}
+
+function BannerReferidos({ r }) {
+  const navegar = useNavigate()
+  return (
+    <>
+      {r.premio_hasta && (
+        <p className="rounded-control border border-aviso bg-aviso-fondo px-3 py-2 text-sm text-aviso">
+          Tienes el plan <b>{r.plan}</b> como premio por tus recomendaciones hasta el <b>{fecha(r.premio_hasta)}</b>. Después volverás a tu plan <b>{r.plan_base}</b>.
+        </p>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-tarjeta border border-borde border-l-4 border-l-aviso bg-superficie p-4">
+        <div className="flex items-center gap-3">
+          <span className="rounded-control bg-aviso-fondo p-2 text-aviso"><Gift className="size-5" aria-hidden /></span>
+          <div>
+            <b>Recomienda y gana</b>
+            <div className="text-xs text-texto-suave">{r.puntos} puntos · nivel {r.nivel.nivel} · {r.nivel.calificados} referidos calificados
+              {r.proximo ? ` · te faltan ${r.proximo.faltan} pts para «${r.proximo.nombre}»` : ''}</div>
+          </div>
+        </div>
+        <Boton tamano="sm" onClick={() => navegar('/recomienda-y-gana')}>Ver programa</Boton>
+      </div>
+    </>
+  )
+}
+
+function InicioComprador({ d, exp }) {
+  const navegar = useNavigate()
+  const i = d.indicadores
+  return (
+    <div className="flex flex-col gap-4">
+      <EncabezadoPagina titulo={`Hola, ${d.empresa.contacto?.split(' ')[0] ?? ''}`} descripcion={`${d.empresa.razon_social} · ${d.empresa.ciudad ?? ''}`}
+        acciones={<Boton icono={Search} onClick={() => navegar('/catalogo')}>Explorar catálogo</Boton>} />
+      <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <TarjetaIndicador etiqueta="Cotizaciones del mes" icono={FileText} valor={`${i.cotizaciones_mes}${i.limite != null ? ` / ${i.limite}` : ''}`} detalle={`Plan ${i.plan}`} />
+        <TarjetaIndicador etiqueta="Órdenes en curso" icono={ShieldCheck} valor={i.ordenes_en_curso} detalle={`${i.ordenes} en total`} />
+        <TarjetaIndicador etiqueta="Por aceptar" icono={Tag} valor={i.por_aceptar} detalle="Cotizaciones respondidas" />
+        <TarjetaIndicador etiqueta="Anticipos" icono={Banknote} valor={monto(i.anticipos_activos)} detalle="Activos" />
+      </div>
+      <BannerReferidos r={d.referidos} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tarjeta titulo="Mis compras por mes (US$)"><GraficoBarras datos={serieMensual(d.compras_por_mes)} formato={monto} color="var(--color-aviso)" /></Tarjeta>
+        <Tarjeta titulo="Mis favoritos" acciones={<Boton tamano="sm" variante="fantasma" onClick={() => navegar('/favoritos')}>Ver todos</Boton>}>
+          {!d.favoritos.length ? <EstadoVacio mensaje="Sin favoritos aún." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {d.favoritos.map((p) => (
+                <li key={p.id}><button type="button" onClick={() => exp.abrir(p.id)} className="flex w-full items-center gap-3 py-2 text-left text-sm">
+                  {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded-control object-cover" /> : <span className="size-10 rounded-control bg-superficie-alt" />}
+                  <span><b>{p.nombre}</b><span className="block text-xs text-texto-suave">{p.fabricante.razon_social} · {monto(p.precio)}</span></span>
+                </button></li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+      <Tarjeta titulo="Recomendados para ti" acciones={<Boton tamano="sm" variante="fantasma" onClick={() => navegar('/recomendados')}>Ver todos</Boton>}>
+        <GrillaProductos productos={d.recomendados} vacio="Aún no hay productos publicados." alAbrir={exp.abrir} alFavorito={exp.favorito} />
+      </Tarjeta>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tarjeta titulo="Mis órdenes">
+          {!d.ordenes.length ? <EstadoVacio mensaje="Sin órdenes." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {d.ordenes.map((o) => (
+                <li key={o.id}><button type="button" onClick={() => navegar(`/mis-ordenes/${o.id}`)} className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm">
+                  <span><b>{o.codigo}</b> · {o.producto}<span className="block text-xs text-texto-suave">{o.logistica}</span></span>
+                  <BarraAvance hito={o.hito} ancho="w-24" />
+                </button></li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+        <Tarjeta titulo="Cotizaciones por responder">
+          {!d.por_aceptar.length ? <EstadoVacio mensaje="Nada pendiente." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {d.por_aceptar.map((q) => (
+                <li key={q.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span><b>{q.codigo}</b> · {q.producto}<span className="block text-xs text-texto-suave">Oferta {monto(q.precio)} · {q.plazo_dias} días</span></span>
+                  <Boton tamano="sm" onClick={() => navegar('/mis-cotizaciones')}>Revisar</Boton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+    </div>
+  )
+}
+
+function InicioFabricante({ d }) {
+  const navegar = useNavigate()
+  const i = d.indicadores
+  const usoProductos = i.limite_productos ? Math.round((i.productos / i.limite_productos) * 100) : 0
+  return (
+    <div className="flex flex-col gap-4">
+      <EncabezadoPagina titulo={`Panel de ${d.empresa.razon_social}`} descripcion={[d.empresa.rubro, d.empresa.punto_produccion].filter(Boolean).join(' · ')}
+        acciones={<Boton icono={Plus} onClick={() => navegar('/mis-productos')}>Subir producto</Boton>} />
+      <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <TarjetaIndicador etiqueta="Solicitudes nuevas" icono={FileText} valor={i.solicitudes} detalle="Por cotizar" />
+        <TarjetaIndicador etiqueta="Órdenes activas" icono={ShieldCheck} valor={i.ordenes_activas} detalle={`${i.ordenes} en total`} />
+        <TarjetaIndicador etiqueta="Productos" icono={Package} valor={`${i.productos}${i.limite_productos ? ` / ${i.limite_productos}` : ''}`} detalle={`Plan ${i.plan}`} />
+        <TarjetaIndicador etiqueta="Calificación" icono={Star} valor={i.calificacion.promedio ? i.calificacion.promedio.toLocaleString('es-PE', { minimumFractionDigits: 1 }) : '—'}
+          detalle={`${i.calificacion.entregados} pedidos entregados`} />
+      </div>
+      <BannerReferidos r={d.referidos} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tarjeta titulo="Ventas por mes (US$)"><GraficoBarras datos={serieMensual(d.ventas_por_mes)} formato={monto} /></Tarjeta>
+        <Tarjeta titulo="Mis productos más vistos" acciones={<span className="text-xs text-texto-suave">Este mes</span>}>
+          {!d.mas_vistos.length ? <EstadoVacio mensaje="Sube tu primer producto." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {d.mas_vistos.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 py-2 text-sm">
+                  {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded-control object-cover" /> : <span className="size-10 rounded-control bg-superficie-alt" />}
+                  <span className="flex-1"><b>{p.nombre}</b><span className="block text-xs text-texto-suave">{p.vistas} vistas este mes</span></span>
+                  <span className="text-xs text-texto-suave">{p.cotizaciones} cotiz.</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tarjeta titulo="Solicitudes por cotizar">
+          {!d.solicitudes.length ? <EstadoVacio mensaje="No tienes solicitudes pendientes." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {d.solicitudes.map((q) => (
+                <li key={q.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span><b>{q.codigo}</b> · {q.producto}<span className="block text-xs text-texto-suave">{q.cantidad.toLocaleString('es-PE')} u. · {q.ciudad}</span></span>
+                  <Boton tamano="sm" onClick={() => navegar('/solicitudes')}>Cotizar</Boton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Tarjeta>
+        <Tarjeta titulo={`Uso de tu plan ${d.plan.nombre}`}>
+          <div className="flex flex-col gap-3 text-sm">
+            <div>
+              <div className="flex justify-between"><span>Productos</span><b>{i.productos}{i.limite_productos ? ` / ${i.limite_productos}` : ''}</b></div>
+              <div className="mt-1 h-1.5 rounded-full bg-superficie-alt"><div className="h-full rounded-full bg-primario" style={{ width: `${Math.min(100, usoProductos)}%` }} /></div>
+            </div>
+            <div className="flex justify-between"><span>Duración máxima de video</span><b>{duracion(d.plan.video_max_segundos)}</b></div>
+            <div className="flex justify-between"><span>Nivel de recomendación</span><b>{d.plan.nivel_recomendacion ?? '—'} / 3</b></div>
+            <div className="flex items-center justify-between"><span>Calificación</span><Calificacion datos={i.calificacion} /></div>
+            <div><Boton tamano="sm" variante="secundario" onClick={() => navegar('/mi-membresia')}>Ver planes</Boton></div>
+          </div>
+        </Tarjeta>
+      </div>
+    </div>
+  )
+}

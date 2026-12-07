@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd jcb-conecta-backend\\public && php -d upload_max_filesize=110M -d post_max_size=120M -d memory_limit=512M -S 127.0.0.1:8000 ..\\vendor\\laravel\\framework\\src\\Illuminate\\Foundation\\resources\\server.php"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "jcb-conecta-frontend", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

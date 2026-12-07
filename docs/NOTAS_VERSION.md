@@ -1,0 +1,196 @@
+# JCB CONECTA - Notas de versión
+
+## Revisión general · Correcciones E7 a E35 (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Seguridad**:
+  - Límite de ingreso por cuenta desde cualquier IP, con aviso por correo.
+  - Límite de códigos en el segundo paso; un código ya usado no se acepta otra vez.
+  - Errores siempre en español.
+  - Descargas con nombres con tildes.
+  - La lectura de conversaciones por JCB queda en la bitácora.
+  - Recomendaciones con un mensaje neutro y un límite de uso.
+- **Privacidad**:
+  - El fabricante no ve el anticipo del comprador.
+  - En la modalidad B el comprador ve solo su total (Q4).
+- **Reglas de negocio**:
+  - Un anticipo debe cubrir la condición de pago para vincularse.
+  - Filtro de contacto en productos y muestras.
+  - Los ingresos al almacén no superan la orden.
+  - Límites para cantidades y montos.
+- **Reglas de operación configurables**: 9 umbrales en Configuración (atraso, plazo de incidencias, aprobación de fabricantes, validez, invitaciones, capacidad y contraoferta sugerida).
+- **Impuesto en cotizaciones**: el fabricante indica si su precio incluye impuesto; todo se calcula y se muestra sin impuesto.
+- **Papelera**: fotos y variantes de productos, y documentos de empresas.
+- **Frontend**:
+  - Buscador con órdenes y cotizaciones.
+  - Errores visibles con "Reintentar".
+  - Iconos en lugar de símbolos.
+  - Límites de archivo unificados.
+  - Toda la lógica de las pantallas pasa por hooks.
+- Detalle por código en `docs/CAMBIOS_REVISION.md`.
+
+### Base de datos
+Migración `2026_12_14_100000_ajustes_revision_general`. Documentada en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, sección 17.
+
+## E6 · Paneles y red (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Corrección E6** (aprobada): la API ya no acepta un anticipo para una orden iniciada, con anticipo o con otro anticipo por verificar.
+- **Centro de control** (JCB): valor transado, ingreso JCB, pipeline y alertas abiertas; "Requiere atención" (anticipos, cotizaciones sin responder, órdenes fuera de plan, incidencias, mensajes retenidos y productos por moderar); embudo comercial; valor transado por mes; red de fabricantes (carga / capacidad, horas de respuesta y cumplimiento de hitos, P-21); actividad reciente.
+- **Reportes** (JCB): volumen operado, ingreso JCB, conversión cotización a orden, incidencias abiertas, órdenes por mes, fabricantes por plan, modalidad A/B y top de fabricantes por calificación; rango de fechas y exportación a Excel.
+- **Inicio** del comprador (cotizaciones del mes / límite, órdenes en curso, por aceptar, anticipos activos, compras por mes, favoritos, recomendados, órdenes y cotizaciones por responder) y del fabricante (solicitudes, órdenes activas, productos / límite, calificación, ventas por mes, productos más vistos con vistas reales, solicitudes por cotizar y uso del plan). Es la primera pantalla de ambos.
+- **Recomienda y gana** (empresas): código y enlace propios, compartir por WhatsApp, puntos, nivel, próximo premio, mis referidos, premios con canje y reglas. El registro con `?ref=` deja el referido "Registrado".
+- **Programa de referidos** (JCB): indicadores, avance de cada referido (Invitado → Registrado → En evaluación → Calificado o Rechazado), premios canjeados, ranking y configuración (puntos por tipo, vencimiento, puntos de cada premio).
+- **Premios**: plan superior por 1, 3 o 12 meses (vuelve al plan base con la tarea diaria `premios:vencer`) o beneficios por días; los puntos vencen según la configuración.
+- **Ayuda y soporte**: preguntas frecuentes, primeros pasos (5 por rol) y tickets TK-0001… con conversación; JCB lo ve como **Soporte (tickets)**, responde y cierra.
+- **Comunicados** (JCB): a compradores activos, fabricantes aprobados o ambos (P-39); llegan a la campana con el mensaje.
+- **Contadores en el menú** (pendientes por módulo) y **pestañas inferiores en celular** para comprador y fabricante (Inicio, Catálogo o Productos, Pedidos, Chat, Cuenta). Indicadores en dos columnas en pantallas chicas.
+
+### Base de datos
+Migraciones `2026_12_13_100000` y `2026_12_13_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 15 y 16.
+
+### Requisito para el servidor
+La tarea diaria `premios:vencer` corre con el mismo cron de `schedule:run` (ver E3).
+
+## E5 · Logística y finanzas (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Recepción** ahora pide las unidades recibidas y la ubicación, y crea el **ingreso al almacén** en la misma acción (P-18).
+- **Almacén** (JCB): indicadores Unidades en almacén, Órdenes con mercadería y Movimientos; saldo por orden (ubicación, ingresado, despachado, saldo); movimientos recientes (MV-0001…); Registrar ingreso (solo órdenes con recepción) y Registrar salida a despacho (exige la ficha de envío y no supera el saldo).
+- **Embalaje y envío** (JCB): ficha por orden desde "Control de calidad" con bultos, peso, dimensiones, observaciones y foto, y la ficha de envío (consignatario, destino, ruta, vía, transportista, guía, fecha de salida y fecha de entrega). Estado calculado: Sin datos, Embalada, En tránsito, Entregada.
+- **Entrega al comprador por el envío (P-20)**: el hito «Entregado al comprador» ya no se marca con un botón; lo registra la fecha de entrega, que exige la salida y todo el saldo del almacén despachado. Con la entrega, la ficha queda cerrada.
+- **Pagos y registro económico** (JCB): indicadores Pagado a fabricantes, Órdenes en trading (B) e intermediación (A); tabla por orden (valor, comisión o margen, pagado, saldo); detalle con documentos exigidos por modalidad, pagos registrados y registro de pago (importe, fecha, comprobante u operación, concepto, archivo opcional). No se paga más que el valor de la mercadería (P-02). El fabricante recibe aviso de cada pago.
+- **Estado de cuenta** (comprador): cargos (órdenes, con su etapa, P-16), abonos (anticipos Confirmado, Comprometido o Aplicado y el pago del saldo), saldo por pagar y saldo a favor; Exportar a Excel e Imprimir en PDF.
+- **Mis proveedores** (comprador): fabricantes con los que operó, con calificación, órdenes y total; **Recomprar** crea una cotización con la misma cantidad, tallas e Incoterm (queda ligada a la orden de origen); **Escribir** abre el chat.
+- **Mis clientes** (fabricante): cliente, ciudad, órdenes, valor de su mercadería y última orden.
+- **Documentos PDF**: Packing list (bultos de la ficha de embalaje o estimados con los parámetros de costeo), Factura comercial informativa y Guía de remisión Gamarra, en el expediente de la orden según la parte.
+
+### Base de datos
+Migraciones `2026_12_12_100000` y `2026_12_12_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 13 y 14.
+
+## E4 · Operación: órdenes, anticipos y TRADE PROTECT (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Órdenes** (JCB) y **Mis órdenes** (comprador y fabricante): indicadores Valor en curso, Atrasadas, Entregadas y Con incidencia; vista Tabla (búsqueda, vistas Todas / En producción / En tránsito / Entregadas / Con incidencia / Atrasadas, orden por columna, paginación de 8, exportación a Excel) y vista Tablero por etapa. Cada parte ve solo sus órdenes; el fabricante ve el valor de su mercadería y no el total del comprador.
+- **Expediente 360°** con pestañas Resumen, Costeo, Producción, Documentos, Pagos, Términos y Auditoría. Costeo y Auditoría solo para JCB; Pagos no se muestra al fabricante; la comisión solo la ve el comprador en modalidad A (P-34).
+- **Hitos TRADE PROTECT** con fechas plan y real y desvío: 1 se marca al vincular el anticipo, 2 a 4 los marca el fabricante (o JCB), 5 solo al registrar la recepción (P-18) y 6 lo marca JCB. La producción no se inicia sin los términos aceptados por ambas partes (P-19).
+- **Términos** de la orden con aceptación de cada parte (fecha e IP, visible para JCB).
+- **Evidencias de producción** (fotos, video o informe PDF) del fabricante, guardadas en el disco privado y servidas con URL firmada.
+- **Incidencias**: las reporta el comprador (hasta 72 h después de la entrega) o JCB, el fabricante responde y JCB resuelve (P-29). Se rechazan datos de contacto.
+- **ADVANCE CONTROL** (JCB): indicadores Por verificar, Disponibles, Comprometidos y Aplicados; filtro por estado; acciones Verificar pago, Confirmar, Vincular a orden, Reembolsar y Cerrar. "Aplicado" es automático al entregar la orden (P-07). Comprobante protegido por permisos.
+- **Mis anticipos** (comprador): registro con monto sugerido según la condición de pago (P-06), referencia, fecha, comprobante opcional (PDF o imagen hasta 5 MB) y orden.
+- **Pagos** de la orden: cronograma (anticipo y saldo contra despacho con estados Programado / Por cobrar / Pagado) y registro del pago del saldo (JCB).
+- **Recepción y logística** (JCB): órdenes por recibir y estado logístico; el registro (fecha, bultos, peso, estado y observaciones) marca el hito «Recibido en JCB».
+- **Planificación** (JCB) y **Planificación y capacidad** (fabricante): cronograma por hitos, capacidad del mes frente al plan (rojo más de 85 %, ámbar más de 60 %) y calendario de entregas.
+- **Documentos PDF** (dompdf): Proforma, Orden de compra, Acta de recepción y Constancia de entrega, cada uno solo para la parte que corresponde. Cada descarga queda en la bitácora.
+- **Calificación** del fabricante (una por orden entregada): promedio, opiniones y pedidos entregados en Fabricantes (JCB), Fabricantes verificados, perfil público (con opiniones sin la razón social del comprador), ficha de producto y expediente. La calificación entra al puntaje de recomendaciones.
+- Botón **Ver orden** en el detalle de la cotización aceptada.
+- **Configuración**: grupo "Costeo referencial" (peso por prenda, flete por kg y seguro).
+
+### Base de datos
+Migraciones `2026_12_11_100000` y `2026_12_11_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 11 y 12. La primera crea el plan de hitos de las órdenes existentes.
+
+### Requisito para el servidor
+Datos de JCB para los PDF en el `.env`: `JCB_RAZON_SOCIAL`, `JCB_RUC`, `JCB_DIRECCION` y `JCB_ALMACEN` (si faltan, los PDF salen sin RUC ni dirección).
+
+## E3 · Motor comercial y chat protegido (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Solicitar cotización** desde la ficha: cantidad (mínimo del producto), indicaciones y muestra; o **por tallas y colores** (matriz, Incoterm, fecha requerida, muestra, especificaciones). Límite mensual del plan (cuenta todas las solicitudes del mes, P-24). Códigos CT-0001 sin huecos.
+- **Responder** (fabricante): precios por escala de volumen, plazo, validez de la oferta y condición de pago. El precio aplicado es el de la escala que corresponde a la cantidad.
+- **Contraoferta** (una por cotización): mientras está pendiente no se puede aceptar; si el fabricante la acepta, cambia el precio y la escala vigente (P-26).
+- **Aceptar** con modalidad A (comisión) o B (margen): queda bloqueada, se crea la **orden OC-AAMM-NNN** con el % congelado y el total que paga el comprador (P-02, P-03). **Rechazar**. **Vencida** automáticamente al pasar la validez (P-27).
+- Pantallas **Cotizaciones** (JCB, con exportación a Excel), **Mis cotizaciones** (comprador) y **Solicitudes de cotización** (fabricante), con detalle, escalas, variantes y negociación.
+- **Muestras**: Solicitada → Enviada (con courier y guía) → Recibida → Aprobada o Rechazada, con indicadores por estado.
+- **Chat protegido**: conversación general con un fabricante o ligada a una cotización; retiene teléfonos, correos, canales externos y enlaces (sin confundir fechas ni cantidades, P-36); el autor ve el aviso y puede **apelar** (P-37).
+- **Chat · revisión** (JCB): aprobar ocultando datos o bloquear, resolver apelaciones y supervisar conversaciones en solo lectura.
+- El filtro de contacto también rechaza datos de contacto en indicaciones, especificaciones y comentarios de contraoferta.
+- Las **recomendaciones** usan ahora las cotizaciones reales (afinidad y novedad).
+- Un producto con cotizaciones en curso u órdenes no se puede eliminar (se puede pausar).
+- **Q2**: la duración del video se mide en el servidor (`james-heinrich/getid3`).
+
+### Base de datos
+Migraciones `2026_12_10_100000` y `2026_12_10_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 9 y 10.
+
+### Requisito para el servidor
+Tareas programadas: agregar al cron `* * * * * cd /ruta/jcb-conecta-backend && php artisan schedule:run >> /dev/null 2>&1` (vence cotizaciones cada hora).
+
+## E2 · Catálogo (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Mis productos** (fabricante): subir, editar, pausar/reactivar y eliminar. Fotos (hasta 4, JPG/PNG/WebP hasta 5 MB), video (MP4/WebM hasta 100 MB, con la duración máxima del plan), variantes color x talla con stock, especificaciones (composición, gramaje, tejido, cuidado, capacidad mensual, días de producción) y precio con indicador de impuesto. Límite de productos del plan.
+- **Catálogo y videos** (JCB): pendientes de moderación (Publicar / Rechazar con motivo), todos los productos y ficha completa.
+- **Catálogo** (comprador): búsqueda por producto o fabricante, orden (más recomendados, menor y mayor precio), precio máximo, fabricante, solo favoritos y categorías. Solo productos publicados de fabricantes aprobados.
+- **Ficha de producto**: galería, video, precio sin impuesto, pedido mínimo, tallas, colores, fabricante (contacto protegido), variantes y disponibilidad, precios por volumen (parámetros en Configuración), especificaciones y productos similares. Registra la vista del comprador.
+- **Mis favoritos**, **Recomendados para mí** y **Fabricantes verificados** con perfil público.
+- **Recomendaciones** (JCB): pesos del algoritmo y vista previa por comprador; el mismo cálculo ordena el catálogo.
+- **Búsqueda global** (Ctrl+K) con productos, fabricantes y compradores según lo que ve cada rol.
+- **Fabricantes**: columna Productos.
+- **Fotos y videos**: disco privado y URL firmada de 60 minutos; la API solo la entrega a quien puede ver el producto.
+- **Papelera**: productos (vuelven con sus fotos y variantes).
+- Correcciones aprobadas de E1: **E3** (registro con los 6 documentos; un fabricante en revisión al que se le pide información entra solo a Mi verificación y Mi cuenta) y **E4** (punto de producción en el registro y en Mi cuenta).
+
+### Base de datos
+Migraciones `2026_12_09_100000` y `2026_12_09_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 7 y 8.
+
+### Requisito para el servidor
+Subida de archivos de hasta 100 MB (video): en nginx `client_max_body_size 120m;` y en php-fpm `upload_max_filesize = 110M`, `post_max_size = 120M`. En local, `.claude/launch.json` inicia PHP con esos valores (el `php.ini` del equipo trae 2 MB).
+
+## E1 · Empresas y membresías (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Crear cuenta** (público, 4 pasos): tipo, datos de la empresa, documentos (archivos reales, validados), confirmación con aceptación de términos y privacidad. Crea la empresa (comprador Pendiente, fabricante En revisión) y su usuario desactivado hasta la aprobación.
+- **Invitar fabricante**: crea el fabricante Invitado y envía un enlace de registro (vence en 14 días) que precarga sus datos.
+- **Fabricantes**: filtro por estado, cambio de plan, Suspender y Reactivar, acceso a Evaluar.
+- **Evaluación de fabricantes**: expediente con 6 documentos (ver y verificar), 4 criterios de 1 a 5, puntaje promedio y decisión (Aprobar, Pedir más información, Rechazar). Aprobar exige 4 documentos verificados y promedio de 3,0 o más.
+- **Compradores**: lista, documentos (ver y verificar), cambio de plan, Aprobar, Suspender y Reactivar.
+- Al aprobar se activa el usuario de la empresa y se le envía el enlace para crear su contraseña; al suspender o rechazar se bloquea y se cierran sus sesiones.
+- **Membresías**: planes de comprador y de fabricante editables (precio con indicador de impuesto, límites, video, nivel de recomendación, capacidad); solicitudes de cambio de plan para Aplicar (con referencia de pago) o Rechazar.
+- **Mi membresía** (empresas): planes, plan actual y "Solicitar cambio".
+- **Perfil del fabricante** y **Mi verificación** (adjuntar o reemplazar documentos; ver la evaluación de JCB).
+- **Mi cuenta** para empresas: Datos de la empresa, Documentos verificados, Direcciones de entrega (comprador) y Plan.
+- **Configuración**: tarjeta "Límites de video por plan".
+- **Archivos privados**: tipos PDF, JPG, PNG y WebP; PDF hasta 10 MB e imágenes hasta 5 MB; guardados en `storage/app/private`; servidos por `GET /api/archivos/documentos/{id}` solo a la empresa dueña o al personal con módulo de empresas.
+- **Portal de empresa**: todas las rutas `mi-empresa` y `mi-membresia` usan la empresa del usuario; nunca un id enviado por el frontend.
+- Mensajes de ingreso según el estado de la empresa (en evaluación, suspendida, rechazada).
+- Correcciones aprobadas de E0: E1 (sesión abierta al crear contraseña) y E2 (texto del aviso).
+
+### Base de datos
+Migraciones `2026_12_08_100000` y `2026_12_08_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 5 y 6.
+
+## E0 · Base del sistema (07/12/2026) - sin desplegar
+
+### Qué incluye
+- **Proyecto**: `jcb-conecta-backend` (Laravel 13.45, PHP 8.4, MySQL 8, Sanctum, dompdf, Excel, google2fa) y `jcb-conecta-frontend` (React 19, Vite 8, Tailwind CSS 4, react-router-dom 7, axios).
+- **Idioma**: todo en español; `lang/es` (validation, auth, passwords, pagination) y `lang/es.json`; `locale` y `fallback_locale` fijos en `es`; `<html lang="es">`. Zona horaria `America/Lima`.
+- **Acceso**: ingreso con correo y contraseña, límite de 5 intentos por minuto (correo + IP), verificación en dos pasos obligatoria para el personal de JCB (app autenticadora), recuperación de contraseña por correo, creación de contraseña para usuarios nuevos, "Mantener sesión".
+- **Seguridad de sesión**: tokens con vencimiento (720 min), cierre por inactividad (30 min) en la API y en el navegador, usuarios desactivados sin acceso, CORS limitado a `FRONTEND_URL`.
+- **Roles y permisos**: 9 roles (7 internos + Comprador + Fabricante), tablas `modulos` y `rol_modulo`, menú desde `GET /api/menu`, rutas del frontend armadas desde el menú, `config/permisos_rutas.php` aplicado por el middleware `permiso` y verificado por `RutasDeclaradasTest`.
+- **Pantallas**: Ingresar, Crear contraseña, Equipo y permisos, Bitácora de auditoría, Configuración, Papelera, Mi cuenta y seguridad (Perfil, Notificaciones, Seguridad, Privacidad), campana de notificaciones.
+- **Reglas transversales**: bitácora inmutable, borrado lógico con cascada por fecha y bloqueo de borrado (`BorradoLogicoEnCascada`), Papelera con restauración, configuración con validación de rango y registro en bitácora.
+- **Componentes comunes** (`components/common`): Boton, Campo, Selector, Tabla (con paginación), Modal, ConfirmarAccion, TarjetaIndicador, BotonActualizar, EstadoVacio, MensajeError, Cargando, Insignia, Interruptor, Pestanas, Tarjeta, EncabezadoPagina, MedidorContrasena. El estilo sale de variables en `src/index.css` (provisionales).
+
+### Base de datos
+Migraciones `2026_12_07_100000` a `2026_12_07_100300`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 1 a 4.
+
+### Puesta en marcha local
+```
+cd jcb-conecta-backend
+composer install
+cp .env.example .env   # completar DB_* y ADMIN_INICIAL_*
+php artisan key:generate
+php artisan migrate
+php artisan db:seed    # crea el administrador inicial
+php artisan serve
+```
+```
+cd jcb-conecta-frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+### Pendiente o fuera de esta entrega
+- Correo real: `MAIL_MAILER=log` hasta tener servidor SMTP.
+- "Solicitar mis datos" (privacidad) se conecta en E6 con los tickets de soporte.
+- Datos de la empresa en Perfil, Direcciones de entrega y Plan: E1.
