@@ -150,7 +150,7 @@ class PanelesRedTest extends TestCase
     {
         $this->como($this->userComp);
         $id = $this->postJson('/api/ayuda/tickets', ['asunto' => 'No veo mi anticipo', 'mensaje' => 'Lo registré ayer'])->assertCreated()->json('id');
-        $this->getJson('/api/ayuda')->assertOk()->assertJsonPath('tickets.0.codigo', 'TK-0001')->assertJsonCount(5, 'faq')->assertJsonPath('primeros_pasos.0.texto', 'Completa los datos de tu empresa');
+        $this->getJson('/api/ayuda')->assertOk()->assertJsonPath('tickets.0.codigo', 'TK-0001')->assertJsonCount(6, 'faq')->assertJsonPath('primeros_pasos.0.texto', 'Completa los datos de tu empresa');
         $this->postJson('/api/ayuda/pasos/2')->assertOk();
         $this->getJson('/api/ayuda')->assertJsonPath('primeros_pasos.1.completado', true);
         $this->postJson("/api/ayuda/tickets/{$id}/cerrar")->assertStatus(422);

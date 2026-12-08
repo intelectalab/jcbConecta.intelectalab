@@ -6,6 +6,7 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Interruptor from '../../components/common/Interruptor'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaFeriados from '../../components/configuracion/TarjetaFeriados'
 import useConfiguracion from '../../hooks/useConfiguracion'
 import { usePlanes } from '../../hooks/useMembresias'
 import { duracion } from '../../utils/formato'
@@ -36,6 +37,7 @@ export default function Configuracion() {
             </div>
           </Tarjeta>
         ))}
+        <TarjetaFeriados />
         {planes.datos && (
           <Tarjeta titulo="Límites de video por plan">
             <ul className="divide-y divide-borde">

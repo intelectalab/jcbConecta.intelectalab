@@ -1,5 +1,8 @@
 import { ArrowLeft, Flag, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useRutaCasos } from '../../hooks/useCasos'
+import ModalNuevoCaso from '../casos/ModalNuevoCaso'
 import useAbrirChat from '../../hooks/useAbrirChat'
 import useExpediente from '../../hooks/useExpediente'
 import { fecha, monto } from '../../utils/formato'
@@ -25,7 +28,9 @@ export default function ExpedienteOrden({ id, alVolver }) {
   const e = useExpediente(id)
   const abrirChat = useAbrirChat()
   const [pestana, setPestana] = useState('resumen')
-  const [modal, setModal] = useState(null) // { tipo, incidencia? }
+  const [modal, setModal] = useState(null) // { tipo }
+  const rutaCasos = useRutaCasos()
+  const navegar = useNavigate()
   const [marcando, setMarcando] = useState(false)
   const cerrar = () => setModal(null)
 
@@ -68,6 +73,12 @@ export default function ExpedienteOrden({ id, alVolver }) {
         <div><dt className="text-xs text-texto-suave">Riesgo</dt><dd><InsigniaRiesgo riesgo={o.riesgo} /></dd></div>
       </dl>
 
+      {o.cancelada_at && (
+        <div className="mb-4 rounded-control border border-borde bg-neutro-fondo px-3 py-2 text-sm text-neutro">
+          Orden cancelada el {fecha(o.cancelada_at)}. No avanza más; el detalle está en su caso de cancelación.
+        </div>
+      )}
+
       {p.aceptar_terminos && pestana !== 'terminos' && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-control border border-aviso bg-aviso-fondo px-3 py-2 text-sm text-aviso">
           Falta tu aceptación de los términos TRADE PROTECT de esta orden.
@@ -76,8 +87,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
       )}
 
       <Pestanas opciones={pestanas} activa={pestana} alCambiar={setPestana} />
-      {pestana === 'resumen' && <Resumen o={o} alIncidencia={() => setModal({ tipo: 'incidencia' })} alResponder={(i) => setModal({ tipo: 'responder', incidencia: i })}
-        alResolver={(i) => setModal({ tipo: 'resolver', incidencia: i })} alCalificar={() => setModal({ tipo: 'calificar' })} />}
+      {pestana === 'resumen' && <Resumen o={o} alNuevoCaso={() => setModal({ tipo: 'caso' })} alCalificar={() => setModal({ tipo: 'calificar' })} />}
       {pestana === 'costeo' && <Costeo c={o.costeo} cantidad={o.cantidad} />}
       {pestana === 'produccion' && <Produccion o={o} alSubir={e.subirEvidencia} />}
       {pestana === 'documentos' && <Documentos documentos={o.documentos} alAbrir={e.abrirDocumento} alVerEvidencias={() => setPestana('produccion')} />}
@@ -87,11 +97,8 @@ export default function ExpedienteOrden({ id, alVolver }) {
 
       <ConfirmarAccion abierto={modal?.tipo === 'hito'} titulo="Marcar hito" cargando={marcando} alConfirmar={marcar} alCerrar={cerrar}
         mensaje={p.hito_siguiente ? `Se registrará «${p.hito_siguiente.nombre}» con la fecha de hoy y se avisará a las partes.` : ''} textoConfirmar="Marcar hito" />
-      <ModalTexto abierto={modal?.tipo === 'incidencia'} titulo="Reportar incidencia" etiqueta="Describe la incidencia" textoBoton="Reportar"
-        ayuda={o.parte === 'comprador' ? `Tienes hasta ${o.terminos?.horas_incidencia ?? ''} horas después de la entrega. No incluyas datos de contacto.` : 'JCB hará seguimiento con las partes.'}
-        alEnviar={e.reportarIncidencia} alCerrar={cerrar} />
-      <ModalTexto abierto={modal?.tipo === 'responder'} titulo="Responder incidencia" etiqueta="Tu respuesta para JCB" alEnviar={(t) => e.responderIncidencia(modal.incidencia.id, t)} alCerrar={cerrar} />
-      <ModalTexto abierto={modal?.tipo === 'resolver'} titulo="Resolver incidencia" etiqueta="Resolución" textoBoton="Marcar como resuelta" alEnviar={(t) => e.resolverIncidencia(modal.incidencia.id, t)} alCerrar={cerrar} />
+      <ModalNuevoCaso abierto={modal?.tipo === 'caso'} ordenFija={{ id: o.id, codigo: o.codigo, tipos: p.casos }} alCerrar={cerrar}
+        alCreado={(idCaso) => (rutaCasos ? navegar(`${rutaCasos}/${idCaso}`) : e.exp.recargar())} />
       <ModalTexto abierto={modal?.tipo === 'saldo'} titulo="Registrar pago del saldo" etiqueta="Referencia del pago" multilinea={false} maximo={120} textoBoton="Registrar"
         alEnviar={e.registrarSaldo} alCerrar={cerrar} />
       <ModalCalificar abierto={modal?.tipo === 'calificar'} fabricante={o.fabricante.razon_social} alEnviar={e.calificar} alCerrar={cerrar} />

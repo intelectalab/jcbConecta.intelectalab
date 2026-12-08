@@ -13,7 +13,7 @@ final class Reglas
     public const DEFECTOS = [
         'riesgo_dias_atraso' => 3, 'incidencia_horas' => 72, 'aprobacion_documentos_minimos' => 4, 'aprobacion_puntaje_minimo' => 3.0,
         'cotizacion_validez_dias' => 15, 'invitacion_dias' => 14, 'capacidad_umbral_alto' => 85, 'capacidad_umbral_medio' => 60,
-        'contraoferta_descuento_sugerido' => 5.0,
+        'contraoferta_descuento_sugerido' => 5.0, 'caso_plazo_reclamo' => 5, 'caso_plazo_devolucion' => 7, 'caso_plazo_cancelacion' => 3,
     ];
 
     public static function valor(string $clave): int|float

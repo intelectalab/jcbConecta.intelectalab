@@ -5,7 +5,7 @@ import Estrellas from '../common/Estrellas'
 import Modal from '../common/Modal'
 
 /**
- * Modal con un solo campo de texto (incidencia, respuesta, resolución, referencia del saldo).
+ * Modal con un solo campo de texto (respuesta, resolución, referencia del saldo).
  * alEnviar(texto) devuelve true si salió bien; entonces se cierra.
  */
 export function ModalTexto({ abierto, titulo, etiqueta, ayuda, textoBoton = 'Enviar', multilinea = true, maximo = 1000, alEnviar, alCerrar }) {

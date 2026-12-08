@@ -35,17 +35,20 @@ class Anticipo extends Model
         'cerrar_reembolsado' => [self::REEMBOLSADO, self::CERRADO, 'Cerrar'],
     ];
 
+    /** P-47: acciones que exigen el nivel «Aprobar» en ADVANCE CONTROL. */
+    public const ACCIONES_APROBAR = ['reembolsar'];
+
     /** Estados que cuentan como dinero recibido y válido (estado de cuenta, cobertura). */
     public const VALIDOS = [self::CONFIRMADO, self::COMPROMETIDO, self::APLICADO];
 
     protected $table = 'anticipos';
 
-    protected $fillable = ['codigo', 'comprador_id', 'orden_id', 'orden_sugerida_id', 'monto', 'moneda', 'referencia', 'fecha_pago',
+    protected $fillable = ['codigo', 'comprador_id', 'orden_id', 'orden_sugerida_id', 'monto', 'monto_reembolsado', 'moneda', 'referencia', 'fecha_pago',
         'comprobante_ruta', 'comprobante_mime', 'comprobante_nombre', 'estado'];
 
     protected function casts(): array
     {
-        return ['monto' => 'decimal:2', 'fecha_pago' => 'date'];
+        return ['monto' => 'decimal:2', 'monto_reembolsado' => 'decimal:2', 'fecha_pago' => 'date'];
     }
 
     /** E12: el anticipo cubre lo que pide la condición de pago de la orden (con tolerancia de medio centavo). */

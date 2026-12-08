@@ -7,6 +7,7 @@ use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\BusquedaController;
 use App\Http\Controllers\API\CatalogoAdminController;
 use App\Http\Controllers\API\CatalogoController;
+use App\Http\Controllers\API\CasoController;
 use App\Http\Controllers\API\ChatController;
 use App\Http\Controllers\API\ChatRevisionController;
 use App\Http\Controllers\API\BitacoraController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\API\EnvioController;
 use App\Http\Controllers\API\EquipoController;
 use App\Http\Controllers\API\EvaluacionController;
 use App\Http\Controllers\API\FabricanteController;
+use App\Http\Controllers\API\FeriadoController;
 use App\Http\Controllers\API\MediaController;
 use App\Http\Controllers\API\MembresiaController;
 use App\Http\Controllers\API\MenuController;
@@ -95,12 +97,16 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::patch('{usuario}', [EquipoController::class, 'update'])->whereNumber('usuario')->name('update');
         Route::post('{usuario}/reenviar-acceso', [EquipoController::class, 'reenviarAcceso'])->whereNumber('usuario')->name('reenviar-acceso');
         Route::get('permisos', [EquipoController::class, 'permisos'])->name('permisos');
+        Route::put('permisos', [EquipoController::class, 'guardarPermiso'])->name('permisos.guardar');
     });
 
     Route::get('bitacora', [BitacoraController::class, 'index'])->name('bitacora.index');
 
     Route::get('configuracion', [ConfiguracionController::class, 'index'])->name('configuracion.index');
     Route::put('configuracion', [ConfiguracionController::class, 'update'])->name('configuracion.update');
+    Route::get('feriados', [FeriadoController::class, 'index'])->name('feriados.index');
+    Route::post('feriados', [FeriadoController::class, 'store'])->name('feriados.store');
+    Route::delete('feriados/{id}', [FeriadoController::class, 'destroy'])->whereNumber('id')->name('feriados.destroy');
 
     Route::get('papelera', [PapeleraController::class, 'entidades'])->name('papelera.entidades');
     Route::get('papelera/{entidad}', [PapeleraController::class, 'index'])->name('papelera.index');
@@ -218,16 +224,28 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::post('apelaciones/{id}', [ChatRevisionController::class, 'apelacion'])->name('apelacion');
     });
 
+    // Reclamos, devoluciones y cancelaciones (P-57, P-58). La consulta se filtra por empresa (CasoService::visiblesPara).
+    Route::post('ordenes/{id}/casos', [CasoController::class, 'store'])->whereNumber('id')->name('casos.store');
+    Route::prefix('casos')->name('casos.')->whereNumber(['id', 'mensaje'])->group(function () {
+        Route::get('/', [CasoController::class, 'index'])->name('index');
+        Route::get('opciones', [CasoController::class, 'opciones'])->name('opciones');
+        Route::get('{id}', [CasoController::class, 'show'])->name('show');
+        Route::post('{id}/mensajes', [CasoController::class, 'responder'])->name('mensajes');
+        Route::get('adjuntos/{mensaje}', [CasoController::class, 'adjunto'])->name('adjunto');
+        Route::post('{id}/analizar', [CasoController::class, 'analizar'])->name('analizar');
+        Route::post('{id}/cerrar', [CasoController::class, 'cerrar'])->name('cerrar');
+        Route::post('{id}/cancelacion/responder', [CasoController::class, 'responderCancelacion'])->name('cancelacion.responder');
+        Route::post('{id}/cancelacion/aprobar', [CasoController::class, 'aprobarCancelacion'])->name('cancelacion.aprobar');
+        Route::post('{id}/cancelacion/rechazar', [CasoController::class, 'rechazarCancelacion'])->name('cancelacion.rechazar');
+    });
+
     // Órdenes TRADE PROTECT (JCB todas; comprador y fabricante las suyas)
-    Route::prefix('ordenes')->name('ordenes.')->whereNumber(['id', 'incidencia'])->group(function () {
+    Route::prefix('ordenes')->name('ordenes.')->whereNumber('id')->group(function () {
         Route::get('/', [OrdenController::class, 'index'])->name('index');
         Route::get('{id}', [OrdenController::class, 'show'])->name('show');
         Route::post('{id}/hitos', [OrdenController::class, 'hito'])->name('hito');
         Route::post('{id}/terminos', [OrdenController::class, 'terminos'])->name('terminos');
         Route::post('{id}/evidencias', [OrdenController::class, 'evidencia'])->name('evidencias');
-        Route::post('{id}/incidencias', [OrdenController::class, 'reportarIncidencia'])->name('incidencias.store');
-        Route::post('{id}/incidencias/{incidencia}/responder', [OrdenController::class, 'responderIncidencia'])->name('incidencias.responder');
-        Route::post('{id}/incidencias/{incidencia}/resolver', [OrdenController::class, 'resolverIncidencia'])->name('incidencias.resolver');
         Route::post('{id}/calificacion', [OrdenController::class, 'calificar'])->name('calificar');
         Route::post('{id}/saldo', [OrdenController::class, 'saldo'])->name('saldo');
         Route::get('{id}/documentos/{clave}', [OrdenController::class, 'documento'])->where('clave', '[a-z_]+')->name('documento');

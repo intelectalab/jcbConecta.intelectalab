@@ -8,7 +8,7 @@ return [
         'anticipo_confirmado' => 'Anticipo confirmado',
         'avance_orden' => 'Avance de la orden',
         'mensaje_chat' => 'Mensaje nuevo en el chat',
-        'incidencia' => 'Incidencia reportada',
+        'caso' => 'Reclamos, devoluciones y cancelaciones',
         'novedades' => 'Novedades de la plataforma',
     ],
 ];

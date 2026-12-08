@@ -1,6 +1,6 @@
 # Despliegue de JCB CONECTA
 
-Fecha: 08/12/2026. Rama desplegada: `fase-1` (commit `a1339ab`).
+Fecha: 08/12/2026. Rama desplegada: `main` (desde el 08/12/2026, tras fusionar `fase-1`).
 
 URL: https://conecta-peru.intelectalab.com
 
@@ -32,9 +32,7 @@ URL: https://conecta-peru.intelectalab.com
 - Copia de la base local: 62 tablas y 4 usuarios. Se borraron los tokens y las sesiones locales.
 - Archivos de `storage/app/private` y `storage/app/public` copiados desde el equipo local.
 - `migrate --force` confirmó que no quedaba ninguna migración pendiente.
-- **Cuentas de prueba desactivadas (08/12/2026):** Finanzas, comprador y fabricante de prueba (ids 2, 3 y 4) quedaron con `activo = 0` y sin tokens; solo el Administrador JCB puede ingresar. Se comprobó que un token de una cuenta desactivada recibe 401 «Tu usuario está desactivado».
-  - Las empresas de prueba siguen vigentes, y sus productos aparecen en el catálogo.
-  - Si cambia el estado de una empresa de prueba (por ejemplo, al reactivarla), su evento `updated` vuelve a habilitar a sus usuarios.
+- **Cuentas de prueba:** el 08/12/2026 se desactivaron y luego se reactivaron a pedido del usuario. Es un servidor de pruebas que se eliminará, así que Finanzas, comprador y fabricante de prueba (ids 2, 3 y 4) están activos, junto con el Administrador JCB. Sus credenciales son las del `.env` local (`ADMIN_INICIAL_*` y `PRUEBA_*`).
 
 ## Verificación
 - `/up` responde 200 por HTTPS.
@@ -49,7 +47,7 @@ Ejecutar en el servidor como root:
 
 ```bash
 cd /var/www/conecta
-git pull                      # rama fase-1 (o main cuando se fusione)
+git pull                      # rama main
 chown -R conecta:conecta /var/www/conecta
 
 cd jcb-conecta-backend
@@ -75,12 +73,10 @@ mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 ```
 
 ## Diseño de marca
-El diseño con la marca JCB (`docs/CAMBIOS_DISENO.md`) está en la rama `fase-1`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
+El diseño con la marca JCB (`docs/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
 
 ## Pendientes
 - SMTP: hasta configurarlo no llegan los avisos ni la recuperación de contraseña.
 - Datos legales de JCB para los PDF (Q3).
-- Decidir qué hacer con las empresas de prueba y sus productos (siguen visibles en el catálogo).
-- Fusionar `fase-1` en `main` y cambiar el servidor a `main`.
 - Quitar el panel temporal de diseño cuando se elija el diseño final.
 - `/root/conecta-import` guarda el respaldo inicial (base y archivos). Se puede borrar cuando ya no haga falta.

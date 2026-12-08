@@ -31,6 +31,13 @@ export default function useEquipo() {
     cambiarRol: (id, rolId) => ejecutar(() => equipoApi.actualizarUsuario(id, { rol_id: rolId })),
     cambiarEstado: (id, activo) => ejecutar(() => equipoApi.actualizarUsuario(id, { activo })),
     reenviarAcceso: (id) => ejecutar(() => equipoApi.reenviarAcceso(id)),
+    cambiarNivel: async (rolId, modulo, nivel) => {
+      try {
+        const r = await equipoApi.guardarPermiso(rolId, modulo, nivel)
+        toast.success(r.message)
+      } catch (e) { toast.error(mensajeError(e)) }
+      await matriz.recargar()
+    },
     agregar: (datos) => equipoApi.agregarUsuario(datos).then(async (r) => { toast.success(r.message); await lista.recargar(); return r }),
   }
 }

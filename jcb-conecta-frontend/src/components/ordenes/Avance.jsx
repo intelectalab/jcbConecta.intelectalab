@@ -1,6 +1,6 @@
 import Insignia from '../common/Insignia'
 
-const TONO_RIESGO = { entregada: 'exito', incidencia: 'peligro', anticipo: 'neutro', atrasada: 'peligro', riesgo: 'aviso', en_plazo: 'exito' }
+const TONO_RIESGO = { entregada: 'exito', reclamo: 'peligro', cancelada: 'neutro', anticipo: 'neutro', atrasada: 'peligro', riesgo: 'aviso', en_plazo: 'exito' }
 
 /** Riesgo de la orden (la regla la calcula la API: RiesgoService). */
 export function InsigniaRiesgo({ riesgo }) {

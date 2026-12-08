@@ -40,7 +40,7 @@ class AnticipoController extends Controller
                 'acciones' => $esComprador ? [] : $a->accionesDisponibles(), 'fecha' => $a->created_at,
             ]),
             // El comprador elige a qué orden corresponde el pago; el monto se sugiere según la condición de pago.
-            'ordenes_pendientes' => $esComprador ? Orden::where('comprador_id', $c->id)->where('hito_actual', 0)->whereDoesntHave('anticipo')
+            'ordenes_pendientes' => $esComprador ? Orden::where('comprador_id', $c->id)->vigentes()->where('hito_actual', 0)->whereDoesntHave('anticipo')
                 ->whereNotIn('id', Anticipo::whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])
                     ->whereNotNull('orden_sugerida_id')->select('orden_sugerida_id'))
                 ->with('producto:id,nombre')->latest('id')->get()
@@ -75,6 +75,10 @@ class AnticipoController extends Controller
         $a = Anticipo::find($id) ?? throw new NotFoundHttpException('El anticipo no existe.');
         $d = $request->validate(['accion' => ['required', Rule::in(array_keys(Anticipo::ACCIONES))], 'orden_id' => ['required_if:accion,vincular', 'nullable', 'integer']],
             ['orden_id.required_if' => 'Elige la orden a la que se vincula el anticipo.']);
+        // P-47: devolver dinero es una aprobación.
+        if (in_array($d['accion'], Anticipo::ACCIONES_APROBAR, true) && ! $request->user()->puede('advance', 'aprobar')) {
+            throw new AccessDeniedHttpException('Reembolsar un anticipo requiere el nivel «Aprobar» en ADVANCE CONTROL.');
+        }
         $a = $this->anticipos->ejecutar($a, $d['accion'], isset($d['orden_id']) ? (int) $d['orden_id'] : null);
 
         return response()->json(['message' => "Anticipo {$a->codigo}: {$a->estado}."]);

@@ -47,7 +47,7 @@ export default function Reportes() {
             <TarjetaIndicador etiqueta="Volumen operado" icono={Wallet} valor={monto(d.indicadores.volumen)} detalle={`${d.indicadores.ordenes} órdenes`} />
             <TarjetaIndicador etiqueta="Ingreso JCB estimado" icono={TrendingUp} valor={monto(d.indicadores.ingreso_jcb)} detalle="Comisión + margen" />
             <TarjetaIndicador etiqueta="Conversión cotización a orden" icono={FileText} valor={`${d.indicadores.conversion} %`} detalle={`${d.indicadores.cotizaciones} cotizaciones`} />
-            <TarjetaIndicador etiqueta="Incidencias abiertas" icono={AlertTriangle} valor={d.indicadores.incidencias_abiertas} detalle="TRADE PROTECT" />
+            <TarjetaIndicador etiqueta="Reclamos en curso" icono={AlertTriangle} valor={d.indicadores.reclamos_en_curso} detalle={`${d.indicadores.canceladas} órdenes canceladas en el periodo`} />
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Órdenes por mes"><GraficoBarras datos={serieMensual(d.ordenes_por_mes)} /></Tarjeta>

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Incidencia;
 use App\Models\Orden;
 use App\Services\DocumentoOrdenService;
 use App\Services\ExpedienteService;
@@ -75,33 +74,6 @@ class OrdenController extends Controller
         return response()->json(['message' => 'Evidencia cargada.', 'id' => $e->id], 201);
     }
 
-    public function reportarIncidencia(Request $request, int $id): JsonResponse
-    {
-        $o = $this->ordenes->propia($request->user(), $id);
-        $d = $request->validate(['descripcion' => ['required', 'string', 'min:10', 'max:1000']], [], ['descripcion' => 'descripción']);
-        $this->ordenes->reportarIncidencia($o, $d['descripcion'], $request->user());
-
-        return response()->json(['message' => 'Incidencia reportada. JCB le hará seguimiento.'], 201);
-    }
-
-    public function responderIncidencia(Request $request, int $id, int $incidencia): JsonResponse
-    {
-        $o = $this->ordenes->propia($request->user(), $id);
-        $d = $request->validate(['respuesta' => ['required', 'string', 'max:1000']]);
-        $this->ordenes->responderIncidencia($o, $this->incidencia($o, $incidencia), $d['respuesta'], $request->user());
-
-        return response()->json(['message' => 'Respuesta enviada a JCB.']);
-    }
-
-    public function resolverIncidencia(Request $request, int $id, int $incidencia): JsonResponse
-    {
-        $o = $this->ordenes->propia($request->user(), $id);
-        $d = $request->validate(['resolucion' => ['required', 'string', 'max:1000']], [], ['resolucion' => 'resolución']);
-        $this->ordenes->resolverIncidencia($o, $this->incidencia($o, $incidencia), $d['resolucion'], $request->user());
-
-        return response()->json(['message' => 'Incidencia resuelta.']);
-    }
-
     public function calificar(Request $request, int $id): JsonResponse
     {
         $o = $this->ordenes->propia($request->user(), $id);
@@ -126,10 +98,5 @@ class OrdenController extends Controller
         $o = $this->ordenes->propia($request->user(), $id);
 
         return $documentos->generar($o, $clave, $this->ordenes->parte($request->user()));
-    }
-
-    private function incidencia(Orden $o, int $id): Incidencia
-    {
-        return $o->incidencias()->find($id) ?? throw new NotFoundHttpException('La incidencia no existe.');
     }
 }

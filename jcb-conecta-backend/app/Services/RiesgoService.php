@@ -6,18 +6,21 @@ use App\Models\Orden;
 
 /**
  * Riesgo de una orden (regla única):
- *  Entregada (etapa 6) · Incidencia (alguna abierta) · Pendiente de anticipo (etapa 0: no es atraso del fabricante, P-22)
+ *  Cancelada (P-58) · Entregada (etapa 6) · Reclamo (algún caso en curso, P-57) · Pendiente de anticipo (etapa 0: no es atraso del fabricante, P-22)
  *  · Atrasada N d (más de N días sobre la fecha plan del siguiente hito; N = riesgo_dias_atraso, 3 por defecto) · Riesgo (1 a N días) · En plazo.
  */
 class RiesgoService
 {
     public function de(Orden $o): array
     {
+        if ($o->cancelada_at) {
+            return ['tipo' => 'cancelada', 'etiqueta' => 'Cancelada', 'dias' => 0];
+        }
         if ($o->hito_actual >= 6) {
             return ['tipo' => 'entregada', 'etiqueta' => 'Entregada', 'dias' => 0];
         }
-        if ($o->incidencias->contains('estado', \App\Models\Incidencia::ABIERTA)) {
-            return ['tipo' => 'incidencia', 'etiqueta' => 'Incidencia', 'dias' => 0];
+        if ($o->tieneCasoEnCurso()) {
+            return ['tipo' => 'reclamo', 'etiqueta' => 'Reclamo en curso', 'dias' => 0];
         }
         if ($o->hito_actual === 0) {
             return ['tipo' => 'anticipo', 'etiqueta' => 'Pendiente de anticipo', 'dias' => 0];

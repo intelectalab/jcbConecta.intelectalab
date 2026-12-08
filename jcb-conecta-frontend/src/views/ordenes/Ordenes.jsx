@@ -68,7 +68,7 @@ function ListaOrdenes() {
             <TarjetaIndicador etiqueta="Valor en curso" icono={Wallet} valor={ind ? monto(ind.valor_en_curso) : '—'} detalle={ind ? `${ind.activas} órdenes activas` : null} />
             <TarjetaIndicador etiqueta="Atrasadas" icono={AlertTriangle} valor={ind?.atrasadas ?? '—'} detalle="Más de 3 días sobre el plan" />
             <TarjetaIndicador etiqueta="Entregadas" icono={CheckCircle2} valor={ind?.entregadas ?? '—'} detalle="Cerradas" />
-            <TarjetaIndicador etiqueta="Con incidencia" icono={FileWarning} valor={ind?.con_incidencia ?? '—'} detalle="Abiertas" />
+            <TarjetaIndicador etiqueta="Con reclamo" icono={FileWarning} valor={ind?.con_reclamo ?? '—'} detalle="Reclamos, devoluciones o cancelaciones en curso" />
           </div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex rounded-control border border-borde bg-superficie p-0.5" role="group" aria-label="Vista">

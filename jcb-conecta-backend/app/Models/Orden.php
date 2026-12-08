@@ -31,6 +31,9 @@ class Orden extends Model
     public const LOGISTICA = [0 => 'Pendiente de anticipo', 1 => 'En fabricante', 2 => 'En fabricante', 3 => 'En fabricante',
         4 => 'En tránsito a almacén JCB', 5 => 'Recibido en JCB · listo para envío', 6 => 'Entregado al comprador'];
 
+    /** P-58: etapa que se muestra cuando la orden se canceló (no avanza más). */
+    public const CANCELADA = 'Cancelada';
+
     /** Estados de cada hito en el expediente (E23). */
     public const HITO_COMPLETADO = 'Completado';
     public const HITO_EN_CURSO = 'En curso';
@@ -67,12 +70,12 @@ class Orden extends Model
 
     protected $fillable = ['codigo', 'cotizacion_id', 'comprador_id', 'fabricante_id', 'producto_id', 'cantidad', 'precio_unitario',
         'precio_incluye_impuesto', 'modalidad', 'porcentaje_jcb', 'valor_mercaderia', 'monto_jcb', 'total_comprador',
-        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'saldo_pagado_at', 'saldo_referencia'];
+        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'cancelada_at', 'saldo_pagado_at', 'saldo_referencia'];
 
     protected function casts(): array
     {
         return ['precio_unitario' => 'decimal:2', 'precio_incluye_impuesto' => 'boolean', 'porcentaje_jcb' => 'decimal:2',
-            'valor_mercaderia' => 'decimal:2', 'monto_jcb' => 'decimal:2', 'total_comprador' => 'decimal:2', 'hito_actual' => 'integer', 'horas_incidencia' => 'integer',
+            'valor_mercaderia' => 'decimal:2', 'monto_jcb' => 'decimal:2', 'total_comprador' => 'decimal:2', 'hito_actual' => 'integer', 'horas_incidencia' => 'integer', 'cancelada_at' => 'datetime',
             'saldo_pagado_at' => 'datetime'];
     }
 
@@ -126,9 +129,16 @@ class Orden extends Model
         return $this->hasMany(OrdenTermino::class);
     }
 
-    public function incidencias(): HasMany
+    /** P-58: órdenes no canceladas (las que cuentan en valores, carga y cronogramas). */
+    public function scopeVigentes(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
     {
-        return $this->hasMany(Incidencia::class)->orderBy('id');
+        return $q->whereNull('cancelada_at');
+    }
+
+    /** Casos de postventa (P-57): reclamos, devoluciones y cancelaciones. */
+    public function casos(): HasMany
+    {
+        return $this->hasMany(Caso::class)->orderBy('id');
     }
 
     public function recepcion(): HasOne
@@ -192,8 +202,18 @@ class Orden extends Model
         return max(0, round((float) $this->valor_mercaderia - $this->pagadoFabricante(), 2));
     }
 
+    /** P-58: ¿tiene un reclamo, devolución o cancelación en curso? (requiere la relación casos cargada) */
+    public function tieneCasoEnCurso(): bool
+    {
+        return $this->casos->contains(fn (Caso $c) => $c->enCurso());
+    }
+
     public function etapa(): string
     {
+        if ($this->cancelada_at) {
+            return self::CANCELADA;
+        }
+
         return self::ETAPAS[$this->hito_actual] ?? self::ETAPAS[0];
     }
 

@@ -8,7 +8,7 @@ export const VISTAS = [
   { clave: 'produccion', etiqueta: 'En producción', filtro: (o) => o.hito >= 1 && o.hito < 4 },
   { clave: 'transito', etiqueta: 'En tránsito', filtro: (o) => o.hito >= 4 && o.hito < 6 },
   { clave: 'entregadas', etiqueta: 'Entregadas', filtro: (o) => o.hito === 6 },
-  { clave: 'incidencia', etiqueta: 'Con incidencia', filtro: (o) => o.incidencias_abiertas > 0 },
+  { clave: 'reclamo', etiqueta: 'Con reclamo', filtro: (o) => o.casos_en_curso > 0 },
   { clave: 'atrasadas', etiqueta: 'Atrasadas', filtro: (o) => o.riesgo.tipo === 'atrasada' },
 ]
 

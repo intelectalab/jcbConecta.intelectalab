@@ -73,6 +73,36 @@ class EquipoService
         $this->acceso->enviarEnlaceCreacion($usuario);
     }
 
+    /**
+     * P-47: nivel de un rol interno en un módulo interno. Sin nivel, el rol pierde el módulo.
+     * Al dar acceso, el módulo toma la sección y el orden del menú del Administrador.
+     */
+    public function cambiarNivel(Rol $rol, string $clave, ?string $nivel): void
+    {
+        if ($rol->clave === Rol::ADMINISTRADOR) {
+            throw ValidationException::withMessages(['rol_id' => 'El Administrador tiene acceso total y no se modifica.']);
+        }
+        $admin = Rol::where('clave', Rol::ADMINISTRADOR)->firstOrFail();
+        $base = $admin->modulos()->where('modulos.clave', $clave)->first()
+            ?? throw ValidationException::withMessages(['modulo' => 'El módulo no es de uso interno.']);
+        $actual = $rol->modulos()->where('modulos.id', $base->id)->first()?->pivot->nivel;
+        if ($actual === $nivel) {
+            return;
+        }
+        DB::transaction(function () use ($rol, $base, $nivel, $actual) {
+            if ($nivel === null) {
+                $rol->modulos()->detach($base->id);
+            } elseif ($actual === null) {
+                $rol->modulos()->attach($base->id, ['seccion' => $base->pivot->seccion, 'titulo' => $base->pivot->titulo,
+                    'orden_seccion' => $base->pivot->orden_seccion, 'orden' => $base->pivot->orden, 'nivel' => $nivel]);
+            } else {
+                $rol->modulos()->updateExistingPivot($base->id, ['nivel' => $nivel]);
+            }
+            $this->bitacora->registrar("Permiso de {$rol->nombre} en «{$base->nombre}»: ".($actual ?? 'sin acceso').' → '.($nivel ?? 'sin acceso'), 'Equipo y permisos');
+        });
+        Rol::olvidarPermisos();
+    }
+
     private function administradoresActivos(): int
     {
         return User::where('activo', true)->whereHas('rol', fn ($q) => $q->where('clave', Rol::ADMINISTRADOR))->count();

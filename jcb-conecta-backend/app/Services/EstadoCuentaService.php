@@ -22,8 +22,9 @@ class EstadoCuentaService
 
         $mov = collect();
         foreach ($ordenes as $o) {
+            // P-58: una orden cancelada no genera cargo.
             $mov->push(['fecha' => $o->created_at->toDateString(), 'orden' => 0, 'concepto' => "Orden {$o->codigo} · {$o->producto->nombre}",
-                'estado' => $o->etapa(), 'cargo' => (float) $o->total_comprador, 'abono' => 0.0]);
+                'estado' => $o->etapa(), 'cargo' => $o->cancelada_at ? 0.0 : (float) $o->total_comprador, 'abono' => 0.0, 'no_suma' => $o->cancelada_at !== null]);
             if ($o->saldo_pagado_at) {
                 $mov->push(['fecha' => $o->saldo_pagado_at->toDateString(), 'orden' => 2, 'concepto' => "Pago del saldo {$o->codigo} · {$o->saldo_referencia}",
                     'estado' => Orden::SALDO_PAGADO, 'cargo' => 0.0, 'abono' => $o->montoSaldo()]);

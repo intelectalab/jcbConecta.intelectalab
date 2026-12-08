@@ -97,6 +97,18 @@ class User extends Authenticatable
         return $this->rol !== null && in_array($clave, $this->modulosPermitidos(), true);
     }
 
+    /** P-47: nivel del usuario en el módulo (ver, editar o aprobar); null si no lo puede usar. */
+    public function nivelEn(string $clave): ?string
+    {
+        return $this->puedeUsarModulo($clave) ? ($this->rol->nivelesModulos()[$clave] ?? null) : null;
+    }
+
+    /** P-47: ¿puede usar el módulo con al menos ese nivel? */
+    public function puede(string $clave, string $nivel): bool
+    {
+        return Rol::alcanza($this->nivelEn($clave), $nivel);
+    }
+
     /**
      * Módulos que el usuario puede usar: los de su rol; si es un fabricante aún no aprobado,
      * solo los necesarios para completar su expediente (E3).

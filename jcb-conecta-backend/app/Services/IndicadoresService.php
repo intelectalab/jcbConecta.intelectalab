@@ -15,15 +15,16 @@ class IndicadoresService
     public function __construct(private readonly RiesgoService $riesgo) {}
 
     /**
-     * Indicadores de órdenes sobre un conjunto de órdenes (con hitos e incidencias cargados):
+     * Indicadores de órdenes sobre un conjunto de órdenes (con hitos y casos cargados). Las canceladas no cuentan (P-58):
      *  - Valor en curso: suma del total del comprador de las órdenes no entregadas (etapa < 6);
      *    para el fabricante, suma del valor de su mercadería.
      *  - Atrasadas: no entregadas con más de N días (riesgo_dias_atraso) de atraso sobre la fecha plan del siguiente hito (P-22).
      *  - Entregadas: etapa 6.
-     *  - Con incidencia: al menos una incidencia abierta.
+     *  - Con reclamo: al menos un caso en curso (P-57).
      */
     public function ordenes(Collection $ordenes, string $campoValor = 'total_comprador'): array
     {
+        $ordenes = $ordenes->whereNull('cancelada_at');
         $activas = $ordenes->filter(fn (Orden $o) => $o->hito_actual < 6);
 
         return [
@@ -31,7 +32,7 @@ class IndicadoresService
             'activas' => $activas->count(),
             'atrasadas' => $activas->filter(fn ($o) => $this->riesgo->de($o)['tipo'] === 'atrasada')->count(),
             'entregadas' => $ordenes->where('hito_actual', 6)->count(),
-            'con_incidencia' => $ordenes->filter(fn ($o) => $o->incidencias->contains('estado', \App\Models\Incidencia::ABIERTA))->count(),
+            'con_reclamo' => $ordenes->filter(fn ($o) => $o->tieneCasoEnCurso())->count(),
         ];
     }
 
@@ -108,7 +109,7 @@ class IndicadoresService
      */
     public function capacidad(Collection $ordenes, ?int $capacidad): array
     {
-        $enProduccion = (int) $ordenes->filter(fn ($o) => $o->hito_actual >= 1 && $o->hito_actual <= 4)->sum('cantidad');
+        $enProduccion = (int) $ordenes->filter(fn ($o) => ! $o->cancelada_at && $o->hito_actual >= 1 && $o->hito_actual <= 4)->sum('cantidad');
 
         $uso = $capacidad ? (int) round($enProduccion / $capacidad * 100) : null;
 

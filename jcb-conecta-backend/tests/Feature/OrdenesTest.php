@@ -176,7 +176,7 @@ class OrdenesTest extends TestCase
         $this->getJson('/api/ordenes')->assertJsonPath('indicadores.valor_en_curso', 3360)->assertJsonPath('ordenes.0.riesgo.tipo', 'anticipo');
     }
 
-    public function test_reglas_de_anticipos_e_incidencias(): void
+    public function test_reglas_de_anticipos_y_reclamos(): void
     {
         $this->como($this->userComp);
         $this->getJson('/api/anticipos')->assertOk()->assertJsonPath('ordenes_pendientes.0.sugerido', 1680);
@@ -202,19 +202,19 @@ class OrdenesTest extends TestCase
         $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'confirmar'])->assertStatus(422);
         $this->getJson('/api/anticipos')->assertJsonPath('indicadores.por_verificar', 100);
 
-        // Incidencia: el comprador reporta, el fabricante responde, JCB resuelve. Sin datos de contacto.
+        // P-57: el reclamo (antes incidencia): el comprador lo abre, el fabricante responde, JCB lo cierra. Sin datos de contacto.
         $this->como($this->userComp);
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias", ['descripcion' => 'Escríbeme a ventas@correo.com por favor'])->assertStatus(422);
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias", ['descripcion' => 'Faltan 20 unidades talla M en la caja 3'])->assertCreated();
-        $inc = $this->orden->incidencias()->firstOrFail();
-        $this->getJson('/api/ordenes')->assertJsonPath('indicadores.con_incidencia', 1)->assertJsonPath('ordenes.0.riesgo.tipo', 'incidencia');
+        $this->postJson("/api/ordenes/{$this->orden->id}/casos", ['tipo' => 'Reclamo', 'motivo' => 'Escríbeme a ventas@correo.com por favor'])->assertStatus(422);
+        $this->postJson("/api/ordenes/{$this->orden->id}/casos", ['tipo' => 'Reclamo', 'motivo' => 'Faltan 20 unidades talla M en la caja 3'])->assertCreated();
+        $caso = $this->orden->casos()->firstOrFail();
+        $this->getJson('/api/ordenes')->assertJsonPath('indicadores.con_reclamo', 1)->assertJsonPath('ordenes.0.riesgo.tipo', 'reclamo');
         $this->como($this->userFab);
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias", ['descripcion' => 'Prueba de reporte del fabricante'])->assertForbidden();
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias/{$inc->id}/responder", ['respuesta' => 'Enviamos el faltante'])->assertOk();
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias/{$inc->id}/resolver", ['resolucion' => 'x'])->assertForbidden();
+        $this->postJson("/api/ordenes/{$this->orden->id}/casos", ['tipo' => 'Cancelación', 'motivo' => 'El fabricante no cancela órdenes'])->assertStatus(422);
+        $this->postJson("/api/casos/{$caso->id}/mensajes", ['texto' => 'Enviamos el faltante'])->assertCreated();
+        $this->postJson("/api/casos/{$caso->id}/cerrar", ['estado' => 'Resuelto', 'resolucion' => 'Cerrado'])->assertForbidden();
         $this->actuarComo();
-        $this->postJson("/api/ordenes/{$this->orden->id}/incidencias/{$inc->id}/resolver", ['resolucion' => 'Faltante repuesto'])->assertOk();
-        $this->assertSame('Resuelta', $inc->fresh()->estado);
+        $this->postJson("/api/casos/{$caso->id}/cerrar", ['estado' => 'Resuelto', 'resolucion' => 'Faltante repuesto'])->assertOk();
+        $this->assertSame('Resuelto', $caso->fresh()->estado);
     }
 
     public function test_revision_anticipo_insuficiente_privacidad_y_plazo_de_incidencias(): void

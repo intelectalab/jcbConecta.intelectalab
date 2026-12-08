@@ -1,16 +1,19 @@
 import { ImageOff, Lock } from 'lucide-react'
-import { fecha, fechaHora, monto } from '../../../utils/formato'
+import { fecha, monto } from '../../../utils/formato'
 import Boton from '../../common/Boton'
 import { Calificacion } from '../../common/Estrellas'
 import Estrellas from '../../common/Estrellas'
 import Insignia from '../../common/Insignia'
 import Tarjeta from '../../common/Tarjeta'
 import { BarraAvance, InsigniaRiesgo } from '../Avance'
-import { INCIDENCIA } from '../../../utils/estados'
+import { Link } from 'react-router-dom'
+import { useRutaCasos } from '../../../hooks/useCasos'
 
-/** Pestaña Resumen: producto, partes, modalidad, riesgo, recepción, incidencias y calificación. */
-export default function Resumen({ o, alIncidencia, alResponder, alResolver, alCalificar }) {
+/** Pestaña Resumen: producto, partes, modalidad, riesgo, recepción, reclamos y casos (P-57) y calificación. */
+export default function Resumen({ o, alNuevoCaso, alCalificar }) {
   const p = o.permisos
+  const rutaCasos = useRutaCasos()
+  const puedeAbrir = Object.values(p.casos ?? {}).some((motivo) => motivo === null)
   const siguiente = o.hitos.find((h) => h.numero === o.hito + 1)
   return (
     <div className="flex flex-col gap-4">
@@ -50,7 +53,7 @@ export default function Resumen({ o, alIncidencia, alResponder, alResolver, alCa
         </Tarjeta>
         <Tarjeta titulo="Riesgo y plazos" acciones={<InsigniaRiesgo riesgo={o.riesgo} />}>
           <p className="text-sm text-texto-suave">Entrega prometida: <b className="text-texto">{fecha(o.entrega_prometida)}</b>
-            {siguiente && <> · próximo hito planificado: <b className="text-texto">{fecha(siguiente.plan)}</b></>}</p>
+            {siguiente && !o.cancelada_at && <> · próximo hito planificado: <b className="text-texto">{fecha(siguiente.plan)}</b></>}</p>
           <div className="mt-3"><BarraAvance hito={o.hito} etapa={o.etapa} ancho="w-full" /></div>
           <p className="mt-2 text-xs text-texto-suave">Estado logístico: {o.logistica}</p>
         </Tarjeta>
@@ -63,25 +66,19 @@ export default function Resumen({ o, alIncidencia, alResponder, alResolver, alCa
         </Tarjeta>
       )}
 
-      <Tarjeta titulo="Incidencias" acciones={p.reportar_incidencia && <Boton tamano="sm" variante="secundario" onClick={alIncidencia}>Reportar</Boton>}>
-        {!o.incidencias.length ? <p className="text-sm text-texto-suave">Sin incidencias.</p> : (
+      <Tarjeta titulo="Reclamos y casos" acciones={puedeAbrir && <Boton tamano="sm" variante="secundario" onClick={alNuevoCaso}>Abrir caso</Boton>}>
+        {!o.casos.length ? <p className="text-sm text-texto-suave">Sin reclamos, devoluciones ni cancelaciones.</p> : (
           <ul className="flex flex-col divide-y divide-borde">
-            {o.incidencias.map((i) => (
-              <li key={i.id} className="flex flex-col gap-1 py-2 text-sm">
-                <div className="flex items-start justify-between gap-3"><span>{i.descripcion}</span><Insignia>{i.estado}</Insignia></div>
-                <div className="text-xs text-texto-suave">Reportada por {i.reportada_por} · {fechaHora(i.created_at)}</div>
-                {i.respuesta_fabricante && <div className="text-xs"><span className="text-texto-suave">Respuesta del fabricante:</span> {i.respuesta_fabricante}</div>}
-                {i.resolucion && <div className="text-xs"><span className="text-texto-suave">Resolución de JCB:</span> {i.resolucion}</div>}
-                {i.estado === INCIDENCIA.ABIERTA && (
-                  <div className="flex gap-2">
-                    {p.responder_incidencia && !i.respuesta_fabricante && <Boton tamano="sm" variante="secundario" onClick={() => alResponder(i)}>Responder</Boton>}
-                    {p.resolver_incidencia && <Boton tamano="sm" variante="secundario" onClick={() => alResolver(i)}>Resolver</Boton>}
-                  </div>
-                )}
+            {o.casos.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>{rutaCasos ? <Link className="font-medium text-acento-fuerte underline underline-offset-2" to={`${rutaCasos}/${c.id}`}>{c.codigo}</Link> : <b>{c.codigo}</b>} · {c.tipo}
+                  <span className={`ml-2 text-xs ${c.vencido ? 'text-peligro' : 'text-texto-suave'}`}>responder hasta {fecha(c.plazo)}</span></span>
+                <Insignia>{c.estado}</Insignia>
               </li>
             ))}
           </ul>
         )}
+        {o.parte === 'comprador' && <p className="mt-2 text-xs text-texto-suave">Puedes abrir un reclamo hasta {o.terminos?.horas_incidencia} horas después de la entrega.</p>}
       </Tarjeta>
 
       {(o.calificacion || p.calificar) && (

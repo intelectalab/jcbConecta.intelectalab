@@ -42,12 +42,12 @@ export default function EquipoPermisos() {
   return (
     <div className="flex flex-col gap-5">
       <EncabezadoPagina titulo="Equipo y permisos"
-        descripcion="Usuarios internos de JCB por área. Cada rol ve y usa solo los módulos que tiene asignados en la matriz de permisos."
+        descripcion="Usuarios internos de JCB por área. Cada rol ve y usa solo los módulos que tiene asignados en la matriz de permisos, con nivel Ver, Editar o Aprobar."
         acciones={<><BotonActualizar alActualizar={equipo.recargar} cargando={equipo.cargando} /><Boton icono={Plus} onClick={() => setAgregando(true)}>Agregar usuario</Boton></>} />
       {equipo.error ? <MensajeError mensaje={equipo.error} alReintentar={equipo.recargar} /> : (
         <>
           <Tabla columnas={columnas} filas={equipo.usuarios} cargando={equipo.cargando} vacio="Aún no hay usuarios internos." />
-          <MatrizPermisos matriz={equipo.matriz} />
+          <MatrizPermisos matriz={equipo.matriz} alCambiar={equipo.cambiarNivel} />
         </>
       )}
       <ModalUsuario abierto={agregando} roles={equipo.roles} alCerrar={() => setAgregando(false)} alGuardar={equipo.agregar} />

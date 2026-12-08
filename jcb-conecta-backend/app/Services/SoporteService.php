@@ -22,7 +22,8 @@ class SoporteService
         ['¿Puedo contactar al fabricante por fuera de la plataforma?', 'No durante la operación. El chat protegido retiene teléfonos, correos y enlaces para proteger a ambas partes.'],
         ['¿Qué es la modalidad A y B?', 'A: JCB intermedia y cobra una comisión. B: JCB compra al fabricante y revende, con un margen. Se elige al aceptar la cotización y no puede cambiarse.'],
         ['¿Cómo sé qué pasa con mi pedido?', 'Cada orden muestra seis hitos TRADE PROTECT con fechas y evidencias, y recibes una notificación en cada avance.'],
-        ['¿Qué hago si hay un problema con la mercadería?', 'Reporta una incidencia desde la orden dentro de las :horas horas de la recepción. JCB media y da seguimiento.'],
+        ['¿Qué hago si hay un problema con la mercadería?', 'Abre un reclamo desde la orden o en «Reclamos y devoluciones» dentro de las :horas horas de la entrega. Cada caso tiene un responsable y un plazo de respuesta en días hábiles.'],
+        ['¿Puedo cancelar una orden?', 'Sí, antes del despacho: solicítalo en «Reclamos y devoluciones». Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo ya pagado al taller. Después del despacho corresponde una devolución.'],
     ];
 
     /** Primeros pasos por tipo de usuario (prototipo). */

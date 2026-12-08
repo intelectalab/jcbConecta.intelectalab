@@ -1898,3 +1898,218 @@ SELECT (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DAT
 -- ALTER TABLE users DROP COLUMN two_factor_ultimo_paso;
 -- ALTER TABLE ordenes DROP COLUMN horas_incidencia;
 -- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+
+-- =====================================================================================
+-- 18. F2-1 Control interno y postventa (P-47, P-57, P-58, P-60)
+--     Niveles de permiso, feriados, casos (reclamos, devoluciones y cancelaciones) que reemplazan
+--     a las incidencias, y cancelación de órdenes con reembolso del anticipo. Repetible.
+-- =====================================================================================
+
+-- 18.1 Cambio
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+
+-- P-47: nivel por rol y módulo.
+SET @falta := (SELECT COUNT(*) = 0 FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'rol_modulo' AND column_name = 'nivel');
+SET @sql := IF(@falta, 'ALTER TABLE rol_modulo ADD COLUMN nivel ENUM(''ver'',''editar'',''aprobar'') NOT NULL DEFAULT ''editar'' COMMENT ''P-47: ver = solo consulta; editar = registra y modifica; aprobar = además autoriza'' AFTER modulo_id',
+  'SELECT ''rol_modulo ya tiene nivel''');
+PREPARE paso FROM @sql; EXECUTE paso; DEALLOCATE PREPARE paso;
+
+-- P-60: feriados.
+CREATE TABLE IF NOT EXISTS feriados (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  fecha DATE NOT NULL,
+  descripcion VARCHAR(120) NOT NULL,
+  created_by BIGINT UNSIGNED NULL DEFAULT NULL,
+  updated_by BIGINT UNSIGNED NULL DEFAULT NULL,
+  created_at TIMESTAMP NULL DEFAULT NULL,
+  updated_at TIMESTAMP NULL DEFAULT NULL,
+  deleted_at TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY feriados_fecha_unique (fecha),
+  CONSTRAINT feriados_created_by_foreign FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT feriados_updated_by_foreign FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- P-57: casos y sus mensajes.
+CREATE TABLE IF NOT EXISTS casos (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  codigo VARCHAR(20) NOT NULL COMMENT 'RC-0001',
+  tipo ENUM('Reclamo','Devolución','Cancelación') NOT NULL,
+  orden_id BIGINT UNSIGNED NOT NULL,
+  comprador_id BIGINT UNSIGNED NOT NULL,
+  fabricante_id BIGINT UNSIGNED NOT NULL,
+  abierto_por ENUM('comprador','fabricante','jcb') NOT NULL,
+  user_id BIGINT UNSIGNED NULL DEFAULT NULL,
+  motivo TEXT NOT NULL,
+  area_rol_id BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'Área responsable (rol interno)',
+  plazo_at DATE NOT NULL COMMENT 'Fecha límite de respuesta (días hábiles, P-60)',
+  estado ENUM('Abierto','En análisis','Resuelto','Rechazado') NOT NULL DEFAULT 'Abierto',
+  fabricante_acepta TINYINT(1) NULL DEFAULT NULL COMMENT 'P-58: cancelación con producción iniciada',
+  fabricante_respuesta_at TIMESTAMP NULL DEFAULT NULL,
+  resolucion TEXT NULL,
+  resuelto_por BIGINT UNSIGNED NULL DEFAULT NULL,
+  resuelto_at TIMESTAMP NULL DEFAULT NULL,
+  monto_reembolso DECIMAL(14,2) NULL DEFAULT NULL COMMENT 'P-58: reembolso del anticipo al cancelar',
+  incidencia_id BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'Incidencia de Fase 1 de la que proviene',
+  created_by BIGINT UNSIGNED NULL DEFAULT NULL,
+  updated_by BIGINT UNSIGNED NULL DEFAULT NULL,
+  created_at TIMESTAMP NULL DEFAULT NULL,
+  updated_at TIMESTAMP NULL DEFAULT NULL,
+  deleted_at TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY casos_codigo_unique (codigo),
+  UNIQUE KEY casos_incidencia_id_unique (incidencia_id),
+  KEY casos_estado_index (estado),
+  CONSTRAINT casos_orden_id_foreign FOREIGN KEY (orden_id) REFERENCES ordenes (id) ON DELETE CASCADE,
+  CONSTRAINT casos_comprador_id_foreign FOREIGN KEY (comprador_id) REFERENCES compradores (id),
+  CONSTRAINT casos_fabricante_id_foreign FOREIGN KEY (fabricante_id) REFERENCES fabricantes (id),
+  CONSTRAINT casos_user_id_foreign FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT casos_area_rol_id_foreign FOREIGN KEY (area_rol_id) REFERENCES roles (id) ON DELETE SET NULL,
+  CONSTRAINT casos_resuelto_por_foreign FOREIGN KEY (resuelto_por) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT casos_created_by_foreign FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT casos_updated_by_foreign FOREIGN KEY (updated_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS caso_mensajes (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  caso_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NULL DEFAULT NULL,
+  parte ENUM('comprador','fabricante','jcb') NOT NULL,
+  texto TEXT NOT NULL,
+  adjunto_ruta VARCHAR(255) NULL DEFAULT NULL COMMENT 'Archivo privado (evidencia)',
+  adjunto_mime VARCHAR(100) NULL DEFAULT NULL,
+  adjunto_nombre VARCHAR(200) NULL DEFAULT NULL,
+  created_at TIMESTAMP NULL DEFAULT NULL,
+  updated_at TIMESTAMP NULL DEFAULT NULL,
+  deleted_at TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT caso_mensajes_caso_id_foreign FOREIGN KEY (caso_id) REFERENCES casos (id) ON DELETE CASCADE,
+  CONSTRAINT caso_mensajes_user_id_foreign FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- P-58: cancelación de la orden y monto reembolsado del anticipo.
+SET @falta := (SELECT COUNT(*) = 0 FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'ordenes' AND column_name = 'cancelada_at');
+SET @sql := IF(@falta, 'ALTER TABLE ordenes ADD COLUMN cancelada_at TIMESTAMP NULL DEFAULT NULL COMMENT ''P-58: orden cancelada (no avanza más)'' AFTER hito_actual',
+  'SELECT ''ordenes ya tiene cancelada_at''');
+PREPARE paso FROM @sql; EXECUTE paso; DEALLOCATE PREPARE paso;
+SET @falta := (SELECT COUNT(*) = 0 FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'anticipos' AND column_name = 'monto_reembolsado');
+SET @sql := IF(@falta, 'ALTER TABLE anticipos ADD COLUMN monto_reembolsado DECIMAL(14,2) NULL DEFAULT NULL COMMENT ''P-58: puede ser menor al anticipo'' AFTER monto',
+  'SELECT ''anticipos ya tiene monto_reembolsado''');
+PREPARE paso FROM @sql; EXECUTE paso; DEALLOCATE PREPARE paso;
+
+-- P-47: niveles de los permisos existentes, solo la primera vez (después los cambia JCB en Equipo y permisos).
+-- Administrador y Gerencia: Aprobar. Quien hoy usa ADVANCE CONTROL: Aprobar en ese módulo (ya reembolsa). El resto: Editar.
+SET @primera := (SELECT COUNT(*) = 0 FROM secuencias WHERE clave = 'F2-1-niveles');
+UPDATE rol_modulo SET nivel = 'editar' WHERE @primera;
+UPDATE rol_modulo SET nivel = 'aprobar' WHERE @primera AND rol_id IN (SELECT id FROM roles WHERE clave IN ('administrador','gerencia'));
+UPDATE rol_modulo SET nivel = 'aprobar' WHERE @primera AND rol_id IN (SELECT id FROM roles WHERE tipo = 'interno')
+  AND modulo_id = (SELECT id FROM modulos WHERE clave = 'advance');
+INSERT IGNORE INTO secuencias (clave, ultimo, created_at, updated_at) VALUES ('F2-1-niveles', 1, NOW(), NOW());
+
+-- P-57: módulos y permisos.
+INSERT INTO modulos (clave, nombre, ruta, icono, activo, created_at, updated_at) VALUES
+ ('casos','Reclamos y casos','/casos','MessageSquareWarning',1,NOW(),NOW()),
+ ('mis_casos','Reclamos y devoluciones','/mis-casos','MessageSquareWarning',1,NOW(),NOW())
+AS nuevo ON DUPLICATE KEY UPDATE nombre = nuevo.nombre, ruta = nuevo.ruta, icono = nuevo.icono, updated_at = NOW();
+
+INSERT INTO rol_modulo (rol_id, modulo_id, nivel, seccion, orden_seccion, orden, created_at, updated_at)
+SELECT r.id, m.id, p.nivel, p.seccion, p.orden_seccion, p.orden, NOW(), NOW()
+FROM (SELECT 'administrador' rol, 'casos' modulo, 'aprobar' nivel, 'Operación' seccion, 1 orden_seccion, 23 orden
+      UNION ALL SELECT 'gerencia','casos','aprobar','Operación',1,23
+      UNION ALL SELECT 'comercial','casos','editar','Operación',1,23
+      UNION ALL SELECT 'finanzas','casos','editar','Operación',1,23
+      UNION ALL SELECT 'compras','casos','ver','Operación',1,23
+      UNION ALL SELECT 'almacen','casos','ver','Operación',1,23
+      UNION ALL SELECT 'exportaciones','casos','ver','Operación',1,23
+      UNION ALL SELECT 'comprador','mis_casos','editar','Mis compras',2,16
+      UNION ALL SELECT 'fabricante','mis_casos','editar','Mi taller',1,51) p
+JOIN roles r ON r.clave = p.rol
+JOIN modulos m ON m.clave = p.modulo
+WHERE NOT EXISTS (SELECT 1 FROM rol_modulo x WHERE x.rol_id = r.id AND x.modulo_id = m.id);
+
+-- P-60: plazos de respuesta por tipo de caso (si ya existen se conserva el valor fijado por JCB).
+INSERT INTO configuracion (clave, valor, tipo, grupo, pantalla, etiqueta, descripcion, minimo, maximo, orden, created_at, updated_at) VALUES
+ ('caso_plazo_reclamo','5','entero','Plazos de reclamos, devoluciones y cancelaciones','configuracion','Reclamo (días hábiles)','Plazo para responder un reclamo.',1,60,90,NOW(),NOW()),
+ ('caso_plazo_devolucion','7','entero','Plazos de reclamos, devoluciones y cancelaciones','configuracion','Devolución (días hábiles)','Plazo para responder una devolución.',1,60,91,NOW(),NOW()),
+ ('caso_plazo_cancelacion','3','entero','Plazos de reclamos, devoluciones y cancelaciones','configuracion','Cancelación (días hábiles)','Plazo para responder una solicitud de cancelación.',1,60,92,NOW(),NOW())
+AS nuevo
+ON DUPLICATE KEY UPDATE tipo = nuevo.tipo, grupo = nuevo.grupo, pantalla = nuevo.pantalla, etiqueta = nuevo.etiqueta,
+                        descripcion = nuevo.descripcion, minimo = nuevo.minimo, maximo = nuevo.maximo, orden = nuevo.orden, updated_at = NOW();
+UPDATE configuracion SET etiqueta = 'Plazo para reportar reclamos tras la entrega (horas)',
+  descripcion = 'Horas desde la entrega en las que el comprador puede abrir un reclamo de la orden.' WHERE clave = 'incidencia_horas';
+
+-- P-60: feriados nacionales de Perú 2026 y 2027 (JCB los revisa en Configuración).
+INSERT IGNORE INTO feriados (fecha, descripcion, created_at, updated_at) VALUES
+ ('2026-01-01','Año Nuevo',NOW(),NOW()), ('2026-04-02','Jueves Santo',NOW(),NOW()), ('2026-04-03','Viernes Santo',NOW(),NOW()),
+ ('2026-05-01','Día del Trabajo',NOW(),NOW()), ('2026-06-07','Batalla de Arica y Día de la Bandera',NOW(),NOW()),
+ ('2026-06-29','San Pedro y San Pablo',NOW(),NOW()), ('2026-07-23','Día de la Fuerza Aérea del Perú',NOW(),NOW()),
+ ('2026-07-28','Fiestas Patrias',NOW(),NOW()), ('2026-07-29','Fiestas Patrias',NOW(),NOW()), ('2026-08-06','Batalla de Junín',NOW(),NOW()),
+ ('2026-08-30','Santa Rosa de Lima',NOW(),NOW()), ('2026-10-08','Combate de Angamos',NOW(),NOW()), ('2026-11-01','Día de Todos los Santos',NOW(),NOW()),
+ ('2026-12-08','Inmaculada Concepción',NOW(),NOW()), ('2026-12-09','Batalla de Ayacucho',NOW(),NOW()), ('2026-12-25','Navidad',NOW(),NOW()),
+ ('2027-01-01','Año Nuevo',NOW(),NOW()), ('2027-03-25','Jueves Santo',NOW(),NOW()), ('2027-03-26','Viernes Santo',NOW(),NOW()),
+ ('2027-05-01','Día del Trabajo',NOW(),NOW()), ('2027-06-07','Batalla de Arica y Día de la Bandera',NOW(),NOW()),
+ ('2027-06-29','San Pedro y San Pablo',NOW(),NOW()), ('2027-07-23','Día de la Fuerza Aérea del Perú',NOW(),NOW()),
+ ('2027-07-28','Fiestas Patrias',NOW(),NOW()), ('2027-07-29','Fiestas Patrias',NOW(),NOW()), ('2027-08-06','Batalla de Junín',NOW(),NOW()),
+ ('2027-08-30','Santa Rosa de Lima',NOW(),NOW()), ('2027-10-08','Combate de Angamos',NOW(),NOW()), ('2027-11-01','Día de Todos los Santos',NOW(),NOW()),
+ ('2027-12-08','Inmaculada Concepción',NOW(),NOW()), ('2027-12-09','Batalla de Ayacucho',NOW(),NOW()), ('2027-12-25','Navidad',NOW(),NOW());
+
+-- Preferencias de notificación: el evento "incidencia" pasa a "caso".
+CREATE TEMPORARY TABLE IF NOT EXISTS tmp_con_caso AS SELECT user_id FROM preferencias_notificacion WHERE evento = 'caso';
+UPDATE preferencias_notificacion SET evento = 'caso' WHERE evento = 'incidencia' AND user_id NOT IN (SELECT user_id FROM tmp_con_caso);
+DELETE FROM preferencias_notificacion WHERE evento = 'incidencia';
+DROP TEMPORARY TABLE IF EXISTS tmp_con_caso;
+
+-- P-57: cada incidencia de Fase 1 pasa a un caso de tipo Reclamo (código RC correlativo); la respuesta del fabricante pasa a un mensaje.
+INSERT IGNORE INTO secuencias (clave, ultimo, created_at, updated_at) VALUES ('RC', 0, NOW(), NOW());
+SET @ultimo := (SELECT ultimo FROM secuencias WHERE clave = 'RC');
+INSERT INTO casos (codigo, tipo, orden_id, comprador_id, fabricante_id, abierto_por, user_id, motivo, area_rol_id, plazo_at, estado,
+                   resolucion, resuelto_por, resuelto_at, incidencia_id, created_at, updated_at)
+SELECT CONCAT('RC-', LPAD(@ultimo + ROW_NUMBER() OVER (ORDER BY i.id), 4, '0')), 'Reclamo', o.id, o.comprador_id, o.fabricante_id,
+       IF(i.reportada_por = 'Comprador', 'comprador', 'jcb'), i.user_id, i.descripcion, (SELECT id FROM roles WHERE clave = 'comercial'),
+       DATE(i.created_at), IF(i.estado = 'Resuelta', 'Resuelto', IF(i.respuesta_fabricante IS NULL, 'Abierto', 'En análisis')),
+       i.resolucion, i.resuelta_por, i.resuelta_at, i.id, i.created_at, NOW()
+FROM incidencias i JOIN ordenes o ON o.id = i.orden_id
+WHERE NOT EXISTS (SELECT 1 FROM casos c WHERE c.incidencia_id = i.id)
+ORDER BY i.id;
+UPDATE secuencias SET ultimo = GREATEST(ultimo, COALESCE((SELECT MAX(CAST(SUBSTRING(codigo, 4) AS UNSIGNED)) FROM casos), 0)), updated_at = NOW() WHERE clave = 'RC';
+INSERT INTO caso_mensajes (caso_id, user_id, parte, texto, created_at, updated_at)
+SELECT c.id, NULL, 'fabricante', i.respuesta_fabricante, i.updated_at, i.updated_at
+FROM incidencias i JOIN casos c ON c.incidencia_id = i.id
+WHERE i.respuesta_fabricante IS NOT NULL AND NOT EXISTS (SELECT 1 FROM caso_mensajes m WHERE m.caso_id = c.id);
+-- La tabla incidencias se conserva como respaldo; la aplicación ya no la usa.
+
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- Después de aplicar este SQL, limpiar la caché de permisos de la aplicación (php artisan cache:clear),
+-- porque los módulos y niveles de cada rol se guardan en caché por 5 minutos.
+
+-- 18.2 Verificación (esperado: nivel, 3 tablas, 2 columnas, 2 módulos, 9 permisos de casos, 3 plazos, 32 feriados o más,
+--      tantos casos de incidencias como incidencias y 0 preferencias "incidencia")
+SELECT (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'rol_modulo' AND column_name = 'nivel') AS nivel,
+       (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('feriados','casos','caso_mensajes')) AS tablas,
+       (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+          AND ((table_name = 'ordenes' AND column_name = 'cancelada_at') OR (table_name = 'anticipos' AND column_name = 'monto_reembolsado'))) AS columnas,
+       (SELECT COUNT(*) FROM modulos WHERE clave IN ('casos','mis_casos')) AS modulos,
+       (SELECT COUNT(*) FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('casos','mis_casos'))) AS permisos_casos,
+       (SELECT COUNT(*) FROM configuracion WHERE clave LIKE 'caso_plazo_%') AS plazos,
+       (SELECT COUNT(*) FROM feriados) AS feriados,
+       (SELECT COUNT(*) FROM incidencias) AS incidencias,
+       (SELECT COUNT(*) FROM casos WHERE incidencia_id IS NOT NULL) AS casos_de_incidencias,
+       (SELECT COUNT(*) FROM preferencias_notificacion WHERE evento = 'incidencia') AS preferencias_incidencia;
+
+-- 18.3 Reversión (los casos creados después se pierden: respaldar antes)
+-- SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+-- UPDATE preferencias_notificacion SET evento = 'incidencia' WHERE evento = 'caso';
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('casos','mis_casos'));
+-- DELETE FROM modulos WHERE clave IN ('casos','mis_casos');
+-- DELETE FROM configuracion WHERE clave LIKE 'caso_plazo_%';
+-- DELETE FROM secuencias WHERE clave IN ('F2-1-niveles','RC');
+-- DROP TABLE caso_mensajes; DROP TABLE casos; DROP TABLE feriados;
+-- ALTER TABLE anticipos DROP COLUMN monto_reembolsado;
+-- ALTER TABLE ordenes DROP COLUMN cancelada_at;
+-- ALTER TABLE rol_modulo DROP COLUMN nivel;
+-- SET SQL_SAFE_UPDATES = @safe_updates_previo;

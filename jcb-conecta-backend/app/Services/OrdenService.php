@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Calificacion;
 use App\Models\Comprador;
 use App\Models\Fabricante;
-use App\Models\Incidencia;
 use App\Models\Orden;
 use App\Models\OrdenEvidencia;
 use App\Models\OrdenHito;
@@ -19,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** Reglas de la orden: hitos TRADE PROTECT, términos, evidencias, incidencias, recepción, saldo y calificación. */
+/** Reglas de la orden: hitos TRADE PROTECT, términos, evidencias, recepción, saldo y calificación. Los reclamos están en CasoService. */
 class OrdenService
 {
     /** Módulos internos que ven todas las órdenes. */
@@ -34,7 +33,7 @@ class OrdenService
 
     public function visiblesPara(User $user): Builder
     {
-        $q = Orden::query()->with(['comprador:id,razon_social,ciudad,plan_id', 'fabricante:id,razon_social,rubro,ruc,plan_id', 'producto.imagenes', 'hitos', 'incidencias', 'anticipo', 'cotizacion:id,codigo']);
+        $q = Orden::query()->with(['comprador:id,razon_social,ciudad,plan_id', 'fabricante:id,razon_social,rubro,ruc,plan_id', 'producto.imagenes', 'hitos', 'casos', 'anticipo', 'cotizacion:id,codigo']);
         $e = $user->empresa();
 
         return match (true) {
@@ -68,6 +67,7 @@ class OrdenService
         }
         $parte = $this->parte($user);
         $error = match (true) {
+            $o->cancelada_at !== null => 'La orden está cancelada.',
             $numero === 1 => 'Este hito se registra al vincular el anticipo en ADVANCE CONTROL.',
             $numero === 5 => 'Este hito se registra al registrar la recepción en «Recepción y logística».',
             $numero === 6 => 'La entrega se registra con la fecha de entrega de la ficha de envío, en «Embalaje y envío» (P-20).',
@@ -102,6 +102,9 @@ class OrdenService
     public function aceptarTerminos(Orden $o, User $user, ?string $ip): void
     {
         $parte = $this->parte($user) ?? throw new AccessDeniedHttpException('Los términos los aceptan el comprador y el fabricante.');
+        if ($o->cancelada_at) {
+            throw ValidationException::withMessages(['terminos' => 'La orden está cancelada.']);
+        }
         if ($o->terminos()->where('parte', $parte)->exists()) {
             throw ValidationException::withMessages(['terminos' => 'Ya aceptaste los términos de esta orden.']);
         }
@@ -115,7 +118,7 @@ class OrdenService
         if ($this->parte($user) !== 'fabricante') {
             throw new AccessDeniedHttpException('Las evidencias las carga el fabricante.');
         }
-        if ($o->hito_actual < 1 || $o->hito_actual > 4) {
+        if ($o->cancelada_at || $o->hito_actual < 1 || $o->hito_actual > 4) {
             throw ValidationException::withMessages(['archivo' => 'Las evidencias se cargan durante la producción (desde «Anticipo confirmado» hasta «Despachado desde Gamarra»).']);
         }
         $mime = (string) $archivo->getMimeType();
@@ -126,57 +129,6 @@ class OrdenService
         $this->bitacora->registrar("Cargó evidencia ({$tipo}) en {$o->codigo}", 'TRADE PROTECT', $o);
 
         return $e;
-    }
-
-    /** Incidencias: las reporta el comprador (hasta 72 h después de la entrega) o JCB. */
-    public function reportarIncidencia(Orden $o, string $descripcion, User $user): Incidencia
-    {
-        $parte = $this->parte($user);
-        if ($parte === 'fabricante') {
-            throw new AccessDeniedHttpException('El fabricante responde las incidencias; no las reporta.');
-        }
-        if ($parte === null && ! $user->puedeUsarModulo('ordenes')) {
-            throw new AccessDeniedHttpException;
-        }
-        if ($parte === 'comprador' && $o->hito_actual === 6) {
-            $entrega = $o->hitos->firstWhere('numero', 6)?->fecha_real;
-            $horas = $o->horasIncidencia();
-            if ($entrega && $entrega->lt(now()->subHours($horas))) {
-                throw ValidationException::withMessages(['descripcion' => "El plazo de {$horas} horas desde la entrega para reportar incidencias ya venció."]);
-            }
-        }
-        $this->filtro->exigirSinContacto(['descripcion' => $descripcion]);
-        $i = $o->incidencias()->create(['descripcion' => $descripcion, 'reportada_por' => $parte === 'comprador' ? 'Comprador' : 'JCB',
-            'user_id' => $user->id, 'estado' => Incidencia::ABIERTA]);
-        $this->bitacora->registrar("Abrió una incidencia en {$o->codigo}", 'TRADE PROTECT', $o);
-        $this->notificaciones->aModulo('ordenes', "Incidencia reportada en {$o->codigo}", "/ordenes/{$o->id}");
-        $this->notificaciones->enviar($o->fabricante->usuarios()->get(), 'incidencia', "Incidencia reportada en {$o->codigo}", "/mis-ordenes/{$o->id}");
-        if ($parte !== 'comprador') {
-            $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'incidencia', "Incidencia abierta en {$o->codigo} en seguimiento por JCB", "/mis-ordenes/{$o->id}");
-        }
-
-        return $i;
-    }
-
-    public function responderIncidencia(Orden $o, Incidencia $i, string $respuesta, User $user): void
-    {
-        if ($this->parte($user) !== 'fabricante' || $i->orden_id !== $o->id || $i->estado !== Incidencia::ABIERTA) {
-            throw ValidationException::withMessages(['respuesta' => 'No se puede responder esta incidencia.']);
-        }
-        $this->filtro->exigirSinContacto(['respuesta' => $respuesta]);
-        $i->update(['respuesta_fabricante' => $respuesta]);
-        $this->bitacora->registrar("El fabricante respondió una incidencia en {$o->codigo}", 'TRADE PROTECT', $o);
-        $this->notificaciones->aModulo('ordenes', "El fabricante respondió la incidencia de {$o->codigo}", "/ordenes/{$o->id}");
-    }
-
-    public function resolverIncidencia(Orden $o, Incidencia $i, string $resolucion, User $user): void
-    {
-        if ($this->parte($user) !== null || ! $user->puedeUsarModulo('ordenes') || $i->orden_id !== $o->id || $i->estado !== Incidencia::ABIERTA) {
-            throw ValidationException::withMessages(['resolucion' => 'No se puede resolver esta incidencia.']);
-        }
-        $i->update(['estado' => Incidencia::RESUELTA, 'resolucion' => $resolucion, 'resuelta_por' => $user->id, 'resuelta_at' => now()]);
-        $this->bitacora->registrar("Resolvió una incidencia en {$o->codigo}", 'TRADE PROTECT', $o);
-        $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'incidencia', "Incidencia resuelta en {$o->codigo}", "/mis-ordenes/{$o->id}");
     }
 
     /** Recepción en el almacén de JCB: marca el hito 5 (P-18). */

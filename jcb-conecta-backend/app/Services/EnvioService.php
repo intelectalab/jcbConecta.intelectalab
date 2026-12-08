@@ -27,6 +27,9 @@ class EnvioService
         if ($e?->fecha_entrega) {
             throw ValidationException::withMessages(['fecha_entrega' => 'El envío ya fue entregado: la ficha está cerrada.']);
         }
+        if ($o->cancelada_at) {
+            throw ValidationException::withMessages(['orden' => 'La orden está cancelada.']);
+        }
         if ($o->hito_actual === 6) {
             throw ValidationException::withMessages(['orden' => 'La orden ya fue entregada al comprador.']);
         }

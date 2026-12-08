@@ -21,6 +21,7 @@ class ExpedienteService
         private readonly ConfiguracionService $config,
         private readonly OrdenService $ordenes,
         private readonly CalificacionService $calificaciones,
+        private readonly CasoService $casos,
     ) {}
 
     /** Fila de la lista de órdenes, según quién la ve. */
@@ -33,7 +34,7 @@ class ExpedienteService
             'fabricante' => $o->fabricante->razon_social, 'producto' => $o->producto->nombre, 'imagen' => $img ? $this->media->urlImagen($img) : null,
             'cantidad' => $o->cantidad, 'total' => $this->totalPara($o, $parte), 'modalidad' => $o->modalidad,
             'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'entrega_prometida' => $this->riesgo->entregaPrometida($o),
-            'riesgo' => $this->riesgo->de($o), 'incidencias_abiertas' => $o->incidencias->where('estado', \App\Models\Incidencia::ABIERTA)->count(),
+            'riesgo' => $this->riesgo->de($o), 'casos_en_curso' => $o->casos->filter->enCurso()->count(), 'cancelada' => $o->cancelada_at !== null,
         ];
     }
 
@@ -65,7 +66,7 @@ class ExpedienteService
                 'valor_mercaderia' => $parte === 'comprador' ? null : (float) $o->valor_mercaderia,
                 'total_comprador' => $parte === 'fabricante' ? null : (float) $o->total_comprador,
             ],
-            'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'logistica' => Orden::LOGISTICA[$o->hito_actual],
+            'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'logistica' => $o->cancelada_at ? Orden::CANCELADA : Orden::LOGISTICA[$o->hito_actual],
             'riesgo' => $this->riesgo->de($o), 'entrega_prometida' => $this->riesgo->entregaPrometida($o),
             // E7 (P-34): el fabricante no recibe el anticipo del comprador (monto, % sobre el total ni referencia).
             'anticipo' => $an && $parte !== 'fabricante' ? ['codigo' => $an->codigo, 'monto' => (float) $an->monto, 'estado' => $an->estado, 'referencia' => $an->referencia,
@@ -75,7 +76,10 @@ class ExpedienteService
             'hitos' => $this->hitos($o),
             'evidencias' => $o->evidencias->map(fn ($e) => ['id' => $e->id, 'hito' => $e->hito, 'tipo' => $e->tipo, 'nombre' => $e->nombre_original,
                 'url' => $this->media->urlEvidencia($e), 'fecha' => $e->created_at]),
-            'incidencias' => $o->incidencias->map->only('id', 'descripcion', 'reportada_por', 'estado', 'respuesta_fabricante', 'resolucion', 'created_at'),
+            // P-57: casos de la orden. El comprador no ve los que el fabricante abrió ante JCB.
+            'casos' => $o->casos->reject(fn ($c) => $parte === 'comprador' && $c->abierto_por === 'fabricante')
+                ->map(fn ($c) => ['id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado, 'plazo' => $c->plazo_at->toDateString(), 'vencido' => $c->vencido(), 'fecha' => $c->created_at])->values(),
+            'cancelada_at' => $o->cancelada_at,
             'recepcion' => $o->recepcion?->only('fecha', 'bultos', 'peso_kg', 'estado', 'observaciones'),
             'calificacion' => $o->calificacion?->only('estrellas', 'comentario'),
             'terminos' => ['textos' => $o->textosTerminos(), 'horas_incidencia' => $o->horasIncidencia(), 'aceptaciones' => collect(['comprador', 'fabricante'])->mapWithKeys(fn ($p) => [$p => ($t = $o->terminos->firstWhere('parte', $p)) ? ['fecha' => $t->aceptado_at, 'ip' => $esJcb ? $t->ip : null] : null])],
@@ -182,20 +186,20 @@ class ExpedienteService
     private function permisos(Orden $o, User $user, ?string $parte): array
     {
         $siguiente = $o->hito_actual + 1;
-        $esJcbOrdenes = $parte === null && $user->puedeUsarModulo('ordenes');
+        $esJcbOrdenes = $parte === null && $user->puede('ordenes', 'editar');
+        $cancelada = $o->cancelada_at !== null;
         $puedeHito = match (true) {
             in_array($siguiente, [2, 3, 4], true) => $parte === 'fabricante' || $esJcbOrdenes,
             default => false,
         };
 
         return [
-            'hito_siguiente' => $puedeHito ? ['numero' => $siguiente, 'nombre' => Orden::ETAPAS[$siguiente]] : null,
-            'aceptar_terminos' => $parte !== null && ! $o->terminos->contains('parte', $parte),
-            'subir_evidencia' => $parte === 'fabricante' && $o->hito_actual >= 1 && $o->hito_actual <= 4,
-            'reportar_incidencia' => $parte === 'comprador' || $esJcbOrdenes,
-            'resolver_incidencia' => $esJcbOrdenes,
-            'responder_incidencia' => $parte === 'fabricante',
-            'registrar_anticipo' => $parte === 'comprador' && $o->anticipo === null && $o->hito_actual === 0
+            'hito_siguiente' => $puedeHito && ! $cancelada ? ['numero' => $siguiente, 'nombre' => Orden::ETAPAS[$siguiente]] : null,
+            'aceptar_terminos' => $parte !== null && ! $cancelada && ! $o->terminos->contains('parte', $parte),
+            'subir_evidencia' => $parte === 'fabricante' && ! $cancelada && $o->hito_actual >= 1 && $o->hito_actual <= 4,
+            // P-57: tipos de caso que puede abrir hoy (null = disponible; texto = por qué no).
+            'casos' => $this->casos->tiposDisponibles($o, $user),
+            'registrar_anticipo' => $parte === 'comprador' && ! $cancelada && $o->anticipo === null && $o->hito_actual === 0
                 && ! Anticipo::where('orden_sugerida_id', $o->id)->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])->exists(),
             'registrar_saldo' => $parte === null && $user->puedeUsarModulo('advance') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && $o->porcentajeAnticipo() < 100,
             'calificar' => $parte === 'comprador' && $o->hito_actual === 6 && $o->calificacion === null,

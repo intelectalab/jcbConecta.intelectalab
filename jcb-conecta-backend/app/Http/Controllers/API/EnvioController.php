@@ -21,7 +21,7 @@ class EnvioController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $lista = $this->ordenes->visiblesPara($request->user())->with(['envio', 'movimientos'])->where('hito_actual', '>=', 3)->latest('id')->get();
+        $lista = $this->ordenes->visiblesPara($request->user())->with(['envio', 'movimientos'])->vigentes()->where('hito_actual', '>=', 3)->latest('id')->get();
 
         return response()->json([
             'vias' => Envio::VIAS,

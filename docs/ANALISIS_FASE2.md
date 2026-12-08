@@ -1,0 +1,287 @@
+# JCB CONECTA · Análisis de la Fase 2
+
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/CAMBIOS_F2_1.md`); siguen F2-2 a F2-6.
+
+## Decisiones aprobadas
+
+### Bloqueantes
+| Pregunta | Decisión |
+|---|---|
+| P-43 Pasarela | Todavía no hay proveedor. F2-5 se construye al final; mientras tanto, el pago es por transferencia con voucher. La pasarela se conecta cuando JCB la contrate. |
+| P-50 WhatsApp | Se construyen las plantillas, el opt-in y el registro de envíos en modo de prueba (sin enviar). Se activa cuando JCB tenga la cuenta de Meta y el número. |
+| P-51 Saldo del fabricante | Se mantiene P-02: JCB paga el valor completo. Saldo = valor ± ajustes − pagos, con pagos parciales (adelanto al taller y saldo). |
+| P-52 Factura de exportación | Sin integración con SUNAT: se registran el número y el PDF que emite el facturador de JCB. |
+| P-57 Reclamos e incidencias | Se unifican en casos. La incidencia pasa a ser un caso de tipo Reclamo, con responsable, plazo en días hábiles, mensajes y estado Rechazado. El fabricante puede abrir reclamos, pero no cancelaciones. |
+| P-58 Cancelación de órdenes | Según la etapa. Antes de producción: JCB aprueba y se reembolsa todo el anticipo. Con producción iniciada: además acepta el fabricante y se descuenta lo pagado al taller. Despachada o después: no se cancela, se trata como devolución. |
+
+### Resto de las preguntas
+| Pregunta | Decisión |
+|---|---|
+| P-44 Moneda | Precios en US$. Si la empresa paga en soles, se usa el tipo de cambio del día que registra Finanzas, y queda guardado en el cobro. |
+| P-45 Renovación automática | Cuando haya pasarela: 3 intentos en 7 días, con avisos. Si fallan, la empresa vuelve al plan inicial sin perder sus datos. |
+| P-46 Cupones | Vigencia, usos máximos, a quién aplica (comprador, fabricante o ambos) y una vez por empresa. El descuento es solo para el primer cobro, salvo que el cupón diga "todos los cobros". |
+| P-47 Permisos por nivel | Ver, Editar y Aprobar sobre los módulos internos actuales. Aprobar habilita pagos al fabricante, ajustes y reversos de Kardex, reembolsos, cancelaciones y cobros por transferencia. Nadie aprueba lo que solicitó. |
+| P-48 Publicidad | Precio por día configurable por espacio. Pago por transferencia (con pasarela cuando exista). ADM aprueba, y el espacio vence solo. ADM fija el orden o los espacios rotan. Siempre con la etiqueta "Publicidad". |
+| P-49 Chatbot | Palabras clave sobre una base de conocimiento propia, sin servicios externos. "Hablar con un asesor" crea un ticket de soporte. |
+| P-53 Inspección | Puntos de control configurables. Una diferencia o un punto no conforme sugiere un ajuste al saldo del fabricante y abre un caso; ADM confirma. |
+| P-54 Kardex | Por variante (talla y color), en unidades, con lote = recepción y pedido = orden. Valor en dinero solo para la mercadería de JCB (modalidad B). |
+| P-55 Consolidado | Puede llevar órdenes de distintos compradores con el mismo destino y vía. Cada comprador ve solo sus órdenes. |
+| P-56 Documentos y tracking | CONECTA genera el packing list consolidado; la factura, las guías y el certificado de origen se suben. Tramos configurables por vía. |
+| P-59 Cumplimiento de plazos | Fecha comprometida = creación de la orden + plazo en días de la cotización. |
+| P-60 Días hábiles | Lunes a viernes, sin los feriados de Perú (en Configuración). Los plazos de cada tipo de caso también son configurables. |
+| P-61 Celular | Pantallas adaptables de la misma aplicación web, sin app aparte. |
+| P-62 Tablero de indicadores | Dentro de Reportes y del Centro de control, sin un módulo nuevo. |
+
+Este documento sigue la estructura de `docs/ANALISIS_PROTOTIPO.md` (Fase 1). Las preguntas continúan la numeración de la Fase 1, desde la P-43.
+
+Las entregas se llaman **F2-1 a F2-6**. No se usa la letra E porque E7 a E35 ya son códigos de hallazgos de la revisión general.
+
+---
+
+## 0. Fuentes revisadas
+
+| Fuente | Qué aporta |
+|---|---|
+| `PROTOTIPO/JCB-CONECTA-prototipo (1).zip` → `assets/fase2.js` (escritorio) | 13 módulos "FASE 2 (vista funcional)" con datos ficticios, por rol: ADM ve los 13, el comprador 4 y el fabricante 5. |
+| Mismo zip → `assets/fase2m.js` (móvil) | Versión celular de los módulos del comprador y del fabricante: pagar membresía, seguimiento, reclamos, asistente, pagos y publicidad. |
+| Mismo zip → `index.html` (`A_.fase2`) | Vista previa anterior con 9 tarjetas y 3 maquetas (Kardex, consolidado y tracking). Coincide con los 13 módulos, con menos detalle. |
+| https://gscreativas.com/demo/conecta-peru/ | La versión publicada quita el menú de Fase 2 y no carga `fase2.js`. |
+| Código de la Fase 1 (`main`, commit `7cb4649`) | Qué existe y se puede ampliar sin rehacer (sección 1, columna "Base en Fase 1"). |
+
+El prototipo dice que la Fase 2 no tiene "costos ni plazos". Tampoco define proveedores externos (pasarela, WhatsApp) ni reglas finas. Por eso esta fase tiene más preguntas que la Fase 1.
+
+---
+
+## 1. Módulos por rol y qué existe ya
+
+Roles: ADM = interno JCB, COM = comprador, FAB = fabricante.
+
+| # | Módulo del prototipo | Roles | Qué muestra el prototipo | Base en Fase 1 |
+|---|---|---|---|---|
+| 1 | **Pasarela de pagos y membresías avanzadas** | ADM, COM, FAB | Pago del plan en 3 pasos: plan; moneda (soles o dólares) y cupón; pago con tarjeta o con transferencia y voucher. Casilla de renovación automática mensual "con consentimiento expreso". ADM: cobros aprobados, renovaciones activas, cupones activos, moneda predeterminada, historial de cobros. | `planes` y `solicitudes_plan` (P-10: la empresa pide el cambio y ADM lo aplica al registrar el pago), Membresías, Plan actual y `consentimientos`. |
+| 2 | **Roles por área y permisos finos** | ADM | Matriz de 6 áreas (Gerencia, Comercial, Finanzas, Compras, Almacén, Exportaciones) por 8 módulos, con 4 niveles: sin acceso, Ver, Editar y Aprobar. "Aprobar puede autorizar pagos, ajustes y reversos". Además, usuarios internos con su área. | Las 6 áreas ya existen como roles internos. Equipo y permisos asigna módulos por rol (`rol_modulo`), pero solo con acceso sí/no. |
+| 3 | **Publicidad y posicionamiento interno** | ADM, FAB | 3 espacios: banner del catálogo (rotativo, 3 marcas), destacado por categoría (1 marca) y primeros resultados de búsqueda (hasta 5). El FAB solicita un espacio por 7, 15 o 30 días; ADM lo activa y ordena la exposición. Siempre rotulado "Publicidad", separado de las sugerencias. | Recomendaciones con pesos (E2) y búsqueda global. No hay espacios pagados. |
+| 4 | **Chatbot de atención** | ADM, COM, FAB | Asistente que busca por palabras clave en una base de conocimiento. Si no sabe, ofrece "Hablar con un asesor" y registra una derivación. ADM: base de conocimiento editable y lista de derivaciones. | Ayuda y soporte: preguntas frecuentes, primeros pasos y tickets (E6). |
+| 5 | **Notificaciones por WhatsApp Business** | ADM | Eventos con plantilla y activación (cotización respondida, anticipo confirmado, hito de producción, mercadería despachada, recordatorio de renovación), vista previa y "enviar mensaje de prueba". | Notificaciones en la aplicación y preferencias por evento con canales App y Correo. |
+| 6 | **Pagos al fabricante y saldos** | ADM, FAB | Por orden: valor, ajuste (+/- por diferencias o devoluciones), saldo neto y estado (Por pagar → Solicitado → Aprobado → Pagado). Compras solicita, Finanzas aprueba y luego se registra el pago. El FAB ve "Mis pagos y saldos". | `pagos_fabricante`: el pago se registra directo, con comprobante y documentos por modalidad. Hay saldo por orden e indicadores. |
+| 7 | **Compras y trading** (modalidad B) | ADM | Cadena de 5 pasos por orden B: orden de compra nacional, pago al proveedor, propiedad de JCB, ingreso a inventario y factura de exportación. Muestra costo, venta y margen, y quién es dueño de la mercadería. | Modalidad B con margen congelado (P-02, P-03), documentos B exigidos y almacén básico. |
+| 8 | **Recepción e inspección completas** | ADM | Inspección por orden: cantidad recibida (calcula la diferencia), control de calidad (costuras, tallas, etiquetas y empaque) y responsable. Queda "Conforme" o "Con observaciones". | Recepción con estado Conforme / Con observaciones, bultos y peso; incidencias del comprador. |
+| 9 | **Inventario y Kardex completo** | ADM | Kardex por SKU con saldo acumulado. Ajuste con cantidad (+/-) y motivo, que "requiere autorización". Reverso de un movimiento con motivo: crea el movimiento inverso y marca el original. | Almacén: Ingreso y Salida a despacho por orden, con ubicación (E5). El prototipo aclara que esto ya es la parte básica. |
+| 10 | **Consolidación y embalaje** | ADM | Seleccionar órdenes listas (de varios fabricantes) y crear un consolidado con bultos, peso y volumen. Estados: En preparación, En tránsito, Entregado. | Embalaje y envío por orden (`envios`: una orden, un envío). |
+| 11 | **Expediente de exportación y transporte** | ADM, COM | ADM: por consolidado, 5 documentos (factura de exportación, packing list, guía nacional, guía aérea o conocimiento de embarque, certificado de origen) y tracking manual por tramos (preparación en Lima, salida de Lima, tránsito por un tercer país, llegada a Venezuela, entregado). COM: "Seguimiento de exportación", tramo por tramo para cada orden. | PDF por orden (packing list, guía, factura comercial informativa) y estado del envío (Embalada, En tránsito, Entregada). |
+| 12 | **Reclamos, devoluciones y cancelaciones** | ADM, COM, FAB | Casos con tipo (Reclamo, Devolución o Cancelación), orden, motivo, responsable y plazo. Estados: Abierto → En análisis → Resuelto. Plazos: reclamo 5, devolución 7 y cancelación 3 días hábiles. | Incidencias dentro del plazo de la orden (72 h configurables) y estado del anticipo "Reembolsado". No hay cancelación de órdenes (P-08). |
+| 13 | **Tablero de indicadores y reportes** | ADM | Valor transado, cumplimiento de plazos, reclamos abiertos, consolidados, valor por mes, modalidad A frente a B y exportación a Excel. | Centro de control, Reportes con exportación Excel y PDF, e IndicadoresService (E6). |
+
+**Móvil:** el comprador y el fabricante tienen una tarjeta "Fase 2" en Inicio y en Cuenta, que lleva a sus módulos. La versión del celular es la misma funcionalidad adaptada (P-61).
+
+---
+
+## 2. Modelo de datos propuesto
+
+Las tablas existentes se amplían; no se rehacen. Todas llevan borrado lógico y Papelera (regla 3), migración repetible y su sección en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`.
+
+### 2.1 Membresías y pagos en línea
+| Tabla | Campos principales | Notas |
+|---|---|---|
+| `cobros` | empresa (polimórfica), plan, periodo, moneda, monto, tipo de cambio usado, cupón, descuento, medio (tarjeta / transferencia), estado (Pendiente, Aprobado, Rechazado, Anulado), id de la pasarela, voucher | Reemplaza en la práctica a `solicitudes_plan`; las solicitudes existentes se migran. |
+| `cupones` | código, descripción, %, vigencia desde/hasta, usos máximos, aplica a (comprador / fabricante / ambos), activo | P-46. |
+| `suscripciones` | empresa, plan, renovación automática, token de la tarjeta en la pasarela, próxima fecha de cobro, intentos fallidos | Nunca se guardan los datos de la tarjeta: solo el token que entrega la pasarela (P-45). |
+| `tipos_cambio` | fecha, valor US$ → S/, registrado por | Solo si se cobra en soles (P-44). |
+
+### 2.2 Permisos por nivel
+| Cambio | Notas |
+|---|---|
+| `rol_modulo.nivel` (ver / editar / aprobar) | El acceso sí/no actual pasa a ser "Ver" como mínimo. `config/permisos_rutas.php` indica qué nivel exige cada ruta (P-47). |
+
+### 2.3 Publicidad
+| Tabla | Campos principales |
+|---|---|
+| `espacios_publicidad` | nombre, ubicación (banner, categoría, búsqueda), cupos, precio por día, activo |
+| `contrataciones_publicidad` | espacio, fabricante, categoría (si aplica), desde, hasta, días, estado (Solicitado, Aprobado, Activo, Vencido, Rechazado), cobro, orden de exposición |
+
+### 2.4 Atención y canales
+| Tabla | Campos principales |
+|---|---|
+| `conocimiento` | palabras clave, respuesta, rol al que aplica, activo (se cargan las preguntas frecuentes actuales) |
+| `derivaciones` | usuario, consulta, ticket creado, estado | 
+| `plantillas_whatsapp` | evento, texto con variables, nombre aprobado en Meta, activo |
+| `envios_whatsapp` | usuario, evento, plantilla, número, estado (Enviado, Entregado, Leído, Fallido), id del proveedor, error |
+| `preferencias_notificacion.whatsapp` | Nuevo canal junto a App y Correo, con consentimiento (opt-in) del usuario. |
+
+### 2.5 Pagos al fabricante y trading
+| Tabla / cambio | Campos principales |
+|---|---|
+| `solicitudes_pago_fabricante` | orden, monto, concepto (anticipo al taller / saldo / ajuste), estado (Solicitado, Aprobado, Rechazado, Pagado), solicitado por, aprobado por, pago vinculado |
+| `ajustes_fabricante` | orden, monto (+/-), motivo (diferencia, devolución, penalidad), origen (inspección, reclamo, manual), aprobado por |
+| `ordenes_compra_nacionales` (solo modalidad B) | orden, número, fecha, monto, estado de la cadena (5 pasos), factura del fabricante, factura de exportación (número y PDF) |
+
+### 2.6 Almacén, inspección y exportación
+| Tabla / cambio | Campos principales |
+|---|---|
+| `inspecciones` | recepción, cantidad recibida, diferencia, resultado por punto de control, responsable, estado |
+| `puntos_control` | nombre (costuras, tallas, etiquetas, empaque…), activo, orden (configurable) |
+| `almacen_movimientos` (se amplía) | variante (talla/color), lote (= recepción), tipo (Ingreso, Salida, Ajuste, Reverso), motivo, autorizado por, movimiento revertido |
+| `consolidados` | código, vía, bultos, peso, volumen, destino, estado, tramo actual |
+| `consolidado_orden` | consolidado, orden |
+| `documentos_exportacion` | consolidado u orden, tipo (5 del prototipo), archivo privado, número, fecha |
+| `tramos` | consolidado, tramo, fecha, nota, registrado por (historial del tracking) |
+
+### 2.7 Postventa
+| Tabla | Campos principales |
+|---|---|
+| `casos` | código RC-0001, tipo (Reclamo, Devolución, Cancelación), orden, abierto por (COM o FAB), motivo, evidencias, área responsable, plazo (días hábiles), estado, resolución, efecto económico |
+| `caso_mensajes` | caso, usuario, texto, adjunto |
+| `feriados` | fecha, descripción (para contar días hábiles, P-60) |
+| `ordenes.cancelada_at`, estado "Cancelada" | Cierra la orden sin borrarla (P-58). |
+
+### 2.8 Estados nuevos (para el catálogo único, regla 5)
+| Entidad | Estados |
+|---|---|
+| Cobro | Pendiente, Aprobado, Rechazado, Anulado |
+| Contratación de publicidad | Solicitado, Aprobado, Activo, Vencido, Rechazado |
+| Solicitud de pago al fabricante | Solicitado, Aprobado, Rechazado, Pagado |
+| Cadena de trading (B) | Orden de compra nacional, Pago al proveedor, Propiedad de JCB, Ingreso a inventario, Factura de exportación |
+| Inspección | Conforme, Con observaciones |
+| Consolidado | En preparación, En tránsito, Entregado |
+| Caso | Abierto, En análisis, Resuelto, Rechazado (el prototipo no tiene Rechazado; P-57) |
+| Orden | se agrega Cancelada |
+
+---
+
+## 3. Flujos principales
+
+### 3.1 Membresía pagada en línea
+1. La empresa elige el plan, la moneda y el cupón (si tiene).
+2. Con **tarjeta**, paga en la ventana de la pasarela y el plan se activa al recibir la confirmación de la pasarela, no la del navegador. Con **transferencia**, sube el voucher; el cobro queda Pendiente y Finanzas lo aprueba o lo rechaza.
+3. Si marcó la renovación automática, se registra el consentimiento con la fecha y la IP. Puede cancelarla en cualquier momento.
+4. Cada mes se cobra la renovación. Si falla, se aplica la regla de reintentos (P-45).
+
+### 3.2 Pago al fabricante (con aprobaciones)
+1. Saldo del fabricante = valor de la mercadería ± ajustes − pagos (P-51 sobre la comisión).
+2. Compras crea la solicitud de pago (anticipo al taller o saldo).
+3. Un usuario con nivel **Aprobar** en Pagos (Finanzas) la aprueba o la rechaza.
+4. Se registra el pago con comprobante (lo que ya existe en Fase 1). El fabricante recibe un aviso y lo ve en "Mis pagos y saldos".
+
+### 3.3 Trading (modalidad B)
+Orden de compra nacional al fabricante → pago al proveedor (flujo 3.2) → la mercadería pasa a ser de JCB → ingreso a inventario (Kardex) → factura de exportación de JCB al comprador. Cada paso guarda su documento y quién lo hizo.
+
+### 3.4 Recepción, inspección y Kardex
+1. La mercadería llega: recepción (Fase 1) e inspección. La cantidad recibida se compara con la de la orden y se revisa cada punto de control.
+2. Con diferencia o un punto no conforme, queda "Con observaciones" y se propone un ajuste en el saldo del fabricante y una incidencia o un caso (P-53).
+3. El ingreso entra al Kardex por variante y lote.
+4. Los ajustes y reversos piden motivo y nivel Aprobar. Ningún movimiento se borra: el reverso crea uno inverso.
+
+### 3.5 Consolidación y exportación
+1. Las órdenes recibidas en JCB se agrupan en un consolidado, con bultos, peso y volumen.
+2. Se cargan o se generan los 5 documentos de exportación.
+3. ADM actualiza el tramo. Cada cambio avisa al comprador, que lo ve en "Seguimiento de exportación".
+4. Con el tramo "Entregado al comprador", cada orden pasa a la etapa 6 (hoy la marca la fecha de entrega del envío, P-20).
+
+### 3.6 Reclamos, devoluciones y cancelaciones
+1. El comprador o el fabricante abre un caso sobre una orden, con motivo y evidencias.
+2. Se asigna el área responsable y se calcula el plazo en días hábiles.
+3. El caso pasa por Abierto, En análisis y Resuelto (o Rechazado), con mensajes entre las partes y JCB.
+4. La resolución puede tener un efecto económico: reembolso del anticipo, ajuste al fabricante o cancelación de la orden (P-57, P-58).
+
+---
+
+## 4. Indicadores: regla y fuente
+
+Todos salen de Services, igual que en la Fase 1 (regla 4).
+
+| Indicador | Regla propuesta |
+|---|---|
+| Cobros aprobados | Cobros Aprobado en el periodo elegido (el prototipo dice "últimos 40 días" fijo). |
+| Renovaciones automáticas | Suscripciones con renovación activa y consentimiento vigente. |
+| Saldo por pagar al fabricante | Valor + ajustes − pagos, en órdenes no canceladas (P-51). |
+| Saldo de Kardex | Suma de movimientos por variante, incluidos los reversos. |
+| Valor transado | Suma de `total_comprador` de las órdenes no canceladas, por mes de creación. |
+| Cumplimiento de plazos | Órdenes entregadas hasta su fecha comprometida / órdenes entregadas en el periodo. El prototipo muestra un 92 % fijo (P-59). |
+| Reclamos abiertos | Casos en Abierto o En análisis; además, vencidos = pasado el plazo. |
+| Consolidados en curso | En preparación o En tránsito. |
+| Modalidad A frente a B | Cantidad y valor de órdenes por modalidad. |
+
+---
+
+## 5. Contradicciones y preguntas
+
+[Bloquea] = sin respuesta no se puede construir ese módulo. [Respondida] = decidida; ver "Decisiones aprobadas" al inicio.
+
+### 5.1 Proveedores externos y costos
+- **P-43 [Respondida] Pasarela de pagos.** El prototipo muestra tarjeta y transferencia, pero no dice con qué proveedor. Los compradores están en Venezuela, donde las tarjetas internacionales suelen tener restricciones. **Propuesta:** una pasarela peruana que acepte tarjetas internacionales y tenga ventana de pago propia (por ejemplo Izipay, Niubiz o Culqi), para que la tarjeta nunca pase por nuestro servidor. Además, mantener la transferencia con voucher. ¿JCB ya tiene contrato con alguna?
+- **P-44 [Respondida] Moneda.** El prototipo cobra en soles con un tipo de cambio fijo de 3.75. Todo lo demás está en US$ (decisión de Fase 1). **Propuesta:** precios en US$. Si la empresa elige soles, se usa el tipo de cambio del día, que registra Finanzas, y queda guardado en el cobro.
+- **P-45 [Respondida] Renovación automática.** Necesita que la pasarela guarde la tarjeta (token). ¿Qué pasa si el cobro falla? **Propuesta:** 3 intentos en 7 días, avisos por correo y en la aplicación; si los 3 fallan, la empresa vuelve al plan inicial sin perder sus datos.
+- **P-50 [Respondida] WhatsApp Business.** Hace falta una cuenta de Meta Business verificada, un número exclusivo y plantillas aprobadas por Meta. Meta cobra por conversación. El usuario tiene que aceptar recibir mensajes. **Propuesta:** la API oficial de Meta (Cloud API). ADM edita los textos, pero cada plantilla nueva pasa por la aprobación de Meta antes de usarse. ¿JCB tiene o creará la cuenta y el número?
+- **P-49 [Respondida] Chatbot.** El prototipo busca palabras clave, sin inteligencia artificial. **Propuesta:** igual que el prototipo, con una base de conocimiento propia (se cargan las preguntas frecuentes actuales), sin servicios externos ni costo por consulta. Una versión con IA sería una ampliación posterior, con su propio costo. Además, la derivación del prototipo dice "un asesor te escribirá por el chat protegido", pero ese chat es entre comprador y fabricante. **Propuesta:** la derivación crea un ticket de soporte, que es el canal entre JCB y la empresa.
+- **P-52 [Respondida] Factura de exportación (modalidad B).** En la Fase 1 la factura comercial es informativa. En B, JCB vende al comprador, así que la factura de exportación es un comprobante SUNAT. **Propuesta:** no integrar con SUNAT en esta fase. JCB la emite en su facturador actual y en CONECTA se registra su número y su PDF. ¿Qué facturador usan?
+
+### 5.2 Reglas de negocio
+- **P-46 [Respondida] Cupones.** El prototipo solo tiene código, % y activo. **Propuesta:** vigencia, usos máximos, a quién aplica (comprador, fabricante o ambos) y una vez por empresa. El descuento se aplica solo al primer cobro, salvo que el cupón diga "todos los cobros".
+- **P-47 [Respondida] Permisos por nivel.** La matriz del prototipo tiene 8 "módulos" que no coinciden con los 26 del menú interno actual. **Propuesta:** niveles Ver, Editar y Aprobar sobre los módulos que ya existen. Aprobar habilita: aprobar pagos al fabricante, ajustes y reversos de Kardex, reembolsos, cancelaciones y cobros por transferencia. Nadie aprueba lo que solicitó.
+- **P-48 [Respondida] Publicidad.** ¿Cuánto cuesta cada espacio y cómo se paga? ¿Quién elige el orden? **Propuesta:** precio por día configurable por espacio y pago con la pasarela (o registro manual). ADM aprueba. Vence sola al terminar los días. El orden de exposición lo fija ADM y, si no lo fija, rota. Siempre con la etiqueta "Publicidad" y separada de "Recomendados para mí".
+- **P-51 [Respondida] Comisión en el saldo del fabricante.** El prototipo calcula el saldo como valor − comisión en ambas modalidades. Eso contradice P-02 (Fase 1): JCB paga al fabricante el valor completo y cobra la comisión o el margen al comprador. **Propuesta:** mantener P-02. El saldo es el valor ± ajustes − pagos. ¿Se confirma? ¿Se permiten pagos parciales (adelanto al taller para iniciar producción y saldo al final)? Propuesta: sí, con una solicitud por cada pago.
+- **P-53 [Respondida] Inspección.** ¿La lista de control es fija (4 puntos) o configurable? ¿Una diferencia genera algo automáticamente? **Propuesta:** lista configurable. Si hay diferencia o un punto no conforme, se sugiere un ajuste al fabricante y se abre una incidencia; ADM confirma.
+- **P-54 [Respondida] Kardex.** El prototipo lleva el saldo por "SKU", pero los productos tienen variantes de talla y color. ¿Se valoriza (con costo)? **Propuesta:** Kardex por variante, con lote = recepción y pedido = orden, en unidades. La valorización solo se muestra para la mercadería de JCB (modalidad B, desde el paso "Propiedad de JCB").
+- **P-55 [Respondida] Consolidado.** ¿Un consolidado puede llevar órdenes de distintos compradores? **Propuesta:** sí, si comparten destino (ciudad) y vía. Cada comprador ve solo sus órdenes y el tramo; nunca los datos de los otros.
+- **P-56 [Respondida] Documentos de exportación.** ¿Se generan o se suben? **Propuesta:** CONECTA genera el packing list consolidado (ya existe uno por orden). La factura (P-52), las guías y el certificado de origen se suben como archivos privados. Los tramos se configuran por vía (aérea, marítima o terrestre), porque los 5 del prototipo solo sirven para un envío con escala en Panamá.
+- **P-57 [Respondida] Reclamos frente a incidencias.** La Fase 1 ya tiene incidencias, que el comprador reporta dentro del plazo de la orden. El reclamo del prototipo es casi lo mismo. **Propuesta:** unificar. La incidencia pasa a ser un caso de tipo Reclamo; se conserva el plazo para abrirlo y se suman responsable, plazo de respuesta y mensajes. Se agrega el estado "Rechazado". ¿Quién abre casos? El prototipo deja al fabricante; propuesta: el fabricante solo puede abrir reclamos (por ejemplo, un pago), no cancelaciones.
+- **P-58 [Respondida] Cancelación de órdenes (era P-08).** ¿Hasta qué etapa se puede cancelar y qué pasa con el dinero? **Propuesta:**
+  - antes de "Producción iniciada": la cancelación pide aprobación de JCB y el anticipo se reembolsa completo;
+  - con producción iniciada: además se necesita que el fabricante acepte, y se descuenta lo ya pagado al taller;
+  - despachada o después: no se cancela; se trata como devolución.
+  - La orden queda "Cancelada" y el anticipo "Reembolsado" (estado que ya existe).
+- **P-59 [Respondida] Cumplimiento de plazos.** Se necesita la "fecha comprometida" de cada orden. **Propuesta:** fecha de creación + plazo en días de la cotización, que ya se guarda en la orden.
+- **P-60 [Respondida] Días hábiles.** **Propuesta:** de lunes a viernes, sin los feriados de Perú, que se cargan en Configuración.
+
+### 5.3 Contradicciones del prototipo
+- El chatbot responde "puedes cambiar de plan… el cambio aplica de inmediato". En la Fase 1 lo aplica ADM (P-10). Con la pasarela será inmediato solo para pagos con tarjeta aprobados.
+- La plantilla de WhatsApp dice "anticipo confirmado y aplicado a la orden". En la Fase 1, Confirmado y Aplicado son estados distintos. Propuesta: dos eventos separados.
+- La base del chatbot dice "Básico 1 minuto, Pro y Premium 3 minutos". Esos límites ya se configuran por plan, así que la respuesta debe leerlos del plan, no estar escrita a mano.
+- En Pagos al fabricante, el prototipo trata igual las modalidades A y B (ver P-51).
+- La "Hoja de ruta" pone la recepción dentro de la Fase 2, pero la recepción básica ya se adelantó a la Fase 1 (P-18). La Fase 2 solo agrega la inspección.
+
+### 5.4 Otros
+- **P-61 [Respondida] Móvil.** **Propuesta:** las pantallas de la Fase 2 del comprador y del fabricante se hacen adaptables, como en la Fase 1, sin una aplicación aparte.
+- **P-62 [Respondida] Tablero de indicadores.** **Propuesta:** no crear otro módulo. Se suman sus indicadores a Reportes y al Centro de control, que ya exportan a Excel.
+
+---
+
+## 6. Requisitos externos
+
+| Requisito | Para qué | Quién lo provee |
+|---|---|---|
+| Cuenta en una pasarela de pagos (llaves de prueba y producción) | Pago con tarjeta y renovación automática | JCB (contrato con el proveedor) |
+| Cuenta de Meta Business verificada, número de WhatsApp y plantillas aprobadas | Notificaciones por WhatsApp | JCB |
+| Facturador electrónico actual | Número y PDF de la factura de exportación (modalidad B) | JCB (sin integración en esta fase) |
+| Servidor de correo (SMTP) | Avisos de cobro, renovación y casos | Ya pendiente desde la Fase 1 |
+| Lista de feriados | Días hábiles de los plazos | Configuración |
+
+---
+
+## 7. Orden de construcción propuesto
+
+Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, rutas en `config/permisos_rutas.php`, pruebas, notas de versión y documento de cambios con capturas.
+
+| Entrega | Contenido | Depende de |
+|---|---|---|
+| **F2-1 Control interno y postventa** | Permisos por nivel (Ver / Editar / Aprobar), casos (reclamos, devoluciones y cancelaciones) que unifican las incidencias, cancelación de órdenes con reembolso, días hábiles y feriados | P-47, P-57, P-58, P-60 |
+| **F2-2 Pagos al fabricante y trading** | Solicitudes de pago con aprobación, ajustes, saldo del fabricante, pagos parciales, cadena de compras y trading (B) y registro de la factura de exportación | F2-1 (nivel Aprobar), P-51, P-52 |
+| **F2-3 Almacén** | Inspección con puntos de control configurables, Kardex por variante y lote, ajustes y reversos autorizados | F2-1, F2-2 (ajustes al fabricante), P-53, P-54 |
+| **F2-4 Exportación** | Consolidados, documentos de exportación, tracking por tramos configurables, "Seguimiento de exportación" del comprador | F2-3, P-55, P-56 |
+| **F2-5 Membresías y publicidad** | Cobros por transferencia con voucher, cupones y espacios de publicidad pagados. La tarjeta y la renovación automática se agregan cuando JCB contrate la pasarela (P-43) | P-44 a P-46, P-48 |
+| **F2-6 Atención y comunicación** | Chatbot con base de conocimiento y derivación a ticket; WhatsApp por evento con opt-in e historial, en modo de prueba hasta tener la cuenta de Meta (P-50); indicadores de Fase 2 en Reportes y Centro de control | P-49, P-59, P-62 |
+
+**Por qué este orden:**
+- F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.
+- F2-5 y F2-6 quedan al final para dar tiempo a los contratos de la pasarela y de Meta. Se construyen sin ellos (transferencia y WhatsApp en modo de prueba) y se conectan cuando lleguen.
+- El nivel "Aprobar" (F2-1) lo usan los pagos, los ajustes de Kardex y las cancelaciones; por eso va primero.
+- La cancelación de órdenes (P-08), que quedó abierta desde la Fase 1, es lo que más afecta la operación diaria.
+
+---
+
+## 8. Fuera de alcance de la Fase 2 (salvo que se pida)
+- Integración con SUNAT (facturación electrónica).
+- Integración con transportistas para el tracking automático.
+- Chatbot con inteligencia artificial.
+- Una aplicación móvil nativa.
+- Contabilidad (asientos, plan de cuentas).

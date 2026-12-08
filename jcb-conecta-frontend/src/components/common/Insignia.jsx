@@ -18,7 +18,9 @@ const TONO_POR_ESTADO = {
   Invitado: 'info',
   Suspendido: 'peligro', Rechazado: 'peligro', Rechazada: 'peligro',
   Inactivo: 'neutro', Pausado: 'neutro',
-  // Anticipos, órdenes, incidencias, recepción y pagos (E4)
+  // Casos de postventa y órdenes canceladas (F2-1)
+  Abierto: 'aviso', 'En análisis': 'info', Resuelto: 'exito', Cancelada: 'neutro',
+  // Anticipos, órdenes, recepción y pagos (E4)
   'En verificación': 'aviso', Confirmado: 'info', Comprometido: 'info', Aplicado: 'exito', Reembolsado: 'neutro', Cerrado: 'neutro',
   Abierta: 'peligro', Resuelta: 'exito', Conforme: 'exito', 'Con observaciones': 'aviso',
   Completado: 'exito', 'En curso': 'aviso', Programado: 'neutro', 'Por cobrar': 'aviso', Pagado: 'exito',

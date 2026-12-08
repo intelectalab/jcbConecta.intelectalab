@@ -41,6 +41,7 @@ return [
     'equipo.update' => ['equipo'],
     'equipo.reenviar-acceso' => ['equipo'],
     'equipo.permisos' => ['equipo'],
+    'equipo.permisos.guardar' => ['equipo'],
 
     // Bitácora de auditoría
     'bitacora.index' => ['bitacora'],
@@ -48,6 +49,9 @@ return [
     // Configuración
     'configuracion.index' => ['configuracion'],
     'configuracion.update' => ['configuracion'],
+    'feriados.index' => ['configuracion'],
+    'feriados.store' => ['configuracion'],
+    'feriados.destroy' => ['configuracion'],
 
     // Papelera
     'papelera.entidades' => ['papelera'],
@@ -168,12 +172,23 @@ return [
     'ordenes.hito' => ['ordenes', 'mis_ordenes'],
     'ordenes.terminos' => ['mis_ordenes'],
     'ordenes.evidencias' => ['mis_ordenes'],
-    'ordenes.incidencias.store' => ['ordenes', 'mis_ordenes'],
-    'ordenes.incidencias.responder' => ['mis_ordenes'],
-    'ordenes.incidencias.resolver' => ['ordenes'],
     'ordenes.calificar' => ['mis_ordenes'],
     'ordenes.saldo' => ['advance'],
     'ordenes.documento' => ['ordenes', 'mis_ordenes'],
+
+    // Reclamos, devoluciones y cancelaciones (P-57, P-58): la consulta se filtra por empresa (CasoService::visiblesPara)
+    // y cada acción valida la parte y el nivel. Aprobar o rechazar una cancelación exige «Aprobar» (config/niveles_rutas.php).
+    'casos.index' => ['casos', 'mis_casos'],
+    'casos.opciones' => ['casos', 'mis_casos'],
+    'casos.show' => ['casos', 'mis_casos', 'ordenes', 'mis_ordenes'],
+    'casos.store' => ['casos', 'mis_casos', 'ordenes', 'mis_ordenes'],
+    'casos.mensajes' => ['casos', 'mis_casos', 'ordenes', 'mis_ordenes'],
+    'casos.adjunto' => ['casos', 'mis_casos', 'ordenes', 'mis_ordenes'],
+    'casos.analizar' => ['casos'],
+    'casos.cerrar' => ['casos'],
+    'casos.cancelacion.responder' => ['mis_casos', 'mis_ordenes'],
+    'casos.cancelacion.aprobar' => ['casos'],
+    'casos.cancelacion.rechazar' => ['casos'],
 
     // ADVANCE CONTROL y Mis anticipos
     'anticipos.index' => ['advance', 'mis_anticipos'],

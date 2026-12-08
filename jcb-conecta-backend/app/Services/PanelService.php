@@ -8,7 +8,7 @@ use App\Models\ChatMensaje;
 use App\Models\Comprador;
 use App\Models\Cotizacion;
 use App\Models\Fabricante;
-use App\Models\Incidencia;
+use App\Models\Caso;
 use App\Models\Orden;
 use App\Models\OrdenHito;
 use App\Models\Producto;
@@ -60,7 +60,7 @@ class PanelService
      */
     public function centroControl(): array
     {
-        $ordenes = Orden::with(['hitos', 'incidencias', 'anticipo', 'fabricante:id,razon_social', 'comprador:id,razon_social'])->get();
+        $ordenes = Orden::vigentes()->with(['hitos', 'casos', 'anticipo', 'fabricante:id,razon_social', 'comprador:id,razon_social'])->get();
         $cotizaciones = Cotizacion::with(['fabricante:id,razon_social', 'comprador:id,razon_social'])->get();
         $valor = round((float) $ordenes->sum('valor_mercaderia'), 2);
         $ingreso = round((float) $ordenes->sum('monto_jcb'), 2);
@@ -91,8 +91,10 @@ class PanelService
             $r = $this->riesgo->de($o);
             $al->push(['severidad' => $r['tipo'] === 'atrasada' ? 'alta' : 'media', 'titulo' => "Orden {$o->codigo} fuera de plan", 'detalle' => "{$r['etiqueta']} · {$o->fabricante->razon_social} · {$o->etapa()}", 'ruta' => "/ordenes/{$o->id}", 'accion' => 'Abrir']);
         });
-        $ordenes->filter(fn ($o) => $o->incidencias->contains('estado', Incidencia::ABIERTA))
-            ->each(fn ($o) => $al->push(['severidad' => 'alta', 'titulo' => "Incidencia abierta en {$o->codigo}", 'detalle' => $o->incidencias->firstWhere('estado', Incidencia::ABIERTA)->descripcion, 'ruta' => "/ordenes/{$o->id}", 'accion' => 'Abrir']));
+        Caso::with('orden:id,codigo')->whereIn('estado', Caso::EN_CURSO)->orderBy('plazo_at')->get()
+            ->each(fn ($c) => $al->push(['severidad' => $c->vencido() || $c->tipo === Caso::CANCELACION ? 'alta' : 'media',
+                'titulo' => "{$c->tipo} {$c->codigo} en {$c->orden->codigo}".($c->vencido() ? ' · plazo vencido' : ''),
+                'detalle' => \Illuminate\Support\Str::limit($c->motivo, 90)." · responder hasta el {$c->plazo_at->format('d/m/Y')}", 'ruta' => "/casos/{$c->id}", 'accion' => 'Abrir']));
         $retenidos = ChatMensaje::where('estado', ChatMensaje::PENDIENTE)->count();
         if ($retenidos) {
             $al->push(['severidad' => 'baja', 'titulo' => "{$retenidos} mensaje(s) retenido(s) en el chat", 'detalle' => 'Pendientes de revisión por JCB', 'ruta' => '/chat-revision', 'accion' => 'Revisar']);
@@ -141,28 +143,29 @@ class PanelService
     /**
      * Reportes (4.5), con rango de fechas opcional sobre la fecha de creación:
      *  Volumen operado = valor transado; Ingreso JCB = monto JCB; Conversión = cotizaciones Aceptadas / total;
-     *  Incidencias abiertas; Órdenes por mes; Fabricantes aprobados por plan; Modalidad A vs B; Top 5 por calificación.
+     *  Reclamos en curso (P-57); Órdenes por mes; Fabricantes aprobados por plan; Modalidad A vs B; Top 5 por calificación.
      */
     public function reportes(?string $desde, ?string $hasta): array
     {
         $rango = fn ($q) => $q->when($desde, fn ($x) => $x->whereDate('created_at', '>=', $desde))->when($hasta, fn ($x) => $x->whereDate('created_at', '<=', $hasta));
         $ordenes = $rango(Orden::query())->get();
+        $vigentes = $ordenes->whereNull('cancelada_at');
         $cotizaciones = $rango(Cotizacion::query())->get();
         $aprobados = Fabricante::where('estado', Fabricante::APROBADO)->with('plan:id,nombre,orden')->get();
         $cal = $this->calificaciones->resumen($aprobados->pluck('id')->all());
 
         return [
             'indicadores' => [
-                'volumen' => round((float) $ordenes->sum('valor_mercaderia'), 2), 'ordenes' => $ordenes->count(),
-                'ingreso_jcb' => round((float) $ordenes->sum('monto_jcb'), 2),
+                'volumen' => round((float) $vigentes->sum('valor_mercaderia'), 2), 'ordenes' => $vigentes->count(),
+                'ingreso_jcb' => round((float) $vigentes->sum('monto_jcb'), 2), 'canceladas' => $ordenes->count() - $vigentes->count(),
                 'conversion' => $cotizaciones->count() ? (int) round($cotizaciones->where('estado', Cotizacion::ACEPTADA)->count() / $cotizaciones->count() * 100) : 0,
                 'cotizaciones' => $cotizaciones->count(),
-                'incidencias_abiertas' => Incidencia::where('estado', Incidencia::ABIERTA)->whereIn('orden_id', $ordenes->pluck('id'))->count(),
+                'reclamos_en_curso' => Caso::whereIn('estado', Caso::EN_CURSO)->whereIn('orden_id', $ordenes->pluck('id'))->count(),
             ],
-            'ordenes_por_mes' => $this->serie($ordenes, null),
+            'ordenes_por_mes' => $this->serie($vigentes, null),
             'fabricantes_por_plan' => $aprobados->groupBy(fn ($f) => $f->plan->nombre)->map(fn ($l, $plan) => ['plan' => $plan, 'cantidad' => $l->count(), 'orden' => $l->first()->plan->orden])
                 ->sortBy('orden')->values()->map(fn ($x) => ['plan' => $x['plan'], 'cantidad' => $x['cantidad']]),
-            'modalidad' => ['A' => $ordenes->where('modalidad', 'A')->count(), 'B' => $ordenes->where('modalidad', 'B')->count()],
+            'modalidad' => ['A' => $vigentes->where('modalidad', 'A')->count(), 'B' => $vigentes->where('modalidad', 'B')->count()],
             'top_fabricantes' => $aprobados->filter(fn ($f) => $cal[$f->id]['promedio'] !== null)
                 ->sortByDesc(fn ($f) => [$cal[$f->id]['promedio'], $cal[$f->id]['entregados']])->take(5)
                 ->map(fn ($f) => ['fabricante' => $f->razon_social] + $cal[$f->id])->values(),
@@ -180,7 +183,7 @@ class PanelService
      */
     public function inicioComprador(Comprador $c): array
     {
-        $ordenes = Orden::where('comprador_id', $c->id)->with(['producto:id,nombre', 'hitos', 'incidencias'])->latest('id')->get();
+        $ordenes = Orden::where('comprador_id', $c->id)->vigentes()->with(['producto:id,nombre', 'hitos', 'casos'])->latest('id')->get();
         $respondidas = Cotizacion::where('comprador_id', $c->id)->where('estado', Cotizacion::RESPONDIDA)->with('producto:id,nombre')->latest('id')->get();
         $favoritos = $c->favoritos()->pluck('productos.id')->all();
 

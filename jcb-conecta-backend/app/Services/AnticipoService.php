@@ -28,7 +28,7 @@ class AnticipoService
             $sugerida = Orden::where('comprador_id', $c->id)->find($d['orden_id'])
                 ?? throw ValidationException::withMessages(['orden_id' => 'La orden no existe.']);
             // E6: la misma regla que al vincular: sin iniciar, sin anticipo y sin otro anticipo por verificar.
-            $ocupada = $sugerida->hito_actual !== 0 || $sugerida->anticipo()->exists()
+            $ocupada = $sugerida->cancelada_at || $sugerida->hito_actual !== 0 || $sugerida->anticipo()->exists()
                 || Anticipo::where('orden_sugerida_id', $sugerida->id)->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])->exists();
             if ($ocupada) {
                 throw ValidationException::withMessages(['orden_id' => "La orden {$sugerida->codigo} ya tiene anticipo o ya inició; registra el pago sin orden o elige otra."]);
@@ -58,7 +58,7 @@ class AnticipoService
     /** Órdenes a las que se puede vincular el anticipo: del mismo comprador, sin anticipo y sin iniciar. */
     public function ordenesVinculables(Anticipo $a)
     {
-        return Orden::where('comprador_id', $a->comprador_id)->where('hito_actual', 0)->whereDoesntHave('anticipo')->with('producto')->get();
+        return Orden::where('comprador_id', $a->comprador_id)->vigentes()->where('hito_actual', 0)->whereDoesntHave('anticipo')->with('producto')->get();
     }
 
     public function ejecutar(Anticipo $a, string $accion, ?int $ordenId): Anticipo

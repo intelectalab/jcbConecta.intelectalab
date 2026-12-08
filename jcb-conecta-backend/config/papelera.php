@@ -45,4 +45,11 @@ return [
         'con' => ['tipo:id,nombre', 'documentable'],
         'modulo' => 'fabricantes',
     ],
+    'feriados' => [
+        'modelo' => App\Models\Feriado::class,
+        'etiqueta' => 'Feriados',
+        'titulo' => 'titulo_papelera',
+        'buscar' => 'descripcion',
+        'modulo' => 'configuracion',
+    ],
 ];

@@ -1,5 +1,20 @@
 # JCB CONECTA - Notas de versión
 
+## Fase 2 · F2-1 Control interno y postventa (08/12/2026) - sin desplegar
+
+### Qué incluye
+- **Permisos por nivel:** cada rol interno tiene Ver, Editar o Aprobar en cada módulo, y la matriz de Equipo y permisos se edita. Aprobar se exige para aprobar o rechazar cancelaciones y para reembolsar anticipos. Nadie aprueba lo que solicitó.
+- **Reclamos, devoluciones y cancelaciones:**
+  - Un solo módulo de casos, con área responsable, plazo en días hábiles y conversación con evidencias.
+  - Reemplaza a las incidencias, que pasaron a casos de tipo Reclamo.
+- **Cancelación de órdenes:**
+  - Antes de la producción: con reembolso completo del anticipo.
+  - Con la producción iniciada: si el fabricante acepta, descontando lo pagado al taller.
+  - La orden cancelada no avanza ni suma en indicadores.
+- **Feriados y plazos:** feriados por año en Configuración y plazos de 5, 7 y 3 días hábiles, configurables.
+
+Detalle: `docs/CAMBIOS_F2_1.md`. SQL: sección 18.
+
 ## Diseño con la marca JCB (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
