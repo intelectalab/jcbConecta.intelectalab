@@ -1,6 +1,15 @@
 # JCB CONECTA - Notas de versión
 
-## Fase 2 · F2-1 Control interno y postventa (08/12/2026) - sin desplegar
+## Pantallas de acceso: la costura (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Ingreso, registro y creación de contraseña:** en computadora, el panel de marca muestra una costura dorada que une las seis etapas de una orden y se anima una vez al cargar. En celular, una franja de marca con el titular.
+- **Formulario:** sin tarjeta, con títulos en Archivo expandida.
+- **Fuente:** incluida en el proyecto, sin servicios externos.
+
+Detalle: `docs/CAMBIOS_DISENO.md`.
+
+## Fase 2 · F2-1 Control interno y postventa (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
 - **Permisos por nivel:** cada rol interno tiene Ver, Editar o Aprobar en cada módulo, y la matriz de Equipo y permisos se edita. Aprobar se exige para aprobar o rechazar cancelaciones y para reembolsar anticipos. Nadie aprueba lo que solicitó.

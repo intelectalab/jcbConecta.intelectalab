@@ -7,6 +7,8 @@
 */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Pantallas de acceso: Archivo, con ancho variable para los titulares. */
+  --font-marca: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-fondo: #f8f6f4;
   --color-superficie: #ffffff;
@@ -48,3 +50,28 @@ body { background: var(--color-fondo); color: var(--color-texto); font-family: v
 :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario); }
 ::selection { background: color-mix(in srgb, var(--color-acento) 35%, transparent); }
+
+/*
+  Pantallas de acceso. La «costura» es una línea de puntadas en el color de acento que une las etapas de una orden;
+  al cargar se cose de arriba abajo y cada etapa aparece cuando la puntada la alcanza (una sola animación).
+*/
+.titular-marca { font-stretch: 125%; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+
+.costura::before {
+  content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--color-acento) 0 9px, transparent 9px 15px);
+  transform-origin: top; animation: costura-coser 1.4s cubic-bezier(.45, 0, .2, 1) both;
+}
+.costura-hito { color: var(--color-lateral-texto); animation: costura-aparecer .4s ease-out both; animation-delay: calc(var(--i) * 0.22s + 0.15s); }
+.costura-nudo {
+  position: absolute; left: -2rem; top: 50%; width: 0.875rem; height: 0.875rem; margin-top: -0.4375rem;
+  border: 2px solid var(--color-acento); border-radius: 9999px; background: var(--color-lateral);
+}
+.costura-nudo-extremo { background: var(--color-acento); }
+.costura-franja { background: repeating-linear-gradient(to right, var(--color-acento) 0 9px, transparent 9px 15px); }
+
+@keyframes costura-coser { from { transform: scaleY(0); } }
+@keyframes costura-aparecer { from { opacity: 0; transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .costura::before, .costura-hito { animation: none; }
+}

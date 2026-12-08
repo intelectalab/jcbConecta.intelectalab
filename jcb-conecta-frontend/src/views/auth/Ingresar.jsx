@@ -31,7 +31,7 @@ export default function Ingresar() {
     return (
       <AuthLayout>
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); ingreso.enviarCodigo(codigo) }}>
-          <h1 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck className="size-5" aria-hidden />Verificación en dos pasos</h1>
+          <h1 className="titular-marca flex items-center gap-2 text-2xl leading-tight"><ShieldCheck className="size-5" aria-hidden />Verificación en dos pasos</h1>
           <p className="text-sm text-texto-suave">Los usuarios de JCB confirman su identidad con un código de 6 dígitos.</p>
           {d.configurar && (
             <div className="rounded-control border border-borde bg-superficie-alt p-3 text-sm">
@@ -55,9 +55,9 @@ export default function Ingresar() {
   return (
     <AuthLayout pestana="ingresar">
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); ingreso.enviarCredenciales(correo, password) }}>
-        <div>
-          <h1 className="text-lg font-semibold">Ingresar</h1>
-          <p className="text-sm text-texto-suave">Plataforma privada para compradores de Venezuela y fabricantes verificados de Gamarra.</p>
+        <div className="mb-2">
+          <h1 className="titular-marca text-2xl leading-tight">Ingresa a JCB CONECTA</h1>
+          <p className="mt-2 text-sm text-texto-suave">Usa el correo y la contraseña de tu cuenta.</p>
         </div>
         <Campo etiqueta="Correo" type="email" autoComplete="username" required value={correo} onChange={(e) => setCorreo(e.target.value)} error={ingreso.errores.correo} />
         <Campo etiqueta="Contraseña" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} error={ingreso.errores.password} />

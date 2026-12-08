@@ -22,7 +22,7 @@ export default function Registro() {
       <AuthLayout pestana="registro">
         <div className="flex flex-col items-center gap-3 text-center">
           <CheckCircle2 className="size-10 text-exito" aria-hidden />
-          <h1 className="text-lg font-semibold">Solicitud enviada</h1>
+          <h1 className="titular-marca text-2xl leading-tight">Solicitud enviada</h1>
           <p className="text-sm text-texto-suave">JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.</p>
           <Link to="/ingresar" className="text-sm text-primario hover:underline">Volver a ingresar</Link>
         </div>
@@ -38,7 +38,7 @@ export default function Registro() {
 
       {r.paso === 0 && (
         <div className="flex flex-col gap-4">
-          <div><h1 className="text-lg font-semibold">Crear cuenta</h1><p className="text-sm text-texto-suave">Tu solicitud será evaluada por JCB antes de activarse.</p></div>
+          <div><h1 className="titular-marca text-2xl leading-tight">Crear cuenta</h1><p className="text-sm text-texto-suave">Tu solicitud será evaluada por JCB antes de activarse.</p></div>
           {r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Registro por invitación de JCB para {r.invitacion.nombre}.</p>}
           {ref && !r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Te registras con el código de recomendación {ref}.</p>}
           <Campo etiqueta="Tipo de cuenta">
@@ -53,7 +53,7 @@ export default function Registro() {
 
       {r.paso === 1 && (
         <div className="flex flex-col gap-3">
-          <h1 className="text-lg font-semibold">Datos de la empresa</h1>
+          <h1 className="titular-marca text-2xl leading-tight">Datos de la empresa</h1>
           <Campo etiqueta="Razón social" value={r.datos.razon_social} onChange={(e) => r.cambiar('razon_social', e.target.value)} error={r.errores.razon_social} />
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta={etiquetaId} value={r.datos.identificador} onChange={(e) => r.cambiar('identificador', e.target.value)} error={r.errores.identificador} />
@@ -70,7 +70,7 @@ export default function Registro() {
 
       {r.paso === 2 && (
         <div className="flex flex-col gap-3">
-          <div><h1 className="text-lg font-semibold">Documentos</h1><p className="text-sm text-texto-suave">Adjunta los documentos para la verificación. {AYUDA_ARCHIVO.documento}</p></div>
+          <div><h1 className="titular-marca text-2xl leading-tight">Documentos</h1><p className="text-sm text-texto-suave">Adjunta los documentos para la verificación. {AYUDA_ARCHIVO.documento}</p></div>
           {r.config.documentos.map((d) => {
             const archivo = r.archivos[d.clave]
             const error = r.errores[`documentos.${d.clave}`]
@@ -97,7 +97,7 @@ export default function Registro() {
 
       {r.paso === 3 && (
         <div className="flex flex-col gap-3">
-          <h1 className="text-lg font-semibold">Confirmar</h1>
+          <h1 className="titular-marca text-2xl leading-tight">Confirmar</h1>
           <div className="rounded-control border border-borde bg-superficie-alt p-3 text-sm">
             <div className="font-medium">{r.datos.razon_social}</div>
             <div className="text-texto-suave">{r.datos.tipo === 'fabricante' ? 'Fabricante' : 'Comprador'} · {etiquetaId} {r.datos.identificador} · {r.datos.ciudad}, {r.config.pais}</div>

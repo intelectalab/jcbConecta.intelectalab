@@ -26,7 +26,7 @@ export default function Restablecer() {
         <p className="text-sm">El enlace no es válido. <Link className="text-primario hover:underline" to="/ingresar">Volver a ingresar</Link></p>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={enviar}>
-          <h1 className="text-lg font-semibold">Crear contraseña</h1>
+          <h1 className="titular-marca text-2xl leading-tight">Crear contraseña</h1>
           <p className="text-sm text-texto-suave">Cuenta: {correo}</p>
           <Campo etiqueta="Nueva contraseña" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
             error={errores.password} ayuda="Usa 10 caracteres o más, con números y símbolos." />

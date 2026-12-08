@@ -1,43 +1,66 @@
+import '@fontsource-variable/archivo/wdth.css'
 import { Link } from 'react-router-dom'
 import Logo from '../components/common/Logo'
 
 const ANIO = new Date().getFullYear()
 
+/** Etapas de una orden (Orden::ETAPAS, hitos 1 a 6): la costura del panel de marca las recorre de Gamarra al comprador. */
+const HITOS = ['Anticipo confirmado', 'Producción iniciada', 'Control de calidad', 'Despachado desde Gamarra', 'Recibido en JCB', 'Entregado al comprador']
+
 /**
- * Estructura de las pantallas de acceso (sin menú): panel de marca a la izquierda en pantallas grandes y formulario a la derecha.
+ * Estructura de las pantallas de acceso (sin menú).
+ * En pantallas grandes: panel de marca con la costura de hitos a la izquierda y el formulario a la derecha.
+ * En pantallas chicas: franja de marca arriba y el formulario debajo.
  * pestana: 'ingresar' | 'registro' muestra las pestañas.
  */
-export default function AuthLayout({ children, pestana, ancho = 'max-w-md' }) {
-  const clase = (activa) => `flex-1 border-b-2 py-2 text-center text-sm font-medium transition-colors ${activa ? 'border-acento text-texto' : 'border-transparent text-texto-suave hover:text-texto'}`
+export default function AuthLayout({ children, pestana, ancho = 'max-w-sm' }) {
   return (
-    <div className="flex min-h-full">
-      <aside className="relative hidden w-[42%] max-w-xl flex-col justify-between overflow-hidden bg-lateral p-10 text-lateral-texto lg:flex">
-        {/* Triángulo de la marca como trazo de fondo. */}
-        <div className="pointer-events-none absolute -right-24 -top-24 size-80 rotate-12 bg-acento/10 [clip-path:polygon(100%_0,100%_100%,0_100%)]" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 size-96 rounded-full border border-lateral-borde" aria-hidden />
-        <Logo sobre="oscuro" className="relative h-16 self-start" />
-        <div className="relative">
-          <div className="mb-4 h-0.5 w-12 bg-acento" aria-hidden />
-          <p className="text-2xl font-semibold leading-snug text-white">Compradores de Venezuela y fabricantes verificados de Gamarra, en una sola plataforma.</p>
-          <p className="mt-3 text-sm text-lateral-suave">Cotizaciones, órdenes, seguimiento de producción y envíos con respaldo de JCB.</p>
+    <div className="font-marca flex min-h-full flex-col bg-superficie lg:flex-row">
+      <aside className="relative hidden w-[44%] max-w-2xl shrink-0 flex-col gap-10 overflow-hidden bg-lateral px-12 py-10 text-lateral-texto lg:flex">
+        <Logo sobre="oscuro" className="h-14 self-start" />
+        <div className="max-w-md">
+          <h2 className="titular-marca text-[2rem] leading-[1.15] text-white">De Gamarra a Venezuela, cada orden a la vista.</h2>
+          <p className="mt-4 max-w-sm text-[0.9375rem] leading-relaxed text-lateral-suave">
+            JCB verifica a los fabricantes, resguarda el anticipo y sigue la producción hasta la entrega:
+          </p>
         </div>
-        <p className="relative text-xs text-lateral-suave">© {ANIO} JCB Export &amp; Import Corporation S.A.C.</p>
+        <ol className="costura relative flex flex-1 flex-col justify-between gap-3 pl-8" aria-label="Etapas de una orden">
+          {HITOS.map((h, i) => (
+            <li key={h} className="costura-hito relative text-[0.9375rem]" style={{ '--i': i }}>
+              <span className={`costura-nudo ${i === 0 || i === HITOS.length - 1 ? 'costura-nudo-extremo' : ''}`} aria-hidden />
+              {h}
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-lateral-suave">© {ANIO} JCB Export &amp; Import Corporation S.A.C.</p>
       </aside>
 
-      <main className="flex flex-1 items-center justify-center p-4 sm:p-8">
+      <header className="relative bg-lateral px-5 pb-6 pt-5 lg:hidden">
+        <Logo sobre="oscuro" className="h-11" />
+        <p className="titular-marca mt-4 text-lg leading-snug text-white">De Gamarra a Venezuela, cada orden a la vista.</p>
+        <div className="costura-franja absolute inset-x-0 bottom-0 h-0.5" aria-hidden />
+      </header>
+
+      <main className="flex flex-1 items-start justify-center px-5 py-8 sm:px-10 lg:items-center lg:py-12">
         <div className={`w-full ${ancho}`}>
-          <div className="mb-6 flex justify-center lg:hidden"><Logo sobre="claro" className="h-14" /></div>
-          <div className="rounded-tarjeta border border-borde bg-superficie p-6 shadow-sm sm:p-8">
-            {pestana && (
-              <nav className="mb-6 flex border-b border-borde" aria-label="Acceso">
-                <Link to="/ingresar" className={clase(pestana === 'ingresar')}>Ingresar</Link>
-                <Link to="/registro" className={clase(pestana === 'registro')}>Crear cuenta</Link>
-              </nav>
-            )}
-            {children}
-          </div>
+          {pestana && (
+            <nav className="mb-8 flex gap-6 border-b border-borde" aria-label="Acceso">
+              <Pestana a="/ingresar" activa={pestana === 'ingresar'}>Ingresar</Pestana>
+              <Pestana a="/registro" activa={pestana === 'registro'}>Crear cuenta</Pestana>
+            </nav>
+          )}
+          {children}
         </div>
       </main>
     </div>
+  )
+}
+
+function Pestana({ a, activa, children }) {
+  return (
+    <Link to={a} aria-current={activa ? 'page' : undefined}
+      className={`-mb-px border-b-2 pb-2.5 text-sm font-medium transition-colors ${activa ? 'border-acento text-texto' : 'border-transparent text-texto-suave hover:text-texto'}`}>
+      {children}
+    </Link>
   )
 }

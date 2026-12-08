@@ -71,3 +71,30 @@ La prueba se guarda solo en el navegador de quien la hace (localStorage). Los de
 1. `01_ingreso_jcb.jpg`: ingreso con el panel de marca.
 2. `02_panel_temporal.jpg`: panel de diseño con la combinación dorado y verde petróleo.
 3. `03_ingreso_celular.jpg`: ingreso en celular con el logo para fondo claro.
+
+## Pantallas de acceso: la costura (08/12/2026)
+Rediseño de ingreso, registro y creación de contraseña. Mantiene la marca JCB (dorado y azul noche) y el logo.
+
+- **Panel de marca (computadora):**
+  - El titular dice «De Gamarra a Venezuela, cada orden a la vista.».
+  - Debajo, una costura dorada une las seis etapas reales de una orden, de «Anticipo confirmado» a «Entregado al comprador».
+  - Al cargar, la costura se cose de arriba abajo y cada etapa aparece cuando la puntada la alcanza. Es la única animación de la pantalla. Con «reducir movimiento» activado en el sistema, se muestra quieta.
+- **Celular:** franja oscura con el logo y el titular, cerrada por una puntada dorada. El formulario va debajo.
+- **Formulario:** sin tarjeta ni sombra, alineado a la izquierda y con las pestañas Ingresar y Crear cuenta subrayadas en dorado.
+- **Tipografía:** Archivo, una sola familia, incluida en el proyecto (`@fontsource-variable/archivo`) y sin pedidos a servicios externos.
+  - Los títulos usan su versión expandida (`font-stretch: 125%`).
+  - Por ahora solo se usa en las pantallas de acceso (`font-marca`). El resto de la aplicación sigue con la fuente del sistema.
+- **Colores:** la costura y los títulos usan los mismos tokens de color, así que el panel temporal de diseño también los cambia.
+- **Archivos:**
+  - `src/layouts/AuthLayout.jsx`;
+  - `src/index.css` (estilos `titular-marca` y `costura`);
+  - títulos de `Ingresar.jsx`, `Registro.jsx` y `Restablecer.jsx`.
+
+**Verificación:**
+- El build compila y oxlint sigue en 14 avisos, los mismos de antes.
+- Se revisaron en el navegador local: el ingreso en computadora (1366×800) y en celular (375×812), y el registro en celular.
+- No se revisó la pantalla de verificación en dos pasos, porque solo aparece después de ingresar con contraseña. Usa la misma estructura.
+
+**Capturas:**
+- `04_ingreso_costura.jpg`: ingreso en computadora con la costura de etapas.
+- `05_ingreso_costura_celular.jpg`: ingreso en celular.
