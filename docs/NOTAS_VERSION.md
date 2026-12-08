@@ -1,5 +1,23 @@
 # JCB CONECTA - Notas de versión
 
+## Diseño con la marca JCB (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Paleta de la marca:** el dorado del logo es el acento y el azul noche es la base. El menú lateral queda oscuro, con el logo y el elemento activo marcado en dorado. Los botones principales usan la base.
+- **Pantalla de ingreso y registro:** en computadora, panel de marca a la izquierda con el logo; en celular, el logo sobre el formulario.
+- **Logo procesado automáticamente:**
+  - Se quita el fondo.
+  - Se arma una versión para fondo oscuro (blancos del logo) y otra para fondo claro (los blancos pasan al color base).
+  - Los colores de marca del logo no cambian.
+- **Favicon** con la marca.
+- **Panel temporal "Diseño"** (solo en el servidor de desarrollo, `VITE_CONTROLES_DISENO=true`):
+  - Subir otro logo (PNG, JPG, WEBP o SVG de hasta 2 MB).
+  - La paleta completa se arma sola con los colores del logo, y se puede ajustar el acento y la base a mano.
+  - Trae combinaciones listas y un botón para volver al diseño JCB.
+  - La prueba se guarda solo en el navegador de quien la hace.
+
+Detalle: `docs/CAMBIOS_DISENO.md`.
+
 ## Revisión general · Correcciones E7 a E35 (07/12/2026) - sin desplegar
 
 ### Qué incluye

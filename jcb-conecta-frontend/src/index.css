@@ -1,23 +1,32 @@
 @import "tailwindcss";
 
 /*
-  Tokens de diseño PROVISIONALES.
-  El estilo definitivo se definirá aparte: basta con cambiar estos valores.
+  Tokens de diseño. Paleta de la marca JCB: dorado del logo (acento) y azul noche (base).
   Los componentes usan solo estos nombres semánticos (bg-superficie, text-texto, bg-primario, etc.).
+  utils/marca.js puede reemplazarlos en tiempo de ejecución con paletaDesde(): estos valores son su resultado para la paleta JCB.
 */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-fondo: #f5f6f8;
+  --color-fondo: #f8f6f4;
   --color-superficie: #ffffff;
-  --color-superficie-alt: #f0f2f5;
-  --color-borde: #dde1e7;
-  --color-texto: #1f2933;
-  --color-texto-suave: #616e7c;
-  --color-primario: #334e68;
-  --color-primario-hover: #243b53;
+  --color-superficie-alt: #f3f0ed;
+  --color-borde: #e3dfd9;
+  --color-texto: #1b222d;
+  --color-texto-suave: #5c6570;
+  --color-primario: #1b2430;
+  --color-primario-hover: #2a384a;
   --color-primario-texto: #ffffff;
-  --color-acento: #627d98;
+  --color-acento: #b88f51;
+  --color-acento-fuerte: #916f3b;
+  --color-acento-texto: #1b2430;
+
+  /* Menú lateral y panel de marca (fondo oscuro). */
+  --color-lateral: #1b2430;
+  --color-lateral-hover: #263344;
+  --color-lateral-borde: #2d3c51;
+  --color-lateral-texto: #cad0d8;
+  --color-lateral-suave: #8792a1;
 
   --color-exito: #1f7a4d;
   --color-exito-fondo: #e3f4ea;
@@ -36,3 +45,6 @@
 
 html, body, #root { height: 100%; }
 body { background: var(--color-fondo); color: var(--color-texto); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario); }
+::selection { background: color-mix(in srgb, var(--color-acento) 35%, transparent); }
