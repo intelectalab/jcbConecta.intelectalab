@@ -69,13 +69,20 @@ class CasoService
     /** Tipos de caso que el usuario puede abrir hoy sobre la orden, con el motivo si no puede. */
     public function tiposDisponibles(Orden $o, User $user): array
     {
-        return collect(Caso::TIPOS)->mapWithKeys(fn ($t) => [$t => $this->motivoNoAbrir($o, $t, $user)])->all();
+        $parte = $this->ordenes->parte($user);
+        $permitido = $this->puedeAbrir($user, $parte);
+
+        return collect(Caso::TIPOS)->mapWithKeys(fn ($t) => [$t => $this->motivoNoAbrir($o, $t, $parte, $permitido)])->all();
     }
 
-    private function motivoNoAbrir(Orden $o, string $tipo, User $user): ?string
+    private function puedeAbrir(User $user, ?string $parte): bool
     {
-        $parte = $this->ordenes->parte($user);
-        if ($parte === null && ! $user->puede('casos', 'editar') && ! $user->puede('ordenes', 'editar')) {
+        return $parte !== null || $user->puede('casos', 'editar') || $user->puede('ordenes', 'editar');
+    }
+
+    private function motivoNoAbrir(Orden $o, string $tipo, ?string $parte, bool $permitido): ?string
+    {
+        if (! $permitido) {
             return 'No tienes permiso para abrir casos.';
         }
         if ($parte !== 'comprador' && $tipo !== Caso::RECLAMO) {
@@ -96,7 +103,7 @@ class CasoService
             Caso::DEVOLUCION => $o->hito_actual < 4 ? 'La devolución se solicita desde el despacho; antes, solicita la cancelación.' : $vencido(),
             Caso::CANCELACION => match (true) {
                 $o->hito_actual >= 4 => 'La orden ya se despachó: no se cancela; solicita una devolución.',
-                $o->casos()->where('tipo', Caso::CANCELACION)->whereIn('estado', Caso::EN_CURSO)->exists() => 'Ya hay una solicitud de cancelación en curso.',
+                $o->casos->contains(fn (Caso $c) => $c->tipo === Caso::CANCELACION && $c->enCurso()) => 'Ya hay una solicitud de cancelación en curso.',
                 default => null,
             },
         };
@@ -104,15 +111,16 @@ class CasoService
 
     public function abrir(Orden $o, string $tipo, string $motivo, ?UploadedFile $evidencia, User $user): Caso
     {
-        if ($error = $this->motivoNoAbrir($o, $tipo, $user)) {
+        $parte = $this->ordenes->parte($user);
+        if ($error = $this->motivoNoAbrir($o, $tipo, $parte, $this->puedeAbrir($user, $parte))) {
             throw ValidationException::withMessages(['tipo' => $error]);
         }
         $this->filtro->exigirSinContacto(['motivo' => $motivo]);
-        $parte = $this->ordenes->parte($user) ?? 'jcb';
+        $parte ??= 'jcb';
 
         $caso = DB::transaction(function () use ($o, $tipo, $motivo, $evidencia, $user, $parte) {
             $caso = Caso::create([
-                'codigo' => 'RC-'.str_pad((string) $this->secuencias->siguiente('RC'), 4, '0', STR_PAD_LEFT),
+                'codigo' => $this->secuencias->caso(),
                 'tipo' => $tipo, 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id, 'fabricante_id' => $o->fabricante_id,
                 'abierto_por' => $parte, 'user_id' => $user->id, 'motivo' => $motivo,
                 'area_rol_id' => Rol::where('clave', Caso::AREA[$tipo])->value('id'),
@@ -202,10 +210,10 @@ class CasoService
         $this->notificaciones->aModulo('casos', "{$caso->codigo}: el fabricante ".($acepta ? 'acepta' : 'no acepta').' la cancelación', "/casos/{$caso->id}");
     }
 
-    /** Lo que se reembolsaría al aprobar la cancelación hoy (P-58). */
-    public function reembolsoCancelacion(Caso $caso): array
+    /** Lo que se reembolsaría al aprobar la cancelación hoy (P-58). Recibe la orden completa si ya está cargada. */
+    public function reembolsoCancelacion(Caso $caso, ?Orden $o = null): array
     {
-        $o = Orden::with('anticipo')->findOrFail($caso->orden_id);
+        $o ??= Orden::with('anticipo')->findOrFail($caso->orden_id);
         $a = $o->anticipo;
         $valido = $a && in_array($a->estado, Anticipo::VALIDOS, true);
         $monto = $valido ? (float) $a->monto : 0.0;
@@ -222,18 +230,10 @@ class CasoService
         // La lista carga la orden con pocas columnas: aquí se necesita completa.
         $o = Orden::with(['anticipo', 'comprador', 'fabricante'])->findOrFail($caso->orden_id);
         $caso->setRelation('orden', $o);
-        $error = match (true) {
-            $caso->tipo !== Caso::CANCELACION || ! $caso->enCurso() => 'Este caso no es una cancelación en curso.',
-            $caso->user_id === $user->id => 'No puedes aprobar una cancelación que solicitaste.',
-            $o->cancelada_at !== null => 'La orden ya está cancelada.',
-            $o->hito_actual >= 4 => 'La orden ya se despachó: no se puede cancelar.',
-            $caso->requiereFabricante() && $caso->fabricante_acepta !== true => 'La producción ya se inició: falta que el fabricante acepte la cancelación.',
-            default => null,
-        };
-        if ($error) {
+        if ($error = $this->motivoNoAprobar($caso, $user)) {
             throw ValidationException::withMessages(['caso' => $error]);
         }
-        $r = $this->reembolsoCancelacion($caso);
+        $r = $this->reembolsoCancelacion($caso, $o);
 
         DB::transaction(function () use ($caso, $o, $r, $resolucion, $user) {
             $o->update(['cancelada_at' => now()]);
@@ -250,6 +250,21 @@ class CasoService
         if ($r['anticipo']) {
             $this->notificaciones->aModulo('advance', "Devolver ".Formato::monto($r['reembolso'])." del anticipo {$r['anticipo']} por la cancelación de {$o->codigo}", '/advance-control');
         }
+    }
+
+    /** Por qué no se puede aprobar hoy la cancelación (null si se puede). El nivel «Aprobar» se exige aparte. */
+    public function motivoNoAprobar(Caso $caso, User $user): ?string
+    {
+        $o = $caso->orden;
+
+        return match (true) {
+            $caso->tipo !== Caso::CANCELACION || ! $caso->enCurso() => 'Este caso no es una cancelación en curso.',
+            $caso->user_id === $user->id => 'No puedes aprobar una cancelación que solicitaste.',
+            $o->cancelada_at !== null => 'La orden ya está cancelada.',
+            $o->hito_actual >= 4 => 'La orden ya se despachó: no se puede cancelar.',
+            $caso->requiereFabricante() && $caso->fabricante_acepta !== true => 'La producción ya se inició: falta que el fabricante acepte la cancelación.',
+            default => null,
+        };
     }
 
     /** P-58: JCB rechaza la cancelación (nivel «Aprobar»). */

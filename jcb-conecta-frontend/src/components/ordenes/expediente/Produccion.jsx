@@ -5,7 +5,7 @@ import Boton from '../../common/Boton'
 import Insignia from '../../common/Insignia'
 import Tabla from '../../common/Tabla'
 import Tarjeta from '../../common/Tarjeta'
-import { AYUDA_ARCHIVO } from '../../../utils/limitesArchivo'
+import { ACEPTA_ARCHIVO, AYUDA_ARCHIVO } from '../../../utils/limitesArchivo'
 
 /** Pestaña Producción: plan de hitos (plan, real, desvío) y evidencias del fabricante. */
 export default function Produccion({ o, alSubir }) {
@@ -34,7 +34,7 @@ export default function Produccion({ o, alSubir }) {
       </Tarjeta>
       <Tarjeta titulo="Evidencias de producción" acciones={o.permisos.subir_evidencia && (
         <>
-          <input ref={entrada} type="file" className="hidden" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf" onChange={elegir} />
+          <input ref={entrada} type="file" className="hidden" accept={ACEPTA_ARCHIVO.evidencia} onChange={elegir} />
           <Boton tamano="sm" icono={Upload} cargando={subiendo} onClick={() => entrada.current?.click()}>Cargar evidencia</Boton>
         </>
       )}>

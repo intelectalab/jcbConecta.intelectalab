@@ -2,8 +2,8 @@ import { MessageSquare, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useMenu } from '../../context/MenuContext'
 import useAbrirChat from '../../hooks/useAbrirChat'
+import { useRutaModulo } from '../../hooks/useRutas'
 import { erroresCampos, mensajeError } from '../../utils/errores'
 import { fecha, monto } from '../../utils/formato'
 import Boton from '../common/Boton'
@@ -69,9 +69,8 @@ export default function DetalleCotizacion({ cot }) {
   const [aceptando, setAceptando] = useState(false)
   const [respondiendo, setRespondiendo] = useState(false)
   const navegar = useNavigate()
-  const menu = useMenu()
   // La orden se abre en el módulo que tenga el rol: Órdenes (JCB) o Mis órdenes (comprador y fabricante).
-  const rutaOrdenes = menu.secciones.flatMap((s) => s.items).find((i) => i.clave === 'ordenes' || i.clave === 'mis_ordenes')?.ruta
+  const rutaOrdenes = useRutaModulo('ordenes', 'mis_ordenes')
   if (!q) return null
   const esComprador = usuario.empresa?.tipo === 'comprador'
   const esFabricante = usuario.empresa?.tipo === 'fabricante'

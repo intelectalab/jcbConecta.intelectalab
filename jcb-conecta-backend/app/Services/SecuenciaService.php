@@ -26,6 +26,11 @@ class SecuenciaService
         return 'MU-'.str_pad((string) $this->siguiente('MU'), 4, '0', STR_PAD_LEFT);
     }
 
+    public function caso(): string
+    {
+        return 'RC-'.str_pad((string) $this->siguiente('RC'), 4, '0', STR_PAD_LEFT);
+    }
+
     /** OC-AAMM-NNN: correlativo por mes. */
     public function orden(): string
     {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAbrirCaso, useOpcionesCasos } from '../../hooks/useCasos'
 import { CASO_TIPO } from '../../utils/estados'
-import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
+import { ACEPTA_ARCHIVO, AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 import Boton from '../common/Boton'
 import Campo from '../common/Campo'
 import Modal from '../common/Modal'
@@ -11,7 +11,6 @@ const AYUDA_TIPO = {
   [CASO_TIPO.DEVOLUCION]: 'Devolver mercadería ya despachada o entregada.',
   [CASO_TIPO.CANCELACION]: 'Cancelar la orden antes del despacho. Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo pagado al taller.',
 }
-const ACEPTA = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf'
 
 /**
  * Nuevo caso (P-57). Con ordenFija ({ id, codigo, tipos }) se abre desde el expediente;
@@ -74,7 +73,7 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
         )}
         <Campo como="textarea" rows={4} maxLength={2000} etiqueta="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} error={errores.motivo}
           ayuda="Describe qué pasó (al menos 10 caracteres). No incluyas datos de contacto: la conversación sigue dentro del caso." />
-        <Campo type="file" accept={ACEPTA} etiqueta="Evidencia (opcional)" ayuda={AYUDA_ARCHIVO.evidencia} error={errores.evidencia}
+        <Campo type="file" accept={ACEPTA_ARCHIVO.evidencia} etiqueta="Evidencia (opcional)" ayuda={AYUDA_ARCHIVO.evidencia} error={errores.evidencia}
           onChange={(e) => setEvidencia(e.target.files?.[0] ?? null)} />
       </form>
     </Modal>

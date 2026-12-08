@@ -67,7 +67,7 @@ class OrdenService
         }
         $parte = $this->parte($user);
         $error = match (true) {
-            $o->cancelada_at !== null => 'La orden está cancelada.',
+            $o->estaCancelada() => 'La orden está cancelada.',
             $numero === 1 => 'Este hito se registra al vincular el anticipo en ADVANCE CONTROL.',
             $numero === 5 => 'Este hito se registra al registrar la recepción en «Recepción y logística».',
             $numero === 6 => 'La entrega se registra con la fecha de entrega de la ficha de envío, en «Embalaje y envío» (P-20).',
@@ -102,9 +102,7 @@ class OrdenService
     public function aceptarTerminos(Orden $o, User $user, ?string $ip): void
     {
         $parte = $this->parte($user) ?? throw new AccessDeniedHttpException('Los términos los aceptan el comprador y el fabricante.');
-        if ($o->cancelada_at) {
-            throw ValidationException::withMessages(['terminos' => 'La orden está cancelada.']);
-        }
+        $o->exigirVigente('terminos');
         if ($o->terminos()->where('parte', $parte)->exists()) {
             throw ValidationException::withMessages(['terminos' => 'Ya aceptaste los términos de esta orden.']);
         }
@@ -118,7 +116,7 @@ class OrdenService
         if ($this->parte($user) !== 'fabricante') {
             throw new AccessDeniedHttpException('Las evidencias las carga el fabricante.');
         }
-        if ($o->cancelada_at || $o->hito_actual < 1 || $o->hito_actual > 4) {
+        if ($o->estaCancelada() || $o->hito_actual < 1 || $o->hito_actual > 4) {
             throw ValidationException::withMessages(['archivo' => 'Las evidencias se cargan durante la producción (desde «Anticipo confirmado» hasta «Despachado desde Gamarra»).']);
         }
         $mime = (string) $archivo->getMimeType();

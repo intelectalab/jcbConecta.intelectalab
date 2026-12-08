@@ -34,7 +34,7 @@ class ExpedienteService
             'fabricante' => $o->fabricante->razon_social, 'producto' => $o->producto->nombre, 'imagen' => $img ? $this->media->urlImagen($img) : null,
             'cantidad' => $o->cantidad, 'total' => $this->totalPara($o, $parte), 'modalidad' => $o->modalidad,
             'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'entrega_prometida' => $this->riesgo->entregaPrometida($o),
-            'riesgo' => $this->riesgo->de($o), 'casos_en_curso' => $o->casos->filter->enCurso()->count(), 'cancelada' => $o->cancelada_at !== null,
+            'riesgo' => $this->riesgo->de($o), 'casos_en_curso' => $o->casos->filter->enCurso()->count(), 'cancelada' => $o->estaCancelada(),
         ];
     }
 
@@ -66,7 +66,7 @@ class ExpedienteService
                 'valor_mercaderia' => $parte === 'comprador' ? null : (float) $o->valor_mercaderia,
                 'total_comprador' => $parte === 'fabricante' ? null : (float) $o->total_comprador,
             ],
-            'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'logistica' => $o->cancelada_at ? Orden::CANCELADA : Orden::LOGISTICA[$o->hito_actual],
+            'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'logistica' => $o->estaCancelada() ? Orden::CANCELADA : Orden::LOGISTICA[$o->hito_actual],
             'riesgo' => $this->riesgo->de($o), 'entrega_prometida' => $this->riesgo->entregaPrometida($o),
             // E7 (P-34): el fabricante no recibe el anticipo del comprador (monto, % sobre el total ni referencia).
             'anticipo' => $an && $parte !== 'fabricante' ? ['codigo' => $an->codigo, 'monto' => (float) $an->monto, 'estado' => $an->estado, 'referencia' => $an->referencia,
@@ -187,7 +187,7 @@ class ExpedienteService
     {
         $siguiente = $o->hito_actual + 1;
         $esJcbOrdenes = $parte === null && $user->puede('ordenes', 'editar');
-        $cancelada = $o->cancelada_at !== null;
+        $cancelada = $o->estaCancelada();
         $puedeHito = match (true) {
             in_array($siguiente, [2, 3, 4], true) => $parte === 'fabricante' || $esJcbOrdenes,
             default => false,
@@ -201,7 +201,7 @@ class ExpedienteService
             'casos' => $this->casos->tiposDisponibles($o, $user),
             'registrar_anticipo' => $parte === 'comprador' && ! $cancelada && $o->anticipo === null && $o->hito_actual === 0
                 && ! Anticipo::where('orden_sugerida_id', $o->id)->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])->exists(),
-            'registrar_saldo' => $parte === null && $user->puedeUsarModulo('advance') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && $o->porcentajeAnticipo() < 100,
+            'registrar_saldo' => $parte === null && $user->puede('advance', 'editar') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && $o->porcentajeAnticipo() < 100,
             'calificar' => $parte === 'comprador' && $o->hito_actual === 6 && $o->calificacion === null,
             'chat' => $parte !== null,
         ];

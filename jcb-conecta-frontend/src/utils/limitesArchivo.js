@@ -4,6 +4,11 @@
  */
 export const LIMITE_MB = { imagen: 5, pdf: 10, video: 100 }
 
+/** Tipos que acepta el selector de archivos; deben coincidir con MediaService::reglasEvidencia(). */
+export const ACEPTA_ARCHIVO = {
+  evidencia: 'image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf',
+}
+
 export const AYUDA_ARCHIVO = {
   imagen: `JPG, PNG o WebP de hasta ${LIMITE_MB.imagen} MB.`,
   video: `MP4 o WebM de hasta ${LIMITE_MB.video} MB.`,

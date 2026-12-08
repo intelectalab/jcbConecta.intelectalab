@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
-import { useMenu } from '../context/MenuContext'
 import * as api from '../services/casos'
 import { erroresCampos, mensajeError } from '../utils/errores'
 import useOperacion from './useOperacion'
 import useRecurso from './useRecurso'
+import { useRutaModulo } from './useRutas'
 
 export const VISTAS_CASOS = [
   { clave: 'en_curso', etiqueta: 'En curso' },
@@ -70,7 +70,4 @@ export function useAbrirCaso() {
 }
 
 /** Ruta de los casos para el rol: «Reclamos y casos» (JCB) o «Reclamos y devoluciones» (empresas). */
-export function useRutaCasos() {
-  const items = useMenu().secciones.flatMap((s) => s.items)
-  return items.find((i) => i.clave === 'casos' || i.clave === 'mis_casos')?.ruta ?? null
-}
+export const useRutaCasos = () => useRutaModulo('casos', 'mis_casos')

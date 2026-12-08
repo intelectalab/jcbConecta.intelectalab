@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /** Orden de compra: se crea al aceptar una cotización y se sigue con los hitos TRADE PROTECT. */
 class Orden extends Model
@@ -206,6 +207,19 @@ class Orden extends Model
     public function tieneCasoEnCurso(): bool
     {
         return $this->casos->contains(fn (Caso $c) => $c->enCurso());
+    }
+
+    public function estaCancelada(): bool
+    {
+        return $this->cancelada_at !== null;
+    }
+
+    /** P-58: una orden cancelada no admite más cambios. */
+    public function exigirVigente(string $campo = 'orden'): void
+    {
+        if ($this->estaCancelada()) {
+            throw ValidationException::withMessages([$campo => 'La orden está cancelada.']);
+        }
     }
 
     public function etapa(): string

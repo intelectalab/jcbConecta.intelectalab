@@ -22,7 +22,7 @@ const TONO_POR_ESTADO = {
   Abierto: 'aviso', 'En análisis': 'info', Resuelto: 'exito', Cancelada: 'neutro',
   // Anticipos, órdenes, recepción y pagos (E4)
   'En verificación': 'aviso', Confirmado: 'info', Comprometido: 'info', Aplicado: 'exito', Reembolsado: 'neutro', Cerrado: 'neutro',
-  Abierta: 'peligro', Resuelta: 'exito', Conforme: 'exito', 'Con observaciones': 'aviso',
+  Conforme: 'exito', 'Con observaciones': 'aviso',
   Completado: 'exito', 'En curso': 'aviso', Programado: 'neutro', 'Por cobrar': 'aviso', Pagado: 'exito',
   // Almacén y envíos (E5)
   'Sin datos': 'neutro', Embalada: 'info', 'En tránsito': 'aviso', Entregada: 'exito',

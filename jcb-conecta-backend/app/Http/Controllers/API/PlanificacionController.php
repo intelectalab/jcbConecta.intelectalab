@@ -21,8 +21,8 @@ class PlanificacionController extends Controller
     {
         $user = $request->user();
         $e = $user->empresa();
-        $lista = $ordenes->visiblesPara($user)->with('fabricante.plan:id,nombre,capacidad_mensual')->get();
-        $activas = $lista->filter(fn (Orden $o) => $o->hito_actual < 6 && ! $o->cancelada_at);
+        $lista = $ordenes->visiblesPara($user)->vigentes()->with('fabricante.plan:id,nombre,capacidad_mensual')->get();
+        $activas = $lista->filter(fn (Orden $o) => $o->hito_actual < 6);
 
         // Capacidad: del propio fabricante, o de cada fabricante con órdenes activas (JCB).
         $fabricantes = $e instanceof Fabricante ? collect([$e->loadMissing('plan')]) : $activas->pluck('fabricante')->unique('id');

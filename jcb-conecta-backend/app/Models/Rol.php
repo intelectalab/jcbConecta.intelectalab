@@ -61,7 +61,6 @@ class Rol extends Model
     public static function olvidarPermisos(): void
     {
         foreach (static::pluck('id') as $id) {
-            cache()->forget("rol:{$id}:modulos");
             cache()->forget("rol:{$id}:niveles");
         }
     }

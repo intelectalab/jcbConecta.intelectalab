@@ -109,7 +109,7 @@ class IndicadoresService
      */
     public function capacidad(Collection $ordenes, ?int $capacidad): array
     {
-        $enProduccion = (int) $ordenes->filter(fn ($o) => ! $o->cancelada_at && $o->hito_actual >= 1 && $o->hito_actual <= 4)->sum('cantidad');
+        $enProduccion = (int) $ordenes->filter(fn ($o) => $o->hito_actual >= 1 && $o->hito_actual <= 4)->sum('cantidad');
 
         $uso = $capacidad ? (int) round($enProduccion / $capacidad * 100) : null;
 

@@ -12,7 +12,6 @@ use App\Services\OrdenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Órdenes TRADE PROTECT: la misma API para JCB (todas), el comprador (las suyas) y el fabricante (las suyas).

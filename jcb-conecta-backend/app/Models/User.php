@@ -100,7 +100,7 @@ class User extends Authenticatable
     /** P-47: nivel del usuario en el módulo (ver, editar o aprobar); null si no lo puede usar. */
     public function nivelEn(string $clave): ?string
     {
-        return $this->puedeUsarModulo($clave) ? ($this->rol->nivelesModulos()[$clave] ?? null) : null;
+        return $this->nivelesPermitidos()[$clave] ?? null;
     }
 
     /** P-47: ¿puede usar el módulo con al menos ese nivel? */
@@ -115,13 +115,19 @@ class User extends Authenticatable
      */
     public function modulosPermitidos(): array
     {
-        $modulos = $this->rol?->clavesModulos() ?? [];
+        return array_keys($this->nivelesPermitidos());
+    }
+
+    /** Módulos que el usuario puede usar con su nivel: [clave => ver|editar|aprobar]. */
+    public function nivelesPermitidos(): array
+    {
+        $niveles = $this->rol?->nivelesModulos() ?? [];
         $empresa = $this->empresa();
         if ($empresa instanceof Fabricante && ! $empresa->estaHabilitada()) {
-            return array_values(array_intersect($modulos, Fabricante::MODULOS_SIN_APROBAR));
+            return array_intersect_key($niveles, array_flip(Fabricante::MODULOS_SIN_APROBAR));
         }
 
-        return $modulos;
+        return $niveles;
     }
 
     public function sendPasswordResetNotification($token): void

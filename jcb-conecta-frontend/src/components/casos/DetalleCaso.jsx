@@ -2,9 +2,10 @@ import { ArrowLeft, CheckCircle2, Paperclip, Search, Send, XCircle } from 'lucid
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCaso } from '../../hooks/useCasos'
-import { useMenu } from '../../context/MenuContext'
+import { useRutaModulo } from '../../hooks/useRutas'
 import { CASO, CASO_TIPO } from '../../utils/estados'
 import { fecha, fechaHora, monto } from '../../utils/formato'
+import { ACEPTA_ARCHIVO } from '../../utils/limitesArchivo'
 import Boton from '../common/Boton'
 import Cargando from '../common/Cargando'
 import Campo from '../common/Campo'
@@ -15,15 +16,13 @@ import Tarjeta from '../common/Tarjeta'
 import { ModalTexto } from '../ordenes/ModalesOrden'
 
 const PARTE = { comprador: 'Comprador', fabricante: 'Fabricante', jcb: 'JCB' }
-const ACEPTA = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,application/pdf'
 
 /** Detalle de un caso: datos, cancelación, conversación y acciones según la API (acciones). */
 export default function DetalleCaso({ id, alVolver }) {
   const c = useCaso(id)
   const [modal, setModal] = useState(null)
   const cerrar = () => setModal(null)
-  const items = useMenu().secciones.flatMap((s) => s.items)
-  const rutaOrdenes = items.find((i) => i.clave === 'ordenes' || i.clave === 'mis_ordenes')?.ruta
+  const rutaOrdenes = useRutaModulo('ordenes', 'mis_ordenes')
 
   if (c.caso.error) return <MensajeError mensaje={c.caso.error} alReintentar={c.caso.recargar} />
   const k = c.caso.datos
@@ -146,7 +145,7 @@ function FormularioMensaje({ alEnviar }) {
       <Campo como="textarea" rows={3} maxLength={2000} etiqueta="Escribe un mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
         ayuda="No incluyas datos de contacto directo." />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <input key={clave} type="file" accept={ACEPTA} aria-label="Adjuntar evidencia" className="text-xs" onChange={(e) => setAdjunto(e.target.files?.[0] ?? null)} />
+        <input key={clave} type="file" accept={ACEPTA_ARCHIVO.evidencia} aria-label="Adjuntar evidencia" className="text-xs" onChange={(e) => setAdjunto(e.target.files?.[0] ?? null)} />
         <Boton type="submit" icono={Send} cargando={enviando} disabled={!texto.trim()}>Enviar</Boton>
       </div>
     </form>

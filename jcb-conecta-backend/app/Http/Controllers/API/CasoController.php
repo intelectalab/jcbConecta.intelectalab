@@ -8,12 +8,12 @@ use App\Models\CasoMensaje;
 use App\Models\Rol;
 use App\Models\User;
 use App\Services\CasoService;
-use App\Services\DocumentoService;
 use App\Services\MediaService;
 use App\Services\OrdenService;
 use App\Support\Descarga;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -25,8 +25,7 @@ class CasoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $d = $request->validate(['estado' => ['nullable', Rule::in([...Caso::ESTADOS, 'en_curso', 'vencidos'])], 'tipo' => ['nullable', Rule::in(Caso::TIPOS)],
-            'texto' => ['nullable', 'string', 'max:80']]);
+        $d = $request->validate(['estado' => ['nullable', Rule::in([...Caso::ESTADOS, 'en_curso', 'vencidos'])]]);
         $q = $this->casos->visiblesPara($request->user());
         match ($d['estado'] ?? null) {
             null => null,
@@ -34,24 +33,16 @@ class CasoController extends Controller
             'vencidos' => $q->whereIn('estado', Caso::EN_CURSO)->whereDate('plazo_at', '<', today()),
             default => $q->where('estado', $d['estado']),
         };
-        if (! empty($d['tipo'])) {
-            $q->where('tipo', $d['tipo']);
-        }
-        if (! empty($d['texto'])) {
-            $texto = $d['texto'];
-            $q->where(fn ($w) => $w->where('codigo', 'like', "%{$texto}%")->orWhere('motivo', 'like', "%{$texto}%")
-                ->orWhereHas('orden', fn ($o) => $o->where('codigo', 'like', "%{$texto}%")));
-        }
         $lista = $q->latest('id')->limit(300)->get();
-        $todos = $this->casos->visiblesPara($request->user())->get(['id', 'estado', 'plazo_at']);
+        $enCurso = implode(',', array_map(fn ($e) => DB::getPdo()->quote($e), Caso::EN_CURSO));
+        $resumen = $this->casos->visiblesPara($request->user())->setEagerLoads([])->toBase()
+            ->selectRaw("COALESCE(SUM(estado IN ({$enCurso})), 0) AS en_curso, COALESCE(SUM(estado IN ({$enCurso}) AND plazo_at < ?), 0) AS vencidos, COALESCE(SUM(estado = ?), 0) AS resueltos",
+                [today()->toDateString(), Caso::RESUELTO])
+            ->first();
 
         return response()->json([
-            'data' => $lista->map(fn (Caso $c) => $this->fila($c, $request->user())),
-            'resumen' => [
-                'en_curso' => $todos->filter->enCurso()->count(),
-                'vencidos' => $todos->filter->vencido()->count(),
-                'resueltos' => $todos->where('estado', Caso::RESUELTO)->count(),
-            ],
+            'data' => $lista->map(fn (Caso $c) => $this->fila($c)),
+            'resumen' => array_map('intval', (array) $resumen),
             'tipos' => Caso::TIPOS,
             'estados' => Caso::ESTADOS,
         ]);
@@ -78,7 +69,7 @@ class CasoController extends Controller
         $esJcb = $parte === null;
         $cancelacion = $c->tipo === Caso::CANCELACION;
 
-        return response()->json($this->fila($c, $user) + [
+        return response()->json($this->fila($c) + [
             'motivo' => $c->motivo,
             'abierto_por' => $c->abierto_por,
             'autor' => $esJcb ? $c->autor?->name : null,
@@ -88,7 +79,7 @@ class CasoController extends Controller
             'requiere_fabricante' => $cancelacion && $c->requiereFabricante(),
             'fabricante_acepta' => $c->fabricante_acepta,
             // P-58: lo que se reembolsaría hoy. El fabricante no ve el anticipo del comprador (E7).
-            'reembolso' => $cancelacion && $c->enCurso() && $parte !== 'fabricante' ? $this->casos->reembolsoCancelacion($c) : null,
+            'reembolso' => $cancelacion && $c->enCurso() && $parte !== 'fabricante' ? $this->casos->reembolsoCancelacion($c, $c->orden) : null,
             'mensajes' => $c->mensajes->map(fn (CasoMensaje $m) => [
                 'id' => $m->id, 'parte' => $m->parte, 'texto' => $m->texto, 'fecha' => $m->created_at,
                 'autor' => $esJcb || $m->parte === $parte ? $m->autor?->name : null,
@@ -188,11 +179,11 @@ class CasoController extends Controller
         ]), ['resolucion.required' => 'Escribe la respuesta para las partes.'], ['resolucion' => 'respuesta']);
     }
 
-    private function fila(Caso $c, User $user): array
+    private function fila(Caso $c): array
     {
         return [
             'id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado,
-            'orden' => ['id' => $c->orden_id, 'codigo' => $c->orden->codigo, 'cancelada' => $c->orden->cancelada_at !== null],
+            'orden' => ['id' => $c->orden_id, 'codigo' => $c->orden->codigo, 'cancelada' => $c->orden->estaCancelada()],
             'comprador' => $c->comprador->razon_social, 'fabricante' => $c->fabricante->razon_social,
             'area' => $c->area?->nombre, 'plazo' => $c->plazo_at->toDateString(), 'vencido' => $c->vencido(),
             'fecha' => $c->created_at,
@@ -204,15 +195,16 @@ class CasoController extends Controller
         $esJcb = $parte === null;
         $cancelacion = $c->tipo === Caso::CANCELACION;
         $enCurso = $c->enCurso();
-        $aprobar = $esJcb && $user->puede('casos', 'aprobar');
+        $nivel = $esJcb ? $user->nivelEn('casos') : null;
+        $editar = Rol::alcanza($nivel, 'editar');
+        $aprobar = Rol::alcanza($nivel, 'aprobar');
 
         return [
-            'responder' => $enCurso && ($esJcb ? $user->puede('casos', 'editar') : true),
-            'analizar' => $enCurso && $esJcb && $c->estado === Caso::ABIERTO && $user->puede('casos', 'editar'),
-            'cerrar' => $enCurso && $esJcb && ! $cancelacion && $user->puede('casos', 'editar'),
+            'responder' => $enCurso && (! $esJcb || $editar),
+            'analizar' => $enCurso && $editar && $c->estado === Caso::ABIERTO,
+            'cerrar' => $enCurso && $editar && ! $cancelacion,
             'responder_cancelacion' => $enCurso && $cancelacion && $parte === 'fabricante' && $c->requiereFabricante() && $c->fabricante_acepta === null,
-            'aprobar_cancelacion' => $enCurso && $cancelacion && $aprobar && $c->user_id !== $user->id
-                && (! $c->requiereFabricante() || $c->fabricante_acepta === true) && $c->orden->hito_actual < 4,
+            'aprobar_cancelacion' => $aprobar && $this->casos->motivoNoAprobar($c, $user) === null,
             'rechazar_cancelacion' => $enCurso && $cancelacion && $aprobar,
         ];
     }
