@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## Estructura de la aplicación (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Tipografía:** Archivo en todas las pantallas, con títulos y cifras en su versión expandida.
+- **Colores:** fondos grises fríos en el tono del azul noche; el dorado queda para marcar.
+- **Menú lateral:** secciones sin mayúsculas, y la pantalla activa marcada con la puntada dorada del ingreso.
+- **Barra superior:** sección y pantalla actual, e iniciales del usuario.
+- **Tablas:** encabezados sin mayúsculas.
+
+Detalle: `docs/CAMBIOS_DISENO.md`.
+
 ## Pantallas de acceso: la costura (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

@@ -32,7 +32,7 @@ export default function EvaluacionFabricantes() {
         <div className="overflow-x-auto rounded-tarjeta border border-borde bg-superficie">
           {ev.lista.cargando && !ev.lista.datos ? <Cargando /> : !ev.lista.datos?.fabricantes.length ? <EstadoVacio mensaje="Aún no hay fabricantes." /> : (
             <table className="w-full text-left text-sm">
-              <thead className="bg-superficie-alt text-xs uppercase text-texto-suave">
+              <thead className="bg-superficie-alt text-xs text-texto-suave">
                 <tr><th className="px-3 py-2 font-medium">Fabricante</th><th className="px-3 py-2 font-medium">Estado</th><th className="px-3 py-2 font-medium">Expediente</th><th className="px-3 py-2 font-medium">Puntaje</th></tr>
               </thead>
               <tbody>

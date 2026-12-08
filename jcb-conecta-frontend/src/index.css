@@ -6,14 +6,13 @@
   utils/marca.js puede reemplazarlos en tiempo de ejecución con paletaDesde(): estos valores son su resultado para la paleta JCB.
 */
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Pantallas de acceso: Archivo, con ancho variable para los titulares. */
-  --font-marca: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Archivo (variable en peso y ancho), incluida en el proyecto: los titulares usan su versión expandida. */
+  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
-  --color-fondo: #f8f6f4;
+  --color-fondo: #f4f6f8;
   --color-superficie: #ffffff;
-  --color-superficie-alt: #f3f0ed;
-  --color-borde: #e3dfd9;
+  --color-superficie-alt: #edeff3;
+  --color-borde: #d9dde3;
   --color-texto: #1b222d;
   --color-texto-suave: #5c6570;
   --color-primario: #1b2430;
@@ -50,6 +49,19 @@ body { background: var(--color-fondo); color: var(--color-texto); font-family: v
 :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario); }
 ::selection { background: color-mix(in srgb, var(--color-acento) 35%, transparent); }
+
+/* Titulares de pantalla y cifras de los indicadores: Archivo expandida. */
+.titular-pagina { font-stretch: 118%; font-weight: 600; letter-spacing: -0.01em; }
+.cifra { font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Menú lateral: barra de desplazamiento fina en el tono del menú. */
+.menu-desplazable { scrollbar-width: thin; scrollbar-color: var(--color-lateral-borde) transparent; }
+
+/* Pantalla activa del menú: la misma puntada dorada de la costura del ingreso. */
+.puntada-activa::before {
+  content: ""; position: absolute; left: 0; top: 0.375rem; bottom: 0.375rem; width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--color-acento) 0 5px, transparent 5px 8px);
+}
 
 /*
   Pantallas de acceso. La «costura» es una línea de puntadas en el color de acento que une las etapas de una orden;

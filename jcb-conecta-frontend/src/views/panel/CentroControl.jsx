@@ -75,7 +75,7 @@ export default function CentroControl() {
               {!d.red.length ? <EstadoVacio mensaje="Aún no hay fabricantes aprobados." /> : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="text-left text-xs uppercase text-texto-suave"><tr><th className="py-1 font-medium">Fabricante</th><th className="py-1 font-medium">Carga / capacidad</th><th className="py-1 text-right font-medium">Resp. (h)</th><th className="py-1 text-right font-medium">Cumpl.</th></tr></thead>
+                    <thead className="text-left text-xs text-texto-suave"><tr><th className="py-1 font-medium">Fabricante</th><th className="py-1 font-medium">Carga / capacidad</th><th className="py-1 text-right font-medium">Resp. (h)</th><th className="py-1 text-right font-medium">Cumpl.</th></tr></thead>
                     <tbody>
                       {d.red.map((f) => (
                         <tr key={f.fabricante} className="border-t border-borde">

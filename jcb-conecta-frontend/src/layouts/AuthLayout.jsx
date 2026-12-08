@@ -1,4 +1,3 @@
-import '@fontsource-variable/archivo/wdth.css'
 import { Link } from 'react-router-dom'
 import Logo from '../components/common/Logo'
 
@@ -15,7 +14,7 @@ const HITOS = ['Anticipo confirmado', 'Producción iniciada', 'Control de calida
  */
 export default function AuthLayout({ children, pestana, ancho = 'max-w-sm' }) {
   return (
-    <div className="font-marca flex min-h-full flex-col bg-superficie lg:flex-row">
+    <div className="flex min-h-full flex-col bg-superficie lg:flex-row">
       <aside className="relative hidden w-[44%] max-w-2xl shrink-0 flex-col gap-10 overflow-hidden bg-lateral px-12 py-10 text-lateral-texto lg:flex">
         <Logo sobre="oscuro" className="h-14 self-start" />
         <div className="max-w-md">

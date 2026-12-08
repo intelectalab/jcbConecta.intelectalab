@@ -58,7 +58,7 @@ export default function BuscadorGlobal() {
         {!lista ? <p className="text-sm text-texto-suave">Escribe al menos 2 letras.</p> : !hay ? <EstadoVacio mensaje="Sin resultados" /> : (
           Object.entries(lista).filter(([, items]) => items.length).map(([seccion, items]) => (
             <section key={seccion} className="mb-3">
-              <h3 className="mb-1 text-xs font-semibold uppercase text-texto-suave">{SECCIONES[seccion]}</h3>
+              <h3 className="mb-1 text-xs font-semibold text-texto-suave">{SECCIONES[seccion]}</h3>
               <ul>
                 {items.map((it) => (
                   <li key={it.id}>

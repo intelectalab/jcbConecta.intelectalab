@@ -6,7 +6,7 @@ export default function TarjetaIndicador({ etiqueta, valor, detalle, icono: Icon
         <span className="truncate">{etiqueta}</span>
         {Icono && <Icono className="size-4" aria-hidden />}
       </div>
-      <div className="mt-2 break-words text-lg font-semibold sm:text-2xl">{valor}</div>
+      <div className="cifra mt-2 break-words text-lg font-semibold sm:text-2xl">{valor}</div>
       {detalle && <div className="mt-1 text-xs text-texto-suave">{detalle}</div>}
     </div>
   )

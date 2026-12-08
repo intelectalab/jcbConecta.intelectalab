@@ -72,15 +72,14 @@ export function baseSugerida(acento) {
 /** Todos los tokens de color de la interfaz a partir del acento y la base (menú lateral y botones). */
 export function paletaDesde({ acento, base }) {
   const [hb, sb, lb] = rgbAHsl(...hexARgb(base))
-  const [ha, sa] = rgbAHsl(...hexARgb(acento))
   const tinta = lb > 0.3 ? hslAHex(hb, Math.min(sb, 0.5), 0.2) : base
   const ajusteL = (d) => hslAHex(hb, Math.min(sb, 0.45), Math.min(0.92, rgbAHsl(...hexARgb(tinta))[2] + d))
-  const tonoFondo = sa > 0.15 ? ha : hb
+  // Fondos y bordes en el tono de la base (frío para el azul noche): el acento queda solo para marcar.
   return {
-    fondo: hslAHex(tonoFondo, 0.22, 0.965),
+    fondo: hslAHex(hb, 0.22, 0.965),
     superficie: '#ffffff',
-    'superficie-alt': hslAHex(tonoFondo, 0.2, 0.94),
-    borde: hslAHex(tonoFondo, 0.16, 0.87),
+    'superficie-alt': hslAHex(hb, 0.2, 0.94),
+    borde: hslAHex(hb, 0.16, 0.87),
     texto: hslAHex(hb, Math.min(sb, 0.25), 0.14),
     'texto-suave': hslAHex(hb, Math.min(sb, 0.1), 0.4),
     primario: tinta,

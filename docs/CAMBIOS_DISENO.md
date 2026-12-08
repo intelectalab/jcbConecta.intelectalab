@@ -98,3 +98,32 @@ Rediseño de ingreso, registro y creación de contraseña. Mantiene la marca JCB
 **Capturas:**
 - `04_ingreso_costura.jpg`: ingreso en computadora con la costura de etapas.
 - `05_ingreso_costura_celular.jpg`: ingreso en celular.
+
+## Estructura de la aplicación (08/12/2026)
+Sigue el estilo de las pantallas de acceso en todas las pantallas internas. Mantiene la marca JCB.
+
+- **Tipografía:** Archivo en toda la aplicación (antes era la fuente del sistema).
+  - Los títulos de cada pantalla usan la versión expandida (`titular-pagina`).
+  - Las cifras de los indicadores usan una versión un poco expandida y de ancho fijo para los números (`cifra`), para que las columnas de montos queden alineadas.
+- **Colores de fondo:** el fondo, los bordes y las superficies secundarias toman el tono del azul noche en vez del dorado.
+  - Antes eran crema; ahora son grises fríos (#f4f6f8, #edeff3 y #d9dde3) y el dorado queda solo para marcar.
+  - `paletaDesde()` usa la misma regla, así que las combinaciones del panel temporal de diseño también tienen fondos en el tono de su base.
+- **Menú lateral:**
+  - Los nombres de las secciones ya no van en mayúsculas.
+  - La pantalla activa se marca con la misma puntada dorada de la costura del ingreso.
+  - Barra de desplazamiento fina y franja del logo más alta (64 px), alineada con la barra superior.
+- **Barra superior:**
+  - Muestra la sección y la pantalla (por ejemplo, «Mis compras / Mis órdenes») en lugar de repetir el nombre de la aplicación.
+  - Al lado del nombre del usuario hay un círculo con sus iniciales.
+- **Tablas y listas:** los encabezados de las columnas ya no van en mayúsculas. Esto incluye las tablas, el tablero de órdenes, el buscador, la evaluación de fabricantes y el Centro de control.
+
+**Verificación:**
+- Se revisaron en el navegador local, con usuarios temporales que se borraron al terminar:
+  - como comprador, Inicio y Mis órdenes en computadora, y el menú en celular;
+  - como administrador, la verificación en dos pasos y el Centro de control.
+- El build compila y oxlint sigue en 14 avisos, los mismos de antes.
+
+**Capturas:**
+- `06_estructura_centro_control.jpg`: Centro de control (JCB).
+- `07_estructura_mis_ordenes.jpg`: Mis órdenes (comprador).
+- `08_menu_celular.png`: menú abierto en celular, con la puntada en la pantalla activa.
