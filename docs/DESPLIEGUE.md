@@ -1,0 +1,86 @@
+# Despliegue de JCB CONECTA
+
+Fecha: 08/12/2026. Rama desplegada: `fase-1` (commit `a1339ab`).
+
+URL: https://conecta-peru.intelectalab.com
+
+## Servidor
+- **Host:** `licoria` (Ubuntu 24.04), compartido con otros sitios. Este despliegue no toca los demás sitios.
+- **Software:** PHP 8.4, Composer 2.9, MySQL 8.0, Node 20, nginx y certbot.
+- **Usuario del sitio:** `conecta`. Es dueño de `/var/www/conecta` y ejecuta PHP-FPM y el cron.
+- **PHP-FPM:** pool propio `/etc/php/8.4/fpm/pool.d/conecta.conf`, socket `/run/php/php8.4-fpm-conecta.sock`. Subida máxima de 110 MB (video de 100 MB).
+- **nginx:** `/etc/nginx/sites-available/conecta-peru.conf`.
+  - Redirige HTTP a HTTPS.
+  - `/api` y `/up` van a Laravel (`jcb-conecta-backend/public`).
+  - Lo demás sirve el build de React (`jcb-conecta-frontend/dist`), con `try_files ... /index.html`. Los recursos de `/assets/` se guardan en caché por un año.
+- **Certificado:** Let's Encrypt, válido hasta el 07/03/2027. certbot lo renueva solo.
+- **Base de datos:** `jcb_conecta`, con un usuario propio limitado a esa base. Su contraseña está solo en el servidor (`/root/conecta-db.env`, permiso 600) y en el `.env` del backend.
+- **Clave de despliegue:** `/root/.ssh/github_conecta`, de solo lectura en GitHub (alias `github-conecta` en `/root/.ssh/config`).
+
+## Configuración de producción
+- **Backend `.env`** (permiso 640, dueño `conecta`):
+  - `APP_ENV=production`, `APP_DEBUG=false`.
+  - `APP_URL` y `FRONTEND_URL` con el dominio. CORS solo acepta ese origen; se comprobó que un origen ajeno no recibe la cabecera.
+  - `LOG_STACK=daily`, `LOG_LEVEL=warning`, `SESSION_ENCRYPT=true`.
+  - `MAIL_MAILER=log`: **no se envían correos** hasta configurar SMTP.
+  - Los datos legales de JCB (`JCB_RAZON_SOCIAL`, `JCB_RUC`, `JCB_DIRECCION`, `JCB_ALMACEN`) siguen pendientes (Q3). Mientras tanto los PDF salen con la razón social "JCB CONECTA", sin RUC ni dirección.
+- **Frontend `.env.production`:** `VITE_API_URL=https://conecta-peru.intelectalab.com/api`, `VITE_APP_NAME="JCB CONECTA"` y, temporalmente, `VITE_CONTROLES_DISENO=true` (panel de diseño).
+- **Cron** del usuario `conecta`: `schedule:run` cada minuto, con dos tareas: `cotizaciones:vencer` cada hora y `premios:vencer` cada día a las 00:10.
+- **Cola:** no hace falta un worker, porque ninguna notificación ni trabajo va a la cola.
+
+## Datos cargados
+- Copia de la base local: 62 tablas y 4 usuarios. Se borraron los tokens y las sesiones locales.
+- Archivos de `storage/app/private` y `storage/app/public` copiados desde el equipo local.
+- `migrate --force` confirmó que no quedaba ninguna migración pendiente.
+- **Cuentas de prueba desactivadas (08/12/2026):** Finanzas, comprador y fabricante de prueba (ids 2, 3 y 4) quedaron con `activo = 0` y sin tokens; solo el Administrador JCB puede ingresar. Se comprobó que un token de una cuenta desactivada recibe 401 «Tu usuario está desactivado».
+  - Las empresas de prueba siguen vigentes, y sus productos aparecen en el catálogo.
+  - Si cambia el estado de una empresa de prueba (por ejemplo, al reactivarla), su evento `updated` vuelve a habilitar a sus usuarios.
+
+## Verificación
+- `/up` responde 200 por HTTPS.
+- La pantalla de ingreso carga, y las rutas profundas del frontend (por ejemplo `/centro-control`) responden 200.
+- Con tokens temporales de un usuario interno, uno comprador y uno fabricante, creados en el servidor y borrados al terminar, `auth/yo`, `menu` y `menu/contadores` responden 200. Cada rol recibe su propio menú.
+- `/.env` responde 403.
+- No hay errores en `storage/logs` ni en el log de nginx.
+- No se ingresó con contraseña en el navegador: el dominio es de producción.
+
+## Cómo actualizar
+Ejecutar en el servidor como root:
+
+```bash
+cd /var/www/conecta
+git pull                      # rama fase-1 (o main cuando se fusione)
+chown -R conecta:conecta /var/www/conecta
+
+cd jcb-conecta-backend
+sudo -u conecta composer install --no-dev --optimize-autoloader --no-interaction
+sudo -u conecta php artisan down
+sudo -u conecta php artisan migrate --force
+sudo -u conecta php artisan config:cache
+sudo -u conecta php artisan route:cache
+sudo -u conecta php artisan view:cache
+sudo -u conecta php artisan up
+
+cd ../jcb-conecta-frontend
+sudo -u conecta -H npm ci --no-audit --no-fund
+sudo -u conecta -H npm run build
+
+systemctl reload php8.4-fpm   # libera el opcache
+```
+
+Antes de migrar, respaldar la base:
+
+```bash
+mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
+```
+
+## Diseño de marca
+El diseño con la marca JCB (`docs/CAMBIOS_DISENO.md`) está en la rama `fase-1`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
+
+## Pendientes
+- SMTP: hasta configurarlo no llegan los avisos ni la recuperación de contraseña.
+- Datos legales de JCB para los PDF (Q3).
+- Decidir qué hacer con las empresas de prueba y sus productos (siguen visibles en el catálogo).
+- Fusionar `fase-1` en `main` y cambiar el servidor a `main`.
+- Quitar el panel temporal de diseño cuando se elija el diseño final.
+- `/root/conecta-import` guarda el respaldo inicial (base y archivos). Se puede borrar cuando ya no haga falta.
