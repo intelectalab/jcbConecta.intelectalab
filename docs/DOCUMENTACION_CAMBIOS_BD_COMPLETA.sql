@@ -2129,3 +2129,175 @@ SELECT etiqueta FROM configuracion WHERE clave = 'invitacion_dias';
 
 -- 19.3 Reversión
 -- UPDATE configuracion SET etiqueta = 'Vigencia de una invitación al equipo (días)' WHERE clave = 'invitacion_dias';
+
+-- =====================================================================================
+-- 20. F2-2 Pagos al fabricante y trading (P-47, P-51, P-52; flujos 3.2 y 3.3) (08/12/2026)
+--     Migraciones: 2026_12_17_100000_crear_pagos_fabricante_trading y 2026_12_17_100100_datos_iniciales_f2_2.
+--     Saldo del fabricante = valor de la mercadería ± ajustes aprobados − pagos. Cada pago nace como solicitud
+--     que aprueba alguien con nivel «Aprobar» en Pagos que no la pidió. Finanzas recibe «Aprobar» en Pagos.
+-- =====================================================================================
+
+-- 20.1 Cambio
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+
+CREATE TABLE IF NOT EXISTS `solicitudes_pago_fabricante` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'SP-0001',
+  `orden_id` bigint unsigned NOT NULL,
+  `concepto` enum('Adelanto al taller','Saldo') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `monto` decimal(14,2) NOT NULL,
+  `nota` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('Solicitado','Aprobado','Rechazado','Pagado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Solicitado',
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `decidido_por` bigint unsigned DEFAULT NULL,
+  `decidido_at` timestamp NULL DEFAULT NULL,
+  `motivo_rechazo` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `pago_fabricante_id` bigint unsigned DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `solicitudes_pago_fabricante_codigo_unique` (`codigo`),
+  UNIQUE KEY `solicitudes_pago_fabricante_pago_fabricante_id_unique` (`pago_fabricante_id`),
+  KEY `solicitudes_pago_fabricante_orden_id_foreign` (`orden_id`),
+  KEY `solicitudes_pago_fabricante_solicitado_por_foreign` (`solicitado_por`),
+  KEY `solicitudes_pago_fabricante_decidido_por_foreign` (`decidido_por`),
+  KEY `solicitudes_pago_fabricante_created_by_foreign` (`created_by`),
+  KEY `solicitudes_pago_fabricante_updated_by_foreign` (`updated_by`),
+  KEY `solicitudes_pago_fabricante_estado_index` (`estado`),
+  CONSTRAINT `solicitudes_pago_fabricante_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `solicitudes_pago_fabricante_decidido_por_foreign` FOREIGN KEY (`decidido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `solicitudes_pago_fabricante_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `solicitudes_pago_fabricante_pago_fabricante_id_foreign` FOREIGN KEY (`pago_fabricante_id`) REFERENCES `pagos_fabricante` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `solicitudes_pago_fabricante_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `solicitudes_pago_fabricante_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ajustes_fabricante` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'AJ-0001',
+  `orden_id` bigint unsigned NOT NULL,
+  `monto` decimal(14,2) NOT NULL COMMENT 'Positivo suma al saldo del fabricante; negativo lo descuenta',
+  `motivo` enum('Diferencia de cantidad','Calidad','Devolución','Penalidad','Otro') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `detalle` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `origen` enum('Manual','Reclamo','Inspección') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Manual',
+  `caso_id` bigint unsigned DEFAULT NULL,
+  `estado` enum('Solicitado','Aprobado','Rechazado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Solicitado',
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `decidido_por` bigint unsigned DEFAULT NULL,
+  `decidido_at` timestamp NULL DEFAULT NULL,
+  `motivo_rechazo` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ajustes_fabricante_codigo_unique` (`codigo`),
+  KEY `ajustes_fabricante_orden_id_foreign` (`orden_id`),
+  KEY `ajustes_fabricante_caso_id_foreign` (`caso_id`),
+  KEY `ajustes_fabricante_solicitado_por_foreign` (`solicitado_por`),
+  KEY `ajustes_fabricante_decidido_por_foreign` (`decidido_por`),
+  KEY `ajustes_fabricante_created_by_foreign` (`created_by`),
+  KEY `ajustes_fabricante_updated_by_foreign` (`updated_by`),
+  KEY `ajustes_fabricante_estado_index` (`estado`),
+  CONSTRAINT `ajustes_fabricante_caso_id_foreign` FOREIGN KEY (`caso_id`) REFERENCES `casos` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ajustes_fabricante_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ajustes_fabricante_decidido_por_foreign` FOREIGN KEY (`decidido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ajustes_fabricante_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ajustes_fabricante_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ajustes_fabricante_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `ordenes_compra_nacionales` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ON-0001: orden de compra de JCB al fabricante (modalidad B)',
+  `orden_id` bigint unsigned NOT NULL,
+  `monto` decimal(14,2) NOT NULL COMMENT 'Costo: valor de la mercadería al emitirla',
+  `emitida_por` bigint unsigned DEFAULT NULL,
+  `emitida_at` timestamp NOT NULL,
+  `factura_fabricante_numero` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Factura del fabricante a JCB',
+  `factura_fabricante_ruta` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `factura_fabricante_mime` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `factura_fabricante_nombre` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `propiedad_por` bigint unsigned DEFAULT NULL,
+  `propiedad_at` timestamp NULL DEFAULT NULL COMMENT 'La mercadería pasa a ser de JCB',
+  `inventario_por` bigint unsigned DEFAULT NULL,
+  `inventario_at` timestamp NULL DEFAULT NULL,
+  `factura_exportacion_numero` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'P-52: emitida en el facturador de JCB',
+  `factura_exportacion_ruta` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `factura_exportacion_mime` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `factura_exportacion_nombre` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `factura_exportacion_por` bigint unsigned DEFAULT NULL,
+  `factura_exportacion_at` timestamp NULL DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ordenes_compra_nacionales_codigo_unique` (`codigo`),
+  UNIQUE KEY `ordenes_compra_nacionales_orden_id_unique` (`orden_id`),
+  KEY `ordenes_compra_nacionales_emitida_por_foreign` (`emitida_por`),
+  KEY `ordenes_compra_nacionales_propiedad_por_foreign` (`propiedad_por`),
+  KEY `ordenes_compra_nacionales_inventario_por_foreign` (`inventario_por`),
+  KEY `ordenes_compra_nacionales_factura_exportacion_por_foreign` (`factura_exportacion_por`),
+  KEY `ordenes_compra_nacionales_created_by_foreign` (`created_by`),
+  KEY `ordenes_compra_nacionales_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `ordenes_compra_nacionales_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ordenes_compra_nacionales_emitida_por_foreign` FOREIGN KEY (`emitida_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ordenes_compra_nacionales_factura_exportacion_por_foreign` FOREIGN KEY (`factura_exportacion_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ordenes_compra_nacionales_inventario_por_foreign` FOREIGN KEY (`inventario_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ordenes_compra_nacionales_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ordenes_compra_nacionales_propiedad_por_foreign` FOREIGN KEY (`propiedad_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `ordenes_compra_nacionales_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Módulos «Compras y trading» (JCB) y «Mis pagos y saldos» (fabricante).
+INSERT INTO modulos (clave, nombre, ruta, icono, activo, created_at, updated_at) VALUES
+  ('trading', 'Compras y trading', '/trading', 'ArrowRightLeft', 1, NOW(), NOW()),
+  ('mis_pagos', 'Mis pagos y saldos', '/mis-pagos', 'Wallet', 1, NOW(), NOW())
+ON DUPLICATE KEY UPDATE nombre = VALUES(nombre), ruta = VALUES(ruta), icono = VALUES(icono), updated_at = NOW();
+
+INSERT INTO rol_modulo (rol_id, modulo_id, seccion, orden_seccion, orden, nivel, created_at, updated_at)
+SELECT r.id, m.id, p.seccion, p.orden_seccion, p.orden, p.nivel, NOW(), NOW()
+FROM (SELECT 'administrador' rol, 'trading' modulo, 'Operación' seccion, 1 orden_seccion, 27 orden, 'aprobar' nivel
+      UNION ALL SELECT 'gerencia', 'trading', 'Operación', 1, 27, 'aprobar'
+      UNION ALL SELECT 'compras', 'trading', 'Operación', 1, 27, 'editar'
+      UNION ALL SELECT 'finanzas', 'trading', 'Operación', 1, 27, 'editar'
+      UNION ALL SELECT 'almacen', 'trading', 'Operación', 1, 27, 'ver'
+      UNION ALL SELECT 'exportaciones', 'trading', 'Operación', 1, 27, 'editar'
+      UNION ALL SELECT 'fabricante', 'mis_pagos', 'Mi taller', 1, 53, 'editar') p
+JOIN roles r ON r.clave = p.rol
+JOIN modulos m ON m.clave = p.modulo
+WHERE NOT EXISTS (SELECT 1 FROM rol_modulo x WHERE x.rol_id = r.id AND x.modulo_id = m.id);
+
+-- Finanzas aprueba los pagos al fabricante (solo la primera vez; después se cambia en Equipo y permisos).
+UPDATE rol_modulo rm
+JOIN roles r ON r.id = rm.rol_id AND r.clave = 'finanzas'
+JOIN modulos m ON m.id = rm.modulo_id AND m.clave = 'pagos_fabricante'
+SET rm.nivel = 'aprobar', rm.updated_at = NOW()
+WHERE NOT EXISTS (SELECT 1 FROM secuencias WHERE clave = 'F2-2-niveles');
+INSERT IGNORE INTO secuencias (clave, ultimo, created_at, updated_at) VALUES ('F2-2-niveles', 1, NOW(), NOW());
+
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+-- Después de aplicarlo a mano: php artisan cache:clear (los permisos por rol están en caché).
+
+-- 20.2 Verificación (esperado: 3 tablas, 2 módulos, 7 permisos nuevos y Finanzas con «aprobar» en Pagos)
+SELECT COUNT(*) AS tablas FROM information_schema.tables
+ WHERE table_schema = DATABASE() AND table_name IN ('solicitudes_pago_fabricante','ajustes_fabricante','ordenes_compra_nacionales');
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('trading','mis_pagos');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('trading','mis_pagos'));
+SELECT rm.nivel AS nivel_finanzas_pagos FROM rol_modulo rm JOIN roles r ON r.id = rm.rol_id JOIN modulos m ON m.id = rm.modulo_id
+ WHERE r.clave = 'finanzas' AND m.clave = 'pagos_fabricante';
+
+-- 20.3 Reversión (las solicitudes, ajustes y órdenes nacionales creadas después se pierden: respaldar antes)
+-- SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('trading','mis_pagos'));
+-- DELETE FROM modulos WHERE clave IN ('trading','mis_pagos');
+-- UPDATE rol_modulo rm JOIN roles r ON r.id = rm.rol_id AND r.clave = 'finanzas' JOIN modulos m ON m.id = rm.modulo_id AND m.clave = 'pagos_fabricante' SET rm.nivel = 'editar';
+-- DELETE FROM secuencias WHERE clave IN ('F2-2-niveles','SP','AJ','ON');
+-- DROP TABLE ordenes_compra_nacionales; DROP TABLE ajustes_fabricante; DROP TABLE solicitudes_pago_fabricante;
+-- SET SQL_SAFE_UPDATES = @safe_updates_previo;

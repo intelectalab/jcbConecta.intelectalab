@@ -27,6 +27,8 @@ const TONO_POR_ESTADO = {
   // Almacén y envíos (E5)
   'Sin datos': 'neutro', Embalada: 'info', 'En tránsito': 'aviso', Entregada: 'exito',
   Ingreso: 'exito', 'Salida a despacho': 'aviso', Despachada: 'exito',
+  // Pagos al fabricante y trading (F2-2)
+  Solicitado: 'aviso', 'Por pagar': 'neutro', Fabricante: 'neutro', JCB: 'info',
 }
 
 export default function Insignia({ children, tono }) {

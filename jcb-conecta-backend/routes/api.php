@@ -30,6 +30,7 @@ use App\Http\Controllers\API\MuestraController;
 use App\Http\Controllers\API\NotificacionController;
 use App\Http\Controllers\API\OrdenController;
 use App\Http\Controllers\API\PagoFabricanteController;
+use App\Http\Controllers\API\TradingController;
 use App\Http\Controllers\API\PanelController;
 use App\Http\Controllers\API\ReferidoController;
 use App\Http\Controllers\API\SoporteController;
@@ -277,12 +278,30 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::post('envios/{id}', [EnvioController::class, 'guardar'])->whereNumber('id')->name('envios.guardar');
     Route::get('envios/{id}/foto', [EnvioController::class, 'foto'])->whereNumber('id')->name('envios.foto');
 
-    // Pagos al fabricante y registro económico (JCB)
-    Route::prefix('pagos-fabricante')->name('pagos-fabricante.')->whereNumber(['id', 'pago'])->group(function () {
+    // Pagos al fabricante y registro económico (JCB, F2-2): solicitudes con aprobación, ajustes y pagos
+    Route::prefix('pagos-fabricante')->name('pagos-fabricante.')->whereNumber(['id', 'pago', 'solicitud', 'ajuste'])->group(function () {
         Route::get('/', [PagoFabricanteController::class, 'index'])->name('index');
         Route::get('{id}', [PagoFabricanteController::class, 'show'])->name('show');
-        Route::post('{id}', [PagoFabricanteController::class, 'store'])->name('store');
+        Route::post('{id}/solicitudes', [PagoFabricanteController::class, 'solicitar'])->name('solicitar');
+        Route::post('solicitudes/{solicitud}/aprobar', [PagoFabricanteController::class, 'aprobar'])->name('aprobar');
+        Route::post('solicitudes/{solicitud}/rechazar', [PagoFabricanteController::class, 'rechazar'])->name('rechazar');
+        Route::post('solicitudes/{solicitud}/pago', [PagoFabricanteController::class, 'pagar'])->name('pagar');
+        Route::post('{id}/ajustes', [PagoFabricanteController::class, 'proponerAjuste'])->name('ajuste');
+        Route::post('ajustes/{ajuste}/aprobar', [PagoFabricanteController::class, 'aprobarAjuste'])->name('ajuste.aprobar');
+        Route::post('ajustes/{ajuste}/rechazar', [PagoFabricanteController::class, 'rechazarAjuste'])->name('ajuste.rechazar');
         Route::get('comprobantes/{pago}', [PagoFabricanteController::class, 'comprobante'])->name('comprobante');
+    });
+    Route::get('mis-pagos', [PagoFabricanteController::class, 'misPagos'])->name('mis-pagos.index');
+
+    // Compras y trading (JCB, modalidad B, F2-2)
+    Route::prefix('trading')->name('trading.')->whereNumber('id')->group(function () {
+        Route::get('/', [TradingController::class, 'index'])->name('index');
+        Route::post('{id}/emitir', [TradingController::class, 'emitir'])->name('emitir');
+        Route::post('{id}/factura-fabricante', [TradingController::class, 'facturaFabricante'])->name('factura-fabricante');
+        Route::post('{id}/propiedad', [TradingController::class, 'propiedad'])->name('propiedad');
+        Route::post('{id}/inventario', [TradingController::class, 'inventario'])->name('inventario');
+        Route::post('{id}/factura-exportacion', [TradingController::class, 'facturaExportacion'])->name('factura-exportacion');
+        Route::get('{id}/documentos/{tipo}', [TradingController::class, 'documento'])->whereIn('tipo', ['fabricante', 'exportacion'])->name('documento');
     });
 
     // Estado de cuenta y Mis proveedores (comprador); Mis clientes (fabricante)

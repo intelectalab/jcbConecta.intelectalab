@@ -332,58 +332,117 @@ export default {
   },
 
   pagos_fabricante: {
-    proposito: 'Registra lo que JCB paga al fabricante por cada orden, con su comprobante, y muestra el saldo pendiente y los documentos que exige la modalidad de la operación.',
+    proposito: 'Controla lo que JCB paga al fabricante por cada orden. Cada pago se solicita, lo aprueba otra persona con nivel «Aprobar» y después se registra con su comprobante. Aquí también se proponen y aprueban los ajustes al saldo.',
     tareas: [
       {
-        titulo: 'Registrar un pago al fabricante',
+        titulo: 'Solicitar un pago al fabricante',
         pasos: [
-          'Pulsa «Ver / pagar» en la fila de la orden.',
-          'Revisa el saldo por pagar y los pagos registrados.',
-          'Completa importe, fecha del pago, comprobante u operación y concepto.',
-          'Adjunta el archivo del comprobante si lo tienes.',
-          'Pulsa «Registrar pago».',
+          'Pulsa «Ver» en la fila de la orden.',
+          'En «Solicitudes y pagos», revisa el saldo y lo que aún se puede solicitar.',
+          'Elige el concepto: «Adelanto al taller» o «Saldo».',
+          'Escribe el importe y, si quieres, una nota para quien aprueba.',
+          'Pulsa «Enviar a aprobación».',
         ],
       },
       {
-        titulo: 'Consultar un comprobante',
+        titulo: 'Aprobar o rechazar una solicitud o un ajuste',
         pasos: [
-          'Pulsa «Ver / pagar» en la fila de la orden.',
-          'Ubica el pago en «Pagos registrados».',
-          'Pulsa «Comprobante».',
+          'Revisa la lista «Pendientes de aprobar o pagar», arriba de la tabla.',
+          'Pulsa «Aprobar», o «Rechazar» y escribe el motivo.',
+          'Si no ves los botones, es porque tú lo solicitaste o no tienes el nivel «Aprobar» en este módulo.',
         ],
       },
       {
-        titulo: 'Revisar los documentos de la modalidad',
+        titulo: 'Registrar un pago aprobado',
         pasos: [
-          'Pulsa «Ver / pagar» en la fila de la orden.',
-          'Lee la lista «Documentos exigidos en esta modalidad».',
+          'En «Pendientes de aprobar o pagar», pulsa «Registrar pago» junto a la solicitud aprobada.',
+          'En la ventana de la orden, pulsa «Registrar pago» en esa solicitud.',
+          'Completa la fecha y el número de operación, y adjunta el comprobante si lo tienes.',
+          'Pulsa «Registrar pago». El fabricante recibe un aviso.',
+        ],
+      },
+      {
+        titulo: 'Proponer un ajuste al saldo',
+        pasos: [
+          'Pulsa «Ver» en la fila de la orden y abre la pestaña «Ajustes».',
+          'Elige si es un descuento al fabricante o a su favor, el importe y el motivo.',
+          'Si viene de un reclamo, elige el reclamo relacionado.',
+          'Escribe el detalle (lo verá el fabricante) y pulsa «Enviar a aprobación».',
+        ],
+      },
+      {
+        titulo: 'Ver solo lo que me toca',
+        pasos: [
+          'Pulsa la tarjeta «Por aprobar» o «Aprobado, por pagar».',
+          'Pulsa la tarjeta otra vez para volver a ver todas las órdenes.',
         ],
       },
     ],
     preguntas: [
       {
+        pregunta: '¿Cómo se calcula el saldo del fabricante?',
+        respuesta: 'Valor de la mercadería, más o menos los ajustes aprobados, menos lo pagado. Los ajustes que esperan aprobación no cuentan todavía.',
+      },
+      {
+        pregunta: '¿Por qué no puedo aprobar una solicitud?',
+        respuesta: 'Nadie aprueba lo que solicitó, y aprobar exige el nivel «Aprobar» en este módulo. El administrador lo asigna en «Equipo y permisos».',
+      },
+      {
+        pregunta: '¿Puedo pedir más que el saldo?',
+        respuesta: 'No. Una solicitud nueva no puede superar el saldo menos lo que ya está solicitado o aprobado y sin pagar. Si te equivocaste, pide que rechacen la solicitud y crea otra.',
+      },
+      {
+        pregunta: '¿Por qué no se aprueba un ajuste de descuento?',
+        respuesta: 'Porque con él, lo pagado y lo ya solicitado superaría lo que se le debe al fabricante. Rechaza primero las solicitudes pendientes que sobren.',
+      },
+      {
+        pregunta: '¿Qué pasa si la orden se cancela?',
+        respuesta: 'Las solicitudes y los ajustes pendientes se rechazan solos con el motivo «La orden se canceló» y la orden deja de tener saldo.',
+      },
+      {
         pregunta: '¿Desde cuándo puedo pagar al fabricante?',
         respuesta: 'Desde que la orden llega a «Anticipo confirmado». Las órdenes anteriores a ese hito no aparecen en la lista.',
       },
+    ],
+  },
+  trading: {
+    proposito: 'Sigue la cadena de compra y venta de las órdenes en modalidad B: JCB compra la mercadería al fabricante y la vende al comprador. Muestra el costo, la venta, el margen y quién es dueño de la mercadería.',
+    tareas: [
       {
-        pregunta: '¿Puedo pagar más que el saldo?',
-        respuesta: 'No. El importe no puede superar el saldo por pagar, que es el valor de la mercadería menos lo ya pagado. Cuando el saldo llega a cero, el formulario deja de mostrarse.',
+        titulo: 'Avanzar la cadena de una orden',
+        pasos: [
+          'Pulsa «Ver cadena» en la fila de la orden.',
+          'El paso que sigue muestra su botón o su formulario.',
+          '1. Emite la orden de compra nacional.',
+          '2. El pago al proveedor se cumple solo cuando el saldo del fabricante llega a cero (se paga en «Pagos y registro económico»).',
+          '3. Registra la factura del fabricante a JCB y confirma que la mercadería es de JCB.',
+          '4. Cuando la orden esté «Recibido en JCB», registra el ingreso a inventario.',
+          '5. Registra el número y el PDF de la factura de exportación.',
+        ],
       },
       {
-        pregunta: '¿Por qué en ambas modalidades se paga el valor de la mercadería?',
-        respuesta: 'En A (intermediación) y en B (trading) JCB paga al fabricante el valor de la mercadería. Lo que cambia es cómo gana JCB: comisión en A y margen en B, y los documentos que se exigen.',
+        titulo: 'Encontrar las órdenes de un paso',
+        pasos: [
+          'Elige el paso en el filtro «Siguiente paso», o pulsa una tarjeta.',
+          'Pulsa «Limpiar filtros» para volver a ver todas.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Por qué no aparece una orden?',
+        respuesta: 'Aquí solo están las órdenes en modalidad B que ya tienen el anticipo confirmado.',
       },
       {
-        pregunta: '¿Se avisa al fabricante?',
-        respuesta: 'Sí. Al registrar el pago, el fabricante recibe una notificación con el monto y la orden.',
+        pregunta: '¿Cómo se calcula el margen?',
+        respuesta: 'Venta al comprador menos costo. El costo es lo que se le debe al fabricante: el valor de la mercadería más o menos los ajustes aprobados.',
       },
       {
-        pregunta: '¿Los pagos afectan el reembolso de una cancelación?',
-        respuesta: 'Sí. Si la producción ya se inició, lo pagado al fabricante se descuenta del reembolso del anticipo al comprador.',
+        pregunta: '¿La factura de exportación se envía a SUNAT desde aquí?',
+        respuesta: 'No. Se emite en el facturador de JCB; aquí se registra su número y su PDF para tener la operación completa.',
       },
     ],
   },
-
   recepcion: {
     proposito: 'Registra la llegada al almacén de JCB de la mercadería despachada desde Gamarra y muestra el estado logístico de cada orden.',
     tareas: [

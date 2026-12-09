@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## Fase 2 · F2-2 Pagos al fabricante y trading (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Pagos con aprobación:** cada pago al fabricante se solicita, lo aprueba otra persona con nivel «Aprobar» y después se registra con su comprobante. Admite adelantos al taller y pagos parciales.
+- **Ajustes al saldo:** descuentos o sumas por diferencias, calidad, devoluciones o penalidades, también con aprobación. Saldo = valor ± ajustes − pagos.
+- **Compras y trading (modalidad B):** cadena de 5 pasos, desde la orden de compra nacional hasta la factura de exportación (número y PDF), con costo, venta, margen y dueño de la mercadería.
+- **Mis pagos y saldos:** el fabricante ve lo cobrado, lo que falta cobrar, los ajustes y los comprobantes.
+- **Permisos:** Finanzas recibe «Aprobar» en Pagos. Hay dos módulos nuevos: «Compras y trading» y «Mis pagos y saldos».
+
+Detalle: `docs/CAMBIOS_F2_2.md`. Base de datos: sección 20 de `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`.
+
 ## Filtros y tarjetas dinámicas · Etapa 3 (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

@@ -22,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 class OrdenService
 {
     /** Módulos internos que ven todas las órdenes. */
-    public const MODULOS_INTERNOS = ['ordenes', 'advance', 'recepcion', 'planificacion', 'almacen', 'envios', 'pagos_fabricante'];
+    public const MODULOS_INTERNOS = ['ordenes', 'advance', 'recepcion', 'planificacion', 'almacen', 'envios', 'pagos_fabricante', 'trading'];
 
     public function __construct(
         private readonly BitacoraService $bitacora,

@@ -42,6 +42,7 @@ class CasoService
         private readonly NotificacionService $notificaciones,
         private readonly FiltroContactoService $filtro,
         private readonly OrdenService $ordenes,
+        private readonly PagoFabricanteService $pagos,
     ) {}
 
     /**
@@ -237,6 +238,7 @@ class CasoService
 
         DB::transaction(function () use ($caso, $o, $r, $resolucion, $user) {
             $o->update(['cancelada_at' => now()]);
+            $this->pagos->alCancelarOrden($o, $user);
             if ($r['anticipo']) {
                 $o->anticipo->update(['estado' => Anticipo::REEMBOLSADO, 'monto_reembolsado' => $r['reembolso']]);
             }

@@ -23,15 +23,42 @@ export function useEnvios() {
   }
 }
 
-/** Pagos al fabricante (JCB): lista, detalle por orden, registro de pagos y comprobantes. */
+/**
+ * Pagos al fabricante (JCB, F2-2): lista y bandeja de pendientes, detalle por orden, solicitudes con aprobación,
+ * ajustes al saldo y registro del pago con comprobante.
+ * Las acciones sobre el detalle devuelven { ok, errores }; el que llama recarga el detalle si ok.
+ */
 export function usePagosFabricante() {
   const { lista, ejecutar, abrir } = useOperacion(api.listarPagosFabricante)
   return {
     lista,
     /** Detalle de pagos de la orden. Si falla avisa y devuelve null. */
     detalle: (id) => api.detallePagosFabricante(id).catch((e) => { toast.error(mensajeError(e)); return null }),
-    registrar: (id, datos) => ejecutar(() => api.registrarPagoFabricante(id, datos)),
+    solicitar: (id, datos) => ejecutar(() => api.solicitarPagoFabricante(id, datos)),
+    aprobar: (s) => ejecutar(() => api.aprobarSolicitudPago(s)),
+    rechazar: (s, motivo) => ejecutar(() => api.rechazarSolicitudPago(s, motivo)),
+    pagar: (s, datos) => ejecutar(() => api.registrarPagoFabricante(s, datos)),
+    proponerAjuste: (id, datos) => ejecutar(() => api.proponerAjusteFabricante(id, datos)),
+    aprobarAjuste: (a) => ejecutar(() => api.aprobarAjusteFabricante(a)),
+    rechazarAjuste: (a, motivo) => ejecutar(() => api.rechazarAjusteFabricante(a, motivo)),
     verComprobante: (pago, nombre) => abrir(() => api.abrirComprobantePago(pago, nombre)),
+  }
+}
+
+/** Mis pagos y saldos (fabricante): lo que JCB le paga por cada orden y los comprobantes. */
+export function useMisPagos() {
+  const { lista, abrir } = useOperacion(api.listarMisPagos)
+  return { lista, verComprobante: (pago, nombre) => abrir(() => api.abrirComprobantePago(pago, nombre)) }
+}
+
+/** Compras y trading (JCB, modalidad B): cadena de 5 pasos por orden y sus documentos. */
+export function useTrading() {
+  const { lista, ejecutar, abrir } = useOperacion(api.listarTrading)
+  return {
+    lista,
+    /** paso: emitir, factura-fabricante, propiedad, inventario o factura-exportacion. */
+    registrar: (id, paso, datos) => ejecutar(() => api.pasoTrading(id, paso, datos)),
+    verDocumento: (id, tipo, nombre) => abrir(() => api.abrirDocumentoTrading(id, tipo, nombre)),
   }
 }
 

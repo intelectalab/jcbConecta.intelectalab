@@ -17,7 +17,19 @@ export const abrirFotoEnvio = (id) => abrirArchivo(`/envios/${id}/foto`, 'embala
 // Pagos al fabricante
 export const listarPagosFabricante = () => api.get('/pagos-fabricante').then((r) => r.data)
 export const detallePagosFabricante = (id) => api.get(`/pagos-fabricante/${id}`).then((r) => r.data)
-export const registrarPagoFabricante = (id, datos) => api.post(`/pagos-fabricante/${id}`, formulario(datos)).then((r) => r.data)
+export const solicitarPagoFabricante = (id, datos) => api.post(`/pagos-fabricante/${id}/solicitudes`, datos).then((r) => r.data)
+export const aprobarSolicitudPago = (s) => api.post(`/pagos-fabricante/solicitudes/${s}/aprobar`).then((r) => r.data)
+export const rechazarSolicitudPago = (s, motivo) => api.post(`/pagos-fabricante/solicitudes/${s}/rechazar`, { motivo }).then((r) => r.data)
+export const registrarPagoFabricante = (s, datos) => api.post(`/pagos-fabricante/solicitudes/${s}/pago`, formulario(datos)).then((r) => r.data)
+export const proponerAjusteFabricante = (id, datos) => api.post(`/pagos-fabricante/${id}/ajustes`, datos).then((r) => r.data)
+export const aprobarAjusteFabricante = (a) => api.post(`/pagos-fabricante/ajustes/${a}/aprobar`).then((r) => r.data)
+export const rechazarAjusteFabricante = (a, motivo) => api.post(`/pagos-fabricante/ajustes/${a}/rechazar`, { motivo }).then((r) => r.data)
+export const listarMisPagos = () => api.get('/mis-pagos').then((r) => r.data)
+
+// Compras y trading (modalidad B)
+export const listarTrading = () => api.get('/trading').then((r) => r.data)
+export const pasoTrading = (id, paso, datos) => api.post(`/trading/${id}/${paso}`, datos ? formulario(datos) : undefined).then((r) => r.data)
+export const abrirDocumentoTrading = (id, tipo, nombre) => abrirArchivo(`/trading/${id}/documentos/${tipo}`, nombre)
 export const abrirComprobantePago = (pago, nombre) => abrirArchivo(`/pagos-fabricante/comprobantes/${pago}`, nombre)
 
 // Portal de la empresa

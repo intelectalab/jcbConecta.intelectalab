@@ -20,3 +20,8 @@ export const ANTICIPO = { PENDIENTE: 'Pendiente', EN_VERIFICACION: 'En verificac
 export const ENVIO = { SIN_DATOS: 'Sin datos', EMBALADA: 'Embalada', EN_TRANSITO: 'En tránsito', ENTREGADA: 'Entregada' }
 export const COMPRADOR = { PENDIENTE: 'Pendiente', ACTIVO: 'Activo', SUSPENDIDO: 'Suspendido' }
 export const AUDIENCIA = { TODOS: 'Todos', COMPRADORES: 'Compradores', FABRICANTES: 'Fabricantes' }
+/** F2-2: SolicitudPagoFabricante (ESTADOS) y el estado del pago de una orden para el fabricante (PagoFabricanteService::estadoPago). */
+export const SOLICITUD_PAGO = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado', PAGADO: 'Pagado' }
+export const ESTADO_PAGO = { POR_PAGAR: 'Por pagar', SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', PAGADO: 'Pagado', CANCELADA: 'Cancelada' }
+/** F2-2: AjusteFabricante (ESTADOS). */
+export const AJUSTE = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado' }

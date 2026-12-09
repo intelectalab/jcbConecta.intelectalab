@@ -138,28 +138,38 @@ class LogisticaFinanzasTest extends TestCase
 
     public function test_pagos_al_fabricante_sin_superar_el_valor(): void
     {
-        $this->actuarComo('finanzas');
+        $this->actuarComo('compras');
         $this->getJson('/api/pagos-fabricante')->assertOk()->assertJsonCount(0, 'ordenes');
-        $this->postJson("/api/pagos-fabricante/{$this->orden->id}", ['monto' => 100, 'fecha' => today()->toDateString(), 'referencia' => 'T', 'concepto' => 'Adelanto'])
-            ->assertStatus(422)->assertJsonPath('errors.monto.0', 'Se paga al fabricante desde «Anticipo confirmado».');
+        $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 100, 'concepto' => 'Adelanto al taller'])->assertNotFound();
 
         $this->orden->update(['hito_actual' => 1]);
         $this->getJson("/api/pagos-fabricante/{$this->orden->id}")->assertOk()
             ->assertJsonPath('saldo', 3000)->assertJsonPath('documentos.0', 'Contrato de intermediación');
-        $this->post("/api/pagos-fabricante/{$this->orden->id}", ['monto' => 1800, 'fecha' => today()->toDateString(), 'referencia' => 'BCP 001',
-            'concepto' => 'Adelanto de producción', 'comprobante' => UploadedFile::fake()->create('pago.pdf', 20, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated();
-        $this->postJson("/api/pagos-fabricante/{$this->orden->id}", ['monto' => 1200.01, 'fecha' => today()->toDateString(), 'referencia' => 'BCP 002', 'concepto' => 'Saldo'])
+        // F2-2: cada pago es una solicitud que aprueba otra persona; no se puede pedir más que el saldo.
+        $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 1800, 'concepto' => 'Adelanto al taller'])->assertCreated();
+        $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 1200.01, 'concepto' => 'Saldo'])
             ->assertStatus(422)->assertJsonValidationErrors('monto');
-        $this->postJson("/api/pagos-fabricante/{$this->orden->id}", ['monto' => 1200, 'fecha' => today()->toDateString(), 'referencia' => 'BCP 002', 'concepto' => 'Saldo'])->assertCreated();
+        $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 1200, 'concepto' => 'Saldo'])->assertCreated();
+        $ids = \App\Models\SolicitudPagoFabricante::orderBy('id')->pluck('id');
+
+        $this->actuarComo('finanzas');
+        foreach ($ids as $id) {
+            $this->postJson("/api/pagos-fabricante/solicitudes/{$id}/aprobar")->assertOk();
+        }
+        $this->post("/api/pagos-fabricante/solicitudes/{$ids[0]}/pago", ['fecha' => today()->toDateString(), 'referencia' => 'BCP 001',
+            'comprobante' => UploadedFile::fake()->create('pago.pdf', 20, 'application/pdf')], ['Accept' => 'application/json'])->assertCreated();
+        $this->postJson("/api/pagos-fabricante/solicitudes/{$ids[1]}/pago", ['fecha' => today()->toDateString(), 'referencia' => 'BCP 002'])->assertCreated();
 
         $this->getJson('/api/pagos-fabricante')->assertJsonPath('indicadores.pagado', 3000)->assertJsonPath('indicadores.saldo', 0)
-            ->assertJsonPath('indicadores.ordenes_a', 1)->assertJsonPath('ordenes.0.monto_jcb', 180);
+            ->assertJsonPath('indicadores.ordenes_a', 1)->assertJsonPath('ordenes.0.monto_jcb', 180)->assertJsonPath('ordenes.0.estado_pago', 'Pagado');
         $pago = $this->getJson("/api/pagos-fabricante/{$this->orden->id}")->json('pagos.0.id');
         $this->get("/api/pagos-fabricante/comprobantes/{$pago}")->assertOk();
         $this->assertTrue($this->userFab->notificaciones()->where('texto', 'like', '%US$ 1,800.00%')->exists());
 
         $this->como($this->userFab);
         $this->getJson('/api/pagos-fabricante')->assertForbidden();
+        $this->getJson('/api/mis-pagos')->assertOk()->assertJsonPath('indicadores.cobrado', 3000)->assertJsonPath('ordenes.0.pagos.1.monto', 1200);
+        $this->get("/api/pagos-fabricante/comprobantes/{$pago}")->assertOk();
     }
 
     public function test_estado_de_cuenta_solo_suma_anticipos_validos(): void

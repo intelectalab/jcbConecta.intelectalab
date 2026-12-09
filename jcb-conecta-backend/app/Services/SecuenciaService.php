@@ -31,6 +31,24 @@ class SecuenciaService
         return 'RC-'.str_pad((string) $this->siguiente('RC'), 4, '0', STR_PAD_LEFT);
     }
 
+    /** SP-0001: solicitud de pago al fabricante (F2-2). */
+    public function solicitudPago(): string
+    {
+        return 'SP-'.str_pad((string) $this->siguiente('SP'), 4, '0', STR_PAD_LEFT);
+    }
+
+    /** AJ-0001: ajuste al saldo del fabricante (F2-2). */
+    public function ajuste(): string
+    {
+        return 'AJ-'.str_pad((string) $this->siguiente('AJ'), 4, '0', STR_PAD_LEFT);
+    }
+
+    /** ON-0001: orden de compra nacional de JCB al fabricante (modalidad B, F2-2). */
+    public function ordenNacional(): string
+    {
+        return 'ON-'.str_pad((string) $this->siguiente('ON'), 4, '0', STR_PAD_LEFT);
+    }
+
     /** OC-AAMM-NNN: correlativo por mes. */
     public function orden(): string
     {

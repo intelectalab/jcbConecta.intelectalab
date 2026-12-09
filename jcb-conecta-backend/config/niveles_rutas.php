@@ -12,5 +12,10 @@ return [
     'aprobar' => [
         'casos.cancelacion.aprobar',
         'casos.cancelacion.rechazar',
+        // F2-2: pagos y ajustes al fabricante (3.2).
+        'pagos-fabricante.aprobar',
+        'pagos-fabricante.rechazar',
+        'pagos-fabricante.ajuste.aprobar',
+        'pagos-fabricante.ajuste.rechazar',
     ],
 ];

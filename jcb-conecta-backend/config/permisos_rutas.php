@@ -217,8 +217,26 @@ return [
     // Pagos al fabricante y registro económico
     'pagos-fabricante.index' => ['pagos_fabricante'],
     'pagos-fabricante.show' => ['pagos_fabricante'],
-    'pagos-fabricante.store' => ['pagos_fabricante'],
-    'pagos-fabricante.comprobante' => ['pagos_fabricante'],
+    // F2-2: Compras solicita y Finanzas registra el pago (Editar); aprobar o rechazar exige «Aprobar» (config/niveles_rutas.php).
+    'pagos-fabricante.solicitar' => ['pagos_fabricante'],
+    'pagos-fabricante.aprobar' => ['pagos_fabricante'],
+    'pagos-fabricante.rechazar' => ['pagos_fabricante'],
+    'pagos-fabricante.pagar' => ['pagos_fabricante'],
+    'pagos-fabricante.ajuste' => ['pagos_fabricante'],
+    'pagos-fabricante.ajuste.aprobar' => ['pagos_fabricante'],
+    'pagos-fabricante.ajuste.rechazar' => ['pagos_fabricante'],
+    // El comprobante lo ve también el fabricante de la orden (OrdenService::propia).
+    'pagos-fabricante.comprobante' => ['pagos_fabricante', 'mis_pagos'],
+    'mis-pagos.index' => ['mis_pagos'],
+
+    // Compras y trading (modalidad B, F2-2)
+    'trading.index' => ['trading'],
+    'trading.emitir' => ['trading'],
+    'trading.factura-fabricante' => ['trading'],
+    'trading.propiedad' => ['trading'],
+    'trading.inventario' => ['trading'],
+    'trading.factura-exportacion' => ['trading'],
+    'trading.documento' => ['trading'],
 
     // Portal de la empresa: la consulta usa la empresa del usuario.
     'estado-cuenta.index' => ['estado_cuenta'],

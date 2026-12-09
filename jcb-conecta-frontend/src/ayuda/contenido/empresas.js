@@ -263,6 +263,44 @@ export default {
     ],
   },
 
+  mis_pagos: {
+    proposito: 'Muestra lo que JCB te paga por cada orden: el valor de la mercadería, los ajustes, lo que ya cobraste y lo que falta. JCB paga el valor completo, en uno o varios pagos.',
+    tareas: [
+      {
+        titulo: 'Ver los pagos de una orden',
+        pasos: [
+          'Pulsa «Detalle» en la fila de la orden.',
+          'Revisa los pagos recibidos y los ajustes aplicados.',
+          'Pulsa «Comprobante» para descargar el comprobante de un pago.',
+        ],
+      },
+      {
+        titulo: 'Ver lo que falta cobrar',
+        pasos: [
+          'Pulsa la tarjeta «Por cobrar».',
+          'La lista muestra solo las órdenes con saldo. Pulsa la tarjeta otra vez para ver todas.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Qué significa «Aprobado»?',
+        respuesta: 'Que JCB ya aprobó un pago para esa orden y está por hacerlo. Cuando lo registre, recibirás un aviso y lo verás en «Pagos recibidos».',
+      },
+      {
+        pregunta: '¿Qué es un ajuste?',
+        respuesta: 'Una suma o un descuento sobre el valor de la mercadería, por ejemplo por unidades faltantes, calidad o devoluciones. Solo aparece cuando JCB lo aprueba, con su motivo.',
+      },
+      {
+        pregunta: '¿Desde cuándo recibo pagos?',
+        respuesta: 'Desde que la orden llega a «Anticipo confirmado».',
+      },
+      {
+        pregunta: 'No estoy de acuerdo con un pago o un ajuste.',
+        respuesta: 'Abre un reclamo desde la orden en «Mis órdenes». JCB lo revisa con el plazo de respuesta de los reclamos.',
+      },
+    ],
+  },
   mis_clientes: {
     proposito: 'Lista los compradores con los que tienes órdenes, con el valor de tu mercadería y la fecha de la última orden.',
     tareas: [

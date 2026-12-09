@@ -167,6 +167,22 @@ class Orden extends Model
         return $this->hasMany(PagoFabricante::class)->orderBy('fecha')->orderBy('id');
     }
 
+    public function solicitudesPagoFabricante(): HasMany
+    {
+        return $this->hasMany(SolicitudPagoFabricante::class)->orderBy('id');
+    }
+
+    public function ajustesFabricante(): HasMany
+    {
+        return $this->hasMany(AjusteFabricante::class)->orderBy('id');
+    }
+
+    /** Cadena de compras y trading (solo modalidad B, 3.3). */
+    public function ordenCompraNacional(): HasOne
+    {
+        return $this->hasOne(OrdenCompraNacional::class);
+    }
+
     /**
      * Precio unitario sin impuesto, congelado con la orden (regla 7, P-03): sale del valor de la mercadería
      * calculado al aceptar, así no cambia si después se modifica la tasa de impuesto.
@@ -190,7 +206,7 @@ class Orden extends Model
         return (int) $m->sum(fn ($x) => $x->tipo === AlmacenMovimiento::INGRESO ? $x->cantidad : -$x->cantidad);
     }
 
-    /** Pagado al fabricante y saldo por pagar (valor de la mercadería menos lo pagado, sin negativos; P-02). */
+    /** Pagado al fabricante. Usa los pagos cargados si los hay. */
     public function pagadoFabricante(): float
     {
         $p = $this->relationLoaded('pagosFabricante') ? $this->pagosFabricante : $this->pagosFabricante()->get();
@@ -198,14 +214,45 @@ class Orden extends Model
         return round((float) $p->sum('monto'), 2);
     }
 
-    /** Lo que JCB aún debe pagar al fabricante. Una orden cancelada no tiene saldo: se paga solo lo ya entregado (P-58). */
+    /** Suma de los ajustes aprobados (+ suma al fabricante, − descuenta; P-51). */
+    public function ajustesAprobados(): float
+    {
+        $a = $this->relationLoaded('ajustesFabricante') ? $this->ajustesFabricante : $this->ajustesFabricante()->get();
+
+        return round((float) $a->where('estado', AjusteFabricante::APROBADO)->sum('monto'), 2);
+    }
+
+    /** Lo que se le debe al fabricante en total: valor de la mercadería ± ajustes aprobados (P-51, JCB paga el valor completo). */
+    public function totalFabricante(): float
+    {
+        return round((float) $this->valor_mercaderia + $this->ajustesAprobados(), 2);
+    }
+
+    /**
+     * Lo que JCB aún debe pagar al fabricante: valor ± ajustes − pagos, sin negativos (P-51).
+     * Una orden cancelada no tiene saldo: se paga solo lo ya entregado (P-58).
+     */
     public function saldoFabricante(): float
     {
         if ($this->estaCancelada()) {
             return 0.0;
         }
 
-        return max(0, round((float) $this->valor_mercaderia - $this->pagadoFabricante(), 2));
+        return max(0, round($this->totalFabricante() - $this->pagadoFabricante(), 2));
+    }
+
+    /** Monto de las solicitudes de pago aún sin pagar (solicitadas o aprobadas). */
+    public function comprometidoFabricante(): float
+    {
+        $s = $this->relationLoaded('solicitudesPagoFabricante') ? $this->solicitudesPagoFabricante : $this->solicitudesPagoFabricante()->get();
+
+        return round((float) $s->whereIn('estado', SolicitudPagoFabricante::PENDIENTES)->sum('monto'), 2);
+    }
+
+    /** Lo que todavía se puede pedir en una solicitud nueva: el saldo menos lo ya solicitado. */
+    public function disponibleParaSolicitar(): float
+    {
+        return max(0, round($this->saldoFabricante() - $this->comprometidoFabricante(), 2));
     }
 
     /** P-58: ¿tiene un reclamo, devolución o cancelación en curso? (requiere la relación casos cargada) */

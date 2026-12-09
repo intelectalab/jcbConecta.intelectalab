@@ -176,6 +176,9 @@ class ControlInternoPostventaTest extends TestCase
         $a = $this->anticipoComprometido();
         $this->orden->update(['hito_actual' => 2]);
         PagoFabricante::create(['orden_id' => $this->orden->id, 'fecha' => today(), 'monto' => 500, 'referencia' => 'P-1', 'concepto' => 'Adelanto']);
+        // F2-2: una solicitud de pago pendiente se rechaza sola al cancelar la orden.
+        $pendiente = \App\Models\SolicitudPagoFabricante::create(['codigo' => 'SP-9001', 'orden_id' => $this->orden->id, 'concepto' => 'Saldo',
+            'monto' => 400, 'estado' => 'Solicitado']);
         $caso = $this->pedirCancelacion();
 
         $this->actuarComo();
@@ -193,6 +196,8 @@ class ControlInternoPostventaTest extends TestCase
         $this->postJson("/api/casos/{$caso->id}/cancelacion/aprobar", ['resolucion' => 'Se descuenta el adelanto al taller'])->assertOk();
         $this->assertSame('1180.00', $a->fresh()->monto_reembolsado);
         $this->assertSame('1180.00', $caso->fresh()->monto_reembolso);
+        $this->assertSame('Rechazado', $pendiente->fresh()->estado);
+        $this->assertSame('La orden se canceló.', $pendiente->fresh()->motivo_rechazo);
     }
 
     public function test_p57_reglas_de_cada_tipo_y_privacidad(): void
