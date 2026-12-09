@@ -13,6 +13,7 @@ import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { BarraAvance } from '../../components/ordenes/Avance'
 import useExploracion from '../../hooks/useExploracion'
+import useRutas from '../../hooks/useRutas'
 import { useInicio } from '../../hooks/usePaneles'
 import { duracion, fecha, monto, serieMensual } from '../../utils/formato'
 
@@ -23,6 +24,17 @@ export default function Inicio() {
   if (r.error) return <MensajeError mensaje={r.error} alReintentar={r.recargar} />
   if (!r.datos) return <Cargando />
   return r.datos.tipo === 'comprador' ? <><InicioComprador d={r.datos} exp={exp} /><ModalesExploracion exp={exp} /></> : <InicioFabricante d={r.datos} />
+}
+
+/**
+ * Los indicadores del inicio son contadores de la API (las listas de abajo traen solo los primeros registros):
+ * al pulsarlos llevan a la pantalla donde se ve el detalle, si el menú del usuario la incluye,
+ * ya filtrada por la tarjeta equivalente cuando la hay.
+ */
+function useIrA() {
+  const navegar = useNavigate()
+  const puede = useRutas()
+  return (ruta, tarjeta) => (puede(ruta) ? { alSeleccionar: () => navegar(ruta, tarjeta ? { state: { tarjeta } } : undefined), pista: 'Ver el detalle' } : {})
 }
 
 function BannerReferidos({ r }) {
@@ -51,16 +63,17 @@ function BannerReferidos({ r }) {
 
 function InicioComprador({ d, exp }) {
   const navegar = useNavigate()
+  const irA = useIrA()
   const i = d.indicadores
   return (
     <div className="flex flex-col gap-4">
       <EncabezadoPagina titulo={`Hola, ${d.empresa.contacto?.split(' ')[0] ?? ''}`} descripcion={`${d.empresa.razon_social} · ${d.empresa.ciudad ?? ''}`}
         acciones={<Boton icono={Search} onClick={() => navegar('/catalogo')}>Explorar catálogo</Boton>} />
       <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <TarjetaIndicador etiqueta="Cotizaciones del mes" icono={FileText} valor={`${i.cotizaciones_mes}${i.limite != null ? ` / ${i.limite}` : ''}`} detalle={`Plan ${i.plan}`} />
-        <TarjetaIndicador etiqueta="Órdenes en curso" icono={ShieldCheck} valor={i.ordenes_en_curso} detalle={`${i.ordenes} en total`} />
-        <TarjetaIndicador etiqueta="Por aceptar" icono={Tag} valor={i.por_aceptar} detalle="Cotizaciones respondidas" />
-        <TarjetaIndicador etiqueta="Anticipos" icono={Banknote} valor={monto(i.anticipos_activos)} detalle="Activos" />
+        <TarjetaIndicador etiqueta="Cotizaciones del mes" icono={FileText} valor={`${i.cotizaciones_mes}${i.limite != null ? ` / ${i.limite}` : ''}`} detalle={`Plan ${i.plan}`} {...irA('/mis-cotizaciones')} />
+        <TarjetaIndicador etiqueta="Órdenes en curso" icono={ShieldCheck} valor={i.ordenes_en_curso} detalle={`${i.ordenes} en total`} {...irA('/mis-ordenes', 'en_curso')} />
+        <TarjetaIndicador etiqueta="Por aceptar" icono={Tag} valor={i.por_aceptar} detalle="Cotizaciones respondidas" {...irA('/mis-cotizaciones', 'por_decidir')} />
+        <TarjetaIndicador etiqueta="Anticipos" icono={Banknote} valor={monto(i.anticipos_activos)} detalle="Activos" {...irA('/mis-anticipos')} />
       </div>
       <BannerReferidos r={d.referidos} />
       <div className="grid gap-4 lg:grid-cols-2">
@@ -82,7 +95,7 @@ function InicioComprador({ d, exp }) {
         <GrillaProductos productos={d.recomendados} vacio="Aún no hay productos publicados." alAbrir={exp.abrir} alFavorito={exp.favorito} />
       </Tarjeta>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Mis órdenes">
+        <Tarjeta titulo="Mis órdenes" acciones={d.ordenes.length < i.ordenes && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/mis-ordenes')}>Ver las {i.ordenes}</Boton>}>
           {!d.ordenes.length ? <EstadoVacio mensaje="Sin órdenes." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.ordenes.map((o) => (
@@ -94,7 +107,7 @@ function InicioComprador({ d, exp }) {
             </ul>
           )}
         </Tarjeta>
-        <Tarjeta titulo="Cotizaciones por responder">
+        <Tarjeta titulo="Cotizaciones por responder" acciones={d.por_aceptar.length < i.por_aceptar && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/mis-cotizaciones')}>Ver las {i.por_aceptar}</Boton>}>
           {!d.por_aceptar.length ? <EstadoVacio mensaje="Nada pendiente." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.por_aceptar.map((q) => (
@@ -113,6 +126,7 @@ function InicioComprador({ d, exp }) {
 
 function InicioFabricante({ d }) {
   const navegar = useNavigate()
+  const irA = useIrA()
   const i = d.indicadores
   const usoProductos = i.limite_productos ? Math.round((i.productos / i.limite_productos) * 100) : 0
   return (
@@ -120,9 +134,9 @@ function InicioFabricante({ d }) {
       <EncabezadoPagina titulo={`Panel de ${d.empresa.razon_social}`} descripcion={[d.empresa.rubro, d.empresa.punto_produccion].filter(Boolean).join(' · ')}
         acciones={<Boton icono={Plus} onClick={() => navegar('/mis-productos')}>Subir producto</Boton>} />
       <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <TarjetaIndicador etiqueta="Solicitudes nuevas" icono={FileText} valor={i.solicitudes} detalle="Por cotizar" />
-        <TarjetaIndicador etiqueta="Órdenes activas" icono={ShieldCheck} valor={i.ordenes_activas} detalle={`${i.ordenes} en total`} />
-        <TarjetaIndicador etiqueta="Productos" icono={Package} valor={`${i.productos}${i.limite_productos ? ` / ${i.limite_productos}` : ''}`} detalle={`Plan ${i.plan}`} />
+        <TarjetaIndicador etiqueta="Solicitudes nuevas" icono={FileText} valor={i.solicitudes} detalle="Por cotizar" {...irA('/solicitudes', 'por_responder')} />
+        <TarjetaIndicador etiqueta="Órdenes activas" icono={ShieldCheck} valor={i.ordenes_activas} detalle={`${i.ordenes} en total`} {...irA('/mis-ordenes', 'en_curso')} />
+        <TarjetaIndicador etiqueta="Productos" icono={Package} valor={`${i.productos}${i.limite_productos ? ` / ${i.limite_productos}` : ''}`} detalle={`Plan ${i.plan}`} {...irA('/mis-productos')} />
         <TarjetaIndicador etiqueta="Calificación" icono={Star} valor={i.calificacion.promedio ? i.calificacion.promedio.toLocaleString('es-PE', { minimumFractionDigits: 1 }) : '—'}
           detalle={`${i.calificacion.entregados} pedidos entregados`} />
       </div>
@@ -144,7 +158,7 @@ function InicioFabricante({ d }) {
         </Tarjeta>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Solicitudes por cotizar">
+        <Tarjeta titulo="Solicitudes por cotizar" acciones={d.solicitudes.length < i.solicitudes && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/solicitudes')}>Ver las {i.solicitudes}</Boton>}>
           {!d.solicitudes.length ? <EstadoVacio mensaje="No tienes solicitudes pendientes." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.solicitudes.map((q) => (

@@ -1,5 +1,14 @@
 # JCB CONECTA - Notas de versión
 
+## Filtros y tarjetas dinámicas · Etapa 3 (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Comprador y fabricante:** catálogo, recomendados, favoritos, fabricantes verificados, mis productos, cotizaciones, solicitudes, anticipos, estado de cuenta, proveedores, clientes, chat, referidos, verificación y tickets de ayuda tienen filtros desplegables, búsqueda y tarjetas que filtran.
+- **Inicio:** los indicadores llevan a su pantalla, y algunos la abren ya filtrada (por ejemplo, «Por aceptar»).
+- **Sin pestañas:** Mis cotizaciones y Solicitudes cambian sus pestañas por tarjetas.
+
+Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 3.
+
 ## Filtros y tarjetas dinámicas · Etapa 2 (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

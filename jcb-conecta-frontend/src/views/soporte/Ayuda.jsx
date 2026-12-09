@@ -1,5 +1,6 @@
-import { CheckCircle2, ChevronDown, Circle, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { CheckCircle2, ChevronDown, Circle, Inbox, MessageSquareReply, Plus } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -11,17 +12,36 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Pestanas from '../../components/common/Pestanas'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useAyuda } from '../../hooks/useSoporte'
 import { fechaHora } from '../../utils/formato'
 import { TICKET } from '../../utils/estados'
+
+/* Búsqueda en preguntas frecuentes; filtros y tarjetas dinámicas de tickets (la API envía todos los tickets visibles). */
+const TEXTO_FAQ = (f) => [f.pregunta, f.respuesta]
+const FILTRO_ESTADO = { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (t) => t.estado,
+  opciones: Object.values(TICKET).map((e) => ({ value: e, label: e })) }
+const FILTRO_EMPRESA = { clave: 'empresa', etiqueta: 'Empresa', todos: 'Todas las empresas', valor: (t) => t.empresa ?? t.autor }
+const TARJETAS_TICKET = [
+  { clave: 'abiertos', prueba: (t) => t.estado === TICKET.ABIERTO },
+  { clave: 'respondidos', prueba: (t) => t.estado === TICKET.RESPONDIDO },
+  { clave: 'cerrados', prueba: (t) => t.estado === TICKET.CERRADO },
+]
+const TEXTO_TICKET = (t) => [t.codigo, t.asunto, t.empresa, t.autor, ...t.mensajes.map((m) => m.mensaje)]
 
 /** Ayuda y soporte (empresas) y Soporte (tickets) para JCB: preguntas frecuentes, primeros pasos y tickets. */
 export default function Ayuda() {
   const { lista, alternarPaso, abrirTicket, responderTicket, cerrarTicket } = useAyuda()
   const d = lista.datos
   const [pestana, setPestana] = useState(null)
-  const [abierta, setAbierta] = useState(-1)
+  const [abierta, setAbierta] = useState(null)
   const [nuevo, setNuevo] = useState(false)
+  const soporte = Boolean(d?.soporte)
+  const filtrosTicket = useMemo(() => (soporte ? [FILTRO_ESTADO, FILTRO_EMPRESA] : [FILTRO_ESTADO]), [soporte])
+  const faq = useFiltrosLista(d?.faq, { texto: TEXTO_FAQ })
+  const tk = useFiltrosLista(d?.tickets, { filtros: filtrosTicket, tarjetas: TARJETAS_TICKET, texto: TEXTO_TICKET })
+  const tarjeta = (clave) => ({ valor: tk.conteos[clave], activa: tk.tarjeta === clave, alSeleccionar: () => tk.elegirTarjeta(clave) })
   if (lista.error) return <MensajeError mensaje={lista.error} alReintentar={lista.recargar} />
   if (!d) return <Cargando />
   const activa = pestana ?? (d.soporte ? 'tickets' : 'faq')
@@ -35,16 +55,22 @@ export default function Ayuda() {
         { clave: 'tickets', etiqueta: d.soporte ? 'Tickets de soporte' : 'Mis tickets' }]} />
       {activa === 'faq' && (
         <Tarjeta>
-          <ul className="flex flex-col divide-y divide-borde">
-            {d.faq.map((f, i) => (
-              <li key={f.pregunta}>
-                <button type="button" aria-expanded={abierta === i} onClick={() => setAbierta(abierta === i ? -1 : i)} className="flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium">
-                  {f.pregunta}<ChevronDown className={`size-4 shrink-0 transition ${abierta === i ? 'rotate-180' : ''}`} aria-hidden />
-                </button>
-                {abierta === i && <p className="pb-3 text-sm text-texto-suave">{f.respuesta}</p>}
-              </li>
-            ))}
-          </ul>
+          <BarraFiltros f={faq} placeholder="Buscar en las preguntas" />
+          {!faq.filtrados.length ? <EstadoVacio mensaje="Ninguna pregunta coincide con la búsqueda. Si no encuentras tu respuesta, crea un ticket." /> : (
+            <ul className="flex flex-col divide-y divide-borde">
+              {faq.filtrados.map((f) => {
+                const abierto = abierta === f.pregunta
+                return (
+                  <li key={f.pregunta}>
+                    <button type="button" aria-expanded={abierto} onClick={() => setAbierta(abierta === f.pregunta ? null : f.pregunta)} className="flex w-full items-center justify-between gap-3 py-3 text-left text-sm font-medium">
+                      {f.pregunta}<ChevronDown className={`size-4 shrink-0 transition ${abierto ? 'rotate-180' : ''}`} aria-hidden />
+                    </button>
+                    {abierto && <p className="pb-3 text-sm text-texto-suave">{f.respuesta}</p>}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </Tarjeta>
       )}
       {activa === 'pasos' && (
@@ -63,9 +89,19 @@ export default function Ayuda() {
         </Tarjeta>
       )}
       {activa === 'tickets' && (!d.tickets.length ? <EstadoVacio mensaje="Sin tickets." /> : (
-        <div className="flex flex-col gap-3">
-          {d.tickets.map((t) => <TicketTarjeta key={t.id} t={t} soporte={d.soporte} alResponder={responderTicket} alCerrarTicket={cerrarTicket} />)}
-        </div>
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <TarjetaIndicador etiqueta={d.soporte ? 'Por responder' : 'Esperan respuesta'} icono={Inbox} detalle={d.soporte ? 'Abiertos, sin respuesta de soporte' : 'Soporte aún no responde'} {...tarjeta('abiertos')} />
+            <TarjetaIndicador etiqueta="Respondidos" icono={MessageSquareReply} detalle={d.soporte ? 'Esperan a la empresa' : 'Soporte te respondió'} {...tarjeta('respondidos')} />
+            <TarjetaIndicador etiqueta="Cerrados" icono={CheckCircle2} detalle="Ya resueltos" {...tarjeta('cerrados')} />
+          </div>
+          <BarraFiltros f={tk} placeholder={d.soporte ? 'Buscar ticket, empresa o mensaje' : 'Buscar ticket o mensaje'} />
+          {!tk.filtrados.length ? <EstadoVacio mensaje="Ningún ticket coincide con los filtros." /> : (
+            <div className="flex flex-col gap-3">
+              {tk.filtrados.map((t) => <TicketTarjeta key={t.id} t={t} soporte={d.soporte} alResponder={responderTicket} alCerrarTicket={cerrarTicket} />)}
+            </div>
+          )}
+        </>
       ))}
       <ModalTicket abierto={nuevo} alCerrar={() => setNuevo(false)} alEnviar={abrirTicket} />
     </div>

@@ -39,7 +39,7 @@ export default function Bitacora() {
       {error ? <MensajeError mensaje={error} alReintentar={recargar} /> : (
         <>
           <div className="mb-1 flex flex-wrap items-center gap-2">{busqueda}</div>
-          <BarraFiltros f={f} conBusqueda={false} busquedaServidor={buscador} />
+          <BarraFiltros f={f} conBusqueda={false} servidor={{ activos: Boolean(buscador.texto), limpiar: () => buscador.setTexto('') }} />
           {datos?.data?.length > 0 && <p className="-mt-2 mb-3 text-xs text-texto-suave">Módulo y usuario filtran la página mostrada; la búsqueda recorre toda la bitácora.</p>}
           <Tabla columnas={COLUMNAS} filas={f.filtrados} cargando={cargando}
             vacio={buscador.aplicado || f.activos ? 'Ningún evento coincide con los filtros.' : 'Aún no hay eventos registrados.'}

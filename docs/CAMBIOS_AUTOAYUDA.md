@@ -73,8 +73,8 @@ Revisión de las 44 pantallas internas:
 - **Usuarios:** se usaron usuarios temporales, que se borraron al terminar.
 
 ## Pendiente
-- **Etapa 2:** filtros desplegables y tarjetas dinámicas en las pantallas de JCB.
-- **Etapa 3:** lo mismo en las pantallas de comprador y fabricante.
+- **Etapa 2:** filtros desplegables y tarjetas dinámicas en las pantallas de JCB (hecha, ver abajo).
+- **Etapa 3:** lo mismo en las pantallas de comprador y fabricante (hecha, ver abajo).
 - **Mantener la ayuda al día:** cuando cambie una pantalla, hay que actualizar su texto en `src/ayuda/contenido/`.
 
 ## Capturas
@@ -169,3 +169,61 @@ Fecha: 08/12/2026. Verificado en local y publicado en el servidor de desarrollo.
 - `06_almacen_filtros.jpg`
 - `07_configuracion_busqueda.jpg`
 - `08_casos_comprador_en_curso.jpg`
+
+
+# Etapa 3 · Filtros y tarjetas en las pantallas de comprador y fabricante
+
+Fecha: 08/12/2026. Verificado en local y publicado en el servidor de desarrollo.
+
+## Qué cambia
+Las mismas piezas de la etapa 2 (`useFiltrosLista`, `BarraFiltros`, `TarjetaIndicador`) en las pantallas de comprador y fabricante. Ninguna de estas listas viene paginada: las tarjetas cuentan y suman sobre la lista completa y se recalculan con los filtros.
+
+| Pantalla | Tarjetas | Filtros y búsqueda |
+|---|---|---|
+| Catálogo (comprador) | Muy afines a ti (70% o más), Tus favoritos, Con video, Pedido mínimo bajo (hasta 50 u.) | Búsqueda, categoría (desplegable en lugar de pastillas), fabricante, precio máximo y orden, en la API. La casilla «Favoritos» se reemplazó por su tarjeta |
+| Recomendados | Las mismas cuatro del catálogo | Categoría, fabricante, búsqueda |
+| Mis favoritos | Con video, Pedido mínimo bajo, Hasta US$ 5 | Categoría, fabricante, búsqueda |
+| Fabricantes verificados | Bien calificados (4 o más), Con pedidos entregados, Con productos publicados, Sin opiniones aún | Rubro, plan, búsqueda |
+| Mis productos (fabricante) | Publicados, En revisión, Rechazados, Pausados | Estado, categoría, búsqueda |
+| Mis cotizaciones (comprador) | Por decidir, Esperando al fabricante, Aceptadas, Rechazadas o vencidas | Estado, fabricante, búsqueda. Las pestañas se reemplazaron por las tarjetas |
+| Solicitudes (fabricante) | Por responder, Contraofertas por resolver, Esperando al comprador, Aceptadas | Estado, comprador, ciudad, búsqueda. Sin pestañas |
+| Mis anticipos | En verificación, Confirmados, Aplicados a tus órdenes (suman montos); Órdenes por pagar (solo cuenta) | Estado, orden, mes de pago, búsqueda |
+| Estado de cuenta | Órdenes (suma de cargos), Abonos (suma), Anticipos por confirmar; Saldo por pagar queda fijo con el dato de la API | Tipo de movimiento, estado, mes, búsqueda. El Excel exporta lo filtrado; el PDF sigue siendo completo |
+| Mis proveedores (comprador) | Para recomprar, Bien calificados; Proveedores y Total comprado solo cuentan | Rubro, plan, búsqueda por fabricante, producto u orden |
+| Mis clientes (fabricante) | Activos (compraron en 90 días), Sin pedidos recientes, Frecuentes (2 órdenes o más); Valor de tu mercadería solo suma | Ciudad, cantidad de órdenes, búsqueda |
+| Chat protegido | Activas esta semana, Sobre una orden, Sin mensajes | Tema (cotización, orden o consulta), empresa, búsqueda. La conversación abierta no se cierra al filtrar |
+| Recomienda y gana | En proceso, Calificados, Rechazados (pestaña «Mis referidos») | Avance, tipo, búsqueda |
+| Mi verificación | Sin adjuntar, Por verificar, Verificados | Estado, búsqueda de documento |
+| Ayuda y soporte | Tickets: Esperan respuesta / Por responder (JCB), Respondidos, Cerrados | Preguntas frecuentes con búsqueda; tickets con estado, búsqueda y, para JCB, empresa |
+| Inicio | Los indicadores llevan a su pantalla; Por aceptar, Órdenes en curso y Solicitudes nuevas la abren ya filtrada | Botón «Ver las N» cuando la lista corta no muestra todo |
+
+Sin cambios, porque no tienen listas: Mi membresía (la API no envía el historial de pagos), Perfil del fabricante (ficha de solo lectura) y Mi cuenta (formularios con listas muy cortas).
+
+## Cambios en las piezas comunes
+- **Abrir una pantalla ya filtrada:** `useFiltrosLista` toma la tarjeta de `navigate(ruta, { state: { tarjeta } })` si existe en esa pantalla. Lo usa Inicio.
+- **`TarjetaIndicador`:** prop `pista` para el texto al pasar el ratón; en Inicio dice «Ver el detalle» en vez de «Ver solo estos».
+- **`BarraFiltros`:** la prop `busquedaServidor` pasó a `servidor = { activos, limpiar }`, para pantallas donde la API aplica varios filtros (Catálogo). Bitácora y Papelera se adaptaron.
+- **Catálogo:** `components/catalogo/filtrosProductos.js` y `TarjetasProductos.jsx` reúnen tarjetas, filtros y búsqueda de las listas de productos (Catálogo, Recomendados, Favoritos).
+- **Autoayuda:** se actualizaron dos textos del catálogo y de Recomendados que hablaban de la casilla Favoritos y de que la lista no se podía filtrar.
+
+## Para validar con el cliente
+- **Umbrales elegidos:** pedido mínimo bajo hasta 50 unidades, muy afín desde 70%, precio bajo hasta US$ 5, bien calificado desde 4 estrellas, cliente activo si compró en 90 días.
+
+## Límites conocidos
+- **Estado de cuenta:** la API no envía el tipo de movimiento; se deduce del inicio del concepto. Conviene que la API envíe un campo `tipo`. Al filtrar, la columna Saldo sigue siendo el saldo acumulado de toda la cuenta.
+- **Chat:** la API no envía mensajes sin leer ni quién escribió el último, así que no hay tarjeta «Por responder». El tema se deduce del prefijo del código (CT-, OC-).
+- **Datos que faltan para mejores tarjetas:** fecha de publicación de productos (para «Nuevos») y vistas o cotizaciones por producto para el fabricante.
+
+## Verificación
+- **Navegador local:** con un comprador temporal se recorrieron Inicio, Catálogo, Recomendados, Favoritos, Fabricantes verificados, Mis cotizaciones, Mis anticipos, Estado de cuenta, Mis proveedores, Chat, Recomienda y gana, Mi membresía, Mi cuenta y Ayuda; con un fabricante temporal, Mis productos, Solicitudes, Mis clientes, Chat, Perfil del fabricante, Mi verificación y Ayuda. No hubo errores en la consola.
+  - Desde Inicio, «Por aceptar» abre Mis cotizaciones con la tarjeta «Por decidir» ya elegida.
+  - En Mi verificación se probó la tarjeta «Sin adjuntar».
+- **Frontend:** el build compila y oxlint sigue en 14 avisos, los mismos de antes.
+- **Backend:** sin cambios en esta etapa.
+- **Usuarios:** los usuarios temporales se borraron al terminar.
+
+## Capturas
+`docs/capturas/autoayuda/`:
+- `09_catalogo_tarjetas.jpg`
+- `10_inicio_a_cotizaciones_por_decidir.jpg`
+- `11_verificacion_sin_adjuntar.jpg`

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 const TODOS = ''
 const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -13,6 +14,7 @@ const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
  *    Con suma, el conteo de la tarjeta es la suma de ese valor (por ejemplo, montos) en vez de la cantidad de filas.
  *  - texto: (fila) => [campos donde buscar].
  *  - tarjetaInicial: clave de la tarjeta elegida al abrir la pantalla (por ejemplo, los casos en curso).
+ *    Si se llega desde otra pantalla con navigate(ruta, { state: { tarjeta } }) y esa clave existe, se abre con esa tarjeta.
  *
  * Los números de cada tarjeta (conteo) se calculan sobre la lista ya filtrada por los desplegables y la búsqueda,
  * así se actualizan con cada filtro.
@@ -20,7 +22,8 @@ const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
 export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], texto, tarjetaInicial = null } = {}) {
   const [valores, setValores] = useState({})
   const [busqueda, setBusqueda] = useState('')
-  const [tarjeta, setTarjeta] = useState(tarjetaInicial)
+  const desde = useLocation().state?.tarjeta
+  const [tarjeta, setTarjeta] = useState(() => (tarjetas.some((t) => t.clave === desde) ? desde : tarjetaInicial))
   const lista = useMemo(() => filas ?? [], [filas])
 
   const opciones = useMemo(() => Object.fromEntries(filtros.map((f) => {

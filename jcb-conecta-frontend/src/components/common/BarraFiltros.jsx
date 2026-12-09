@@ -5,11 +5,12 @@ const CONTROL = 'h-9 rounded-control border border-borde bg-superficie px-3 text
 /**
  * Barra de filtros de una lista: búsqueda, desplegables y «Limpiar filtros».
  * f: el resultado de useFiltrosLista. extra: controles propios de la pantalla (por ejemplo, un rango de fechas).
- * busquedaServidor: { texto, setTexto } cuando la búsqueda la hace la API; «Limpiar filtros» también la borra.
+ * servidor: { activos, limpiar } cuando parte de los filtros los aplica la API (búsqueda, categoría...);
+ * «Limpiar filtros» aparece si hay alguno activo y también los borra.
  */
-export default function BarraFiltros({ f, placeholder = 'Buscar', extra, conBusqueda = true, busquedaServidor }) {
-  const hayFiltros = f.activos > 0 || Boolean(busquedaServidor?.texto)
-  const limpiar = () => { f.limpiar(); busquedaServidor?.setTexto('') }
+export default function BarraFiltros({ f, placeholder = 'Buscar', extra, conBusqueda = true, servidor }) {
+  const hayFiltros = f.activos > 0 || Boolean(servidor?.activos)
+  const limpiar = () => { f.limpiar(); servidor?.limpiar() }
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
       {conBusqueda && (

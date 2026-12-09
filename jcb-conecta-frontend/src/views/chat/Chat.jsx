@@ -1,7 +1,8 @@
-import { Lock, Send, ShieldCheck } from 'lucide-react'
+import { FileText, Lock, MessageCircle, MessageSquareDashed, Send, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import BurbujaMensaje from '../../components/chat/BurbujaMensaje'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
@@ -9,7 +10,25 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import MensajeError from '../../components/common/MensajeError'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import Modal from '../../components/common/Modal'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import useChat from '../../hooks/useChat'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
+
+/* Filtros y tarjetas dinámicas de la lista de conversaciones (la API las envía todas).
+   La API no envía el tipo de referencia: se toma del código (CT- cotización, OC- orden, «Consulta» sin referencia). */
+const TIPO = { COTIZACION: 'Cotización', ORDEN: 'Orden', CONSULTA: 'Consulta general' }
+const tipo = (h) => (h.referencia?.startsWith('CT-') ? TIPO.COTIZACION : h.referencia?.startsWith('OC-') ? TIPO.ORDEN : TIPO.CONSULTA)
+const DIAS_RECIENTE = 7
+const FILTROS = [
+  { clave: 'tipo', etiqueta: 'Tema', todos: 'Todos los temas', valor: tipo, opciones: Object.values(TIPO).map((t) => ({ value: t, label: t })) },
+  { clave: 'empresa', etiqueta: 'Empresa', todos: 'Todas las empresas', valor: (h) => h.contraparte },
+]
+const TARJETAS = [
+  { clave: 'recientes', prueba: (h) => Boolean(h.fecha) && Date.now() - new Date(h.fecha).getTime() <= DIAS_RECIENTE * 86400000 },
+  { clave: 'ordenes', prueba: (h) => tipo(h) === TIPO.ORDEN },
+  { clave: 'sin_mensajes', prueba: (h) => !h.ultimo },
+]
+const TEXTO = (h) => [h.contraparte, h.referencia, h.ultimo]
 
 export default function Chat() {
   const [params] = useSearchParams()
@@ -20,6 +39,8 @@ export default function Chat() {
   const [motivo, setMotivo] = useState('')
   const fin = useRef(null)
   const nombreApp = import.meta.env.VITE_APP_NAME ?? 'JCB CONECTA'
+  const f = useFiltrosLista(chat.hilos.datos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: chat.hilos.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [chat.hilo?.mensajes?.length])
 
@@ -34,11 +55,22 @@ export default function Chat() {
     <div>
       <EncabezadoPagina titulo="Chat protegido"
         descripcion={`Las conversaciones se mantienen dentro de ${nombreApp}. Los datos de contacto directo (teléfonos, correos, redes, enlaces) se retienen y pasan a revisión.`} />
+      {!chat.hilos.error && (
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <TarjetaIndicador etiqueta="Activas esta semana" icono={MessageCircle} detalle={`Con mensajes en los últimos ${DIAS_RECIENTE} días`} {...tarjeta('recientes')} />
+            <TarjetaIndicador etiqueta="Sobre una orden" icono={FileText} detalle="Seguimiento de tus órdenes" {...tarjeta('ordenes')} />
+            <TarjetaIndicador etiqueta="Sin mensajes" icono={MessageSquareDashed} detalle="Abiertas, aún sin conversación" {...tarjeta('sin_mensajes')} />
+          </div>
+          <BarraFiltros f={f} placeholder="Buscar empresa, código o mensaje" />
+        </>
+      )}
       <div className="grid min-h-[60vh] gap-4 md:grid-cols-[280px_1fr]">
         <aside className="rounded-tarjeta border border-borde bg-superficie">
-          {chat.hilos.error ? <div className="p-3"><MensajeError mensaje={chat.hilos.error} alReintentar={chat.hilos.recargar} /></div> : !chat.hilos.datos ? <Cargando /> : !chat.hilos.datos.length ? <EstadoVacio mensaje="Sin conversaciones" detalle="Inicia una desde la ficha de un producto o una cotización." /> : (
+          {chat.hilos.error ? <div className="p-3"><MensajeError mensaje={chat.hilos.error} alReintentar={chat.hilos.recargar} /></div> : !chat.hilos.datos ? <Cargando /> : !chat.hilos.datos.length ? <EstadoVacio mensaje="Sin conversaciones" detalle="Inicia una desde la ficha de un producto o una cotización." />
+            : !f.filtrados.length ? <EstadoVacio mensaje="Ninguna conversación coincide con los filtros." /> : (
             <ul className="divide-y divide-borde">
-              {chat.hilos.datos.map((h) => (
+              {f.filtrados.map((h) => (
                 <li key={h.id}>
                   <button type="button" onClick={() => chat.elegir(h.id)} aria-current={chat.activo === h.id}
                     className={`w-full px-3 py-2 text-left ${chat.activo === h.id ? 'bg-superficie-alt' : 'hover:bg-superficie-alt'}`}>

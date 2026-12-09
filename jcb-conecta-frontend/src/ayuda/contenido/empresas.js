@@ -36,7 +36,7 @@ export default {
     tareas: [
       { titulo: 'Pedir una cotización', pasos: ['Pulsa un producto para abrir su ficha.', 'Escribe la cantidad y, si quieres, las indicaciones.', 'Marca «Quiero una muestra antes de producir» si la necesitas.', 'Pulsa «Solicitar cotización».'] },
       { titulo: 'Cotizar por tallas y colores', pasos: ['Abre la ficha del producto.', 'Pulsa «Cotización por tallas y colores».', 'Escribe las cantidades por color y talla.', 'Elige el Incoterm, la fecha requerida y las especificaciones.', 'Pulsa «Enviar solicitud».'] },
-      { titulo: 'Filtrar productos', pasos: ['Escribe en «Buscar producto o fabricante».', 'Elige una categoría.', 'Ajusta el orden, el precio máximo o el fabricante.', 'Marca «Favoritos» para ver solo los guardados.'] },
+      { titulo: 'Filtrar productos', pasos: ['Escribe en «Buscar producto o fabricante».', 'Elige la categoría, el fabricante o el precio máximo, y el orden.', 'Pulsa una tarjeta (por ejemplo, «Tus favoritos» o «Con video») para ver solo esos productos; púlsala de nuevo para quitar el filtro.', 'Pulsa «Limpiar filtros» para volver a ver todo.'] },
       { titulo: 'Guardar un favorito', pasos: ['Toca el corazón en la tarjeta del producto.', 'O pulsa «Guardar» dentro de la ficha.'] },
     ],
     preguntas: [
@@ -57,7 +57,7 @@ export default {
     preguntas: [
       { pregunta: '¿Por qué veo estos productos?', respuesta: 'El orden combina lo que ya compraste, la calificación de cada fabricante y el nivel de recomendación de su plan.' },
       { pregunta: '¿La lista cambia con el tiempo?', respuesta: 'Sí. Se actualiza con tus nuevas compras, las calificaciones y los productos que se publican.' },
-      { pregunta: '¿Puedo filtrar esta lista?', respuesta: 'No. Para buscar o filtrar por categoría, precio o fabricante usa el «Catálogo».' },
+      { pregunta: '¿Puedo filtrar esta lista?', respuesta: 'Sí. Busca por producto o fabricante, elige categoría o fabricante, o pulsa una tarjeta para ver solo los más afines, tus favoritos, los que tienen video o los de pedido mínimo bajo.' },
     ],
   },
 

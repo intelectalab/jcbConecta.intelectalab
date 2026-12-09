@@ -51,7 +51,7 @@ export default function Papelera() {
           {p.registros.error ? <MensajeError mensaje={p.registros.error} alReintentar={p.registros.recargar} /> : (
             <>
               <div className="mb-1 flex flex-wrap items-center gap-2">{busqueda}</div>
-              <BarraFiltros f={f} conBusqueda={false} busquedaServidor={p.buscador} />
+              <BarraFiltros f={f} conBusqueda={false} servidor={{ activos: Boolean(p.buscador.texto), limpiar: () => p.buscador.setTexto('') }} />
               <Tabla columnas={columnas} filas={f.filtrados} cargando={p.registros.cargando}
                 vacio={p.buscador.aplicado || f.activos ? 'Ningún registro coincide con los filtros.' : 'La papelera está vacía.'}
                 paginacion={p.registros.datos} alCambiarPagina={p.setPagina} />

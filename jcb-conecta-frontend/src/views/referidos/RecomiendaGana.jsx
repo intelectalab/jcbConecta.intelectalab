@@ -1,6 +1,7 @@
-import { Copy, Crown, Gift, Plus, Share2, Star, Users } from 'lucide-react'
+import { CheckCircle2, Copy, Crown, Gift, Hourglass, Plus, Share2, Star, Users, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
@@ -14,8 +15,22 @@ import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import AvanceReferido from '../../components/referidos/Avance'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useRecomienda } from '../../hooks/useReferidos'
+import { REFERIDO } from '../../utils/estados'
 import { fecha } from '../../utils/formato'
+
+/* Filtros y tarjetas dinámicas de «Mis referidos» (la API envía todos los referidos de la empresa). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Avance', todos: 'Todos los avances', valor: (r) => r.estado },
+  { clave: 'tipo', etiqueta: 'Tipo', todos: 'Compradores y fabricantes', valor: (r) => r.tipo },
+]
+const TARJETAS = [
+  { clave: 'en_proceso', prueba: (r) => r.estado !== REFERIDO.CALIFICADO && r.estado !== REFERIDO.RECHAZADO },
+  { clave: 'calificados', prueba: (r) => r.estado === REFERIDO.CALIFICADO },
+  { clave: 'rechazados', prueba: (r) => r.estado === REFERIDO.RECHAZADO },
+]
+const TEXTO = (r) => [r.nombre, r.contacto, r.tipo]
 
 /** Recomienda y gana (comprador y fabricante): código, referidos, premios y reglas. */
 export default function RecomiendaGana() {
@@ -25,6 +40,8 @@ export default function RecomiendaGana() {
   const [canje, setCanje] = useState(null)
   const [enviando, setEnviando] = useState(false)
   const d = lista.datos
+  const f = useFiltrosLista(d?.referidos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: f.conteos[clave], activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
   if (lista.error) return <MensajeError mensaje={lista.error} alReintentar={lista.recargar} />
   if (!d) return <Cargando />
 
@@ -74,7 +91,17 @@ export default function RecomiendaGana() {
       <Pestanas opciones={[{ clave: 'mis', etiqueta: 'Mis referidos' }, { clave: 'premios', etiqueta: 'Premios' }, { clave: 'reglas', etiqueta: 'Cómo funciona' }]} activa={pestana} alCambiar={setPestana} />
       {pestana === 'mis' && (
         <>
-          <Tabla filas={d.referidos} vacio="Aún no recomiendas a nadie. Pulsa «Recomendar empresa» o comparte tu enlace." columnas={[
+          {d.referidos.length > 0 && (
+            <>
+              <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+                <TarjetaIndicador etiqueta="En proceso" icono={Hourglass} detalle="Aún no suman puntos" {...tarjeta('en_proceso')} />
+                <TarjetaIndicador etiqueta="Calificados" icono={CheckCircle2} detalle="Ya te dieron puntos" {...tarjeta('calificados')} />
+                <TarjetaIndicador etiqueta="Rechazados" icono={XCircle} detalle="No suman puntos" {...tarjeta('rechazados')} />
+              </div>
+              <BarraFiltros f={f} placeholder="Buscar empresa o contacto" />
+            </>
+          )}
+          <Tabla filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no recomiendas a nadie. Pulsa «Recomendar empresa» o comparte tu enlace.'} columnas={[
             { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <b>{r.nombre}</b> }, { clave: 'tipo', titulo: 'Tipo' },
             { clave: 'estado', titulo: 'Avance', render: (r) => <AvanceReferido estado={r.estado} /> },
             { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
