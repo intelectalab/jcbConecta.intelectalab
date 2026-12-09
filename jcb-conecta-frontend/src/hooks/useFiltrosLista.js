@@ -1,0 +1,55 @@
+import { useMemo, useState } from 'react'
+
+const TODOS = ''
+const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/**
+ * Filtros de una lista en el navegador: desplegables, búsqueda por texto y tarjetas que filtran.
+ *
+ * config:
+ *  - filtros: [{ clave, etiqueta, valor: (fila) => texto, opciones?: [{ value, label }], todos?: 'Todos los …' }]
+ *    Sin opciones, se arman con los valores presentes en la lista.
+ *  - tarjetas: [{ clave, prueba: (fila) => boolean }]. Al elegir una, la lista muestra solo esas filas.
+ *  - texto: (fila) => [campos donde buscar].
+ *
+ * Los números de cada tarjeta (conteo) se calculan sobre la lista ya filtrada por los desplegables y la búsqueda,
+ * así se actualizan con cada filtro.
+ */
+export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], texto } = {}) {
+  const [valores, setValores] = useState({})
+  const [busqueda, setBusqueda] = useState('')
+  const [tarjeta, setTarjeta] = useState(null)
+  const lista = useMemo(() => filas ?? [], [filas])
+
+  const opciones = useMemo(() => Object.fromEntries(filtros.map((f) => {
+    if (f.opciones) return [f.clave, f.opciones]
+    const unicos = [...new Set(lista.map(f.valor).filter((v) => v !== null && v !== undefined && v !== ''))]
+    return [f.clave, unicos.sort((a, b) => String(a).localeCompare(String(b), 'es')).map((v) => ({ value: String(v), label: String(v) }))]
+  })), [filtros, lista])
+
+  // Filas que pasan los desplegables y la búsqueda (sin la tarjeta): base de los conteos.
+  const base = useMemo(() => {
+    const q = normalizar(busqueda.trim())
+    return lista.filter((fila) => filtros.every((f) => !valores[f.clave] || String(f.valor(fila) ?? '') === valores[f.clave])
+      && (!q || !texto || texto(fila).some((v) => normalizar(v).includes(q))))
+  }, [lista, filtros, valores, busqueda, texto])
+
+  const elegida = tarjetas.find((t) => t.clave === tarjeta)
+  const filtrados = useMemo(() => (elegida ? base.filter(elegida.prueba) : base), [base, elegida])
+  const conteos = useMemo(() => Object.fromEntries(tarjetas.map((t) => [t.clave, base.filter(t.prueba).length])), [tarjetas, base])
+  const activos = Object.values(valores).filter(Boolean).length + (busqueda.trim() ? 1 : 0) + (tarjeta ? 1 : 0)
+
+  return {
+    filtrados,
+    total: lista.length,
+    conteos,
+    tarjeta,
+    elegirTarjeta: (clave) => setTarjeta((t) => (t === clave ? null : clave)),
+    filtros: filtros.map((f) => ({ ...f, opciones: opciones[f.clave], valor: valores[f.clave] ?? TODOS })),
+    cambiar: (clave, v) => setValores((x) => ({ ...x, [clave]: v })),
+    busqueda,
+    buscar: setBusqueda,
+    activos,
+    limpiar: () => { setValores({}); setBusqueda(''); setTarjeta(null) },
+  }
+}

@@ -42,7 +42,7 @@ export default function Registro() {
           {r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Registro por invitación de JCB para {r.invitacion.nombre}.</p>}
           {ref && !r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Te registras con el código de recomendación {ref}.</p>}
           <Campo etiqueta="Tipo de cuenta">
-            <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={r.datos.tipo} disabled={Boolean(r.invitacion)}
+            <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={r.datos.tipo} disabled={Boolean(r.invitacion)}
               onChange={(e) => r.cambiarTipo(e.target.value)}>
               <option value="comprador">Comprador</option>
               <option value="fabricante">Fabricante</option>

@@ -2113,3 +2113,19 @@ SELECT (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DAT
 -- ALTER TABLE ordenes DROP COLUMN cancelada_at;
 -- ALTER TABLE rol_modulo DROP COLUMN nivel;
 -- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- =====================================================================================
+-- 19. Etiqueta de la vigencia de invitaciones a fabricantes (08/12/2026)
+--     Migración: 2026_12_16_100000_etiqueta_invitacion_fabricante. Solo cambia el texto que se ve en Configuración.
+-- =====================================================================================
+
+-- 19.1 Cambio
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+UPDATE configuracion SET etiqueta = 'Vigencia de la invitación a un fabricante (días)' WHERE clave = 'invitacion_dias';
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- 19.2 Verificación (esperado: la etiqueta nueva)
+SELECT etiqueta FROM configuracion WHERE clave = 'invitacion_dias';
+
+-- 19.3 Reversión
+-- UPDATE configuracion SET etiqueta = 'Vigencia de una invitación al equipo (días)' WHERE clave = 'invitacion_dias';

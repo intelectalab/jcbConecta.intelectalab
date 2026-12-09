@@ -53,7 +53,7 @@ export default function ControlesDiseno() {
   if (!abierto) {
     return (
       <button type="button" onClick={() => setAbierto(true)}
-        className="fixed bottom-20 left-4 z-50 inline-flex items-center gap-2 rounded-full bg-lateral px-4 py-2.5 text-sm font-medium text-white shadow-lg ring-1 ring-acento/40 hover:bg-lateral-hover lg:bottom-4">
+        className="fixed bottom-20 left-4 z-50 inline-flex lg:left-auto lg:right-4 items-center gap-2 rounded-full bg-lateral px-4 py-2.5 text-sm font-medium text-white shadow-lg ring-1 ring-acento/40 hover:bg-lateral-hover lg:bottom-4">
         <Palette className="size-4 text-acento" aria-hidden /> Diseño
       </button>
     )
@@ -61,7 +61,7 @@ export default function ControlesDiseno() {
 
   const quitar = prueba.quitarFondo ?? true
   return (
-    <section className="fixed bottom-4 left-4 z-50 flex max-h-[calc(100vh-2rem)] w-80 flex-col overflow-hidden rounded-tarjeta border border-borde bg-superficie text-sm shadow-2xl" aria-label="Controles de diseño">
+    <section className="fixed bottom-4 left-4 z-50 flex lg:left-auto lg:right-4 max-h-[calc(100vh-2rem)] w-80 flex-col overflow-hidden rounded-tarjeta border border-borde bg-superficie text-sm shadow-2xl" aria-label="Controles de diseño">
       <header className="flex items-center gap-2 bg-lateral px-4 py-3 text-white">
         <Palette className="size-4 text-acento" aria-hidden />
         <b className="flex-1">Diseño · temporal</b>

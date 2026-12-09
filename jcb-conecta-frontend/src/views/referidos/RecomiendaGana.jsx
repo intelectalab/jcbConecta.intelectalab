@@ -160,7 +160,7 @@ function ModalRecomendar({ abierto, alCerrar, alEnviar }) {
         <p className="text-sm text-texto-suave">Ingresa los datos de la empresa que quieres invitar. JCB la contactará y la evaluará.</p>
         <Campo etiqueta="Nombre de la empresa" required maxLength={160} value={v.nombre ?? ''} onChange={(e) => setV((x) => ({ ...x, nombre: e.target.value }))} error={errores.nombre} />
         <Campo etiqueta="¿Qué tipo de cuenta tendrá?" error={errores.tipo}>
-          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={v.tipo ?? 'Comprador'} onChange={(e) => setV((x) => ({ ...x, tipo: e.target.value }))}>
+          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={v.tipo ?? 'Comprador'} onChange={(e) => setV((x) => ({ ...x, tipo: e.target.value }))}>
             <option>Comprador</option><option>Fabricante</option>
           </select>
         </Campo>

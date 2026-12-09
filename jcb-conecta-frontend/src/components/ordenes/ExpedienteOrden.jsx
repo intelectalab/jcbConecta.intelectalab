@@ -55,7 +55,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">{o.codigo} · {o.producto.nombre}</h1>
+          <h1 className="titular-pagina text-2xl leading-tight">{o.codigo} · {o.producto.nombre}</h1>
           <p className="mt-1 text-sm text-texto-suave"><Par desde={o.comprador.razon_social} hasta={o.fabricante.razon_social} /></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

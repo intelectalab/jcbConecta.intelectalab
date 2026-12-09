@@ -64,7 +64,7 @@ function InicioComprador({ d, exp }) {
       </div>
       <BannerReferidos r={d.referidos} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Mis compras por mes (US$)"><GraficoBarras datos={serieMensual(d.compras_por_mes)} formato={monto} color="var(--color-aviso)" /></Tarjeta>
+        <Tarjeta titulo="Mis compras por mes (US$)"><GraficoBarras datos={serieMensual(d.compras_por_mes)} formato={monto} /></Tarjeta>
         <Tarjeta titulo="Mis favoritos" acciones={<Boton tamano="sm" variante="fantasma" onClick={() => navegar('/favoritos')}>Ver todos</Boton>}>
           {!d.favoritos.length ? <EstadoVacio mensaje="Sin favoritos aún." /> : (
             <ul className="flex flex-col divide-y divide-borde">

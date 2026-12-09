@@ -54,6 +54,20 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario
 .titular-pagina { font-stretch: 118%; font-weight: 600; letter-spacing: -0.01em; }
 .cifra { font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 
+/* Avance de hitos: la pista pendiente es una costura; lo avanzado se dibuja encima como línea continua. */
+.avance-pista { background: repeating-linear-gradient(to right, var(--color-borde) 0 6px, transparent 6px 10px); }
+
+/* Autoayuda: el panel entra desde la derecha al abrirlo; los pasos se numeran porque son una secuencia. */
+.panel-ayuda { animation: ayuda-entrar .2s ease-out; }
+@keyframes ayuda-entrar { from { transform: translateX(24px); opacity: 0; } }
+.pasos-ayuda { counter-reset: paso; }
+.pasos-ayuda > li { counter-increment: paso; position: relative; padding-left: 1.75rem; }
+.pasos-ayuda > li::before {
+  content: counter(paso); position: absolute; left: 0; top: 0.05rem; width: 1.25rem; height: 1.25rem; border-radius: 9999px;
+  display: grid; place-items: center; font-size: 0.6875rem; font-weight: 600; background: var(--color-lateral); color: var(--color-acento);
+}
+@media (prefers-reduced-motion: reduce) { .panel-ayuda { animation: none; } }
+
 /* Menú lateral: barra de desplazamiento fina en el tono del menú. */
 .menu-desplazable { scrollbar-width: thin; scrollbar-color: var(--color-lateral-borde) transparent; }
 

@@ -41,7 +41,7 @@ export default function RecomendacionesAdmin() {
             </div>
           </Tarjeta>
           <Tarjeta titulo="Vista previa para" acciones={
-            <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm" aria-label="Comprador" value={r.datos.comprador_id ?? ''}
+            <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" aria-label="Comprador" value={r.datos.comprador_id ?? ''}
               onChange={(e) => setCompradorId(Number(e.target.value))}>
               {r.datos.compradores.map((c) => <option key={c.id} value={c.id}>{c.razon_social}</option>)}
             </select>}>

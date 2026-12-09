@@ -82,7 +82,7 @@ function ModalRecepcion({ orden, estados, ubicaciones, alCerrar, alRegistrar }) 
         <p className="text-sm text-texto-suave sm:col-span-2">{orden?.producto} · {orden?.cantidad?.toLocaleString('es-PE')} u. · {orden?.fabricante}</p>
         <Campo etiqueta="Fecha de recepción" type="date" required max={hoy()} value={datos.fecha ?? ''} onChange={cambiar('fecha')} error={errores.fecha} />
         <Campo etiqueta="Estado" error={errores.estado}>
-          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={datos.estado ?? ''} onChange={cambiar('estado')}>
+          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={datos.estado ?? ''} onChange={cambiar('estado')}>
             {estados.map((x) => <option key={x}>{x}</option>)}
           </select>
         </Campo>
@@ -91,7 +91,7 @@ function ModalRecepcion({ orden, estados, ubicaciones, alCerrar, alRegistrar }) 
         <Campo etiqueta="Unidades recibidas" type="number" min="1" max={orden?.cantidad} required value={datos.unidades ?? ''} onChange={cambiar('unidades')} error={errores.unidades}
           ayuda="Entran al almacén con esta recepción." />
         <Campo etiqueta="Ubicación en almacén" error={errores.ubicacion_id}>
-          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={datos.ubicacion_id ?? ''} onChange={cambiar('ubicacion_id')}>
+          <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={datos.ubicacion_id ?? ''} onChange={cambiar('ubicacion_id')}>
             {ubicaciones.map((u) => <option key={u.id} value={u.id}>{u.codigo}</option>)}
           </select>
         </Campo>

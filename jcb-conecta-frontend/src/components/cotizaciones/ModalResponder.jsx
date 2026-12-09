@@ -36,7 +36,7 @@ export default function ModalResponder({ cotizacion: q, alCerrar, alResponder })
       </div>
       <Campo className="mt-3" etiqueta="Los precios ingresados" error={errores.precio_incluye_impuesto}
         ayuda="El comprador siempre ve el precio sin impuesto; si incluyes el impuesto, JCB lo descuenta con la tasa configurada.">
-        <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.precio_incluye_impuesto ? '1' : '0'}
+        <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.precio_incluye_impuesto ? '1' : '0'}
           onChange={(e) => setD({ ...d, precio_incluye_impuesto: e.target.value === '1' })}>
           <option value="0">No incluyen impuesto</option>
           <option value="1">Incluyen impuesto</option>
@@ -46,7 +46,7 @@ export default function ModalResponder({ cotizacion: q, alCerrar, alResponder })
         <Campo etiqueta="Plazo de entrega (días)" type="number" min="1" value={d.plazo_dias} onChange={(e) => setD({ ...d, plazo_dias: e.target.value })} error={errores.plazo_dias} />
         <Campo etiqueta="Validez de la oferta (días)" type="number" min="1" value={d.validez_dias} onChange={(e) => setD({ ...d, validez_dias: e.target.value })} error={errores.validez_dias} />
         <Campo etiqueta="Condición de pago" error={errores.condicion_pago}>
-          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.condicion_pago} onChange={(e) => setD({ ...d, condicion_pago: e.target.value })}>
+          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.condicion_pago} onChange={(e) => setD({ ...d, condicion_pago: e.target.value })}>
             {q.condiciones_pago.map((c) => <option key={c}>{c}</option>)}
           </select>
         </Campo>

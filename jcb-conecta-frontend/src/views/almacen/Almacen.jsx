@@ -13,7 +13,7 @@ import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useAlmacen } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
 
-const select = 'w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm'
+const select = 'w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20'
 
 /** Almacén (JCB): saldo por orden, movimientos, ingreso y salida a despacho. */
 export default function Almacen() {

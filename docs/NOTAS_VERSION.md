@@ -1,5 +1,32 @@
 # JCB CONECTA - Notas de versión
 
+## Autoayuda por pantalla · Etapa 1 (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Ayuda en cada pantalla:** botón «Ayuda» en la barra superior. Abre un panel con:
+  - para qué sirve la pantalla;
+  - los pasos de sus tareas;
+  - sus preguntas frecuentes;
+  - «Escribir a soporte», que crea un ticket indicando la pantalla.
+- **Alcance:** las 46 pantallas, con versión por tipo de usuario donde corresponde.
+- **Componentes para filtros desplegables y tarjetas dinámicas:** se aplican en las etapas 2 y 3.
+- **Configuración:** la vigencia de invitaciones ahora dice que es la de los fabricantes invitados (SQL sección 19).
+
+Detalle: `docs/CAMBIOS_AUTOAYUDA.md`.
+
+## Revisión general del diseño (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Avance de hitos:** la barra muestra como costura lo que falta y como línea continua lo avanzado.
+- **Coherencia:**
+  - los títulos del expediente y del caso usan el mismo estilo que el resto;
+  - los gráficos de montos van en azul noche;
+  - todos los desplegables tienen el mismo foco.
+- **ADVANCE CONTROL:** «Cerrar» pasa a botón secundario.
+- **Panel temporal de diseño:** ya no tapa «Cerrar sesión».
+
+Detalle: `docs/CAMBIOS_DISENO.md`.
+
 ## Estructura de la aplicación (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

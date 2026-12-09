@@ -39,7 +39,7 @@ export default function Comunicados() {
           <Tarjeta titulo="Nuevo comunicado">
             <form onSubmit={(e) => { e.preventDefault(); setConfirmando(true) }} className="flex flex-col gap-3">
               <Campo etiqueta="Audiencia" error={errores.audiencia}>
-                <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={v.audiencia} onChange={(e) => setV((x) => ({ ...x, audiencia: e.target.value }))}>
+                <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={v.audiencia} onChange={(e) => setV((x) => ({ ...x, audiencia: e.target.value }))}>
                   {d.audiencias.map((a) => <option key={a}>{a}</option>)}
                 </select>
               </Campo>

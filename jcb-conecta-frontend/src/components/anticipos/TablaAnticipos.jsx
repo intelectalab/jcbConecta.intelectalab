@@ -18,7 +18,7 @@ export default function TablaAnticipos({ filas, cargando, jcb, alAccion, alCompr
       clave: 'acciones', titulo: '', className: 'text-right', render: (a) => (
         <div className="flex justify-end gap-1">
           {Object.entries(a.acciones).map(([clave, etiqueta]) => (
-            <Boton key={clave} tamano="sm" variante={clave === 'reembolsar' ? 'secundario' : 'primario'} onClick={() => alAccion(a, clave, etiqueta)}>{etiqueta}</Boton>
+            <Boton key={clave} tamano="sm" variante={clave === 'reembolsar' || clave.startsWith('cerrar') ? 'secundario' : 'primario'} onClick={() => alAccion(a, clave, etiqueta)}>{etiqueta}</Boton>
           ))}
         </div>
       ),

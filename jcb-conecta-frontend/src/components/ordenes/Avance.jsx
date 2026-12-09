@@ -11,7 +11,7 @@ export function InsigniaRiesgo({ riesgo }) {
 export function BarraAvance({ hito, etapa, ancho = 'w-28' }) {
   return (
     <div className={ancho}>
-      <div className="h-1.5 overflow-hidden rounded-full bg-superficie-alt" role="progressbar" aria-valuemin={0} aria-valuemax={6} aria-valuenow={hito} aria-label="Avance de hitos">
+      <div className="avance-pista h-1.5 overflow-hidden rounded-full" role="progressbar" aria-valuemin={0} aria-valuemax={6} aria-valuenow={hito} aria-label="Avance de hitos">
         <div className="h-full rounded-full bg-primario" style={{ width: `${(hito / 6) * 100}%` }} />
       </div>
       <div className="mt-1 text-xs text-texto-suave">{hito}/6{etapa ? ` · ${etapa}` : ''}</div>

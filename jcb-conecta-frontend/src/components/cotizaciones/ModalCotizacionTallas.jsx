@@ -57,7 +57,7 @@ export default function ModalCotizacionTallas({ ficha, incoterms, alCerrar, alEn
       <p className="mt-1 text-sm"><b>{total}</b> unidades · Pedido mínimo {ficha.pedido_minimo} unidades en total</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Campo etiqueta="Incoterm / entrega" error={errores.incoterm}>
-          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.incoterm} onChange={(e) => setD({ ...d, incoterm: e.target.value })}>
+          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.incoterm} onChange={(e) => setD({ ...d, incoterm: e.target.value })}>
             {incoterms.map((i) => <option key={i}>{i}</option>)}
           </select>
         </Campo>

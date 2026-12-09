@@ -52,7 +52,7 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
       <form id="nuevo-caso" onSubmit={enviar} className="flex flex-col gap-4">
         {ordenFija ? <p className="text-sm">Orden <b>{ordenFija.codigo}</b></p> : (
           <Campo etiqueta="Orden" ayuda={opciones.cargando ? 'Cargando tus órdenes…' : (!ordenes.length ? 'No tienes órdenes en las que se pueda abrir un caso.' : null)}>
-            <select aria-label="Orden" className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={ordenId}
+            <select aria-label="Orden" className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={ordenId}
               onChange={(e) => { setOrdenId(e.target.value); setTipo('') }}>
               <option value="">Elige la orden</option>
               {ordenes.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.producto} · {o.etapa}</option>)}

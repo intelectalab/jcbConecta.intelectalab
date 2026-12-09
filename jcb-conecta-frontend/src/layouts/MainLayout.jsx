@@ -1,6 +1,7 @@
-import { Menu as MenuIcono } from 'lucide-react'
-import { useState } from 'react'
+import { CircleHelp, Menu as MenuIcono } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import PanelAyuda from '../components/ayuda/PanelAyuda'
 import BuscadorGlobal from '../components/BuscadorGlobal'
 import Campana from '../components/Campana'
 import BarraInferior from '../components/BarraInferior'
@@ -16,6 +17,8 @@ export default function MainLayout() {
   const { pathname } = useLocation()
   const [contraido, setContraido] = useState(false)
   const [abiertoMovil, setAbiertoMovil] = useState(false)
+  const [ayuda, setAyuda] = useState(false)
+  const cerrarAyuda = useCallback(() => setAyuda(false), [])
   const contadores = useContadores()
   const conBarra = secciones.some((s) => s.items.some((i) => i.clave === 'inicio'))
 
@@ -34,6 +37,10 @@ export default function MainLayout() {
             {seccion && <span className="hidden sm:inline">{seccion.seccion} / </span>}<b className="font-semibold text-texto">{actual?.titulo ?? 'Inicio'}</b>
           </nav>
           <BuscadorGlobal />
+          <button type="button" onClick={() => setAyuda(true)} aria-haspopup="dialog" title="Ayuda de esta pantalla"
+            className="inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-sm text-texto-suave hover:bg-superficie-alt hover:text-texto">
+            <CircleHelp className="size-5" aria-hidden /><span className="hidden md:inline">Ayuda</span><span className="sr-only md:hidden">Ayuda de esta pantalla</span>
+          </button>
           <Campana />
           <div className="flex items-center gap-2.5 border-l border-borde pl-3">
             <div className="hidden text-right sm:block">
@@ -45,6 +52,7 @@ export default function MainLayout() {
         </header>
         <main className={`flex-1 overflow-y-auto p-4 lg:p-6 ${conBarra ? 'pb-20 lg:pb-6' : ''}`}><Outlet /></main>
         <BarraInferior contadores={contadores} />
+        <PanelAyuda abierto={ayuda} pantalla={actual} alCerrar={cerrarAyuda} />
       </div>
     </div>
   )

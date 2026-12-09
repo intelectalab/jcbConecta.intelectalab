@@ -24,7 +24,7 @@ export default function Compradores() {
     { clave: 'contacto', titulo: 'Contacto' },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
-        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm" aria-label={`Plan de ${x.razon_social}`}
+        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" aria-label={`Plan de ${x.razon_social}`}
           value={x.plan.id} onChange={(e) => c.cambiarPlan(x.id, Number(e.target.value))}>
           {c.datos.planes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
         </select>

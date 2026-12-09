@@ -22,7 +22,7 @@ export default function EquipoPermisos() {
     { clave: 'usuario', titulo: 'Usuario', render: (u) => <><div className="font-medium">{u.nombre}</div><div className="text-xs text-texto-suave">{u.correo}</div></> },
     {
       clave: 'rol', titulo: 'Rol', render: (u) => (
-        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm" value={u.rol.id} disabled={u.id === yo.id}
+        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={u.rol.id} disabled={u.id === yo.id}
           aria-label={`Rol de ${u.nombre}`} onChange={(e) => equipo.cambiarRol(u.id, Number(e.target.value))}>
           {equipo.roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
         </select>

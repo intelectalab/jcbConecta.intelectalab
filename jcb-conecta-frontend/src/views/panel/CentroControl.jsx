@@ -69,7 +69,7 @@ export default function CentroControl() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Valor transado por mes (US$)">
-              <GraficoBarras datos={serieMensual(d.valor_por_mes)} formato={monto} color="var(--color-aviso)" />
+              <GraficoBarras datos={serieMensual(d.valor_por_mes)} formato={monto} />
             </Tarjeta>
             <Tarjeta titulo="Red de fabricantes" acciones={puedeIr('/planificacion') && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/planificacion')}>Ver planificación</Boton>}>
               {!d.red.length ? <EstadoVacio mensaje="Aún no hay fabricantes aprobados." /> : (

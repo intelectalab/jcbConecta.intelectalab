@@ -31,7 +31,7 @@ export default function ModalEditarPlan({ plan, alCerrar, alGuardar }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <Campo etiqueta="Precio mensual (US$)" type="number" min="0" step="0.01" value={d.precio_mensual} onChange={set('precio_mensual')} error={errores.precio_mensual} />
         <Campo etiqueta="El precio ingresado">
-          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.precio_incluye_impuesto ? '1' : '0'}
+          <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.precio_incluye_impuesto ? '1' : '0'}
             onChange={(e) => setD({ ...d, precio_incluye_impuesto: e.target.value === '1' })}>
             <option value="0">No incluye impuesto</option><option value="1">Incluye impuesto</option>
           </select>

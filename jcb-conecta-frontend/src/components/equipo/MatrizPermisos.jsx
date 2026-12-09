@@ -32,7 +32,7 @@ export default function MatrizPermisos({ matriz, alCambiar }) {
                     <td key={r.id} className="px-1 py-1.5 text-center">
                       {r.editable ? (
                         <select value={nivel} onChange={(e) => alCambiar(r.id, m.clave, e.target.value)} aria-label={`${m.nombre} · ${r.nombre}`}
-                          className={`rounded-control border border-borde bg-superficie px-1.5 py-1 text-xs ${nivel ? TONO[nivel] : 'text-texto-suave'}`}>
+                          className={`rounded-control border border-borde bg-superficie px-1.5 py-1 text-xs outline-none focus:border-primario focus:ring-2 focus:ring-primario/20 ${nivel ? TONO[nivel] : 'text-texto-suave'}`}>
                           <option value="">—</option>
                           {matriz.niveles.map((n) => <option key={n} value={n}>{ETIQUETAS[n]}</option>)}
                         </select>

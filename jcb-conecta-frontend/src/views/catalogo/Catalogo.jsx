@@ -7,7 +7,7 @@ import ModalesExploracion from '../../components/catalogo/ModalesExploracion'
 import useCatalogo from '../../hooks/useCatalogo'
 import useExploracion from '../../hooks/useExploracion'
 
-const control = 'h-10 rounded-control border border-borde bg-superficie px-3 text-sm'
+const control = 'h-10 rounded-control border border-borde bg-superficie px-3 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20'
 
 export default function Catalogo() {
   const c = useCatalogo()

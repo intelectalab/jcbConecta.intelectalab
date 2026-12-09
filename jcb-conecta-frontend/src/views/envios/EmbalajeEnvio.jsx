@@ -100,7 +100,7 @@ function ModalEnvio({ orden, vias, alCerrar, alGuardar }) {
             {campo('destino', 'Destino', { maxLength: 160 })}
             {campo('ruta', 'Ruta', { maxLength: 200 })}
             <Campo etiqueta="Modalidad de transporte" error={errores.via}>
-              <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={v.via ?? ''} onChange={cambiar('via')}>
+              <select className="w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={v.via ?? ''} onChange={cambiar('via')}>
                 <option value="">Selecciona…</option>{vias.map((x) => <option key={x}>{x}</option>)}
               </select>
             </Campo>

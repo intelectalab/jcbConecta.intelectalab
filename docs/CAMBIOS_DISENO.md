@@ -127,3 +127,33 @@ Sigue el estilo de las pantallas de acceso en todas las pantallas internas. Mant
 - `06_estructura_centro_control.jpg`: Centro de control (JCB).
 - `07_estructura_mis_ordenes.jpg`: Mis órdenes (comprador).
 - `08_menu_celular.png`: menú abierto en celular, con la puntada en la pantalla activa.
+
+## Revisión general del diseño (08/12/2026)
+Se revisaron todas las pantallas, primero en el código y luego en el navegador.
+- **Código:** en las 48 vistas, todas usan los colores de la marca (no hay colores fijos) y todas menos una usan el encabezado común.
+- **Navegador:** se recorrieron las pantallas principales de los tres tipos de usuario (comprador, fabricante y JCB).
+
+**Correcciones:**
+- **Barra de avance de hitos:** lo que falta se dibuja como costura y lo avanzado como línea continua, con el mismo motivo del ingreso y del menú. Aparece en Órdenes, en Mis órdenes y en el expediente.
+- **Títulos:** el expediente de la orden y el detalle del caso tenían su título armado a mano, con otro tamaño. Ahora usan el mismo estilo que el resto de las pantallas.
+- **Gráficos de montos** (Inicio y Centro de control): usaban el color de aviso, que está reservado para alertas; ahora usan el azul noche.
+- **Selectores:** los 25 desplegables tienen el mismo foco que los campos de texto (borde y halo azul noche).
+- **ADVANCE CONTROL:** «Cerrar» un anticipo ya aplicado o reembolsado deja de mostrarse como acción principal: pasa a botón secundario, como «Reembolsar».
+- **Panel temporal de diseño:** en computadora, el botón pasa a la esquina inferior derecha y ya no tapa «Cerrar sesión».
+
+**Revisado sin cambios:**
+- Insignias de estado: un único catálogo de tonos.
+- Radios de borde: solo los dos del sistema más los círculos.
+- Tarjetas e indicadores.
+
+**Pendiente, sin cambiar:**
+- Las tablas anchas, como Órdenes, parten en varias líneas los nombres de las empresas en pantallas de 1280 px. Resolverlo implica decidir qué columnas se ocultan o se abrevian en cada tabla.
+- Los textos de datos usan «·» como separador (por ejemplo, «Polos · tallas S-XL»). Se mantienen porque aparecen en muchas pantallas y son legibles.
+
+**Verificación:**
+- Se revisó en el navegador local con usuarios temporales, que se borraron al terminar.
+- El build compila y oxlint sigue en 14 avisos, los mismos de antes.
+
+**Capturas:**
+- `09_ordenes_avance_costura.jpg`: Órdenes con la barra de avance nueva. La orden cancelada muestra la costura pendiente.
+- `10_inicio_fabricante.jpg`: Inicio del fabricante con el gráfico en azul noche.

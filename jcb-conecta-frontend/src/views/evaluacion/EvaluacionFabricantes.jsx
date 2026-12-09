@@ -60,7 +60,7 @@ export default function EvaluacionFabricantes() {
               {d.criterios.map((c) => (
                 <label key={c.id} className="flex items-center justify-between gap-2 text-sm">
                   <span>{c.nombre}</span>
-                  <select className="rounded-control border border-borde bg-superficie px-2 py-1" value={c.puntaje ?? ''} disabled={ev.ocupado}
+                  <select className="rounded-control border border-borde bg-superficie px-2 py-1 outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={c.puntaje ?? ''} disabled={ev.ocupado}
                     onChange={(e) => ev.puntuar(c.id, Number(e.target.value))} aria-label={c.nombre}>
                     <option value="" disabled>—</option>
                     {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}

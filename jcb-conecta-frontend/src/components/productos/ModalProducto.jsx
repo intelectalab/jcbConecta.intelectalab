@@ -97,13 +97,13 @@ export default function ModalProducto({ id, abierto, categorias, uso, alCerrar, 
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta="Nombre del producto" value={d.nombre} onChange={set('nombre')} error={errores.nombre} />
             <Campo etiqueta="Categoría" error={errores.categoria_id}>
-              <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.categoria_id} onChange={set('categoria_id')}>
+              <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.categoria_id} onChange={set('categoria_id')}>
                 <option value="" disabled>Selecciona…</option>{categorias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
               </select>
             </Campo>
             <Campo etiqueta="Precio por unidad (US$)" type="number" step="0.01" min="0" value={d.precio_unitario} onChange={set('precio_unitario')} error={errores.precio_unitario} />
             <Campo etiqueta="El precio ingresado">
-              <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={d.precio_incluye_impuesto ? '1' : '0'}
+              <select className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={d.precio_incluye_impuesto ? '1' : '0'}
                 onChange={(e) => setD({ ...d, precio_incluye_impuesto: e.target.value === '1' })}>
                 <option value="0">No incluye impuesto</option><option value="1">Incluye impuesto</option>
               </select>

@@ -34,7 +34,7 @@ export default function DetalleCaso({ id, alVolver }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">{k.codigo} · {k.tipo} <Insignia>{k.estado}</Insignia></h1>
+          <h1 className="titular-pagina flex flex-wrap items-center gap-2 text-2xl leading-tight">{k.codigo} · {k.tipo} <Insignia>{k.estado}</Insignia></h1>
           <p className="mt-1 text-sm text-texto-suave">
             Orden {rutaOrdenes ? <Link className="font-medium text-acento-fuerte underline underline-offset-2" to={`${rutaOrdenes}/${k.orden.id}`}>{k.orden.codigo}</Link> : k.orden.codigo}
             {k.orden.cancelada && ' (cancelada)'} · {k.comprador} → {k.fabricante}
@@ -165,7 +165,7 @@ function ModalAnalizar({ abierto, areas, actual, alCerrar, alEnviar }) {
     <Modal abierto={abierto} titulo="Analizar el caso" alCerrar={alCerrar}
       pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton cargando={enviando} onClick={enviar}>Pasar a «En análisis»</Boton></>}>
       <Campo etiqueta="Área responsable" ayuda="El caso queda «En análisis» y se avisa a las partes.">
-        <select aria-label="Área responsable" className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm" value={area} onChange={(e) => setArea(e.target.value)}>
+        <select aria-label="Área responsable" className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={area} onChange={(e) => setArea(e.target.value)}>
           <option value="">Mantener: {actual ?? 'sin asignar'}</option>
           {areas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
         </select>

@@ -1,0 +1,579 @@
+/** Autoayuda de las pantallas de operación de JCB. Cada clave es la del módulo (tabla modulos). */
+export default {
+  panel: {
+    proposito: 'Muestra en una sola vista lo que requiere atención hoy, los indicadores del negocio y el rendimiento de la red de fabricantes. Desde aquí saltas a la pantalla donde se resuelve cada pendiente.',
+    tareas: [
+      {
+        titulo: 'Atender un pendiente',
+        pasos: [
+          'Revisa la tarjeta «Requiere atención»; los puntos rojos son los más urgentes.',
+          'Lee el título y el detalle del pendiente.',
+          'Pulsa el botón de la fila (Verificar, Ver, Abrir, Revisar o Moderar).',
+          'Resuelve el pendiente en la pantalla que se abre.',
+          'Vuelve al Centro de control y pulsa el botón de actualizar para confirmar que ya no aparece.',
+        ],
+      },
+      {
+        titulo: 'Revisar la carga de los fabricantes',
+        pasos: [
+          'Ubica la tarjeta «Red de fabricantes».',
+          'Compara la barra de carga con la capacidad mensual de cada fabricante.',
+          'Revisa las columnas «Resp. (h)» y «Cumpl.» para ver respuesta y cumplimiento.',
+          'Pulsa «Ver planificación» si necesitas el cronograma de sus órdenes.',
+        ],
+      },
+      {
+        titulo: 'Consultar la actividad reciente',
+        pasos: [
+          'Baja hasta la tarjeta «Actividad reciente».',
+          'Revisa las últimas acciones con su fecha, usuario y módulo.',
+          'Pulsa «Ver bitácora» para ver el historial completo.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Qué aparece en «Requiere atención»?',
+        respuesta: 'Anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso, mensajes del chat retenidos y productos por moderar. Se ordenan por severidad y se muestran los ocho primeros.',
+      },
+      {
+        pregunta: '¿Por qué un pendiente no tiene botón?',
+        respuesta: 'El botón solo aparece si tu rol tiene acceso al módulo donde se resuelve. Si necesitas atenderlo, pide el acceso a quien administra Equipo y permisos.',
+      },
+      {
+        pregunta: '¿Cómo se calcula el ingreso JCB?',
+        respuesta: 'Es la suma de la comisión (modalidad A) y el margen (modalidad B) que quedó fijado en cada orden al aceptarse la cotización. El porcentaje se calcula sobre el valor transado.',
+      },
+      {
+        pregunta: '¿Qué significan los porcentajes del embudo comercial?',
+        respuesta: 'Cada porcentaje compara una etapa con la anterior: solicitudes, cotizadas, aceptadas, con anticipo confirmado, en producción o más y entregadas. La conversión global compara entregadas con solicitudes.',
+      },
+      {
+        pregunta: '¿Qué mide «Cumpl.» en la red de fabricantes?',
+        respuesta: 'El porcentaje de hitos que el fabricante registró en su fecha plan o antes. «Resp. (h)» es el promedio de horas que tarda en responder una cotización.',
+      },
+    ],
+  },
+
+  cotizaciones: {
+    proposito: 'Te permite seguir todas las cotizaciones entre compradores y fabricantes, desde la solicitud hasta la orden. Es una vista de consulta: las partes son quienes cotizan, negocian y aceptan.',
+    tareas: [
+      {
+        titulo: 'Revisar las cotizaciones de un estado',
+        pasos: [
+          'Elige una pestaña de estado, por ejemplo «Solicitada» o «Respondida».',
+          'Revisa el comprador, el fabricante, el producto y el precio ofertado.',
+          'Fíjate si la fila indica «Contraoferta pendiente».',
+        ],
+      },
+      {
+        titulo: 'Ver el detalle de una cotización',
+        pasos: [
+          'Pulsa el número de la cotización.',
+          'Revisa precio, total, plazo, variantes y escalas de precio.',
+          'Consulta la validez de la oferta y la condición de pago.',
+          'Pulsa «Ver orden» si la cotización ya fue aceptada.',
+        ],
+      },
+      {
+        titulo: 'Exportar las cotizaciones',
+        pasos: [
+          'Elige la pestaña con el estado que necesitas.',
+          'Pulsa «Exportar Excel».',
+          'Abre el archivo descargado.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Puedo responder o aceptar una cotización desde aquí?',
+        respuesta: 'No. El fabricante responde con sus precios y el comprador acepta, rechaza o envía una contraoferta. JCB solo hace el seguimiento.',
+      },
+      {
+        pregunta: '¿Cuándo una cotización pasa a «Vencida»?',
+        respuesta: 'Cuando una cotización respondida supera su fecha de validez sin que el comprador la acepte. El comprador debe solicitar una nueva.',
+      },
+      {
+        pregunta: '¿Qué pasa cuando el comprador acepta?',
+        respuesta: 'Se crea la orden y la modalidad comercial que eligió (A · Intermediación o B · Trading) queda bloqueada. La cotización pasa a «Aceptada» y muestra el código de la orden.',
+      },
+      {
+        pregunta: '¿Por qué una cotización respondida no se puede aceptar?',
+        respuesta: 'Porque la oferta venció o porque hay una contraoferta del comprador esperando la respuesta del fabricante. El motivo aparece en el detalle.',
+      },
+    ],
+  },
+
+  ordenes: {
+    proposito: 'Reúne todas las órdenes con su avance por hitos, entrega prometida y riesgo. Desde el expediente de cada orden consultas su costeo, producción, documentos, pagos, términos y auditoría.',
+    tareas: [
+      {
+        titulo: 'Encontrar una orden',
+        pasos: [
+          'Escribe el código, el producto o la empresa en el buscador.',
+          'Usa las pestañas «En producción», «En tránsito», «Atrasadas» u otra para filtrar.',
+          'Pulsa la fila para abrir su expediente.',
+        ],
+      },
+      {
+        titulo: 'Registrar el siguiente hito',
+        pasos: [
+          'Abre el expediente de la orden.',
+          'Pulsa el botón «Marcar» con el nombre del hito siguiente.',
+          'Revisa el mensaje y pulsa «Marcar hito».',
+        ],
+      },
+      {
+        titulo: 'Revisar el costeo de una orden',
+        pasos: [
+          'Abre el expediente de la orden.',
+          'Entra a la pestaña «Costeo».',
+          'Revisa el valor de la mercadería, la comisión o margen de JCB, el flete y el seguro.',
+        ],
+      },
+      {
+        titulo: 'Ver las órdenes por etapa',
+        pasos: [
+          'Pulsa «Tablero» junto al buscador.',
+          'Revisa cada columna, una por etapa.',
+          'Pulsa una tarjeta para abrir la orden.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Por qué una orden aparece como atrasada?',
+        respuesta: 'Porque la fecha plan del siguiente hito pasó hace más de 3 días (umbral configurable). Entre 1 día y ese umbral se muestra como «Riesgo». Las órdenes pendientes de anticipo o con un caso en curso no se marcan como atrasadas.',
+      },
+      {
+        pregunta: '¿Por qué no veo el botón para marcar un hito?',
+        respuesta: 'Desde aquí solo se marcan «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», y necesitas nivel Editar en Órdenes. Los demás hitos se registran en ADVANCE CONTROL, Recepción y logística y Embalaje y envío.',
+      },
+      {
+        pregunta: '¿Por qué no puedo marcar «Producción iniciada»?',
+        respuesta: 'Ese hito exige que el comprador y el fabricante acepten los términos TRADE PROTECT. Revisa la pestaña «Términos» para ver quién falta.',
+      },
+      {
+        pregunta: '¿Cómo registro el pago del saldo del comprador?',
+        respuesta: 'En la pestaña «Pagos» pulsa «Registrar pago del saldo» e indica la referencia. Se habilita desde el despacho, si el anticipo no cubrió el total, y requiere nivel Editar en ADVANCE CONTROL.',
+      },
+      {
+        pregunta: '¿Qué reclamos puedo abrir desde la orden?',
+        respuesta: 'Como JCB solo puedes abrir reclamos, con nivel Editar en Reclamos y casos o en Órdenes. Las devoluciones y cancelaciones las solicita el comprador.',
+      },
+    ],
+  },
+
+  casos: {
+    proposito: 'Concentra los reclamos, devoluciones y cancelaciones de órdenes. Aquí JCB analiza cada caso, conversa con las partes y lo cierra dentro de su plazo en días hábiles.',
+    tareas: [
+      {
+        titulo: 'Tomar un caso nuevo',
+        pasos: [
+          'Abre el caso desde la pestaña «En curso».',
+          'Pulsa «Analizar».',
+          'Elige el área responsable o mantén la actual.',
+          'Confirma con el botón «Pasar a En análisis».',
+        ],
+      },
+      {
+        titulo: 'Responder a las partes',
+        pasos: [
+          'Abre el caso.',
+          'Escribe tu mensaje en la sección «Conversación».',
+          'Adjunta una evidencia si hace falta.',
+          'Pulsa «Enviar».',
+        ],
+      },
+      {
+        titulo: 'Cerrar un reclamo o una devolución',
+        pasos: [
+          'Abre el caso.',
+          'Pulsa «Resolver» o «Rechazar».',
+          'Escribe la respuesta o el motivo para las partes.',
+          'Confirma con «Marcar como resuelto» o «Rechazar».',
+        ],
+      },
+      {
+        titulo: 'Decidir una cancelación',
+        pasos: [
+          'Abre el caso de tipo Cancelación.',
+          'Revisa si el fabricante aceptó y el reembolso calculado.',
+          'Pulsa «Aprobar cancelación» o «Rechazar cancelación».',
+          'Escribe la respuesta para las partes y confirma.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Cuál es el plazo para responder un caso?',
+        respuesta: 'Por defecto, 5 días hábiles para reclamos, 7 para devoluciones y 3 para cancelaciones, contados desde que se abre. No cuentan sábados, domingos ni los feriados registrados en Configuración.',
+      },
+      {
+        pregunta: '¿Por qué no veo «Aprobar cancelación»?',
+        respuesta: 'Necesitas nivel Aprobar en Reclamos y casos y no haber solicitado tú la cancelación. Además, si la producción ya se inició, el fabricante debe aceptar primero, y la orden no debe estar despachada.',
+      },
+      {
+        pregunta: '¿Cómo se calcula el reembolso de una cancelación?',
+        respuesta: 'Es el monto del anticipo confirmado menos lo que JCB ya pagó al fabricante, si la producción se inició. Al aprobar, la orden queda cancelada, el anticipo pasa a «Reembolsado» y se avisa a ADVANCE CONTROL. No se puede deshacer.',
+      },
+      {
+        pregunta: '¿Por qué no puedo escribir ni cerrar un caso?',
+        respuesta: 'Con nivel Ver solo consultas. Para responder, analizar, resolver o rechazar necesitas nivel Editar. Los casos resueltos o rechazados ya no aceptan mensajes.',
+      },
+    ],
+  },
+
+  planificacion: {
+    proposito: 'Muestra el cronograma de las órdenes activas por hito, la capacidad mensual de cada fabricante y el calendario de entregas prometidas.',
+    tareas: [
+      {
+        titulo: 'Revisar el cronograma de un fabricante',
+        pasos: [
+          'Elige el fabricante en el campo «Fabricante».',
+          'Revisa cada orden en «Cronograma de órdenes activas».',
+          'Pasa el cursor sobre un punto para ver la fecha plan y la real del hito.',
+          'Pulsa el código de la orden para abrir su expediente.',
+        ],
+      },
+      {
+        titulo: 'Verificar la capacidad disponible',
+        pasos: [
+          'Ubica la tarjeta «Capacidad mensual».',
+          'Revisa el porcentaje de uso y el color de la barra de cada fabricante.',
+          'Compara las unidades en producción con su capacidad por mes.',
+        ],
+      },
+      {
+        titulo: 'Consultar las próximas entregas',
+        pasos: [
+          'Ubica la tarjeta «Calendario de entregas».',
+          'Revisa las órdenes agrupadas por fecha de entrega prometida.',
+          'Fíjate en la etapa y el riesgo de cada una.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Cómo se calcula el uso de capacidad?',
+        respuesta: 'Son las unidades de las órdenes entre «Anticipo confirmado» y «Despachado desde Gamarra», divididas entre la capacidad mensual del plan del fabricante. Los umbrales de los colores se ajustan en Configuración.',
+      },
+      {
+        pregunta: '¿Por qué un fabricante dice «Sin capacidad definida»?',
+        respuesta: 'Porque su plan de membresía no tiene una capacidad mensual registrada. Sin ese dato no se puede calcular el porcentaje de uso.',
+      },
+      {
+        pregunta: '¿Qué significan los puntos del cronograma?',
+        respuesta: 'Un punto verde es un hito cumplido, ubicado en su fecha real. Un punto con borde es un hito planificado, en su fecha plan. La línea roja marca el día de hoy.',
+      },
+      {
+        pregunta: '¿Qué órdenes aparecen aquí?',
+        respuesta: 'Las órdenes vigentes que aún no se entregan al comprador. Las entregadas y las canceladas no se muestran.',
+      },
+    ],
+  },
+
+  advance: {
+    proposito: 'Controla los anticipos que pagan los compradores: los verificas, los confirmas y los vinculas a una orden para que pueda iniciar. También gestionas reembolsos y cierres.',
+    tareas: [
+      {
+        titulo: 'Verificar y confirmar un anticipo',
+        pasos: [
+          'Elige la pestaña «Pendiente».',
+          'Pulsa «Ver» en la columna Comprobante para revisar el pago.',
+          'Pulsa «Verificar pago» mientras lo revisas en el banco.',
+          'Pulsa «Confirmar» cuando el dinero esté recibido.',
+        ],
+      },
+      {
+        titulo: 'Vincular un anticipo a una orden',
+        pasos: [
+          'Busca el anticipo en estado «Confirmado».',
+          'Pulsa «Vincular a orden».',
+          'Elige la orden; la indicada por el comprador aparece marcada.',
+          'Pulsa «Vincular».',
+        ],
+      },
+      {
+        titulo: 'Reembolsar un anticipo',
+        pasos: [
+          'Busca el anticipo en estado «Confirmado».',
+          'Pulsa «Reembolsar».',
+          'Lee el aviso y confirma; no se puede deshacer.',
+        ],
+      },
+      {
+        titulo: 'Cerrar un anticipo',
+        pasos: [
+          'Elige la pestaña «Aplicado» o «Reembolsado».',
+          'Pulsa «Cerrar» en la fila del anticipo.',
+          'Confirma la acción.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Qué pasa al vincular un anticipo?',
+        respuesta: 'El anticipo pasa a «Comprometido» y la orden registra el hito «Anticipo confirmado». Se avisa al fabricante; la producción empieza cuando ambas partes aceptan los términos.',
+      },
+      {
+        pregunta: '¿Por qué no puedo elegir una orden al vincular?',
+        respuesta: 'Solo aparecen órdenes del mismo comprador, sin anticipo y sin iniciar. Una orden aparece deshabilitada si el anticipo no cubre el porcentaje que pide su condición de pago.',
+      },
+      {
+        pregunta: '¿Cuándo un anticipo pasa a «Aplicado»?',
+        respuesta: 'Automáticamente, cuando la orden llega a «Entregado al comprador». No hay un botón para hacerlo a mano.',
+      },
+      {
+        pregunta: '¿Por qué no puedo reembolsar?',
+        respuesta: 'Reembolsar requiere nivel Aprobar en ADVANCE CONTROL y solo se puede con anticipos en estado «Confirmado». Los reembolsos por cancelación de una orden se aprueban en Reclamos y casos.',
+      },
+    ],
+  },
+
+  pagos_fabricante: {
+    proposito: 'Registra lo que JCB paga al fabricante por cada orden, con su comprobante, y muestra el saldo pendiente y los documentos que exige la modalidad de la operación.',
+    tareas: [
+      {
+        titulo: 'Registrar un pago al fabricante',
+        pasos: [
+          'Pulsa «Ver / pagar» en la fila de la orden.',
+          'Revisa el saldo por pagar y los pagos registrados.',
+          'Completa importe, fecha del pago, comprobante u operación y concepto.',
+          'Adjunta el archivo del comprobante si lo tienes.',
+          'Pulsa «Registrar pago».',
+        ],
+      },
+      {
+        titulo: 'Consultar un comprobante',
+        pasos: [
+          'Pulsa «Ver / pagar» en la fila de la orden.',
+          'Ubica el pago en «Pagos registrados».',
+          'Pulsa «Comprobante».',
+        ],
+      },
+      {
+        titulo: 'Revisar los documentos de la modalidad',
+        pasos: [
+          'Pulsa «Ver / pagar» en la fila de la orden.',
+          'Lee la lista «Documentos exigidos en esta modalidad».',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Desde cuándo puedo pagar al fabricante?',
+        respuesta: 'Desde que la orden llega a «Anticipo confirmado». Las órdenes anteriores a ese hito no aparecen en la lista.',
+      },
+      {
+        pregunta: '¿Puedo pagar más que el saldo?',
+        respuesta: 'No. El importe no puede superar el saldo por pagar, que es el valor de la mercadería menos lo ya pagado. Cuando el saldo llega a cero, el formulario deja de mostrarse.',
+      },
+      {
+        pregunta: '¿Por qué en ambas modalidades se paga el valor de la mercadería?',
+        respuesta: 'En A (intermediación) y en B (trading) JCB paga al fabricante el valor de la mercadería. Lo que cambia es cómo gana JCB: comisión en A y margen en B, y los documentos que se exigen.',
+      },
+      {
+        pregunta: '¿Se avisa al fabricante?',
+        respuesta: 'Sí. Al registrar el pago, el fabricante recibe una notificación con el monto y la orden.',
+      },
+      {
+        pregunta: '¿Los pagos afectan el reembolso de una cancelación?',
+        respuesta: 'Sí. Si la producción ya se inició, lo pagado al fabricante se descuenta del reembolso del anticipo al comprador.',
+      },
+    ],
+  },
+
+  recepcion: {
+    proposito: 'Registra la llegada al almacén de JCB de la mercadería despachada desde Gamarra y muestra el estado logístico de cada orden.',
+    tareas: [
+      {
+        titulo: 'Registrar una recepción',
+        pasos: [
+          'Ubica la orden en «Por recibir en JCB».',
+          'Pulsa «Registrar recepción».',
+          'Completa fecha, estado, bultos, peso, unidades recibidas y ubicación.',
+          'Escribe las observaciones si el estado es «Con observaciones».',
+          'Pulsa «Registrar».',
+        ],
+      },
+      {
+        titulo: 'Consultar el estado logístico',
+        pasos: [
+          'Ubica la tabla «Estado logístico de las órdenes».',
+          'Revisa el avance, el estado logístico y los datos de recepción.',
+          'Compara con la entrega prometida.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Qué pasa al registrar la recepción?',
+        respuesta: 'La orden pasa a «Recibido en JCB» y las unidades recibidas entran al almacén en la ubicación elegida. Se avisa al comprador y al fabricante.',
+      },
+      {
+        pregunta: '¿Por qué una orden no aparece en «Por recibir en JCB»?',
+        respuesta: 'Solo aparecen las órdenes en «Despachado desde Gamarra». Si el fabricante aún no registró el despacho, la orden no se puede recibir.',
+      },
+      {
+        pregunta: '¿Qué hago si llegó menos mercadería?',
+        respuesta: 'Registra las unidades que llegaron y elige «Con observaciones» con el detalle. Si luego llega el resto, regístralo con «Registrar ingreso» en Almacén.',
+      },
+      {
+        pregunta: '¿Puedo registrar una fecha futura?',
+        respuesta: 'No. La fecha de recepción debe ser hoy o una fecha pasada.',
+      },
+    ],
+  },
+
+  almacen: {
+    proposito: 'Lleva el saldo de mercadería por orden en el almacén de JCB, con sus ingresos, ubicaciones y salidas a despacho.',
+    tareas: [
+      {
+        titulo: 'Registrar un ingreso adicional',
+        pasos: [
+          'Pulsa «Registrar ingreso».',
+          'Elige la orden.',
+          'Indica las unidades recibidas y la ubicación.',
+          'Agrega una observación si hace falta.',
+          'Pulsa «Registrar».',
+        ],
+      },
+      {
+        titulo: 'Registrar una salida a despacho',
+        pasos: [
+          'Ubica la orden en «Saldo por orden».',
+          'Pulsa «Registrar salida».',
+          'Indica las unidades a despachar.',
+          'Agrega el detalle del despacho si hace falta.',
+          'Pulsa «Registrar salida».',
+        ],
+      },
+      {
+        titulo: 'Revisar los movimientos',
+        pasos: [
+          'Ubica la tabla «Movimientos recientes».',
+          'Revisa el tipo, la ubicación y las unidades de cada movimiento.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Por qué «Registrar ingreso» está deshabilitado?',
+        respuesta: 'El primer ingreso lo crea la recepción en Recepción y logística. Este botón solo sirve para ingresos complementarios de órdenes ya recibidas y aún no entregadas.',
+      },
+      {
+        pregunta: '¿Cuántas unidades puedo ingresar?',
+        respuesta: 'Hasta completar la cantidad de la orden. Si ya ingresó todo, el sistema no acepta más unidades.',
+      },
+      {
+        pregunta: '¿Por qué no puedo registrar la salida?',
+        respuesta: 'La orden necesita una ficha en Embalaje y envío antes de salir del almacén. Además, la salida no puede superar el saldo disponible.',
+      },
+      {
+        pregunta: '¿Por qué es importante dejar el saldo en cero?',
+        respuesta: 'La fecha de entrega en Embalaje y envío solo se acepta cuando no quedan unidades de la orden en el almacén.',
+      },
+    ],
+  },
+
+  envios: {
+    proposito: 'Registra el embalaje de cada orden y su ficha de envío con transportista, guía y fechas. La fecha de entrega marca la orden como «Entregado al comprador».',
+    tareas: [
+      {
+        titulo: 'Registrar el embalaje',
+        pasos: [
+          'Pulsa «Registrar» en la fila de la orden.',
+          'Completa bultos, peso total y dimensiones en la sección «Embalaje».',
+          'Sube la foto del embalaje.',
+          'Pulsa «Guardar».',
+        ],
+      },
+      {
+        titulo: 'Registrar la salida del envío',
+        pasos: [
+          'Pulsa «Editar» en la fila de la orden.',
+          'Completa consignatario, destino, modalidad de transporte, transportista y número de guía.',
+          'Indica la fecha de salida.',
+          'Pulsa «Guardar».',
+        ],
+      },
+      {
+        titulo: 'Registrar la entrega al comprador',
+        pasos: [
+          'Registra antes la salida de todas las unidades en Almacén.',
+          'Pulsa «Editar» en la fila de la orden.',
+          'Indica la fecha de entrega.',
+          'Pulsa «Guardar».',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Desde cuándo puedo registrar el embalaje?',
+        respuesta: 'Desde que la orden llega a «Control de calidad». La fecha de salida, en cambio, se habilita cuando la mercadería ya fue recibida en JCB.',
+      },
+      {
+        pregunta: '¿Por qué no se guarda la fecha de salida?',
+        respuesta: 'Para registrarla se exige la ficha completa: consignatario, destino, modalidad de transporte, transportista, número de guía, bultos y peso total.',
+      },
+      {
+        pregunta: '¿Por qué no se acepta la fecha de entrega?',
+        respuesta: 'Necesita una fecha de salida, no puede ser anterior a ella ni futura, y no deben quedar unidades de la orden en el almacén.',
+      },
+      {
+        pregunta: '¿Qué pasa al registrar la entrega?',
+        respuesta: 'La orden pasa a «Entregado al comprador», el anticipo pasa a «Aplicado» y la ficha queda cerrada. Ya no se puede editar.',
+      },
+    ],
+  },
+
+  chat_revision: {
+    proposito: 'Revisa los mensajes del chat retenidos por contener datos de contacto directo, resuelve las apelaciones de los usuarios y supervisa las conversaciones activas.',
+    tareas: [
+      {
+        titulo: 'Revisar un mensaje retenido',
+        pasos: [
+          'Ubica el mensaje en «Mensajes retenidos».',
+          'Lee el texto y el motivo de la retención.',
+          'Pulsa «Aprobar ocultando» para publicarlo sin los datos de contacto.',
+          'O pulsa «Bloquear» para que no se publique.',
+        ],
+      },
+      {
+        titulo: 'Resolver una apelación',
+        pasos: [
+          'Ubica la apelación en «Apelaciones de usuarios».',
+          'Lee el mensaje y el motivo de la apelación.',
+          'Pulsa «Aceptar apelación» o «Rechazar».',
+        ],
+      },
+      {
+        titulo: 'Supervisar una conversación',
+        pasos: [
+          'Ubica la conversación en «Conversaciones activas (supervisión)».',
+          'Pulsa la conversación para abrirla.',
+          'Lee los mensajes; la vista es de solo lectura.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Por qué se retiene un mensaje?',
+        respuesta: 'El filtro detecta datos de contacto directo, como teléfonos o correos, que no se permiten entre comprador y fabricante. El mensaje queda pendiente hasta que JCB lo revise.',
+      },
+      {
+        pregunta: '¿Qué ve la otra parte si apruebo el mensaje?',
+        respuesta: 'Ve el mensaje publicado con los datos de contacto ocultos y recibe un aviso de mensaje nuevo.',
+      },
+      {
+        pregunta: '¿Qué pasa al aceptar una apelación?',
+        respuesta: 'El mensaje se publica con los datos ocultos. Si la rechazas, queda bloqueado. Cada mensaje se puede apelar una sola vez.',
+      },
+      {
+        pregunta: '¿Queda registro cuando abro una conversación?',
+        respuesta: 'Sí. Cada lectura de una conversación se registra en la bitácora, porque la política de privacidad limita su lectura a la revisión.',
+      },
+    ],
+  },
+}
