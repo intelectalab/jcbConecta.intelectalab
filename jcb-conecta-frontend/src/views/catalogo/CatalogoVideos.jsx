@@ -1,6 +1,7 @@
-import { ImageOff } from 'lucide-react'
+import { CheckCircle2, Clock, ImageOff, PauseCircle, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import FichaProducto from '../../components/catalogo/FichaProducto'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -11,9 +12,25 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useModeracion } from '../../hooks/useCatalogoAdmin'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { duracion, monto } from '../../utils/formato'
 import { PRODUCTO } from '../../utils/estados'
+
+/* Filtros y tarjetas dinámicas de «Todos los productos» (la API los envía todos). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (p) => p.estado, opciones: Object.values(PRODUCTO).map((e) => ({ value: e, label: e })) },
+  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (p) => p.fabricante },
+  { clave: 'categoria', etiqueta: 'Categoría', todos: 'Todas las categorías', valor: (p) => p.categoria },
+]
+const TARJETAS = [
+  { clave: 'en_revision', prueba: (p) => p.estado === PRODUCTO.EN_REVISION },
+  { clave: 'publicados', prueba: (p) => p.estado === PRODUCTO.PUBLICADO },
+  { clave: 'rechazados', prueba: (p) => p.estado === PRODUCTO.RECHAZADO },
+  { clave: 'pausados', prueba: (p) => p.estado === PRODUCTO.PAUSADO },
+]
+const TEXTO = (p) => [p.nombre, p.categoria, p.fabricante]
 
 function Miniatura({ src }) {
   return src ? <img src={src} alt="" className="size-10 rounded-control object-cover" />
@@ -25,6 +42,8 @@ export default function CatalogoVideos() {
   const [ficha, setFicha] = useState(null)
   const [rechazo, setRechazo] = useState(null)
   const [motivo, setMotivo] = useState('')
+  const f = useFiltrosLista(r.datos?.productos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: r.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const moderar = async (id, decision, mot) => {
     if (await r.moderar(id, decision, mot)) { setFicha(null); setRechazo(null) }
@@ -66,7 +85,15 @@ export default function CatalogoVideos() {
         )}
       </Tarjeta>
       <Tarjeta titulo="Todos los productos">
-        <Tabla columnas={columnas} filas={r.datos?.productos} cargando={r.cargando} vacio="Aún no hay productos." />
+        <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <TarjetaIndicador etiqueta="En revisión" icono={Clock} detalle="Por moderar" {...tarjeta('en_revision')} />
+          <TarjetaIndicador etiqueta="Publicados" icono={CheckCircle2} detalle="Visibles para compradores" {...tarjeta('publicados')} />
+          <TarjetaIndicador etiqueta="Rechazados" icono={XCircle} detalle="El fabricante debe corregir" {...tarjeta('rechazados')} />
+          <TarjetaIndicador etiqueta="Pausados" icono={PauseCircle} detalle="Ocultos del catálogo" {...tarjeta('pausados')} />
+        </div>
+        <BarraFiltros f={f} placeholder="Buscar producto, categoría o fabricante" />
+        <Tabla columnas={columnas} filas={f.filtrados} cargando={r.cargando}
+          vacio={f.activos ? 'Ningún producto coincide con los filtros.' : 'Aún no hay productos.'} />
       </Tarjeta>
       <FichaProducto id={ficha} admin alCerrar={() => setFicha(null)} pie={accionesModeracion} />
       <Modal abierto={Boolean(rechazo)} titulo="Rechazar producto" alCerrar={() => setRechazo(null)}

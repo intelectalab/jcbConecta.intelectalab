@@ -1,28 +1,20 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import toast from 'react-hot-toast'
 import * as api from '../services/casos'
 import { erroresCampos, mensajeError } from '../utils/errores'
+import useFiltrosLista from './useFiltrosLista'
 import useOperacion from './useOperacion'
 import useRecurso from './useRecurso'
 import { useRutaModulo } from './useRutas'
 
-export const VISTAS_CASOS = [
-  { clave: 'en_curso', etiqueta: 'En curso' },
-  { clave: 'vencidos', etiqueta: 'Plazo vencido' },
-  { clave: '', etiqueta: 'Todos' },
-]
-
-/** Lista de casos por vista (la API filtra por empresa); la búsqueda por texto es local. */
-export function useCasos() {
-  const [vista, setVista] = useState('en_curso')
-  const [texto, setTexto] = useState('')
-  const lista = useRecurso(() => api.listarCasos({ estado: vista || undefined }), [vista])
-  const filtrados = useMemo(() => {
-    const q = texto.trim().toLowerCase()
-    const filas = lista.datos?.data ?? []
-    return q ? filas.filter((c) => [c.codigo, c.tipo, c.orden.codigo, c.comprador, c.fabricante].some((v) => v?.toLowerCase().includes(q))) : filas
-  }, [lista.datos, texto])
-  return { lista, filtrados, vista, cambiarVista: setVista, texto, buscar: setTexto }
+/**
+ * Lista de casos (la API filtra por empresa y envía los últimos 300); desplegables, búsqueda y tarjetas
+ * dinámicas en el navegador con useFiltrosLista. config: filtros, tarjetas y texto (estables).
+ */
+export function useCasos(config) {
+  const lista = useRecurso(api.listarCasos)
+  const f = useFiltrosLista(lista.datos?.data, config)
+  return { lista, f }
 }
 
 /** Órdenes en las que se puede abrir un caso (para "Nuevo caso"). */

@@ -16,6 +16,7 @@ class PagoFabricanteService
 
     public function registrar(Orden $o, array $d, ?UploadedFile $comprobante): PagoFabricante
     {
+        $o->exigirVigente('monto');
         if ($o->hito_actual < 1) {
             throw ValidationException::withMessages(['monto' => 'Se paga al fabricante desde «Anticipo confirmado».']);
         }

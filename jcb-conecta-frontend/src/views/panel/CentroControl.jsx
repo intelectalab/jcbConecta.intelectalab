@@ -1,5 +1,7 @@
 import { AlertTriangle, Crown, FileText, Wallet } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Cargando from '../../components/common/Cargando'
@@ -10,18 +12,36 @@ import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useMenu } from '../../context/MenuContext'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useCentroControl } from '../../hooks/usePaneles'
 import { COLOR_NIVEL, fechaHora, monto, serieMensual } from '../../utils/formato'
 
 const SEVERIDAD = { alta: 'bg-peligro', media: 'bg-aviso', baja: 'bg-info' }
+const NOMBRE_SEVERIDAD = { alta: 'Crítica', media: 'Media', baja: 'Baja' }
+const TARJETAS = [{ clave: 'criticas', prueba: (a) => a.severidad === 'alta' }]
+const TEXTO = (a) => [a.titulo, a.detalle]
+const VISIBLES = 8
 
 /** Centro de control (JCB): lo que requiere atención, el estado del negocio y la red de fabricantes. */
 export default function CentroControl() {
   const r = useCentroControl()
   const navegar = useNavigate()
-  const rutas = new Set(useMenu().secciones.flatMap((s) => s.items).map((i) => i.ruta))
+  const items = useMenu().secciones.flatMap((s) => s.items)
+  const rutas = new Set(items.map((i) => i.ruta))
   const puedeIr = (ruta) => rutas.has('/' + ruta.split('/')[1])
   const d = r.datos
+  // Área de cada alerta: la pantalla a la que lleva (Órdenes, ADVANCE CONTROL, Reclamos y casos...).
+  const filtros = useMemo(() => {
+    const area = (a) => items.find((i) => i.ruta === '/' + a.ruta.split('/')[1])?.titulo ?? 'Otras'
+    return [
+      { clave: 'severidad', etiqueta: 'Severidad', todos: 'Todas las severidades', valor: (a) => NOMBRE_SEVERIDAD[a.severidad],
+        opciones: ['Crítica', 'Media', 'Baja'].map((v) => ({ value: v, label: v })) },
+      { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', valor: area },
+    ]
+  }, [items])
+  const f = useFiltrosLista(d?.alertas, { filtros, tarjetas: TARJETAS, texto: TEXTO })
+  const [todas, setTodas] = useState(false)
+  const alertas = todas ? f.filtrados : f.filtrados.slice(0, VISIBLES)
 
   return (
     <div>
@@ -33,14 +53,16 @@ export default function CentroControl() {
             <TarjetaIndicador etiqueta="Valor transado" icono={Wallet} valor={monto(d.indicadores.valor_transado)} detalle={`${d.indicadores.ordenes} órdenes`} />
             <TarjetaIndicador etiqueta="Ingreso JCB (comisión + margen)" icono={Crown} valor={monto(d.indicadores.ingreso_jcb)} detalle={`${d.indicadores.ingreso_pct} % del valor`} />
             <TarjetaIndicador etiqueta="Pipeline de cotizaciones" icono={FileText} valor={monto(d.indicadores.pipeline)} detalle={`${d.indicadores.por_aceptar} por aceptar`} />
-            <TarjetaIndicador etiqueta="Alertas abiertas" icono={AlertTriangle} valor={d.alertas.length} detalle={`${d.alertas.filter((a) => a.severidad === 'alta').length} críticas`} />
+            <TarjetaIndicador etiqueta="Alertas críticas" icono={AlertTriangle} valor={f.conteos.criticas} detalle={`${d.alertas.length} alertas abiertas en total`}
+              activa={f.tarjeta === 'criticas'} alSeleccionar={() => f.elegirTarjeta('criticas')} />
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Tarjeta titulo="Requiere atención" acciones={<span className="text-xs text-texto-suave">{d.alertas.length} pendientes</span>}>
-              {!d.alertas.length ? <EstadoVacio mensaje="Todo al día." /> : (
+            <Tarjeta titulo="Requiere atención">
+              {d.alertas.length > 0 && <BarraFiltros f={f} placeholder="Buscar alerta" />}
+              {!d.alertas.length ? <EstadoVacio mensaje="Todo al día." /> : !f.filtrados.length ? <EstadoVacio mensaje="Ninguna alerta coincide con los filtros." /> : (
                 <ul className="flex flex-col divide-y divide-borde">
-                  {d.alertas.slice(0, 8).map((a, i) => (
+                  {alertas.map((a, i) => (
                     <li key={i} className="flex items-center gap-3 py-2 text-sm">
                       <span className={`size-2.5 shrink-0 rounded-full ${SEVERIDAD[a.severidad]}`} aria-label={`Severidad ${a.severidad}`} />
                       <div className="min-w-0 flex-1"><div className="font-medium">{a.titulo}</div><div className="truncate text-xs text-texto-suave">{a.detalle}</div></div>
@@ -48,6 +70,11 @@ export default function CentroControl() {
                     </li>
                   ))}
                 </ul>
+              )}
+              {f.filtrados.length > VISIBLES && (
+                <button type="button" onClick={() => setTodas((v) => !v)} className="mt-2 text-sm text-acento-fuerte underline underline-offset-2">
+                  {todas ? 'Ver menos' : `Ver las ${f.filtrados.length} alertas`}
+                </button>
               )}
             </Tarjeta>
             <Tarjeta titulo="Embudo comercial" acciones={<span className="text-xs text-texto-suave">conversión global {d.embudo[0].cantidad ? Math.round(d.embudo[5].cantidad / d.embudo[0].cantidad * 100) : 0} %</span>}>

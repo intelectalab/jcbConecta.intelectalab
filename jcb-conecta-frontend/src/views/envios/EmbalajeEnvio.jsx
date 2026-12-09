@@ -1,5 +1,6 @@
-import { Image } from 'lucide-react'
+import { Image, PackageCheck, PackageOpen, PackageX, Truck } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -8,17 +9,39 @@ import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useEnvios } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
+import { ENVIO } from '../../utils/estados'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
+/* Estado del envío: igual a las constantes de Envio (backend). */
+
+/* Filtros y tarjetas dinámicas (la API envía todas las órdenes vigentes desde control de calidad; se filtran en el navegador). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (o) => o.estado },
+  { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas', valor: (o) => o.etapa },
+  { clave: 'via', etiqueta: 'Vía', todos: 'Todas las vías', valor: (o) => o.envio?.via || 'Sin vía' },
+  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (o) => o.comprador },
+]
+const TARJETAS = [
+  { clave: 'sin_ficha', prueba: (o) => o.estado === ENVIO.SIN_DATOS },
+  { clave: 'por_despachar', prueba: (o) => o.hito === 5 && (o.estado === ENVIO.SIN_DATOS || o.estado === ENVIO.EMBALADA) },
+  { clave: 'en_transito', prueba: (o) => o.estado === ENVIO.EN_TRANSITO },
+  { clave: 'entregadas', prueba: (o) => o.estado === ENVIO.ENTREGADA },
+]
+const TEXTO = (o) => [o.codigo, o.comprador, o.producto, o.envio?.destino, o.envio?.transportista, o.envio?.guia]
+
 const CAMPOS = ['bultos', 'peso_kg', 'dimensiones', 'observaciones', 'consignatario', 'destino', 'ruta', 'via', 'transportista', 'guia', 'fecha_salida', 'fecha_entrega']
 
 /** Embalaje y envío (JCB): ficha por orden. La fecha de entrega marca «Entregado al comprador» (P-20). */
 export default function EmbalajeEnvio() {
   const { lista, guardar, verFoto } = useEnvios()
   const [orden, setOrden] = useState(null)
+  const f = useFiltrosLista(lista.datos?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
     { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.comprador}</div></> },
@@ -44,7 +67,17 @@ export default function EmbalajeEnvio() {
       <EncabezadoPagina titulo="Embalaje y envío" descripcion="Embalaje por orden (bultos, peso, dimensiones y foto) y ficha de envío con transportista, guía y fechas. La fecha de entrega registra «Entregado al comprador»."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
-        <Tabla columnas={columnas} filas={lista.datos?.ordenes} cargando={lista.cargando} vacio="Aún no hay órdenes en control de calidad o despachadas." />
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Sin ficha" icono={PackageX} detalle="Falta registrar el embalaje" {...tarjeta('sin_ficha')} />
+            <TarjetaIndicador etiqueta="Por despachar" icono={PackageOpen} detalle="En almacén JCB, sin fecha de salida" {...tarjeta('por_despachar')} />
+            <TarjetaIndicador etiqueta="En tránsito" icono={Truck} detalle="Salieron, falta la entrega" {...tarjeta('en_transito')} />
+            <TarjetaIndicador etiqueta="Entregadas" icono={PackageCheck} detalle="Con fecha de entrega" {...tarjeta('entregadas')} />
+          </div>
+          <BarraFiltros f={f} placeholder="Buscar orden, comprador, destino o guía" />
+          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+            vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes en control de calidad o despachadas.'} />
+        </>
       )}
       <ModalEnvio orden={orden} vias={lista.datos?.vias ?? []} alCerrar={() => setOrden(null)} alGuardar={(v) => guardar(orden.id, v)} />
     </div>

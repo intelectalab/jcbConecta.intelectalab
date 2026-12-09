@@ -1,7 +1,8 @@
-import { Pencil } from 'lucide-react'
+import { CheckCircle2, Clock, Pencil, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import useRutas from '../../hooks/useRutas'
 import { Link } from 'react-router-dom'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -12,11 +13,26 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalEditarPlan from '../../components/membresias/ModalEditarPlan'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import useMembresias from '../../hooks/useMembresias'
 import { duracion, fechaHora, precioPlan } from '../../utils/formato'
 import { SOLICITUD_PLAN } from '../../utils/estados'
 import Par from '../../components/common/Par'
+
+/* Filtros y tarjetas dinámicas de las solicitudes de cambio de plan (la API envía las últimas 100, pendientes primero). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (s) => s.estado, opciones: Object.values(SOLICITUD_PLAN).map((e) => ({ value: e, label: e })) },
+  { clave: 'tipo', etiqueta: 'Tipo', todos: 'Compradores y fabricantes', valor: (s) => s.tipo },
+  { clave: 'plan', etiqueta: 'Plan solicitado', todos: 'Todos los planes', valor: (s) => s.plan },
+]
+const TARJETAS = [
+  { clave: 'pendientes', prueba: (s) => s.estado === SOLICITUD_PLAN.PENDIENTE },
+  { clave: 'aplicadas', prueba: (s) => s.estado === SOLICITUD_PLAN.APLICADA },
+  { clave: 'rechazadas', prueba: (s) => s.estado === SOLICITUD_PLAN.RECHAZADA },
+]
+const TEXTO = (s) => [s.empresa, s.plan, s.plan_actual, s.referencia_pago, s.nota]
 
 function ListaPlanes({ titulo, planes, detalle, alEditar }) {
   return (
@@ -40,6 +56,8 @@ export default function Membresias() {
   const [editando, setEditando] = useState(null)
   const [resolviendo, setResolviendo] = useState(null)
   const [texto, setTexto] = useState('')
+  const f = useFiltrosLista(m.solicitudes.datos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: m.solicitudes.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
     { clave: 'empresa', titulo: 'Empresa', render: (s) => <><div className="font-medium">{s.empresa}</div><div className="text-xs text-texto-suave">{s.tipo} · {fechaHora(s.fecha)}</div></> },
@@ -78,7 +96,16 @@ export default function Membresias() {
           tieneRuta('/compradores') && <Link key="c" className="text-primario hover:underline" to="/compradores">Compradores</Link>].filter(Boolean).reduce((a, b) => [a, ' y ', b])}.</>}</p>
       <Tarjeta titulo="Solicitudes de cambio de plan">
         {m.solicitudes.error ? <MensajeError mensaje={m.solicitudes.error} alReintentar={m.solicitudes.recargar} /> : (
-          <Tabla columnas={columnas} filas={m.solicitudes.datos} cargando={m.solicitudes.cargando} vacio="No hay solicitudes de cambio de plan." />
+          <>
+            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <TarjetaIndicador etiqueta="Por resolver" icono={Clock} detalle="Esperan el pago o tu decisión" {...tarjeta('pendientes')} />
+              <TarjetaIndicador etiqueta="Aplicadas" icono={CheckCircle2} detalle="Plan ya cambiado" {...tarjeta('aplicadas')} />
+              <TarjetaIndicador etiqueta="Rechazadas" icono={XCircle} detalle="Sin cambio de plan" {...tarjeta('rechazadas')} />
+            </div>
+            <BarraFiltros f={f} placeholder="Buscar empresa, plan o referencia" />
+            <Tabla columnas={columnas} filas={f.filtrados} cargando={m.solicitudes.cargando}
+              vacio={f.activos ? 'Ninguna solicitud coincide con los filtros.' : 'No hay solicitudes de cambio de plan.'} />
+          </>
         )}
       </Tarjeta>
       {editando && <ModalEditarPlan plan={editando} alCerrar={() => setEditando(null)} alGuardar={m.guardarPlan} />}

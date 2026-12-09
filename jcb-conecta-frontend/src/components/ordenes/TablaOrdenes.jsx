@@ -18,7 +18,7 @@ export default function TablaOrdenes({ o, parte, alAbrir }) {
     { clave: 'riesgo', titulo: 'Riesgo', ordenable: true, render: (x) => <InsigniaRiesgo riesgo={x.riesgo} /> },
   ]
   return (
-    <Tabla columnas={columnas} filas={o.filas} cargando={o.lista.cargando} vacio={o.texto || o.vista !== 'todas' ? 'Ninguna orden coincide con el filtro.' : 'Aún no hay órdenes.'}
+    <Tabla columnas={columnas} filas={o.filas} cargando={o.lista.cargando} vacio={o.f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes.'}
       paginacion={o.paginacion} alCambiarPagina={o.irAPagina} orden={o.orden} alOrdenar={o.ordenar} alFila={(x) => alAbrir(x.id)} />
   )
 }

@@ -1,5 +1,6 @@
-import { ArrowRightLeft, Handshake, Paperclip, Wallet } from 'lucide-react'
+import { ArrowRightLeft, Handshake, HandCoins, Paperclip, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Cargando from '../../components/common/Cargando'
@@ -10,17 +11,40 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { usePagosFabricante } from '../../hooks/useLogistica'
 import { fecha, monto } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
+/* Filtros y tarjetas dinámicas: la API envía todas las órdenes con anticipo confirmado y se filtran en el navegador.
+   Las tarjetas siguen las reglas de IndicadoresService::pagosFabricante. */
+const situacion = (o) => (o.saldo <= 0 ? 'pagada' : o.pagado > 0 ? 'parcial' : 'sin_pagos')
+const FILTROS = [
+  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
+  { clave: 'modalidad', etiqueta: 'Modalidad', todos: 'Todas las modalidades', valor: (o) => o.modalidad,
+    opciones: [{ value: 'A', label: 'Intermediación (A)' }, { value: 'B', label: 'Trading (B)' }] },
+  { clave: 'situacion', etiqueta: 'Situación del pago', todos: 'Toda situación de pago', valor: situacion,
+    opciones: [{ value: 'sin_pagos', label: 'Sin pagos' }, { value: 'parcial', label: 'Pago parcial' }, { value: 'pagada', label: 'Pagada por completo' }] },
+  { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas', valor: (o) => o.etapa },
+]
+const TARJETAS = [
+  { clave: 'saldo', prueba: (o) => o.saldo > 0, suma: (o) => o.saldo },
+  { clave: 'con_saldo', prueba: (o) => o.saldo > 0 },
+  { clave: 'pagado', prueba: (o) => o.pagado > 0, suma: (o) => o.pagado },
+  { clave: 'ordenes_b', prueba: (o) => o.modalidad === 'B' },
+  { clave: 'ordenes_a', prueba: (o) => o.modalidad === 'A' },
+]
+const TEXTO = (o) => [o.codigo, o.fabricante, o.etapa]
+
 /** Pagos al fabricante y registro económico (JCB): JCB paga el valor de la mercadería en ambas modalidades (P-02). */
 export default function PagosFabricante() {
   const { lista, detalle, registrar, verComprobante } = usePagosFabricante()
   const [orden, setOrden] = useState(null)
-  const ind = lista.datos?.indicadores
+  const f = useFiltrosLista(lista.datos?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const listo = Boolean(lista.datos)
+  const tarjeta = (clave, formato = (v) => v) => ({ valor: listo ? formato(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
     { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.etapa}</div></> },
@@ -39,12 +63,15 @@ export default function PagosFabricante() {
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TarjetaIndicador etiqueta="Pagado a fabricantes" icono={Wallet} valor={ind ? monto(ind.pagado) : '—'} detalle={ind ? `Saldo por pagar ${monto(ind.saldo)}` : null} />
-            <TarjetaIndicador etiqueta="Órdenes en trading (B)" icono={ArrowRightLeft} valor={ind?.ordenes_b ?? '—'} detalle="JCB compra y vende" />
-            <TarjetaIndicador etiqueta="Órdenes en intermediación (A)" icono={Handshake} valor={ind?.ordenes_a ?? '—'} detalle="JCB cobra comisión" />
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Saldo por pagar" icono={HandCoins} detalle={listo ? `${f.conteos.con_saldo} órdenes con saldo` : null} {...tarjeta('saldo', monto)} />
+            <TarjetaIndicador etiqueta="Pagado a fabricantes" icono={Wallet} detalle="Órdenes con al menos un pago" {...tarjeta('pagado', monto)} />
+            <TarjetaIndicador etiqueta="Órdenes en trading (B)" icono={ArrowRightLeft} detalle="JCB compra y vende" {...tarjeta('ordenes_b')} />
+            <TarjetaIndicador etiqueta="Órdenes en intermediación (A)" icono={Handshake} detalle="JCB cobra comisión" {...tarjeta('ordenes_a')} />
           </div>
-          <Tabla columnas={columnas} filas={lista.datos?.ordenes} cargando={lista.cargando} vacio="Aún no hay órdenes con anticipo confirmado." />
+          <BarraFiltros f={f} placeholder="Buscar orden o fabricante" />
+          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+            vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes con anticipo confirmado.'} />
         </>
       )}
       <ModalPagos id={orden} alCerrar={() => setOrden(null)} alCargar={detalle} alVerComprobante={verComprobante}

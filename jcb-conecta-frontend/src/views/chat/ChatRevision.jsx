@@ -1,5 +1,7 @@
+import { CheckCircle2, Clock, MessageSquareWarning, ShieldBan } from 'lucide-react'
 import BurbujaMensaje from '../../components/chat/BurbujaMensaje'
 import Boton from '../../components/common/Boton'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Cargando from '../../components/common/Cargando'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
@@ -8,15 +10,48 @@ import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useRevisionChat } from '../../hooks/useChat'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { fechaHora } from '../../utils/formato'
 import { CHAT_APELACION, CHAT_MENSAJE } from '../../utils/estados'
 import Par from '../../components/common/Par'
+
+/* Mensajes retenidos (la API envía los 100 más recientes, primero los pendientes): filtros y tarjetas dinámicas en el navegador. */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (m) => m.estado },
+  { clave: 'motivo', etiqueta: 'Motivo', todos: 'Todos los motivos', valor: (m) => m.motivo },
+  { clave: 'emisor', etiqueta: 'Emisor', todos: 'Comprador y fabricante', valor: (m) => m.emisor },
+  { clave: 'empresa', etiqueta: 'Empresa', todos: 'Todas las empresas', valor: (m) => m.empresa },
+]
+const TARJETAS = [
+  { clave: 'por_revisar', prueba: (m) => m.estado === CHAT_MENSAJE.PENDIENTE },
+  { clave: 'apelados', prueba: (m) => m.apelacion?.estado === CHAT_APELACION.PENDIENTE },
+  { clave: 'aprobados', prueba: (m) => m.estado === CHAT_MENSAJE.APROBADO },
+  { clave: 'bloqueados', prueba: (m) => m.estado === CHAT_MENSAJE.BLOQUEADO },
+]
+const TEXTO = (m) => [m.texto, m.empresa, m.referencia, m.motivo]
+
+const FILTROS_APELACION = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (a) => a.estado },
+  { clave: 'emisor', etiqueta: 'Emisor', todos: 'Comprador y fabricante', valor: (a) => a.emisor },
+]
+const TEXTO_APELACION = (a) => [a.texto, a.motivo, a.referencia]
+
+const FILTROS_HILO = [
+  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (h) => h.comprador },
+  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (h) => h.fabricante },
+]
+const TEXTO_HILO = (h) => [h.comprador, h.fabricante, h.referencia]
 
 export default function ChatRevision() {
   const r = useRevisionChat()
   const { hilo, verHilo, revisarMensaje, resolverApelacion } = r
   const pendientes = r.datos?.apelaciones.filter((a) => a.estado === CHAT_APELACION.PENDIENTE).length ?? 0
+  const f = useFiltrosLista(r.datos?.retenidos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const fa = useFiltrosLista(r.datos?.apelaciones, { filtros: FILTROS_APELACION, texto: TEXTO_APELACION })
+  const fh = useFiltrosLista(r.datos?.conversaciones, { filtros: FILTROS_HILO, texto: TEXTO_HILO })
+  const tarjeta = (clave) => ({ valor: r.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   return (
     <div className="flex flex-col gap-5">
@@ -26,10 +61,17 @@ export default function ChatRevision() {
       {r.error && <MensajeError mensaje={r.error} alReintentar={r.recargar} />}
       {!r.datos ? <Cargando /> : (
         <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Por revisar" icono={Clock} detalle="Retenidos, esperan tu decisión" {...tarjeta('por_revisar')} />
+            <TarjetaIndicador etiqueta="Con apelación pendiente" icono={MessageSquareWarning} detalle="El usuario pidió revisarlo" {...tarjeta('apelados')} />
+            <TarjetaIndicador etiqueta="Aprobados" icono={CheckCircle2} detalle="Publicados con datos ocultos" {...tarjeta('aprobados')} />
+            <TarjetaIndicador etiqueta="Bloqueados" icono={ShieldBan} detalle="No se publicaron" {...tarjeta('bloqueados')} />
+          </div>
           <Tarjeta titulo="Mensajes retenidos">
-            {!r.datos.retenidos.length ? <EstadoVacio mensaje="Sin mensajes retenidos" /> : (
+            <BarraFiltros f={f} placeholder="Buscar texto, empresa o referencia" />
+            {!f.filtrados.length ? <EstadoVacio mensaje={f.activos ? 'Ningún mensaje coincide con los filtros' : 'Sin mensajes retenidos'} /> : (
               <ul className="divide-y divide-borde">
-                {r.datos.retenidos.map((m) => (
+                {f.filtrados.map((m) => (
                   <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2 text-xs"><b className="text-sm">{m.emisor}</b><span>{m.empresa}</span><Insignia tono="aviso">{m.motivo}</Insignia><span className="text-texto-suave">{m.referencia} · {fechaHora(m.fecha)}</span></div>
@@ -48,9 +90,10 @@ export default function ChatRevision() {
             )}
           </Tarjeta>
           <Tarjeta titulo="Apelaciones de usuarios" acciones={<Insignia tono={pendientes ? 'aviso' : 'neutro'}>{pendientes}</Insignia>}>
-            {!r.datos.apelaciones.length ? <EstadoVacio mensaje="Sin apelaciones" /> : (
+            <BarraFiltros f={fa} placeholder="Buscar apelación" />
+            {!fa.filtrados.length ? <EstadoVacio mensaje={fa.activos ? 'Ninguna apelación coincide con los filtros' : 'Sin apelaciones'} /> : (
               <ul className="divide-y divide-borde">
-                {r.datos.apelaciones.map((a) => (
+                {fa.filtrados.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                     <div className="min-w-0 flex-1 text-sm">
                       <div className="flex items-center gap-2"><Insignia>{a.estado}</Insignia><span className="text-xs text-texto-suave">{a.emisor} · {a.motivo_retencion} · {a.referencia}</span></div>
@@ -68,9 +111,10 @@ export default function ChatRevision() {
             )}
           </Tarjeta>
           <Tarjeta titulo="Conversaciones activas (supervisión)">
-            {!r.datos.conversaciones.length ? <EstadoVacio mensaje="Sin conversaciones" /> : (
+            <BarraFiltros f={fh} placeholder="Buscar empresa o referencia" />
+            {!fh.filtrados.length ? <EstadoVacio mensaje={fh.activos ? 'Ninguna conversación coincide con los filtros' : 'Sin conversaciones'} /> : (
               <ul className="divide-y divide-borde">
-                {r.datos.conversaciones.map((h) => (
+                {fh.filtrados.map((h) => (
                   <li key={h.id}>
                     <button type="button" className="w-full py-2 text-left hover:bg-superficie-alt" onClick={() => verHilo(h.id)}>
                       <div className="text-sm font-medium"><Par desde={h.comprador} hasta={h.fabricante} /></div>

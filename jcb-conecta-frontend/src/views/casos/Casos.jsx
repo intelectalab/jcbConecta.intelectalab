@@ -1,19 +1,38 @@
-import { AlarmClock, CheckCircle2, MessageSquareWarning, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { AlarmClock, Ban, CheckCircle2, MessageSquareWarning, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import DetalleCaso from '../../components/casos/DetalleCaso'
 import ModalNuevoCaso from '../../components/casos/ModalNuevoCaso'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
-import Pestanas from '../../components/common/Pestanas'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useAuth } from '../../context/AuthContext'
-import { useCasos, VISTAS_CASOS } from '../../hooks/useCasos'
+import { useCasos } from '../../hooks/useCasos'
+import { CASO, CASO_TIPO } from '../../utils/estados'
 import { fecha } from '../../utils/formato'
+
+/* Filtros y tarjetas dinámicas: la API envía los casos visibles (los últimos 300) y se filtran en el navegador. */
+const opciones = (o) => Object.values(o).map((v) => ({ value: v, label: v }))
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (c) => c.estado, opciones: opciones(CASO) },
+  { clave: 'tipo', etiqueta: 'Tipo', todos: 'Todos los tipos', valor: (c) => c.tipo, opciones: opciones(CASO_TIPO) },
+  { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', valor: (c) => c.area },
+  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (c) => c.comprador },
+  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (c) => c.fabricante },
+]
+const enCurso = (c) => c.estado === CASO.ABIERTO || c.estado === CASO.EN_ANALISIS
+const TARJETAS = [
+  { clave: 'en_curso', prueba: enCurso },
+  { clave: 'vencidos', prueba: (c) => c.vencido },
+  { clave: 'resueltos', prueba: (c) => c.estado === CASO.RESUELTO },
+  { clave: 'rechazados', prueba: (c) => c.estado === CASO.RECHAZADO },
+]
+const TEXTO = (c) => [c.codigo, c.tipo, c.orden.codigo, c.comprador, c.fabricante, c.area]
 
 /** Reclamos y casos (JCB) y Reclamos y devoluciones (comprador y fabricante): la API filtra por empresa. */
 export default function Casos() {
@@ -32,12 +51,19 @@ function Detalle() {
 }
 
 function ListaCasos() {
-  const c = useCasos()
   const navegar = useNavigate()
   const { usuario } = useAuth()
   const [nuevo, setNuevo] = useState(false)
+  const tipoEmpresa = usuario?.empresa?.tipo ?? null
   const esEmpresa = Boolean(usuario?.empresa)
-  const r = c.lista.datos?.resumen
+  // Las empresas no filtran por su propia razón social ni por área (el área es interna de JCB).
+  const config = useMemo(() => ({
+    filtros: FILTROS.filter((x) => (esEmpresa ? x.clave !== 'area' && x.clave !== tipoEmpresa : true)),
+    tarjetas: TARJETAS, texto: TEXTO, tarjetaInicial: 'en_curso',
+  }), [esEmpresa, tipoEmpresa])
+  const c = useCasos(config)
+  const f = c.f
+  const tarjeta = (clave) => ({ valor: c.lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
     { clave: 'codigo', titulo: 'Caso', className: 'whitespace-nowrap', render: (x) => <b className="whitespace-nowrap">{x.codigo}</b> },
@@ -56,21 +82,15 @@ function ListaCasos() {
         acciones={<><BotonActualizar alActualizar={c.lista.recargar} cargando={c.lista.cargando} />{esEmpresa && <Boton icono={Plus} onClick={() => setNuevo(true)}>Nuevo caso</Boton>}</>} />
       {c.lista.error ? <MensajeError mensaje={c.lista.error} alReintentar={c.lista.recargar} /> : (
         <>
-          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <TarjetaIndicador etiqueta="En curso" icono={MessageSquareWarning} valor={r?.en_curso ?? '—'} detalle="Abiertos o en análisis" />
-            <TarjetaIndicador etiqueta="Plazo vencido" icono={AlarmClock} valor={r?.vencidos ?? '—'} detalle="En curso y fuera de plazo" />
-            <TarjetaIndicador etiqueta="Resueltos" icono={CheckCircle2} valor={r?.resueltos ?? '—'} detalle="Con respuesta de JCB" />
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="En curso" icono={MessageSquareWarning} detalle="Abiertos o en análisis" {...tarjeta('en_curso')} />
+            <TarjetaIndicador etiqueta="Plazo vencido" icono={AlarmClock} detalle="En curso y fuera de plazo" {...tarjeta('vencidos')} />
+            <TarjetaIndicador etiqueta="Resueltos" icono={CheckCircle2} detalle="Con respuesta de JCB" {...tarjeta('resueltos')} />
+            <TarjetaIndicador etiqueta="Rechazados" icono={Ban} detalle="Cerrados sin proceder" {...tarjeta('rechazados')} />
           </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <Pestanas opciones={VISTAS_CASOS} activa={c.vista} alCambiar={c.cambiarVista} />
-            <label className="relative w-full max-w-xs">
-              <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-texto-suave" aria-hidden />
-              <input type="search" value={c.texto} onChange={(e) => c.buscar(e.target.value)} placeholder="Buscar caso, orden o empresa" aria-label="Buscar"
-                className="w-full rounded-control border border-borde bg-superficie py-2 pl-8 pr-3 text-sm outline-none focus:border-primario" />
-            </label>
-          </div>
-          <Tabla columnas={columnas} filas={c.filtrados} cargando={c.lista.cargando} alFila={(x) => navegar(String(x.id))}
-            vacio={c.vista === 'en_curso' ? 'No hay casos en curso.' : 'No hay casos.'} />
+          <BarraFiltros f={f} placeholder="Buscar caso, orden o empresa" />
+          <Tabla columnas={columnas} filas={f.filtrados} cargando={c.lista.cargando} alFila={(x) => navegar(String(x.id))}
+            vacio={f.tarjeta === 'en_curso' && f.activos === 1 ? 'No hay casos en curso. Pulsa «En curso» para ver todos los casos.' : f.activos ? 'Ningún caso coincide con los filtros.' : 'No hay casos.'} />
         </>
       )}
       <ModalNuevoCaso abierto={nuevo} alCerrar={() => setNuevo(false)} alCreado={(id) => navegar(String(id))} />

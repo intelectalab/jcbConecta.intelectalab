@@ -1,7 +1,10 @@
+import { Search } from 'lucide-react'
+import { useState } from 'react'
 import Tarjeta from '../common/Tarjeta'
 
 const ETIQUETAS = { ver: 'Ver', editar: 'Editar', aprobar: 'Aprobar' }
 const TONO = { ver: 'text-info', editar: 'text-texto', aprobar: 'text-exito font-medium' }
+const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
  * Matriz de permisos (P-47): nivel de cada rol interno en cada módulo.
@@ -9,9 +12,18 @@ const TONO = { ver: 'text-info', editar: 'text-texto', aprobar: 'text-exito font
  * El Administrador siempre tiene Aprobar y no se edita.
  */
 export default function MatrizPermisos({ matriz, alCambiar }) {
+  const [busqueda, setBusqueda] = useState('')
   if (!matriz) return null
+  const q = normalizar(busqueda.trim())
+  const modulos = q ? matriz.modulos.filter((m) => normalizar(m.nombre).includes(q)) : matriz.modulos
   return (
-    <Tarjeta titulo="Matriz de permisos">
+    <Tarjeta titulo="Matriz de permisos" acciones={(
+      <label className="relative w-full sm:w-56">
+        <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-texto-suave" aria-hidden />
+        <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar módulo" aria-label="Buscar módulo"
+          className="h-9 w-full rounded-control border border-borde bg-superficie pl-8 pr-3 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" />
+      </label>
+    )}>
       <p className="mb-3 text-xs text-texto-suave">
         Sin acceso · <b>Ver</b>: solo consulta · <b>Editar</b>: registra y modifica · <b>Aprobar</b>: además autoriza reembolsos y cancelaciones.
         Los cambios se aplican en el próximo ingreso o al recargar el menú.
@@ -23,7 +35,8 @@ export default function MatrizPermisos({ matriz, alCambiar }) {
               {matriz.roles.map((r) => <th key={r.id} scope="col" className="px-2 py-2 text-center font-medium">{r.nombre}</th>)}</tr>
           </thead>
           <tbody>
-            {matriz.modulos.map((m) => (
+            {!modulos.length && <tr><td colSpan={matriz.roles.length + 1} className="py-4 text-center text-texto-suave">Ningún módulo coincide con «{busqueda.trim()}».</td></tr>}
+            {modulos.map((m) => (
               <tr key={m.clave} className="border-t border-borde">
                 <td className="py-1.5 pr-2">{m.nombre}</td>
                 {matriz.roles.map((r) => {

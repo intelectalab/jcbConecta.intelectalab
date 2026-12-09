@@ -1,5 +1,6 @@
-import { Mail, Plus } from 'lucide-react'
+import { Mail, Plus, ShieldAlert, UserCheck, UserRoundX, UserX } from 'lucide-react'
 import { useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Boton from '../../components/common/Boton'
 import ConfirmarAccion from '../../components/common/ConfirmarAccion'
@@ -7,16 +8,35 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Tabla from '../../components/common/Tabla'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import MatrizPermisos from '../../components/equipo/MatrizPermisos'
 import ModalUsuario from '../../components/equipo/ModalUsuario'
 import { useAuth } from '../../context/AuthContext'
 import useEquipo from '../../hooks/useEquipo'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
+
+/* Filtros y tarjetas dinámicas de la lista de usuarios internos (la API los envía todos). */
+const ESTADO = (u) => (u.activo ? 'Activo' : 'Suspendido')
+const FILTROS = [
+  { clave: 'rol', etiqueta: 'Rol', todos: 'Todos los roles', valor: (u) => u.rol?.nombre },
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: ESTADO },
+]
+const TARJETAS = [
+  { clave: 'activos', prueba: (u) => u.activo },
+  { clave: 'suspendidos', prueba: (u) => !u.activo },
+  { clave: 'sin_dos_pasos', prueba: (u) => u.activo && !u.dos_pasos_activo },
+  { clave: 'sin_ingreso', prueba: (u) => u.activo && !u.ultimo_acceso_at },
+]
+const TEXTO = (u) => [u.nombre, u.correo, u.rol?.nombre]
 
 export default function EquipoPermisos() {
   const equipo = useEquipo()
   const { usuario: yo } = useAuth()
   const [agregando, setAgregando] = useState(false)
   const [confirmar, setConfirmar] = useState(null)
+  const f = useFiltrosLista(equipo.usuarios, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const cargado = !equipo.cargando || equipo.usuarios.length > 0
+  const tarjeta = (clave) => ({ valor: cargado ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
     { clave: 'usuario', titulo: 'Usuario', render: (u) => <><div className="font-medium">{u.nombre}</div><div className="text-xs text-texto-suave">{u.correo}</div></> },
@@ -28,7 +48,7 @@ export default function EquipoPermisos() {
         </select>
       ),
     },
-    { clave: 'estado', titulo: 'Estado', render: (u) => <Insignia>{u.activo ? 'Activo' : 'Suspendido'}</Insignia> },
+    { clave: 'estado', titulo: 'Estado', render: (u) => <Insignia>{ESTADO(u)}</Insignia> },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (u) => u.id === yo.id ? null : (
         <div className="flex justify-end gap-2">
@@ -46,7 +66,17 @@ export default function EquipoPermisos() {
         acciones={<><BotonActualizar alActualizar={equipo.recargar} cargando={equipo.cargando} /><Boton icono={Plus} onClick={() => setAgregando(true)}>Agregar usuario</Boton></>} />
       {equipo.error ? <MensajeError mensaje={equipo.error} alReintentar={equipo.recargar} /> : (
         <>
-          <Tabla columnas={columnas} filas={equipo.usuarios} cargando={equipo.cargando} vacio="Aún no hay usuarios internos." />
+          <div>
+            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <TarjetaIndicador etiqueta="Activos" icono={UserCheck} detalle="Pueden ingresar" {...tarjeta('activos')} />
+              <TarjetaIndicador etiqueta="Suspendidos" icono={UserX} detalle="Sin acceso" {...tarjeta('suspendidos')} />
+              <TarjetaIndicador etiqueta="Sin dos pasos" icono={ShieldAlert} detalle="Activos sin verificación en dos pasos" {...tarjeta('sin_dos_pasos')} />
+              <TarjetaIndicador etiqueta="Nunca ingresaron" icono={UserRoundX} detalle="Activos sin primer ingreso" {...tarjeta('sin_ingreso')} />
+            </div>
+            <BarraFiltros f={f} placeholder="Buscar nombre o correo" />
+            <Tabla columnas={columnas} filas={f.filtrados} cargando={equipo.cargando}
+              vacio={f.activos ? 'Ningún usuario coincide con los filtros.' : 'Aún no hay usuarios internos.'} />
+          </div>
           <MatrizPermisos matriz={equipo.matriz} alCambiar={equipo.cambiarNivel} />
         </>
       )}

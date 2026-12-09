@@ -159,6 +159,8 @@ class ControlInternoPostventaTest extends TestCase
         $this->assertSame(Anticipo::REEMBOLSADO, $a->fresh()->estado);
         $this->assertSame('1680.00', $a->fresh()->monto_reembolsado);
         $this->assertSame(Caso::RESUELTO, $caso->fresh()->estado);
+        // Una orden cancelada ya no tiene saldo por pagar al fabricante.
+        $this->assertSame(0.0, $o->saldoFabricante());
 
         // La orden cancelada no avanza, no admite otra cancelación ni devolución, y se ve como Cancelada.
         $this->como($this->userFab);

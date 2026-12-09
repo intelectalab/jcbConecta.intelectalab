@@ -1,5 +1,6 @@
-import { AlertCircle, CheckCircle2, Gift, Users } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Gift, MailQuestion } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -13,6 +14,7 @@ import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import AvanceReferido from '../../components/referidos/Avance'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useProgramaReferidos } from '../../hooks/useReferidos'
 import { fecha } from '../../utils/formato'
 import { REFERIDO } from '../../utils/estados'
@@ -20,12 +22,31 @@ import { REFERIDO } from '../../utils/estados'
 const ACCION = { Registrado: 'Marcar registrado', 'En evaluación': 'Evaluar', Calificado: 'Calificar', Rechazado: 'Rechazar' }
 const PARA = { CF: 'Compradores y fabricantes', C: 'Solo compradores', F: 'Solo fabricantes' }
 
+/* Filtros y tarjetas dinámicas de la pestaña Referidos (la API envía todos los referidos; los números se recalculan con los filtros). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Avance', todos: 'Todos los avances', valor: (r) => r.estado, opciones: Object.values(REFERIDO).map((e) => ({ value: e, label: e })) },
+  { clave: 'tipo', etiqueta: 'Tipo', todos: 'Todos los tipos', valor: (r) => r.tipo },
+  { clave: 'referente_tipo', etiqueta: 'Recomendada por', todos: 'Recomendadas por cualquiera', valor: (r) => r.referente_tipo },
+  { clave: 'referente', etiqueta: 'Empresa que recomienda', todos: 'Todas las empresas que recomiendan', valor: (r) => r.referente },
+]
+const TARJETAS = [
+  { clave: 'por_evaluar', prueba: (r) => r.estado === REFERIDO.REGISTRADO || r.estado === REFERIDO.EN_EVALUACION },
+  { clave: 'invitadas', prueba: (r) => r.estado === REFERIDO.INVITADO },
+  { clave: 'calificadas', prueba: (r) => r.estado === REFERIDO.CALIFICADO },
+  { clave: 'puntos', prueba: (r) => Number(r.puntos) > 0, suma: (r) => r.puntos },
+  { clave: 'todas', prueba: () => true }, // sin tarjeta propia: total con los filtros, para la conversión
+]
+const TEXTO = (r) => [r.nombre, r.contacto, r.referente, r.empresa_registrada]
+
 /** Programa de referidos (JCB): avance de los referidos, premios canjeados, ranking y configuración. */
 export default function ProgramaReferidos() {
   const { lista, avanzar, configurar } = useProgramaReferidos()
   const [pestana, setPestana] = useState('lista')
   const d = lista.datos
-  const ind = d?.indicadores
+  const f = useFiltrosLista(d?.referidos, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  // Al elegir una tarjeta se muestra la pestaña Referidos, que es la lista que filtra.
+  const tarjeta = (clave) => ({ valor: d ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => { f.elegirTarjeta(clave); setPestana('lista') } })
+  const { todas = 0, calificadas = 0 } = f.conteos
 
   const columnas = [
     { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <><b>{r.nombre}</b><div className="text-xs text-texto-suave">{fecha(r.fecha)}{r.contacto ? ` · ${r.contacto}` : ''}</div></> },
@@ -48,15 +69,20 @@ export default function ProgramaReferidos() {
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : !d ? <Cargando /> : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <TarjetaIndicador etiqueta="Empresas recomendadas" icono={Users} valor={ind.recomendadas} detalle="En total" />
-            <TarjetaIndicador etiqueta="Calificadas" icono={CheckCircle2} valor={ind.calificadas} detalle={`${ind.conversion} % de conversión`} />
-            <TarjetaIndicador etiqueta="Por evaluar" icono={AlertCircle} valor={ind.por_evaluar} detalle="Requieren tu revisión" />
-            <TarjetaIndicador etiqueta="Puntos entregados" icono={Gift} valor={ind.puntos_entregados} detalle={`${ind.canjes} premios canjeados`} />
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Por evaluar" icono={AlertCircle} detalle="Registradas o en evaluación" {...tarjeta('por_evaluar')} />
+            <TarjetaIndicador etiqueta="Invitadas" icono={MailQuestion} detalle="Aún no se registran" {...tarjeta('invitadas')} />
+            <TarjetaIndicador etiqueta="Calificadas" icono={CheckCircle2} detalle={`${todas ? Math.round((calificadas / todas) * 100) : 0} % de ${todas} recomendadas`} {...tarjeta('calificadas')} />
+            <TarjetaIndicador etiqueta="Puntos entregados" icono={Gift} detalle={`${d.canjes.length} premios canjeados`} {...tarjeta('puntos')} />
           </div>
           <Pestanas opciones={[{ clave: 'lista', etiqueta: 'Referidos' }, { clave: 'canjes', etiqueta: 'Premios canjeados' }, { clave: 'ranking', etiqueta: 'Ranking' }, { clave: 'config', etiqueta: 'Configuración' }]}
             activa={pestana} alCambiar={setPestana} />
-          {pestana === 'lista' && <Tabla columnas={columnas} filas={d.referidos} vacio="Aún no hay empresas recomendadas." />}
+          {pestana === 'lista' && (
+            <>
+              <BarraFiltros f={f} placeholder="Buscar empresa, contacto o quien recomienda" />
+              <Tabla columnas={columnas} filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no hay empresas recomendadas.'} />
+            </>
+          )}
           {pestana === 'canjes' && (
             <Tabla filas={d.canjes} vacio="Aún no hay premios canjeados." columnas={[
               { clave: 'empresa', titulo: 'Empresa' }, { clave: 'premio', titulo: 'Premio' },

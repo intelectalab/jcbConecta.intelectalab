@@ -1,31 +1,70 @@
-import { useMemo, useState } from 'react'
+import { AlertTriangle, CalendarClock, ClipboardList, Gauge } from 'lucide-react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
-import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import MensajeError from '../../components/common/MensajeError'
-import Selector from '../../components/common/Selector'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { InsigniaRiesgo } from '../../components/ordenes/Avance'
 import { useMenu } from '../../context/MenuContext'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { usePlanificacion } from '../../hooks/useOrdenes'
-import { COLOR_NIVEL, fecha } from '../../utils/formato'
+import { COLOR_NIVEL, fecha, mes } from '../../utils/formato'
 
 const DIA = 86400000
 const dia = (s) => Date.parse(`${s}T00:00:00Z`)
 const hoyUtc = () => dia(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))
 
+/* Filtros y tarjetas dinámicas sobre el cronograma (la API envía todas las órdenes activas). */
+const RIESGOS = [['en_plazo', 'En plazo'], ['riesgo', 'En riesgo'], ['atrasada', 'Atrasada'], ['anticipo', 'Pendiente de anticipo'],
+  ['reclamo', 'Reclamo en curso']].map(([value, label]) => ({ value, label }))
+const FILTROS_BASE = [
+  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
+  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (o) => o.comprador },
+  { clave: 'riesgo', etiqueta: 'Riesgo', todos: 'Todos los riesgos', valor: (o) => o.riesgo.tipo, opciones: RIESGOS },
+  { clave: 'mes', etiqueta: 'Mes de entrega', todos: 'Todos los meses', valor: (o) => o.entrega?.slice(0, 7) },
+]
+const enDias = (o, n) => o.entrega && dia(o.entrega) >= hoyUtc() && dia(o.entrega) <= hoyUtc() + n * DIA
+const TARJETAS = [
+  { clave: 'activas', prueba: () => true },
+  { clave: 'atrasadas', prueba: (o) => o.riesgo.tipo === 'atrasada' },
+  { clave: 'en_riesgo', prueba: (o) => o.riesgo.tipo === 'riesgo' },
+  { clave: 'entregan', prueba: (o) => enDias(o, 7) },
+]
+const TEXTO = (o) => [o.codigo, o.producto, o.fabricante, o.comprador]
+
 /** Planificación (JCB: todas las órdenes activas; fabricante: las suyas y su capacidad). */
 export default function Planificacion() {
   const r = usePlanificacion()
-  const [fabricante, setFabricante] = useState(null)
   const d = r.datos
   const esFabricante = d?.parte === 'fabricante'
-  const filtrar = (l) => (fabricante ? l.filter((x) => x.fabricante === fabricante) : l)
-  const cronograma = d ? filtrar(d.cronograma) : []
-  const ids = new Set(cronograma.map((o) => o.id))
+  // Cada orden del cronograma con su entrega prometida (viene en «entregas»).
+  const filas = useMemo(() => {
+    if (!d) return null
+    const entrega = Object.fromEntries(d.entregas.map((e) => [e.id, e.fecha]))
+    return d.cronograma.map((o) => ({ ...o, entrega: entrega[o.id] ?? null }))
+  }, [d])
+  // El fabricante solo ve lo suyo: sin desplegables de empresa. Etapas en el orden del proceso; meses con su nombre.
+  const filtros = useMemo(() => {
+    const presentes = (valor) => new Set((filas ?? []).map(valor).filter(Boolean))
+    const etapas = presentes((o) => d?.etapas[o.hito])
+    const meses = [...presentes((o) => o.entrega?.slice(0, 7))].sort()
+    return [
+      ...FILTROS_BASE.slice(0, esFabricante ? 0 : 2),
+      { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas', valor: (o) => d?.etapas[o.hito],
+        opciones: (d?.etapas ?? []).filter((e) => etapas.has(e)).map((e) => ({ value: e, label: e })) },
+      FILTROS_BASE[2],
+      { ...FILTROS_BASE[3], opciones: meses.map((m) => ({ value: m, label: mes(m) })) },
+    ]
+  }, [d, filas, esFabricante])
+  const f = useFiltrosLista(filas, { filtros, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: d ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
+  const ids = new Set(f.filtrados.map((o) => o.id))
+  const fabricante = f.filtros.find((x) => x.clave === 'fabricante')?.valor
 
   return (
     <div>
@@ -33,17 +72,21 @@ export default function Planificacion() {
         acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error ? <MensajeError mensaje={r.error} alReintentar={r.recargar} /> : !d ? <Cargando /> : (
         <div className="flex flex-col gap-4">
-          {!esFabricante && d.capacidad.length > 1 && (
-            <Campo etiqueta="Fabricante" className="max-w-xs">
-              <Selector opciones={d.capacidad.map((c) => ({ value: c.fabricante, label: c.fabricante }))} valor={fabricante} alCambiar={setFabricante} isClearable placeholder="Todos" />
-            </Campo>
-          )}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Órdenes activas" icono={ClipboardList} detalle="Aún no entregadas" {...tarjeta('activas')} />
+            <TarjetaIndicador etiqueta="Atrasadas" icono={AlertTriangle} detalle="Fuera del plan del siguiente hito" {...tarjeta('atrasadas')} />
+            <TarjetaIndicador etiqueta="En riesgo" icono={Gauge} detalle="Con días de atraso, aún en margen" {...tarjeta('en_riesgo')} />
+            <TarjetaIndicador etiqueta="Entregan en 7 días" icono={CalendarClock} detalle="Entrega prometida esta semana" {...tarjeta('entregan')} />
+          </div>
+          <div className="-mb-3">
+            <BarraFiltros f={f} placeholder="Buscar orden, producto o empresa" />
+          </div>
           <Tarjeta titulo="Cronograma de órdenes activas">
-            <Gantt ordenes={cronograma} etapas={d.etapas} esFabricante={esFabricante} />
+            <Gantt ordenes={f.filtrados} etapas={d.etapas} esFabricante={esFabricante} vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'No hay órdenes activas.'} />
           </Tarjeta>
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Capacidad mensual">
-              <Capacidad filas={filtrar(d.capacidad)} />
+              <Capacidad filas={fabricante ? d.capacidad.filter((c) => c.fabricante === fabricante) : d.capacidad} />
             </Tarjeta>
             <Tarjeta titulo="Calendario de entregas">
               <Entregas entregas={d.entregas.filter((e) => ids.has(e.id))} />
@@ -55,7 +98,7 @@ export default function Planificacion() {
   )
 }
 
-function Gantt({ ordenes, etapas, esFabricante }) {
+function Gantt({ ordenes, etapas, esFabricante, vacio }) {
   const navegar = useNavigate()
   const menu = useMenu()
   const rutaOrdenes = menu.secciones.flatMap((s) => s.items).find((i) => i.clave === 'ordenes' || i.clave === 'mis_ordenes')?.ruta
@@ -66,7 +109,7 @@ function Gantt({ ordenes, etapas, esFabricante }) {
     const fin = Math.max(...fechas, hoyUtc()) + 2 * DIA
     return { inicio, total: fin - inicio }
   }, [ordenes])
-  if (!ordenes.length || !rango) return <EstadoVacio mensaje="No hay órdenes activas." />
+  if (!ordenes.length || !rango) return <EstadoVacio mensaje={vacio} />
   const pos = (s) => `${((dia(s) - rango.inicio) / rango.total) * 100}%`
   const hoy = `${((hoyUtc() - rango.inicio) / rango.total) * 100}%`
 

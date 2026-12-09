@@ -4,6 +4,8 @@ import * as equipoApi from '../services/equipo'
 import { mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
+const SIN_DATOS = [] // referencia estable mientras carga (la lista se filtra con useFiltrosLista)
+
 /** Datos y acciones de Equipo y permisos. */
 export default function useEquipo() {
   const lista = useRecurso(equipoApi.listarEquipo)
@@ -23,8 +25,8 @@ export default function useEquipo() {
   }, [lista])
 
   return {
-    usuarios: lista.datos?.usuarios ?? [],
-    roles: lista.datos?.roles ?? [],
+    usuarios: lista.datos?.usuarios ?? SIN_DATOS,
+    roles: lista.datos?.roles ?? SIN_DATOS,
     matriz: matriz.datos,
     cargando: lista.cargando,
     error: lista.error ?? matriz.error,

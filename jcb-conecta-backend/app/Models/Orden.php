@@ -198,8 +198,13 @@ class Orden extends Model
         return round((float) $p->sum('monto'), 2);
     }
 
+    /** Lo que JCB aún debe pagar al fabricante. Una orden cancelada no tiene saldo: se paga solo lo ya entregado (P-58). */
     public function saldoFabricante(): float
     {
+        if ($this->estaCancelada()) {
+            return 0.0;
+        }
+
         return max(0, round((float) $this->valor_mercaderia - $this->pagadoFabricante(), 2));
     }
 

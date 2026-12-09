@@ -1,6 +1,7 @@
-import { Plus } from 'lucide-react'
+import { Ban, CheckCircle2, ClipboardCheck, MailQuestion, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import ConfirmarAccion from '../../components/common/ConfirmarAccion'
@@ -8,15 +9,32 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import { Calificacion } from '../../components/common/Estrellas'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
-import Pestanas from '../../components/common/Pestanas'
 import Tabla from '../../components/common/Tabla'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalInvitar from '../../components/empresas/ModalInvitar'
 import { useMenu } from '../../context/MenuContext'
 import useFabricantes from '../../hooks/useFabricantes'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { FABRICANTE } from '../../utils/estados'
+
+/* Filtros y tarjetas dinámicas (la API devuelve todos los fabricantes y se filtran en el navegador). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (x) => x.estado, opciones: Object.values(FABRICANTE).map((e) => ({ value: e, label: e })) },
+  { clave: 'rubro', etiqueta: 'Rubro', todos: 'Todos los rubros', valor: (x) => x.rubro },
+  { clave: 'plan', etiqueta: 'Plan', todos: 'Todos los planes', valor: (x) => x.plan?.nombre },
+]
+const TARJETAS = [
+  { clave: 'en_revision', prueba: (x) => x.estado === FABRICANTE.EN_REVISION },
+  { clave: 'invitados', prueba: (x) => x.estado === FABRICANTE.INVITADO },
+  { clave: 'aprobados', prueba: (x) => x.estado === FABRICANTE.APROBADO },
+  { clave: 'fuera', prueba: (x) => x.estado === FABRICANTE.SUSPENDIDO || x.estado === FABRICANTE.RECHAZADO },
+]
+const TEXTO = (x) => [x.razon_social, x.ruc, x.rubro, x.punto_produccion]
 
 export default function Fabricantes() {
   const f = useFabricantes()
+  const fl = useFiltrosLista(f.datos?.fabricantes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: f.datos ? fl.conteos[clave] : '—', activa: fl.tarjeta === clave, alSeleccionar: () => fl.elegirTarjeta(clave) })
   const navegar = useNavigate()
   const { secciones } = useMenu()
   const puedeEvaluar = secciones.some((s) => s.items.some((i) => i.clave === 'evaluacion'))
@@ -47,16 +65,22 @@ export default function Fabricantes() {
     { clave: 'acciones', titulo: '', className: 'text-right', render: acciones },
   ]
 
-  const pestanas = [{ clave: '', etiqueta: 'Todos' }, ...(f.datos?.estados ?? []).map((e) => ({ clave: e, etiqueta: e }))]
-
   return (
     <div>
       <EncabezadoPagina titulo="Fabricantes" descripcion="Ingreso por invitación y aprobación de JCB. El fabricante solo publica una vez aprobado."
         acciones={<><BotonActualizar alActualizar={f.recargar} cargando={f.cargando} /><Boton icono={Plus} onClick={() => setInvitando(true)}>Invitar fabricante</Boton></>} />
-      <Pestanas opciones={pestanas} activa={f.estado} alCambiar={f.setEstado} />
       {f.error ? <MensajeError mensaje={f.error} alReintentar={f.recargar} /> : (
-        <Tabla columnas={columnas} filas={f.datos?.fabricantes} cargando={f.cargando}
-          vacio={f.estado ? `No hay fabricantes en estado «${f.estado}».` : 'Aún no hay fabricantes. Invita al primero.'} />
+        <>
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="En revisión" icono={ClipboardCheck} detalle={puedeEvaluar ? 'Por evaluar su expediente' : 'Esperan la evaluación'} {...tarjeta('en_revision')} />
+            <TarjetaIndicador etiqueta="Invitados" icono={MailQuestion} detalle="Aún no completan su registro" {...tarjeta('invitados')} />
+            <TarjetaIndicador etiqueta="Aprobados" icono={CheckCircle2} detalle="Pueden publicar" {...tarjeta('aprobados')} />
+            <TarjetaIndicador etiqueta="Suspendidos o rechazados" icono={Ban} detalle="Sin acceso" {...tarjeta('fuera')} />
+          </div>
+          <BarraFiltros f={fl} placeholder="Buscar fabricante, RUC o rubro" />
+          <Tabla columnas={columnas} filas={fl.filtrados} cargando={f.cargando}
+            vacio={fl.activos ? 'Ningún fabricante coincide con los filtros.' : 'Aún no hay fabricantes. Invita al primero.'} />
+        </>
       )}
       <ModalInvitar abierto={invitando} alCerrar={() => setInvitando(false)} alInvitar={f.invitar} />
       <ConfirmarAccion abierto={Boolean(confirmar)} titulo={confirmar?.accion === 'suspender' ? 'Suspender fabricante' : 'Reactivar fabricante'}

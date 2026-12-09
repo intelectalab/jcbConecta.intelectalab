@@ -1,5 +1,6 @@
-import { ArrowLeftRight, Boxes, Plus, Warehouse } from 'lucide-react'
+import { AlertTriangle, PackageCheck, PackageX, Plus, Warehouse } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -10,10 +11,31 @@ import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useAlmacen } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
 
 const select = 'w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20'
+
+/* Saldo por orden: la API envía todas las órdenes con recepción o movimientos; se filtran en el navegador. */
+const FILTROS = [
+  { clave: 'ubicacion', etiqueta: 'Ubicación', todos: 'Todas las ubicaciones', valor: (o) => o.ubicacion ?? 'Sin ubicación' },
+  { clave: 'envio', etiqueta: 'Ficha de envío', todos: 'Con y sin ficha de envío', valor: (o) => (o.con_envio ? 'Con ficha de envío' : 'Sin ficha de envío') },
+]
+const TARJETAS = [
+  { clave: 'unidades', prueba: (o) => o.saldo > 0, suma: (o) => o.saldo },
+  { clave: 'sin_envio', prueba: (o) => o.saldo > 0 && !o.con_envio },
+  { clave: 'sin_ingreso', prueba: (o) => o.ingresado === 0 },
+  { clave: 'despachadas', prueba: (o) => o.ingresado > 0 && o.saldo === 0 },
+]
+const TEXTO = (o) => [o.codigo, o.producto, o.ubicacion]
+
+/* Movimientos recientes (la API envía los últimos 50). */
+const FILTROS_MOV = [
+  { clave: 'tipo', etiqueta: 'Tipo', todos: 'Ingresos y salidas', valor: (m) => m.tipo },
+  { clave: 'ubicacion', etiqueta: 'Ubicación', todos: 'Todas las ubicaciones', valor: (m) => m.ubicacion },
+]
+const TEXTO_MOV = (m) => [m.codigo, m.orden, m.detalle]
 
 /** Almacén (JCB): saldo por orden, movimientos, ingreso y salida a despacho. */
 export default function Almacen() {
@@ -21,6 +43,9 @@ export default function Almacen() {
   const [modal, setModal] = useState(null) // { tipo: 'ingreso' } | { tipo: 'salida', orden }
   const d = lista.datos
   const ind = d?.indicadores
+  const f = useFiltrosLista(d?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const fm = useFiltrosLista(d?.movimientos, { filtros: FILTROS_MOV, texto: TEXTO_MOV })
+  const tarjeta = (clave) => ({ valor: d ? f.conteos[clave].toLocaleString('es-PE') : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnasSaldo = [
     { clave: 'codigo', titulo: 'Orden', render: (o) => <b className="whitespace-nowrap">{o.codigo}</b> },
@@ -52,16 +77,21 @@ export default function Almacen() {
           <Boton icono={Plus} disabled={!d?.ordenes.some((o) => o.puede_ingresar)} onClick={() => setModal({ tipo: 'ingreso' })}>Registrar ingreso</Boton></>} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <TarjetaIndicador etiqueta="Unidades en almacén" icono={Warehouse} valor={ind?.unidades ?? '—'} detalle="Saldo actual" />
-            <TarjetaIndicador etiqueta="Órdenes con mercadería" icono={Boxes} valor={ind?.ordenes_con_mercaderia ?? '—'} detalle="Con saldo pendiente de despacho" />
-            <TarjetaIndicador etiqueta="Movimientos" icono={ArrowLeftRight} valor={ind ? ind.ingresos + ind.salidas : '—'} detalle={ind ? `${ind.ingresos} ingresos · ${ind.salidas} salidas` : null} />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <TarjetaIndicador etiqueta="Unidades en almacén" icono={Warehouse} detalle="Saldo actual de las órdenes con mercadería" {...tarjeta('unidades')} />
+            <TarjetaIndicador etiqueta="Sin ficha de envío" icono={AlertTriangle} detalle="Con saldo, falta la ficha de envío" {...tarjeta('sin_envio')} />
+            <TarjetaIndicador etiqueta="Sin ingreso registrado" icono={PackageX} detalle="Recibidas sin movimiento" {...tarjeta('sin_ingreso')} />
+            <TarjetaIndicador etiqueta="Despachadas" icono={PackageCheck} detalle="Saldo en cero" {...tarjeta('despachadas')} />
           </div>
           <Tarjeta titulo="Saldo por orden">
-            <Tabla columnas={columnasSaldo} filas={d?.ordenes} cargando={lista.cargando} vacio="Sin mercadería en almacén." />
+            <BarraFiltros f={f} placeholder="Buscar orden, producto o ubicación" />
+            <Tabla columnas={columnasSaldo} filas={f.filtrados} cargando={lista.cargando}
+              vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Sin mercadería en almacén.'} />
           </Tarjeta>
-          <Tarjeta titulo="Movimientos recientes">
-            <Tabla columnas={columnasMov} filas={d?.movimientos} cargando={lista.cargando} vacio="Aún no hay movimientos." />
+          <Tarjeta titulo="Movimientos recientes" acciones={ind && <span className="text-xs text-texto-suave">{ind.ingresos} ingresos · {ind.salidas} salidas en total</span>}>
+            <BarraFiltros f={fm} placeholder="Buscar movimiento u orden" />
+            <Tabla columnas={columnasMov} filas={fm.filtrados} cargando={lista.cargando}
+              vacio={fm.activos ? 'Ningún movimiento coincide con los filtros.' : 'Aún no hay movimientos.'} />
           </Tarjeta>
         </div>
       )}

@@ -1,4 +1,7 @@
+import { CheckCircle2, ClipboardCheck, FileWarning, Star } from 'lucide-react'
+import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Cargando from '../../components/common/Cargando'
@@ -7,8 +10,19 @@ import EstadoVacio from '../../components/common/EstadoVacio'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
+import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
 import useEvaluacion from '../../hooks/useEvaluacion'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
+import { FABRICANTE } from '../../utils/estados'
+
+/* Filtros de la lista de fabricantes (la API los devuelve todos). */
+const FILTROS = [
+  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (x) => x.estado, opciones: Object.values(FABRICANTE).map((e) => ({ value: e, label: e })) },
+  { clave: 'rubro', etiqueta: 'Rubro', todos: 'Todos los rubros', valor: (x) => x.rubro },
+]
+const TEXTO = (x) => [x.razon_social, x.rubro]
+const enRevision = (x) => x.estado === FABRICANTE.EN_REVISION
 
 const ETIQUETA_DECISION = { aprobar: 'Aprobar', pedir_informacion: 'Pedir más información', rechazar: 'Rechazar' }
 
@@ -21,6 +35,16 @@ export default function EvaluacionFabricantes() {
   const ev = useEvaluacion(state?.id)
   const reglas = ev.lista.datos?.reglas
   const d = ev.detalle
+  // Las tarjetas dependen de las reglas de aprobación que envía la API.
+  const minimos = reglas?.documentos_minimos ?? 0
+  const tarjetas = useMemo(() => [
+    { clave: 'por_evaluar', prueba: enRevision },
+    { clave: 'faltan_documentos', prueba: (x) => enRevision(x) && x.documentos_verificados < minimos },
+    { clave: 'sin_puntaje', prueba: (x) => enRevision(x) && x.puntaje === null },
+    { clave: 'aprobados', prueba: (x) => x.estado === FABRICANTE.APROBADO },
+  ], [minimos])
+  const f = useFiltrosLista(ev.lista.datos?.fabricantes, { filtros: FILTROS, tarjetas, texto: TEXTO })
+  const tarjeta = (clave) => ({ valor: ev.lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   return (
     <div>
@@ -28,15 +52,22 @@ export default function EvaluacionFabricantes() {
         descripcion="Verifica el expediente de cada proveedor y decide su ingreso. Para aprobar: 4 documentos verificados y puntaje promedio mínimo de 3,0."
         acciones={<BotonActualizar alActualizar={ev.lista.recargar} cargando={ev.lista.cargando} />} />
       {ev.lista.error && <MensajeError mensaje={ev.lista.error} alReintentar={ev.lista.recargar} />}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TarjetaIndicador etiqueta="Por evaluar" icono={ClipboardCheck} detalle="En revisión, esperan tu decisión" {...tarjeta('por_evaluar')} />
+        <TarjetaIndicador etiqueta="Faltan documentos" icono={FileWarning} detalle={`En revisión, menos de ${minimos} verificados`} {...tarjeta('faltan_documentos')} />
+        <TarjetaIndicador etiqueta="Sin puntaje" icono={Star} detalle="En revisión, aún sin evaluar criterios" {...tarjeta('sin_puntaje')} />
+        <TarjetaIndicador etiqueta="Aprobados" icono={CheckCircle2} detalle="Pueden publicar" {...tarjeta('aprobados')} />
+      </div>
+      <BarraFiltros f={f} placeholder="Buscar fabricante o rubro" />
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="overflow-x-auto rounded-tarjeta border border-borde bg-superficie">
-          {ev.lista.cargando && !ev.lista.datos ? <Cargando /> : !ev.lista.datos?.fabricantes.length ? <EstadoVacio mensaje="Aún no hay fabricantes." /> : (
+          {ev.lista.cargando && !ev.lista.datos ? <Cargando /> : !f.filtrados.length ? <EstadoVacio mensaje={f.activos ? 'Ningún fabricante coincide con los filtros.' : 'Aún no hay fabricantes.'} /> : (
             <table className="w-full text-left text-sm">
               <thead className="bg-superficie-alt text-xs text-texto-suave">
                 <tr><th className="px-3 py-2 font-medium">Fabricante</th><th className="px-3 py-2 font-medium">Estado</th><th className="px-3 py-2 font-medium">Expediente</th><th className="px-3 py-2 font-medium">Puntaje</th></tr>
               </thead>
               <tbody>
-                {ev.lista.datos.fabricantes.map((x) => (
+                {f.filtrados.map((x) => (
                   <tr key={x.id} onClick={() => ev.seleccionar(x.id)} aria-selected={ev.seleccionado === x.id}
                     className={`cursor-pointer border-t border-borde ${ev.seleccionado === x.id ? 'bg-superficie-alt' : 'hover:bg-superficie-alt'}`}>
                     <td className="px-3 py-2"><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">{x.rubro}</div></td>

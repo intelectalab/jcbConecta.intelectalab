@@ -9,16 +9,18 @@ const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
  * config:
  *  - filtros: [{ clave, etiqueta, valor: (fila) => texto, opciones?: [{ value, label }], todos?: 'Todos los …' }]
  *    Sin opciones, se arman con los valores presentes en la lista.
- *  - tarjetas: [{ clave, prueba: (fila) => boolean }]. Al elegir una, la lista muestra solo esas filas.
+ *  - tarjetas: [{ clave, prueba: (fila) => boolean, suma?: (fila) => número }]. Al elegir una, la lista muestra solo esas filas.
+ *    Con suma, el conteo de la tarjeta es la suma de ese valor (por ejemplo, montos) en vez de la cantidad de filas.
  *  - texto: (fila) => [campos donde buscar].
+ *  - tarjetaInicial: clave de la tarjeta elegida al abrir la pantalla (por ejemplo, los casos en curso).
  *
  * Los números de cada tarjeta (conteo) se calculan sobre la lista ya filtrada por los desplegables y la búsqueda,
  * así se actualizan con cada filtro.
  */
-export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], texto } = {}) {
+export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], texto, tarjetaInicial = null } = {}) {
   const [valores, setValores] = useState({})
   const [busqueda, setBusqueda] = useState('')
-  const [tarjeta, setTarjeta] = useState(null)
+  const [tarjeta, setTarjeta] = useState(tarjetaInicial)
   const lista = useMemo(() => filas ?? [], [filas])
 
   const opciones = useMemo(() => Object.fromEntries(filtros.map((f) => {
@@ -36,7 +38,10 @@ export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], te
 
   const elegida = tarjetas.find((t) => t.clave === tarjeta)
   const filtrados = useMemo(() => (elegida ? base.filter(elegida.prueba) : base), [base, elegida])
-  const conteos = useMemo(() => Object.fromEntries(tarjetas.map((t) => [t.clave, base.filter(t.prueba).length])), [tarjetas, base])
+  const conteos = useMemo(() => Object.fromEntries(tarjetas.map((t) => {
+    const filas = base.filter(t.prueba)
+    return [t.clave, t.suma ? filas.reduce((total, fila) => total + (Number(t.suma(fila)) || 0), 0) : filas.length]
+  })), [tarjetas, base])
   const activos = Object.values(valores).filter(Boolean).length + (busqueda.trim() ? 1 : 0) + (tarjeta ? 1 : 0)
 
   return {

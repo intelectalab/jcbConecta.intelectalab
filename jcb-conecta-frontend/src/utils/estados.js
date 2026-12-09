@@ -16,3 +16,7 @@ export const CASO_TIPO = { RECLAMO: 'Reclamo', DEVOLUCION: 'Devolución', CANCEL
 export const RECEPCION = { CONFORME: 'Conforme', CON_OBSERVACIONES: 'Con observaciones' }
 export const REFERIDO = { INVITADO: 'Invitado', REGISTRADO: 'Registrado', EN_EVALUACION: 'En evaluación', CALIFICADO: 'Calificado', RECHAZADO: 'Rechazado' }
 export const TICKET = { ABIERTO: 'Abierto', RESPONDIDO: 'Respondido', CERRADO: 'Cerrado' }
+export const ANTICIPO = { PENDIENTE: 'Pendiente', EN_VERIFICACION: 'En verificación', CONFIRMADO: 'Confirmado', COMPROMETIDO: 'Comprometido', APLICADO: 'Aplicado' }
+export const ENVIO = { SIN_DATOS: 'Sin datos', EMBALADA: 'Embalada', EN_TRANSITO: 'En tránsito', ENTREGADA: 'Entregada' }
+export const COMPRADOR = { PENDIENTE: 'Pendiente', ACTIVO: 'Activo', SUSPENDIDO: 'Suspendido' }
+export const AUDIENCIA = { TODOS: 'Todos', COMPRADORES: 'Compradores', FABRICANTES: 'Fabricantes' }

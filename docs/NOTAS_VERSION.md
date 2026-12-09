@@ -1,5 +1,14 @@
 # JCB CONECTA - Notas de versión
 
+## Filtros y tarjetas dinámicas · Etapa 2 (08/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Pantallas de JCB:** las 23 tienen filtros desplegables, búsqueda y «Limpiar filtros». Las que muestran listas tienen además tarjetas que filtran al pulsarlas y se recalculan con los filtros.
+- **Pantallas compartidas:** Órdenes, Reclamos y Muestras también lo traen para compradores y fabricantes.
+- **Corrección:** una orden cancelada ya no muestra saldo por pagar al fabricante ni admite pagos.
+
+Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 2.
+
 ## Autoayuda por pantalla · Etapa 1 (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

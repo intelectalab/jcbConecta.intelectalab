@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { CheckCircle2, Clock, PackageCheck, Truck } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import Campo from '../../components/common/Campo'
@@ -10,9 +12,21 @@ import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useAuth } from '../../context/AuthContext'
 import { useMuestras } from '../../hooks/useCotizaciones'
+import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { MUESTRA } from '../../utils/estados'
 
-const INDICADORES = [MUESTRA.SOLICITADA, MUESTRA.ENVIADA, MUESTRA.RECIBIDA, MUESTRA.APROBADA]
+/* Tarjetas dinámicas por estado (la API envía todas las muestras visibles para el usuario; se filtran en el navegador). */
+const TARJETAS = [MUESTRA.SOLICITADA, MUESTRA.ENVIADA, MUESTRA.RECIBIDA, MUESTRA.APROBADA].map((e) => ({ clave: e, prueba: (m) => m.estado === e }))
+const DETALLE = {
+  [MUESTRA.SOLICITADA]: { icono: Clock, detalle: 'Falta el envío del fabricante' },
+  [MUESTRA.ENVIADA]: { icono: Truck, detalle: 'En camino al comprador' },
+  [MUESTRA.RECIBIDA]: { icono: PackageCheck, detalle: 'Falta la aprobación del comprador' },
+  [MUESTRA.APROBADA]: { icono: CheckCircle2, detalle: 'Listas para la compra' },
+}
+const ESTADO = { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (m) => m.estado }
+const COMPRADOR = { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (m) => m.comprador }
+const FABRICANTE = { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (m) => m.fabricante }
+const TEXTO = (m) => [m.codigo, m.producto, m.cotizacion, m.comprador, m.fabricante, m.guia]
 
 export default function Muestras() {
   const r = useMuestras()
@@ -20,6 +34,9 @@ export default function Muestras() {
   const tipo = usuario.empresa?.tipo
   const [envio, setEnvio] = useState(null)
   const [guia, setGuia] = useState('')
+  // Cada parte filtra por la contraparte; JCB, por ambas.
+  const filtros = useMemo(() => (tipo === 'comprador' ? [ESTADO, FABRICANTE] : tipo === 'fabricante' ? [ESTADO, COMPRADOR] : [ESTADO, COMPRADOR, FABRICANTE]), [tipo])
+  const f = useFiltrosLista(r.datos?.muestras, { filtros, tarjetas: TARJETAS, texto: TEXTO })
 
   const accion = async (id, a, g) => {
     if (await r.accion(id, a, g)) setEnvio(null)
@@ -49,10 +66,14 @@ export default function Muestras() {
     <div>
       <EncabezadoPagina titulo="Muestras" descripcion="Seguimiento de las muestras previas a la compra." acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error && <MensajeError mensaje={r.error} alReintentar={r.recargar} />}
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {INDICADORES.map((e) => <TarjetaIndicador key={e} etiqueta={e} valor={r.datos?.resumen[e] ?? '—'} detalle="muestras" />)}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {TARJETAS.map(({ clave }) => (
+          <TarjetaIndicador key={clave} etiqueta={`${clave}s`} icono={DETALLE[clave].icono} detalle={DETALLE[clave].detalle}
+            valor={r.datos ? f.conteos[clave] : '—'} activa={f.tarjeta === clave} alSeleccionar={() => f.elegirTarjeta(clave)} />
+        ))}
       </div>
-      <Tabla columnas={columnas} filas={r.datos?.muestras} cargando={r.cargando} vacio="Sin muestras" />
+      <BarraFiltros f={f} placeholder="Buscar muestra, producto, cotización o guía" />
+      <Tabla columnas={columnas} filas={f.filtrados} cargando={r.cargando} vacio={f.activos ? 'Ninguna muestra coincide con los filtros.' : 'Sin muestras'} />
       <Modal abierto={Boolean(envio)} titulo={`Enviar muestra ${envio?.codigo ?? ''}`} alCerrar={() => setEnvio(null)}
         pie={<><Boton variante="secundario" onClick={() => setEnvio(null)}>Cancelar</Boton><Boton disabled={!guia.trim()} onClick={() => accion(envio.id, 'enviar', guia)}>Marcar enviada</Boton></>}>
         <Campo etiqueta="Courier y guía de seguimiento" placeholder="Ej.: Olva · 4471288" value={guia} onChange={(e) => setGuia(e.target.value)} />
