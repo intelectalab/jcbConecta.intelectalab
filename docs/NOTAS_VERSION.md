@@ -1,5 +1,13 @@
 # JCB CONECTA - Notas de versión
 
+## Fase 2 · F2-2 Corrección de pagos simultáneos (09/12/2026) - publicado en el servidor de desarrollo
+
+### Qué incluye
+- **Pagos al fabricante:** si dos personas actúan a la vez sobre la misma solicitud, la segunda recibe un aviso y no cambia nada. Una solicitud ya no puede pagarse dos veces ni quedar rechazada después de pagada o aprobada después de rechazada.
+- Sin cambios en la base de datos ni en las pantallas.
+
+Detalle: `docs/CAMBIOS_F2_2.md`, sección 8.
+
 ## Fase 2 · F2-2 Pagos al fabricante y trading (08/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

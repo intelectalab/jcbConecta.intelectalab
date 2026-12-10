@@ -64,6 +64,9 @@ class PagoFabricanteService
         $this->exigirPagable($o, 'solicitud');
         DB::transaction(function () use ($s, $o, $user) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
+            // Se vuelve a leer con bloqueo: no se aprueba una solicitud que otro acaba de rechazar.
+            $s = SolicitudPagoFabricante::whereKey($s->id)->lockForUpdate()->first();
+            $this->exigirDecidible($s->estado, SolicitudPagoFabricante::SOLICITADO, $s->solicitado_por, $user, 'solicitud');
             // Un ajuste aprobado después de la solicitud pudo bajar el saldo: lo comprometido no puede superarlo.
             if ($o->comprometidoFabricante() > $o->saldoFabricante() + 0.001) {
                 throw ValidationException::withMessages(['solicitud' => 'Las solicitudes pendientes superan el saldo del fabricante ('.Formato::monto($o->saldoFabricante()).'). Rechaza esta y pide el monto correcto.']);
@@ -78,8 +81,16 @@ class PagoFabricanteService
     {
         $this->exigirNivel($user, 'aprobar');
         $this->exigirDecidible($s->estado, SolicitudPagoFabricante::SOLICITADO, $s->solicitado_por, $user, 'solicitud', SolicitudPagoFabricante::APROBADO);
-        $s->update(['estado' => SolicitudPagoFabricante::RECHAZADO, 'decidido_por' => $user->id, 'decidido_at' => now(), 'motivo_rechazo' => $motivo]);
-        $this->bitacora->registrar("Rechazó el pago {$s->codigo} ({$motivo})", self::BITACORA, $s);
+        $s = DB::transaction(function () use ($s, $motivo, $user) {
+            // Mismo orden de bloqueo que aprobar y pagar (orden, luego solicitud): no se rechaza una solicitud que se acaba de pagar.
+            Orden::whereKey($s->orden_id)->lockForUpdate()->first();
+            $s = SolicitudPagoFabricante::whereKey($s->id)->lockForUpdate()->first();
+            $this->exigirDecidible($s->estado, SolicitudPagoFabricante::SOLICITADO, $s->solicitado_por, $user, 'solicitud', SolicitudPagoFabricante::APROBADO);
+            $s->update(['estado' => SolicitudPagoFabricante::RECHAZADO, 'decidido_por' => $user->id, 'decidido_at' => now(), 'motivo_rechazo' => $motivo]);
+            $this->bitacora->registrar("Rechazó el pago {$s->codigo} ({$motivo})", self::BITACORA, $s);
+
+            return $s;
+        });
         if ($s->solicitante) {
             $this->notificaciones->enviar(collect([$s->solicitante]), null, "{$s->codigo} rechazado: {$motivo}", '/pagos-fabricante');
         }
@@ -97,6 +108,11 @@ class PagoFabricanteService
 
         $p = DB::transaction(function () use ($s, $o, $d, $comprobante) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
+            // Se vuelve a leer con bloqueo: dos registros simultáneos no pueden pagar la misma solicitud.
+            $s = SolicitudPagoFabricante::whereKey($s->id)->lockForUpdate()->first();
+            if ($s->estado !== SolicitudPagoFabricante::APROBADO) {
+                throw ValidationException::withMessages(['solicitud' => 'Solo se paga una solicitud aprobada.']);
+            }
             if ((float) $s->monto > $o->saldoFabricante() + 0.001) {
                 throw ValidationException::withMessages(['solicitud' => 'El pago supera el saldo por pagar al fabricante ('.Formato::monto($o->saldoFabricante()).').']);
             }

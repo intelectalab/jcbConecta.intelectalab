@@ -134,3 +134,14 @@ Decisiones aplicadas de `docs/ANALISIS_FASE2.md`:
 - `03_pago_registrado.jpg`: pago registrado; el saldo baja con el ajuste aprobado.
 - `04_cadena_trading.jpg`: cadena de OC-2612-001 con los pasos 1 a 4 cumplidos.
 - `05_mis_pagos_fabricante.jpg`: vista del fabricante.
+
+## 8. Corrección posterior: acciones simultáneas sobre una solicitud (09/12/2026)
+
+Hallado en la revisión de seguridad de F2-2. Registrar el pago, aprobar y rechazar comprobaban el estado de la solicitud antes de bloquearla. Dos acciones al mismo tiempo podían:
+- registrar dos pagos de la misma solicitud;
+- dejar «Rechazado» una solicitud ya pagada, con su pago guardado;
+- aprobar una solicitud que otra persona acababa de rechazar.
+
+Cambio en `PagoFabricanteService`: las tres acciones bloquean primero la orden y luego la solicitud, y vuelven a comprobar el estado dentro de la transacción. La segunda acción recibe el aviso de siempre («Solo se paga una solicitud aprobada.» o «Ya se decidió: está «…».») y no cambia nada.
+
+Sin cambios en la base de datos ni en el frontend. Pruebas: 100 de 100 (1231 comprobaciones).
