@@ -1,12 +1,30 @@
 # JCB CONECTA - Notas de versión
 
+## Documentación del proyecto (10/12/2026) - sin publicar
+
+### Qué incluye
+- **Entregables nuevos** en `docs/entregables/`: informe del proyecto de desarrollo de software, documentación técnica, manual de uso, guía de instalación y script repetible de base de datos para Workbench.
+- **Carpeta `docs` ordenada:** análisis en `docs/analisis/`, documentos de cambios en `docs/cambios/`, fuentes para regenerar los entregables en `docs/fuentes/`, e índice en `docs/README.md`.
+
+Detalle: `docs/README.md`.
+
+## Menú lateral con grupos plegables (10/12/2026) - sin publicar
+
+### Qué incluye
+- **Grupos plegables:** cada grupo del menú (por ejemplo «Operación», «Plataforma» o «Control») se pliega y se despliega pulsando su título.
+- **Se recuerda:** los grupos plegados siguen así al volver a entrar desde el mismo navegador.
+- **Sin perder la ubicación:** un grupo plegado sigue mostrando la pantalla abierta, y su título muestra cuántos pendientes tiene.
+- Sin cambios en la base de datos ni en la API.
+
+Detalle: `docs/cambios/CAMBIOS_MENU.md`.
+
 ## Fase 2 · F2-2 Corrección de pagos simultáneos (09/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
 - **Pagos al fabricante:** si dos personas actúan a la vez sobre la misma solicitud, la segunda recibe un aviso y no cambia nada. Una solicitud ya no puede pagarse dos veces ni quedar rechazada después de pagada o aprobada después de rechazada.
 - Sin cambios en la base de datos ni en las pantallas.
 
-Detalle: `docs/CAMBIOS_F2_2.md`, sección 8.
+Detalle: `docs/cambios/CAMBIOS_F2_2.md`, sección 8.
 
 ## Fase 2 · F2-2 Pagos al fabricante y trading (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -17,7 +35,7 @@ Detalle: `docs/CAMBIOS_F2_2.md`, sección 8.
 - **Mis pagos y saldos:** el fabricante ve lo cobrado, lo que falta cobrar, los ajustes y los comprobantes.
 - **Permisos:** Finanzas recibe «Aprobar» en Pagos. Hay dos módulos nuevos: «Compras y trading» y «Mis pagos y saldos».
 
-Detalle: `docs/CAMBIOS_F2_2.md`. Base de datos: sección 20 de `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`.
+Detalle: `docs/cambios/CAMBIOS_F2_2.md`. Base de datos: sección 20 de `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`.
 
 ## Filtros y tarjetas dinámicas · Etapa 3 (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -26,7 +44,7 @@ Detalle: `docs/CAMBIOS_F2_2.md`. Base de datos: sección 20 de `docs/DOCUMENTACI
 - **Inicio:** los indicadores llevan a su pantalla, y algunos la abren ya filtrada (por ejemplo, «Por aceptar»).
 - **Sin pestañas:** Mis cotizaciones y Solicitudes cambian sus pestañas por tarjetas.
 
-Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 3.
+Detalle: `docs/cambios/CAMBIOS_AUTOAYUDA.md`, etapa 3.
 
 ## Filtros y tarjetas dinámicas · Etapa 2 (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -35,7 +53,7 @@ Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 3.
 - **Pantallas compartidas:** Órdenes, Reclamos y Muestras también lo traen para compradores y fabricantes.
 - **Corrección:** una orden cancelada ya no muestra saldo por pagar al fabricante ni admite pagos.
 
-Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 2.
+Detalle: `docs/cambios/CAMBIOS_AUTOAYUDA.md`, etapa 2.
 
 ## Autoayuda por pantalla · Etapa 1 (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -49,7 +67,7 @@ Detalle: `docs/CAMBIOS_AUTOAYUDA.md`, etapa 2.
 - **Componentes para filtros desplegables y tarjetas dinámicas:** se aplican en las etapas 2 y 3.
 - **Configuración:** la vigencia de invitaciones ahora dice que es la de los fabricantes invitados (SQL sección 19).
 
-Detalle: `docs/CAMBIOS_AUTOAYUDA.md`.
+Detalle: `docs/cambios/CAMBIOS_AUTOAYUDA.md`.
 
 ## Revisión general del diseño (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -62,7 +80,7 @@ Detalle: `docs/CAMBIOS_AUTOAYUDA.md`.
 - **ADVANCE CONTROL:** «Cerrar» pasa a botón secundario.
 - **Panel temporal de diseño:** ya no tapa «Cerrar sesión».
 
-Detalle: `docs/CAMBIOS_DISENO.md`.
+Detalle: `docs/cambios/CAMBIOS_DISENO.md`.
 
 ## Estructura de la aplicación (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -73,7 +91,7 @@ Detalle: `docs/CAMBIOS_DISENO.md`.
 - **Barra superior:** sección y pantalla actual, e iniciales del usuario.
 - **Tablas:** encabezados sin mayúsculas.
 
-Detalle: `docs/CAMBIOS_DISENO.md`.
+Detalle: `docs/cambios/CAMBIOS_DISENO.md`.
 
 ## Pantallas de acceso: la costura (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -82,7 +100,7 @@ Detalle: `docs/CAMBIOS_DISENO.md`.
 - **Formulario:** sin tarjeta, con títulos en Archivo expandida.
 - **Fuente:** incluida en el proyecto, sin servicios externos.
 
-Detalle: `docs/CAMBIOS_DISENO.md`.
+Detalle: `docs/cambios/CAMBIOS_DISENO.md`.
 
 ## Fase 2 · F2-1 Control interno y postventa (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -97,7 +115,7 @@ Detalle: `docs/CAMBIOS_DISENO.md`.
   - La orden cancelada no avanza ni suma en indicadores.
 - **Feriados y plazos:** feriados por año en Configuración y plazos de 5, 7 y 3 días hábiles, configurables.
 
-Detalle: `docs/CAMBIOS_F2_1.md`. SQL: sección 18.
+Detalle: `docs/cambios/CAMBIOS_F2_1.md`. SQL: sección 18.
 
 ## Diseño con la marca JCB (08/12/2026) - publicado en el servidor de desarrollo
 
@@ -115,7 +133,7 @@ Detalle: `docs/CAMBIOS_F2_1.md`. SQL: sección 18.
   - Trae combinaciones listas y un botón para volver al diseño JCB.
   - La prueba se guarda solo en el navegador de quien la hace.
 
-Detalle: `docs/CAMBIOS_DISENO.md`.
+Detalle: `docs/cambios/CAMBIOS_DISENO.md`.
 
 ## Revisión general · Correcciones E7 a E35 (07/12/2026) - sin desplegar
 
@@ -144,7 +162,7 @@ Detalle: `docs/CAMBIOS_DISENO.md`.
   - Iconos en lugar de símbolos.
   - Límites de archivo unificados.
   - Toda la lógica de las pantallas pasa por hooks.
-- Detalle por código en `docs/CAMBIOS_REVISION.md`.
+- Detalle por código en `docs/cambios/CAMBIOS_REVISION.md`.
 
 ### Base de datos
 Migración `2026_12_14_100000_ajustes_revision_general`. Documentada en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, sección 17.

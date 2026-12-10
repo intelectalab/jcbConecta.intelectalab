@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de instalación - JCB CONECTA</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1b2430; line-height: 1.5; }
+  h1 { font-size: 24pt; color: #1b2430; margin: 0 0 4px; letter-spacing: 1px; }
+  h2 { font-size: 14pt; color: #1b2430; border-bottom: 2px solid #b88f51; padding-bottom: 3px; margin-top: 26px; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; color: #8a6a3a; margin-top: 16px; page-break-after: avoid; }
+  p, li { margin: 4px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f4efe6; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #1b2430; color: #eee6d8; padding: 9px 11px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; page-break-inside: avoid; margin: 6px 0 10px; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #d8cdb9; padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: #f1e7d6; color: #1b2430; }
+  .portada { text-align: center; padding-top: 62mm; page-break-after: always; }
+  .portada .marca { display: inline-block; background: #1b2430; color: #b88f51; font-size: 30pt; font-weight: 700; letter-spacing: 4px; padding: 14px 28px; border-radius: 8px; }
+  .portada .sub { font-size: 13pt; color: #475569; margin-top: 10px; }
+  .portada .titulo { margin-top: 26px; font-size: 18pt; color: #b88f51; font-weight: 600; }
+  .portada .linea { width: 90mm; height: 3px; background: #b88f51; margin: 14px auto 0; }
+  .portada .datos { margin-top: 62mm; font-size: 10pt; color: #64748b; }
+  .nota { border-left: 4px solid #b88f51; background: #faf5ec; padding: 7px 10px; margin: 10px 0; page-break-inside: avoid; }
+  .info { border-left: 4px solid #1b2430; background: #eef1f5; padding: 7px 10px; margin: 10px 0; page-break-inside: avoid; }
+  .indice ol { columns: 2; column-gap: 28px; }
+  .salto { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div class="marca">JCB CONECTA</div>
+  <div class="sub">Plataforma que conecta compradores con fabricantes verificados de Gamarra</div>
+  <div class="titulo">Guía de instalación</div>
+  <div class="linea"></div>
+  <div class="datos">Backend Laravel 13 &nbsp;·&nbsp; Frontend React 19 + Vite &nbsp;·&nbsp; MySQL 8<br>Versión del sistema: rama <code>main</code>, hasta la fase F2-2<br>Fecha del documento: 10 de diciembre de 2026</div>
+</div>
+
+<div class="indice">
+<h2>Contenido</h2>
+<ol>
+  <li>Requisitos</li>
+  <li>Obtener el código</li>
+  <li>Base de datos</li>
+  <li>Backend (Laravel)</li>
+  <li>Frontend (React)</li>
+  <li>Servidor web (nginx y PHP-FPM)</li>
+  <li>Tareas programadas y colas</li>
+  <li>Primer acceso</li>
+  <li>Instalación local de desarrollo</li>
+  <li>Actualización a una nueva versión</li>
+  <li>Respaldos y restauración</li>
+  <li>Verificación posterior</li>
+  <li>Problemas frecuentes</li>
+</ol>
+</div>
+
+<div class="info">Convenciones de esta guía: los valores entre <code>&lt;&gt;</code> son datos que usted debe reemplazar (por ejemplo <code>&lt;usuario_bd&gt;</code>). El dominio de ejemplo es el del servidor de desarrollo, <code>conecta-peru.intelectalab.com</code>; cámbielo por el dominio real. El sistema se instala en <code>/var/www/conecta</code> y lo ejecuta el usuario de sistema <code>conecta</code>. Los comandos de servidor se ejecutan como <code>root</code> o con <code>sudo</code>.</div>
+
+<h2>1. Requisitos</h2>
+<h3>1.1 Servidor</h3>
+<ul>
+  <li>Ubuntu 24.04 con acceso <code>sudo</code>, al menos 2 GB de RAM y 20 GB de disco libres (los videos de fabricantes pueden pesar hasta 100 MB cada uno).</li>
+  <li>Un dominio o subdominio apuntando a la IP del servidor (registro DNS tipo A).</li>
+  <li>Salida a internet durante la instalación (paquetes, Composer y npm).</li>
+  <li>Datos de un servidor de correo SMTP. <b>Pendiente:</b> aún no se ha definido; mientras tanto el sistema registra los correos en el log y no los envía (ver sección 4.2).</li>
+</ul>
+<h3>1.2 Software</h3>
+<table>
+  <tr><th>Componente</th><th>Versión</th><th>Uso</th></tr>
+  <tr><td>PHP (FPM y consola)</td><td>8.3 o superior (en el servidor: 8.4)</td><td>Backend Laravel 13</td></tr>
+  <tr><td>Composer</td><td>2.x</td><td>Dependencias del backend</td></tr>
+  <tr><td>MySQL</td><td>8.0</td><td>Base de datos <code>jcb_conecta</code></td></tr>
+  <tr><td>Node.js y npm</td><td>20.19 o superior (recomendado 22)</td><td>Solo para compilar el frontend (Vite 8)</td></tr>
+  <tr><td>nginx</td><td>1.24 o superior</td><td>Sitio web y proxy a PHP-FPM</td></tr>
+  <tr><td>certbot</td><td>cualquiera reciente</td><td>Certificado HTTPS de Let's Encrypt</td></tr>
+  <tr><td>git</td><td>2.x</td><td>Obtener y actualizar el código</td></tr>
+</table>
+<h3>1.3 Paquetes en Ubuntu</h3>
+<pre><code>sudo apt update &amp;&amp; sudo apt upgrade -y
+sudo apt install -y nginx mysql-server git unzip curl software-properties-common certbot python3-certbot-nginx
+sudo add-apt-repository -y ppa:ondrej/php
+sudo apt install -y php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml php8.4-curl \
+  php8.4-zip php8.4-gd php8.4-intl php8.4-bcmath php8.4-opcache
+curl -sS https://getcomposer.org/installer | php &amp;&amp; sudo mv composer.phar /usr/local/bin/composer
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - &amp;&amp; sudo apt install -y nodejs</code></pre>
+<p>Extensiones de PHP que usa el sistema: <code>gd</code> y <code>dom</code> (PDF con DomPDF), <code>zip</code> y <code>xml</code> (Excel), <code>mbstring</code>, <code>intl</code>, <code>bcmath</code>, <code>curl</code>, <code>fileinfo</code> y <code>pdo_mysql</code>. Compruebe que están activas:</p>
+<pre><code>php8.4 -m | grep -E '^(gd|dom|zip|xml|mbstring|intl|bcmath|curl|fileinfo|pdo_mysql)$'      # deben salir las 10</code></pre>
+<div class="nota">Si el servidor tiene varias versiones de PHP, use siempre <code>php8.4</code> en lugar de <code>php</code> en los comandos de esta guía.</div>
+
+<h2>2. Obtener el código</h2>
+<p>Cree el usuario de sistema que será dueño de la aplicación y clone el repositorio en la rama <code>main</code>:</p>
+<pre><code>sudo adduser --system --group --home /var/www/conecta --shell /bin/bash conecta
+sudo git clone -b main &lt;url_del_repositorio&gt; /var/www/conecta
+sudo chown -R conecta:conecta /var/www/conecta</code></pre>
+<p>Si el repositorio es privado, use una clave de despliegue de <b>solo lectura</b> registrada en el proveedor de git (por ejemplo con un alias en <code>/root/.ssh/config</code>). No use claves personales.</p>
+<p>Estructura del repositorio:</p>
+<table>
+  <tr><th>Carpeta</th><th>Contenido</th></tr>
+  <tr><td><code>jcb-conecta-backend/</code></td><td>API Laravel 13 (Sanctum, DomPDF, Excel, verificación en dos pasos).</td></tr>
+  <tr><td><code>jcb-conecta-frontend/</code></td><td>Aplicación React 19 + Vite + Tailwind. Se compila a <code>dist/</code>.</td></tr>
+  <tr><td><code>docs/</code></td><td>Documentación, despliegue y scripts SQL de referencia.</td></tr>
+</table>
+
+<h2>3. Base de datos</h2>
+<h3>3.1 Crear la base y su usuario</h3>
+<pre><code>sudo mysql_secure_installation
+sudo mysql</code></pre>
+<p>Dentro de MySQL (reemplace los valores y guarde la contraseña en un lugar seguro, fuera del repositorio):</p>
+<pre><code>CREATE DATABASE jcb_conecta CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER '&lt;usuario_bd&gt;'@'localhost' IDENTIFIED BY '&lt;contrasena_bd&gt;';
+GRANT ALL PRIVILEGES ON jcb_conecta.* TO '&lt;usuario_bd&gt;'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;</code></pre>
+<div class="nota">El usuario de la base debe tener permisos solo sobre <code>jcb_conecta</code>. Si el servidor aloja otros sistemas, no reutilice sus usuarios. MySQL debe escuchar solo en <code>127.0.0.1</code>; no abra el puerto 3306 a internet. Para usar MySQL Workbench, conéctese por túnel SSH.</div>
+<h3>3.2 Crear las tablas</h3>
+<p>Hay dos formas. Use <b>una sola</b>:</p>
+<ol>
+  <li><b>Migraciones de Laravel (recomendada).</b> Se ejecutan en la sección 4.4 con <code>php artisan migrate --force</code>. Crean todas las tablas, los roles, los módulos y los permisos por rol.</li>
+  <li><b>Script repetible para MySQL Workbench:</b> <code>docs/ACTUALIZACION_BD_WORKBENCH.sql</code>. Ábralo en Workbench (conectado por túnel SSH) o ejecútelo desde el servidor, completo:
+<pre><code>mysql -u &lt;usuario_bd&gt; -p jcb_conecta &lt; /var/www/conecta/docs/ACTUALIZACION_BD_WORKBENCH.sql</code></pre>
+  Después compruebe que Laravel no ve migraciones pendientes (sección 4.4, <code>migrate:status</code>).</li>
+</ol>
+<p>El archivo <code>docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql</code> documenta en SQL lo que hace cada migración (cambio, verificación y reversión). Sirve para revisar y auditar; la fuente que se ejecuta en los entornos es <code>php artisan migrate</code>.</p>
+
+<h2>4. Backend (Laravel)</h2>
+<h3>4.1 Dependencias</h3>
+<pre><code>cd /var/www/conecta/jcb-conecta-backend
+sudo -u conecta composer install --no-dev --optimize-autoloader --no-interaction
+sudo -u conecta cp .env.example .env</code></pre>
+<h3>4.2 Archivo .env</h3>
+<p>Edite <code>/var/www/conecta/jcb-conecta-backend/.env</code>. Variables que debe revisar:</p>
+<table>
+  <tr><th>Variable</th><th>Valor en el servidor</th></tr>
+  <tr><td><code>APP_NAME</code></td><td><code>"JCB CONECTA"</code>. También es el emisor que ve el usuario en su app autenticadora.</td></tr>
+  <tr><td><code>APP_ENV</code>, <code>APP_DEBUG</code></td><td><code>production</code> y <code>false</code>.</td></tr>
+  <tr><td><code>APP_KEY</code></td><td>Se genera en 4.3. No la copie de otro entorno.</td></tr>
+  <tr><td><code>APP_URL</code>, <code>FRONTEND_URL</code></td><td><code>https://&lt;dominio&gt;</code> en las dos. CORS solo acepta el origen de <code>FRONTEND_URL</code>.</td></tr>
+  <tr><td><code>DB_CONNECTION</code>, <code>DB_HOST</code>, <code>DB_PORT</code></td><td><code>mysql</code>, <code>127.0.0.1</code>, <code>3306</code>.</td></tr>
+  <tr><td><code>DB_DATABASE</code>, <code>DB_USERNAME</code>, <code>DB_PASSWORD</code></td><td><code>jcb_conecta</code>, <code>&lt;usuario_bd&gt;</code>, <code>&lt;contrasena_bd&gt;</code> (sección 3.1).</td></tr>
+  <tr><td><code>LOG_STACK</code>, <code>LOG_LEVEL</code></td><td><code>daily</code> y <code>warning</code>.</td></tr>
+  <tr><td><code>SESSION_ENCRYPT</code></td><td><code>true</code>.</td></tr>
+  <tr><td><code>CACHE_STORE</code>, <code>QUEUE_CONNECTION</code></td><td>Deje los valores de <code>.env.example</code> (tablas de la base de datos).</td></tr>
+  <tr><td><code>MAIL_MAILER</code></td><td><code>log</code> mientras no haya SMTP. Con SMTP: <code>smtp</code> y complete <code>MAIL_HOST</code>, <code>MAIL_PORT</code>, <code>MAIL_SCHEME</code>, <code>MAIL_USERNAME</code>, <code>MAIL_PASSWORD</code>, <code>MAIL_FROM_ADDRESS</code>, <code>MAIL_FROM_NAME</code>.</td></tr>
+  <tr><td><code>TOKEN_VENCIMIENTO_MINUTOS</code>, <code>SESION_INACTIVIDAD_MINUTOS</code></td><td>Duración del token de acceso y cierre por inactividad.</td></tr>
+  <tr><td><code>LOGIN_MAX_INTENTOS</code> (y opcionales <code>LOGIN_MAX_POR_IP</code>, <code>LOGIN_MAX_POR_CORREO</code>, <code>LOGIN_BLOQUEO_CORREO_MINUTOS</code>)</td><td>Límites contra intentos de ingreso repetidos.</td></tr>
+  <tr><td><code>JCB_RAZON_SOCIAL</code>, <code>JCB_RUC</code>, <code>JCB_DIRECCION</code>, <code>JCB_ALMACEN</code></td><td>Datos legales que salen en los PDF. <b>Pendientes</b>: sin ellos los PDF muestran "JCB CONECTA" sin RUC ni dirección.</td></tr>
+  <tr><td><code>ADMIN_INICIAL_NOMBRE</code>, <code>ADMIN_INICIAL_CORREO</code>, <code>ADMIN_INICIAL_PASSWORD</code></td><td>Datos del primer administrador (sección 8).</td></tr>
+</table>
+<div class="nota"><b>Correo pendiente.</b> Con <code>MAIL_MAILER=log</code> no llegan los avisos ni la recuperación de contraseña: los mensajes quedan en <code>storage/logs</code>. Cuando se configure SMTP, cambie las variables <code>MAIL_*</code> y ejecute <code>php artisan config:cache</code>.</div>
+<h3>4.3 Clave, enlace de almacenamiento y permisos</h3>
+<pre><code>cd /var/www/conecta/jcb-conecta-backend
+sudo -u conecta php8.4 artisan key:generate
+sudo -u conecta php8.4 artisan storage:link
+chown conecta:conecta .env &amp;&amp; chmod 640 .env
+chown -R conecta:conecta storage bootstrap/cache
+chmod -R ug+rwX storage bootstrap/cache</code></pre>
+<p>Los documentos y videos que suben los usuarios se guardan en <code>storage/app/private</code> y se entregan a través de la API, con control de permisos. Nunca deben quedar dentro de <code>public/</code>.</p>
+<div class="nota"><b>Guarde una copia de <code>APP_KEY</code> fuera del servidor.</b> Cifra el secreto de la verificación en dos pasos de cada usuario y las sesiones. Si se pierde o cambia, todos los usuarios con verificación en dos pasos tendrán que volver a configurarla.</div>
+<h3>4.4 Migraciones y cachés</h3>
+<pre><code>sudo -u conecta php8.4 artisan migrate --force
+sudo -u conecta php8.4 artisan migrate:status | grep -c Pending      # debe mostrar 0</code></pre>
+<p>Cree el administrador inicial antes de guardar la configuración en caché (sección 8.1). Luego:</p>
+<pre><code>sudo -u conecta php8.4 artisan config:cache
+sudo -u conecta php8.4 artisan route:cache
+sudo -u conecta php8.4 artisan view:cache</code></pre>
+
+<h2>5. Frontend (React)</h2>
+<p>Las variables <code>VITE_*</code> se incrustan en los archivos al compilar: si cambian, hay que volver a compilar. Cree <code>/var/www/conecta/jcb-conecta-frontend/.env.production</code> (está fuera de git):</p>
+<table>
+  <tr><th>Variable</th><th>Valor</th></tr>
+  <tr><td><code>VITE_API_URL</code></td><td><code>https://&lt;dominio&gt;/api</code></td></tr>
+  <tr><td><code>VITE_APP_NAME</code></td><td><code>"JCB CONECTA"</code></td></tr>
+  <tr><td><code>VITE_CONTROLES_DISENO</code></td><td><code>true</code> solo en el servidor de desarrollo, mientras se elige el diseño final (panel temporal de logo y colores). En producción, <code>false</code> u omitida.</td></tr>
+</table>
+<pre><code>cd /var/www/conecta/jcb-conecta-frontend
+sudo -u conecta -H npm ci --no-audit --no-fund
+sudo -u conecta -H npm run build
+ls dist/index.html      # debe existir</code></pre>
+<p>El resultado queda en <code>jcb-conecta-frontend/dist</code>, que es lo que sirve nginx. Node.js no se necesita en tiempo de ejecución.</p>
+
+<h2>6. Servidor web (nginx y PHP-FPM)</h2>
+<h3>6.1 Pool propio de PHP-FPM</h3>
+<p>El sistema usa su propio pool, que corre como el usuario <code>conecta</code> y permite subir videos de hasta 100 MB sin cambiar la configuración de otros sitios del servidor. Cree <code>/etc/php/8.4/fpm/pool.d/conecta.conf</code>:</p>
+<pre><code>[conecta]
+user = conecta
+group = conecta
+listen = /run/php/php8.4-fpm-conecta.sock
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 10
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 4
+php_admin_value[upload_max_filesize] = 110M
+php_admin_value[post_max_size] = 120M
+php_admin_value[memory_limit] = 512M
+php_admin_value[date.timezone] = America/Lima</code></pre>
+<pre><code>sudo systemctl restart php8.4-fpm
+ls /run/php/php8.4-fpm-conecta.sock      # debe existir</code></pre>
+<h3>6.2 Sitio nginx</h3>
+<p>El sitio sirve el frontend compilado y envía <code>/api</code> y <code>/up</code> a Laravel. Cree <code>/etc/nginx/sites-available/conecta-peru.conf</code> (ejemplo con el dominio de desarrollo):</p>
+<pre><code>server {
+    listen 80;
+    server_name conecta-peru.intelectalab.com;
+    root /var/www/conecta/jcb-conecta-frontend/dist;
+    index index.html;
+    client_max_body_size 110M;
+
+    # API y comprobación de salud: Laravel
+    location ~ ^/(api|up)(/|$) {
+        root /var/www/conecta/jcb-conecta-backend/public;
+        try_files $uri /index.php?$query_string;
+    }
+    location = /index.php {
+        root /var/www/conecta/jcb-conecta-backend/public;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root/index.php;
+        fastcgi_pass unix:/run/php/php8.4-fpm-conecta.sock;
+        fastcgi_read_timeout 120;
+    }
+
+    # Recursos compilados con huella: caché de un año
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Archivos ocultos (.env, .git): prohibidos
+    location ~ /\.(?!well-known) { deny all; }
+
+    # Rutas del frontend (React Router)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}</code></pre>
+<pre><code>sudo ln -s /etc/nginx/sites-available/conecta-peru.conf /etc/nginx/sites-enabled/
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre>
+<div class="nota">Si el servidor aloja otros sitios, no borre <code>sites-enabled/default</code> ni modifique sus archivos. Este sitio solo agrega su propio archivo y su propio pool.</div>
+<h3>6.3 Certificado HTTPS</h3>
+<pre><code>sudo certbot --nginx -d conecta-peru.intelectalab.com --redirect
+sudo certbot renew --dry-run      # comprueba la renovación automática</code></pre>
+<p>certbot agrega el bloque <code>listen 443 ssl</code> y la redirección de HTTP a HTTPS. El certificado se renueva solo.</p>
+<h3>6.4 Firewall</h3>
+<pre><code>sudo ufw allow OpenSSH
+sudo ufw allow 'Nginx Full'
+sudo ufw enable</code></pre>
+
+<h2>7. Tareas programadas y colas</h2>
+<p>El sistema define dos tareas en <code>routes/console.php</code>:</p>
+<table>
+  <tr><th>Frecuencia</th><th>Comando</th><th>Qué hace</th></tr>
+  <tr><td>Cada hora</td><td><code>cotizaciones:vencer</code></td><td>Marca como vencidas las cotizaciones respondidas fuera de su validez.</td></tr>
+  <tr><td>Diario, 00:10</td><td><code>premios:vencer</code></td><td>Vence los premios de referidos (plan superior temporal y beneficios).</td></tr>
+</table>
+<p>Para que corran, agregue el programador de Laravel al cron del usuario <code>conecta</code>:</p>
+<pre><code>sudo crontab -u conecta -e
+# agregar esta línea:
+* * * * * cd /var/www/conecta/jcb-conecta-backend &amp;&amp; php8.4 artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</code></pre>
+<pre><code>cd /var/www/conecta/jcb-conecta-backend &amp;&amp; sudo -u conecta php8.4 artisan schedule:list      # deben salir las 2 tareas</code></pre>
+<div class="info"><b>Colas:</b> no hace falta un proceso <code>queue:work</code>. Ninguna notificación ni trabajo del sistema se envía a la cola; todo se procesa en la misma petición. Si en una versión futura se agregan trabajos en cola, habrá que configurar un servicio de systemd o Supervisor para el worker.</div>
+
+<h2>8. Primer acceso</h2>
+<h3>8.1 Administrador inicial</h3>
+<p>El sistema no trae usuarios ni datos de ejemplo. El primer administrador se crea con las variables <code>ADMIN_INICIAL_*</code> del <code>.env</code>:</p>
+<ol>
+  <li>Complete en el <code>.env</code> <code>ADMIN_INICIAL_NOMBRE</code>, <code>ADMIN_INICIAL_CORREO</code> y <code>ADMIN_INICIAL_PASSWORD</code> (contraseña temporal y robusta).</li>
+  <li>Ejecute el seeder <b>sin la configuración en caché</b> (el seeder lee el <code>.env</code> directamente):
+<pre><code>cd /var/www/conecta/jcb-conecta-backend
+sudo -u conecta php8.4 artisan config:clear
+sudo -u conecta php8.4 artisan db:seed --force      # "Administrador inicial listo: ..."
+sudo -u conecta php8.4 artisan config:cache</code></pre></li>
+  <li>Una vez que el administrador ingresó y cambió su contraseña, borre el valor de <code>ADMIN_INICIAL_PASSWORD</code> del <code>.env</code> y vuelva a ejecutar <code>config:cache</code>.</li>
+</ol>
+<p>El seeder se puede repetir sin duplicar: actualiza el usuario con ese correo y lo reactiva. No lo vuelva a ejecutar después de borrar la contraseña del <code>.env</code>, porque se detiene con el aviso "Define ADMIN_INICIAL_CORREO y ADMIN_INICIAL_PASSWORD en el .env."</p>
+<h3>8.2 Verificación en dos pasos obligatoria para usuarios internos</h3>
+<p>Los usuarios internos de JCB (administrador, finanzas y demás roles internos) deben usar verificación en dos pasos. Compradores y fabricantes pueden activarla de forma voluntaria desde su cuenta.</p>
+<ol>
+  <li>Instale en el celular una app autenticadora (Google Authenticator, Microsoft Authenticator u otra compatible con TOTP).</li>
+  <li>Ingrese en <code>https://&lt;dominio&gt;</code> con el correo y la contraseña del administrador inicial.</li>
+  <li>El sistema muestra un código QR. Escanéelo con la app; aparece como <b>JCB CONECTA</b>.</li>
+  <li>Escriba el código de 6 dígitos que muestra la app. A partir de ese momento cada ingreso pide la contraseña y el código.</li>
+  <li>Cambie la contraseña temporal desde su cuenta.</li>
+  <li>Desde <b>Equipo y permisos</b>, cree a los demás usuarios internos y revise los permisos por rol.</li>
+</ol>
+<div class="nota">La hora del servidor y la del celular deben estar sincronizadas: los códigos cambian cada 30 segundos. Compruebe con <code>timedatectl</code> que <code>System clock synchronized</code> diga <code>yes</code>.</div>
+
+<h2>9. Instalación local de desarrollo</h2>
+<p>En el equipo de desarrollo (Windows) se usa MySQL 8 en Docker, PHP de XAMPP y el servidor de Vite.</p>
+<h3>9.1 MySQL en Docker</h3>
+<pre><code>docker run -d --name jcb-conecta-mysql -p 3307:3306 ^
+  -e MYSQL_ROOT_PASSWORD=&lt;contrasena_root&gt; -e MYSQL_DATABASE=jcb_conecta ^
+  -e MYSQL_USER=&lt;usuario_bd&gt; -e MYSQL_PASSWORD=&lt;contrasena_bd&gt; ^
+  --restart unless-stopped mysql:8.0</code></pre>
+<p>En el <code>.env</code> local: <code>DB_HOST=127.0.0.1</code>, <code>DB_PORT=3307</code>. Si al retomar el trabajo MySQL no responde, inicie Docker Desktop: el contenedor vuelve con sus datos.</p>
+<h3>9.2 Backend</h3>
+<pre><code>cd jcb-conecta-backend
+composer install
+copy .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed</code></pre>
+<p>En el <code>.env</code> local use <code>APP_URL=http://127.0.0.1:8000</code> y <code>FRONTEND_URL=http://localhost:5173</code>. Para poder subir videos de 100 MB, inicie PHP con límites ampliados (es lo que hace la configuración <code>backend</code> de <code>.claude/launch.json</code>):</p>
+<pre><code>cd jcb-conecta-backend\public
+php -d upload_max_filesize=110M -d post_max_size=120M -d memory_limit=512M ^
+  -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php</code></pre>
+<p><code>php artisan serve</code> también funciona, pero con los límites de subida del <code>php.ini</code> de XAMPP.</p>
+<h3>9.3 Frontend</h3>
+<p>Cree <code>jcb-conecta-frontend/.env</code> a partir de <code>.env.example</code> con <code>VITE_API_URL=http://127.0.0.1:8000/api</code> y ejecute:</p>
+<pre><code>cd jcb-conecta-frontend
+npm install
+npm run dev      # http://localhost:5173</code></pre>
+
+<h2>10. Actualización a una nueva versión</h2>
+<p>Ejecute en el servidor, como <code>root</code>, en este orden:</p>
+<ol>
+  <li><b>Respaldo de la base</b> (obligatorio antes de migrar):
+<pre><code>mysqldump --single-transaction jcb_conecta | gzip &gt; /root/respaldo-conecta-$(date +%F).sql.gz</code></pre></li>
+  <li><b>Código y dependencias del backend:</b>
+<pre><code>cd /var/www/conecta
+git pull                      # rama main
+chown -R conecta:conecta /var/www/conecta
+
+cd jcb-conecta-backend
+sudo -u conecta composer install --no-dev --optimize-autoloader --no-interaction</code></pre></li>
+  <li><b>Mantenimiento, migraciones y cachés:</b>
+<pre><code>sudo -u conecta php8.4 artisan down
+sudo -u conecta php8.4 artisan migrate --force
+sudo -u conecta php8.4 artisan config:cache
+sudo -u conecta php8.4 artisan route:cache
+sudo -u conecta php8.4 artisan view:cache
+sudo -u conecta php8.4 artisan up</code></pre></li>
+  <li><b>Frontend:</b>
+<pre><code>cd ../jcb-conecta-frontend
+sudo -u conecta -H npm ci --no-audit --no-fund
+sudo -u conecta -H npm run build</code></pre></li>
+  <li><b>Recargar PHP-FPM</b> para liberar el OPcache:
+<pre><code>systemctl reload php8.4-fpm</code></pre></li>
+  <li>Haga la verificación de la sección 12.</li>
+</ol>
+<p>Si la versión trae variables nuevas en <code>.env.example</code>, agréguelas al <code>.env</code> antes del paso 3. Revise también <code>docs/NOTAS_VERSION.md</code>.</p>
+<p>Si prefiere aplicar los cambios de base desde Workbench, ejecute <code>docs/ACTUALIZACION_BD_WORKBENCH.sql</code> completo en lugar de <code>migrate --force</code> y luego confirme con <code>php8.4 artisan migrate:status</code> que no quedan pendientes.</p>
+
+<h2>11. Respaldos y restauración</h2>
+<h3>11.1 Qué respaldar</h3>
+<table>
+  <tr><th>Elemento</th><th>Ubicación</th><th>Por qué</th></tr>
+  <tr><td>Base de datos</td><td><code>jcb_conecta</code></td><td>Todos los datos del sistema.</td></tr>
+  <tr><td>Archivos subidos</td><td><code>jcb-conecta-backend/storage/app/private</code> y <code>storage/app/public</code></td><td>Documentos, fotos y videos de compradores y fabricantes.</td></tr>
+  <tr><td>Configuración</td><td><code>jcb-conecta-backend/.env</code> y <code>jcb-conecta-frontend/.env.production</code></td><td>Incluye <code>APP_KEY</code>; guárdela cifrada y fuera del servidor.</td></tr>
+</table>
+<h3>11.2 Respaldo manual</h3>
+<pre><code>FECHA=$(date +%F)
+mysqldump --single-transaction jcb_conecta | gzip &gt; /root/respaldo-conecta-$FECHA.sql.gz
+tar -czf /root/archivos-conecta-$FECHA.tar.gz -C /var/www/conecta/jcb-conecta-backend storage/app
+chmod 600 /root/respaldo-conecta-$FECHA.sql.gz /root/archivos-conecta-$FECHA.tar.gz</code></pre>
+<p>Para respaldo diario, programe estas líneas en el cron de <code>root</code> (por ejemplo a las 02:30) y copie los archivos a otro equipo o almacenamiento. Borre los respaldos antiguos según la política de JCB.</p>
+<h3>11.3 Restauración</h3>
+<pre><code>cd /var/www/conecta/jcb-conecta-backend
+sudo -u conecta php8.4 artisan down
+gunzip -c /root/respaldo-conecta-&lt;fecha&gt;.sql.gz | mysql jcb_conecta
+tar -xzf /root/archivos-conecta-&lt;fecha&gt;.tar.gz -C /var/www/conecta/jcb-conecta-backend
+chown -R conecta:conecta storage
+sudo -u conecta php8.4 artisan migrate --force      # por si el respaldo es de una versión anterior
+sudo -u conecta php8.4 artisan config:cache
+sudo -u conecta php8.4 artisan up
+systemctl reload php8.4-fpm</code></pre>
+<div class="nota">Restaure con el mismo <code>APP_KEY</code> con el que se hizo el respaldo. Con otra clave, la verificación en dos pasos de los usuarios deja de funcionar.</div>
+
+<h2>12. Verificación posterior</h2>
+<p>Después de instalar o actualizar, compruebe:</p>
+<table>
+  <tr><th>Comprobación</th><th>Cómo</th><th>Resultado esperado</th></tr>
+  <tr><td>Salud de Laravel</td><td><code>curl -I https://&lt;dominio&gt;/up</code></td><td>200</td></tr>
+  <tr><td>Pantalla de ingreso</td><td>Abrir <code>https://&lt;dominio&gt;</code></td><td>Carga con la marca JCB</td></tr>
+  <tr><td>Rutas del frontend</td><td><code>curl -I https://&lt;dominio&gt;/centro-control</code></td><td>200</td></tr>
+  <tr><td>Archivo de configuración protegido</td><td><code>curl -I https://&lt;dominio&gt;/.env</code></td><td>403 o 404</td></tr>
+  <tr><td>HTTP redirige a HTTPS</td><td><code>curl -I http://&lt;dominio&gt;</code></td><td>301</td></tr>
+  <tr><td>Migraciones</td><td><code>php8.4 artisan migrate:status | grep -c Pending</code></td><td>0</td></tr>
+  <tr><td>Tareas programadas</td><td><code>php8.4 artisan schedule:list</code></td><td>2 tareas</td></tr>
+  <tr><td>Ingreso con dos pasos</td><td>Ingresar con un usuario interno</td><td>Pide el código y entra a su menú</td></tr>
+  <tr><td>Subida de archivos</td><td>Subir un documento o video de prueba</td><td>Se guarda sin error 413</td></tr>
+  <tr><td>Errores</td><td><code>storage/logs/</code> y <code>/var/log/nginx/error.log</code></td><td>Sin errores nuevos</td></tr>
+</table>
+<div class="info">No pruebe el ingreso con contraseñas reales en un dominio de producción desde equipos compartidos. Para comprobar la API se pueden crear tokens temporales desde <code>artisan tinker</code> y borrarlos al terminar.</div>
+
+<h2>13. Problemas frecuentes</h2>
+<table>
+  <tr><th>Síntoma</th><th>Causa probable</th><th>Solución</th></tr>
+  <tr><td>Error 413 al subir un video</td><td>Límite de nginx o de PHP-FPM</td><td>Revise <code>client_max_body_size 110M</code> en nginx y <code>upload_max_filesize</code> / <code>post_max_size</code> del pool. Recargue nginx y PHP-FPM.</td></tr>
+  <tr><td>Error 500 después de actualizar</td><td>Permisos de <code>storage</code> o cachés viejas</td><td><code>chown -R conecta:conecta storage bootstrap/cache</code>, <code>php8.4 artisan optimize:clear</code>, vuelva a generar las cachés y recargue PHP-FPM. Revise <code>storage/logs</code>.</td></tr>
+  <tr><td>Un cambio del <code>.env</code> no tiene efecto</td><td>Configuración en caché</td><td><code>php8.4 artisan config:cache</code> y <code>systemctl reload php8.4-fpm</code>.</td></tr>
+  <tr><td>El navegador muestra error de CORS</td><td><code>FRONTEND_URL</code> no coincide con el dominio</td><td>Use exactamente <code>https://&lt;dominio&gt;</code>, sin barra final, y regenere la caché de configuración.</td></tr>
+  <tr><td>El frontend llama a una API equivocada</td><td><code>VITE_API_URL</code> se compiló con otro valor</td><td>Corrija <code>.env.production</code> y vuelva a ejecutar <code>npm run build</code>.</td></tr>
+  <tr><td>Las rutas del frontend dan 404 al recargar</td><td>Falta <code>try_files ... /index.html</code></td><td>Revise el bloque <code>location /</code> de nginx.</td></tr>
+  <tr><td>No llegan correos (avisos, recuperación de contraseña)</td><td>SMTP no configurado (<code>MAIL_MAILER=log</code>)</td><td>Pendiente conocido. Los mensajes quedan en <code>storage/logs</code>. Configure las variables <code>MAIL_*</code> cuando haya SMTP.</td></tr>
+  <tr><td>"El código no es correcto o ya venció"</td><td>Hora desincronizada o código vencido</td><td>Verifique <code>timedatectl</code> en el servidor y la hora automática del celular. Tras varios intentos fallidos hay un bloqueo temporal.</td></tr>
+  <tr><td>Un usuario interno perdió su celular</td><td>No tiene la app autenticadora</td><td>Desde <code>php8.4 artisan tinker</code>, ponga en nulo <code>two_factor_secret</code> y <code>two_factor_confirmado_at</code> de ese usuario. En su siguiente ingreso configurará de nuevo los dos pasos. Registre quién lo pidió.</td></tr>
+  <tr><td><code>db:seed</code> falla con "Define ADMIN_INICIAL_CORREO..."</td><td>Variables vacías o configuración en caché</td><td>Complete las variables y ejecute <code>config:clear</code> antes de <code>db:seed --force</code>.</td></tr>
+  <tr><td>Las cotizaciones no vencen solas</td><td>Falta el cron</td><td>Revise <code>crontab -u conecta -l</code> y <code>schedule:list</code>.</td></tr>
+  <tr><td><code>npm run build</code> falla</td><td>Node.js antiguo</td><td>Vite 8 necesita Node.js 20.19 o superior. Compruebe con <code>node -v</code>.</td></tr>
+  <tr><td>Los PDF salen sin RUC ni dirección</td><td>Faltan <code>JCB_*</code></td><td>Pendiente conocido: complete los datos legales de JCB y ejecute <code>config:cache</code>.</td></tr>
+  <tr><td>Local: "Connection refused" a MySQL</td><td>Docker Desktop detenido</td><td>Inicie Docker Desktop y compruebe con <code>docker ps</code> que <code>jcb-conecta-mysql</code> está arriba en el puerto 3307.</td></tr>
+</table>
+
+</body>
+</html>

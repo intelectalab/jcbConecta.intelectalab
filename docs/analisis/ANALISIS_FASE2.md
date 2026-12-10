@@ -1,6 +1,6 @@
 # JCB CONECTA · Análisis de la Fase 2
 
-Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/CAMBIOS_F2_1.md`) y F2-2 el 08/12/2026 (`docs/CAMBIOS_F2_2.md`); siguen F2-3 a F2-6.
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`) y F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`); siguen F2-3 a F2-6.
 
 ## Decisiones aprobadas
 
@@ -32,7 +32,7 @@ Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P
 | P-61 Celular | Pantallas adaptables de la misma aplicación web, sin app aparte. |
 | P-62 Tablero de indicadores | Dentro de Reportes y del Centro de control, sin un módulo nuevo. |
 
-Este documento sigue la estructura de `docs/ANALISIS_PROTOTIPO.md` (Fase 1). Las preguntas continúan la numeración de la Fase 1, desde la P-43.
+Este documento sigue la estructura de `docs/analisis/ANALISIS_PROTOTIPO.md` (Fase 1). Las preguntas continúan la numeración de la Fase 1, desde la P-43.
 
 Las entregas se llaman **F2-1 a F2-6**. No se usa la letra E porque E7 a E35 ya son códigos de hallazgos de la revisión general.
 

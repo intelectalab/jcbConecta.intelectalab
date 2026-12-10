@@ -11,7 +11,7 @@ La revisión cubrió cinco frentes:
 
 Revisé cada hallazgo contra el código. Según la forma de trabajo, cada uno se informa con código y se corrige después de la aprobación.
 
-**Estado (07/12/2026): E7 a E35 corregidos.** Para Q4 se aplicó la propuesta. El detalle está en `docs/CAMBIOS_REVISION.md`. Los códigos siguen la numeración anterior (E1 a E6 ya usados).
+**Estado (07/12/2026): E7 a E35 corregidos.** Para Q4 se aplicó la propuesta. El detalle está en `docs/cambios/CAMBIOS_REVISION.md`. Los códigos siguen la numeración anterior (E1 a E6 ya usados).
 
 Severidad:
 - **Alta**: fuga de datos, riesgo de seguridad o error que duplica operaciones.

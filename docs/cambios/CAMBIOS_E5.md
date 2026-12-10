@@ -19,28 +19,28 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0 en Docker, PHP embebido, `npm 
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e5/01-mis-proveedores.jpg) | Mis proveedores con calificación 5.0 y la orden para recomprar. |
-| ![](capturas/e5/02-recomprar.jpg) | Confirmación de recompra. |
-| ![](capturas/e5/03-cotizacion-recompra.jpg) | CT-0002 creada con la misma cantidad (2 / 20 del plan). |
-| ![](capturas/e5/04-recepcion-con-ingreso.jpg) | Recepción con unidades y ubicación. |
-| ![](capturas/e5/05-almacen-ingreso.jpg) | Almacén: MV-0001 ingreso de 600 u. en A-01. |
-| ![](capturas/e5/06-salida-sin-envio.jpg) | La salida se rechaza sin ficha de envío. |
-| ![](capturas/e5/07-ficha-embalaje.jpg) | Ficha de embalaje y envío con foto. |
-| ![](capturas/e5/08-envio-embalada.jpg) | Estado "Embalada". |
-| ![](capturas/e5/09-almacen-salida.jpg) | MV-0002 salida de 600 u. a la zona de despacho; saldo 0. |
-| ![](capturas/e5/10-envio-fechas.jpg) | Fechas de salida y entrega. |
-| ![](capturas/e5/11-envio-entregada.jpg) | Envío "Entregada"; la orden pasa a "Entregado al comprador". |
-| ![](capturas/e5/12-pagos-lista.jpg) | Pagos y registro económico antes de pagar. |
-| ![](capturas/e5/13-registrar-pago.jpg) | Registro de pago con documentos exigidos (modalidad A). |
-| ![](capturas/e5/14-pagos-completo.jpg) | Dos pagos; valor pagado por completo. |
-| ![](capturas/e5/15-pagos-indicadores.jpg) | Indicadores: pagado US$ 2,760.00, saldo por pagar US$ 2,766.00. |
-| ![](capturas/e5/16-estado-cuenta-saldo-a-favor.jpg) | Estado de cuenta con un anticipo confirmado sin orden (saldo a favor). |
-| ![](capturas/e5/17-estado-cuenta.jpg) | Tras el reembolso: el anticipo no suma y queda el saldo de OC-2612-002 (US$ 877.68). |
-| ![](capturas/e5/18-mis-clientes.jpg) | Mis clientes del fabricante (US$ 5,526.00). |
-| ![](capturas/e5/19-pdf-packing-list.png) | Packing list (10 bultos de la ficha). |
-| ![](capturas/e5/20-pdf-factura-comercial.png) | Factura comercial informativa (modalidad A con comisión). |
-| ![](capturas/e5/21-pdf-guia-remision.png) | Guía de remisión Gamarra. |
-| ![](capturas/e5/22-pdf-estado-cuenta.png) | Estado de cuenta en PDF. |
+| ![](../capturas/e5/01-mis-proveedores.jpg) | Mis proveedores con calificación 5.0 y la orden para recomprar. |
+| ![](../capturas/e5/02-recomprar.jpg) | Confirmación de recompra. |
+| ![](../capturas/e5/03-cotizacion-recompra.jpg) | CT-0002 creada con la misma cantidad (2 / 20 del plan). |
+| ![](../capturas/e5/04-recepcion-con-ingreso.jpg) | Recepción con unidades y ubicación. |
+| ![](../capturas/e5/05-almacen-ingreso.jpg) | Almacén: MV-0001 ingreso de 600 u. en A-01. |
+| ![](../capturas/e5/06-salida-sin-envio.jpg) | La salida se rechaza sin ficha de envío. |
+| ![](../capturas/e5/07-ficha-embalaje.jpg) | Ficha de embalaje y envío con foto. |
+| ![](../capturas/e5/08-envio-embalada.jpg) | Estado "Embalada". |
+| ![](../capturas/e5/09-almacen-salida.jpg) | MV-0002 salida de 600 u. a la zona de despacho; saldo 0. |
+| ![](../capturas/e5/10-envio-fechas.jpg) | Fechas de salida y entrega. |
+| ![](../capturas/e5/11-envio-entregada.jpg) | Envío "Entregada"; la orden pasa a "Entregado al comprador". |
+| ![](../capturas/e5/12-pagos-lista.jpg) | Pagos y registro económico antes de pagar. |
+| ![](../capturas/e5/13-registrar-pago.jpg) | Registro de pago con documentos exigidos (modalidad A). |
+| ![](../capturas/e5/14-pagos-completo.jpg) | Dos pagos; valor pagado por completo. |
+| ![](../capturas/e5/15-pagos-indicadores.jpg) | Indicadores: pagado US$ 2,760.00, saldo por pagar US$ 2,766.00. |
+| ![](../capturas/e5/16-estado-cuenta-saldo-a-favor.jpg) | Estado de cuenta con un anticipo confirmado sin orden (saldo a favor). |
+| ![](../capturas/e5/17-estado-cuenta.jpg) | Tras el reembolso: el anticipo no suma y queda el saldo de OC-2612-002 (US$ 877.68). |
+| ![](../capturas/e5/18-mis-clientes.jpg) | Mis clientes del fabricante (US$ 5,526.00). |
+| ![](../capturas/e5/19-pdf-packing-list.png) | Packing list (10 bultos de la ficha). |
+| ![](../capturas/e5/20-pdf-factura-comercial.png) | Factura comercial informativa (modalidad A con comisión). |
+| ![](../capturas/e5/21-pdf-guia-remision.png) | Guía de remisión Gamarra. |
+| ![](../capturas/e5/22-pdf-estado-cuenta.png) | Estado de cuenta en PDF. |
 
 ## 3. Verificación
 

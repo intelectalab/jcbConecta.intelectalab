@@ -2,7 +2,7 @@
 
 Fecha: 08/12/2026. Verificado en local (MySQL 8.0 en Docker, PHP embebido, `npm run dev`). Publicado en el servidor de desarrollo.
 
-Decisiones aplicadas de `docs/ANALISIS_FASE2.md`:
+Decisiones aplicadas de `docs/analisis/ANALISIS_FASE2.md`:
 - **P-51:** saldo del fabricante con ajustes y pagos parciales.
 - **P-52:** factura de exportación con número y PDF, sin SUNAT.
 - **P-47:** nadie aprueba lo que solicitó.

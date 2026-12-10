@@ -2,7 +2,7 @@
 
 Fecha: 08/12/2026. Verificado en local (MySQL 8.0 en Docker, PHP embebido, `npm run dev`). Sin commit y sin desplegar.
 
-Decisiones aplicadas de `docs/ANALISIS_FASE2.md`: P-47 (permisos por nivel), P-57 (casos que unifican las incidencias), P-58 (cancelación de órdenes), P-60 (días hábiles).
+Decisiones aplicadas de `docs/analisis/ANALISIS_FASE2.md`: P-47 (permisos por nivel), P-57 (casos que unifican las incidencias), P-58 (cancelación de órdenes), P-60 (días hábiles).
 
 ## 1. Qué se construyó
 

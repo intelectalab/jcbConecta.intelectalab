@@ -73,7 +73,7 @@ mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 ```
 
 ## Diseño de marca
-El diseño con la marca JCB (`docs/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
+El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
 
 ## Pendientes
 - SMTP: hasta configurarlo no llegan los avisos ni la recuperación de contraseña.

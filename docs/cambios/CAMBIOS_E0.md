@@ -20,14 +20,14 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0.46 en Docker, `php artisan ser
 
 | Captura | Qué muestra |
 |---|---|
-| ![Bitácora](capturas/e0/02-bitacora.jpg) | Bitácora después del primer ingreso del administrador: eventos reales "Ingresó al sistema" y "Configuró la verificación en dos pasos". |
-| ![Validación](capturas/e0/03-equipo-validacion.jpg) | Agregar usuario sin rol: "El campo rol es obligatorio." |
-| ![Usuario agregado](capturas/e0/04-equipo-usuario-agregado.jpg) | Usuario de Finanzas agregado, aviso de correo enviado y matriz de permisos. |
-| ![Crear contraseña](capturas/e0/05-crear-contrasena-validacion.jpg) | Enlace de correo: contraseña corta rechazada y medidor en "Débil". |
-| ![Menú Finanzas](capturas/e0/06-menu-finanzas.jpg) | El usuario de Finanzas solo ve Bitácora y Mi cuenta. |
-| ![Seguridad](capturas/e0/07-cuenta-seguridad.jpg) | Contraseña actual incorrecta rechazada, dos pasos obligatoria, sesión actual, privacidad aceptada. |
-| ![Configuración](capturas/e0/08-configuracion.jpg) | Parámetros agrupados con su descripción. |
-| ![Papelera](capturas/e0/09-papelera.jpg) | Papelera vacía con su estado vacío. |
+| ![Bitácora](../capturas/e0/02-bitacora.jpg) | Bitácora después del primer ingreso del administrador: eventos reales "Ingresó al sistema" y "Configuró la verificación en dos pasos". |
+| ![Validación](../capturas/e0/03-equipo-validacion.jpg) | Agregar usuario sin rol: "El campo rol es obligatorio." |
+| ![Usuario agregado](../capturas/e0/04-equipo-usuario-agregado.jpg) | Usuario de Finanzas agregado, aviso de correo enviado y matriz de permisos. |
+| ![Crear contraseña](../capturas/e0/05-crear-contrasena-validacion.jpg) | Enlace de correo: contraseña corta rechazada y medidor en "Débil". |
+| ![Menú Finanzas](../capturas/e0/06-menu-finanzas.jpg) | El usuario de Finanzas solo ve Bitácora y Mi cuenta. |
+| ![Seguridad](../capturas/e0/07-cuenta-seguridad.jpg) | Contraseña actual incorrecta rechazada, dos pasos obligatoria, sesión actual, privacidad aceptada. |
+| ![Configuración](../capturas/e0/08-configuracion.jpg) | Parámetros agrupados con su descripción. |
+| ![Papelera](../capturas/e0/09-papelera.jpg) | Papelera vacía con su estado vacío. |
 
 La captura de la configuración de dos pasos no se incluye porque muestra la clave secreta del administrador.
 

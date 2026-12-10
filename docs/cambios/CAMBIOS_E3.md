@@ -27,18 +27,18 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0.46 en Docker, PHP embebido, `n
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e3/01-ficha-solicitar-cotizacion.jpg) | Bloque de cotización en la ficha, con el uso del plan Business. |
-| ![](capturas/e3/02-indicaciones-con-contacto.jpg) | Indicaciones con un teléfono: se rechazan. |
-| ![](capturas/e3/03-mis-cotizaciones.jpg) | CT-0001 solicitada con muestra; contador del plan 1 / 20. |
-| ![](capturas/e3/04-chat-mensaje-retenido.jpg) | Chat: el mensaje con fecha se publica; el que tiene WhatsApp queda retenido con opción de apelar. |
-| ![](capturas/e3/05-responder-con-escalas.jpg) | El fabricante responde con escalas sugeridas, plazo, validez y condición. |
-| ![](capturas/e3/06-cotizacion-respondida.jpg) | Respondida: escala vigente 360 u. a US$ 4.61, total US$ 2,766.00. |
-| ![](capturas/e3/07-muestra-enviada.jpg) | Muestra enviada con guía; indicadores actualizados. |
-| ![](capturas/e3/08-chat-revision.jpg) | JCB ve el mensaje retenido para aprobar o bloquear. |
-| ![](capturas/e3/09-supervision-dato-oculto.jpg) | Supervisión: original y versión publicada con "[dato oculto]". |
-| ![](capturas/e3/10-cotizaciones-jcb.jpg) | Cotizaciones de JCB con filtro por estado y Exportar Excel. |
-| ![](capturas/e3/11-aceptar-modalidades.jpg) | Aceptar: A = US$ 2,931.96 y B = US$ 3,097.92 (sin impuesto). |
-| ![](capturas/e3/12-orden-creada.jpg) | Orden OC-2612-001 creada con modalidad B. |
+| ![](../capturas/e3/01-ficha-solicitar-cotizacion.jpg) | Bloque de cotización en la ficha, con el uso del plan Business. |
+| ![](../capturas/e3/02-indicaciones-con-contacto.jpg) | Indicaciones con un teléfono: se rechazan. |
+| ![](../capturas/e3/03-mis-cotizaciones.jpg) | CT-0001 solicitada con muestra; contador del plan 1 / 20. |
+| ![](../capturas/e3/04-chat-mensaje-retenido.jpg) | Chat: el mensaje con fecha se publica; el que tiene WhatsApp queda retenido con opción de apelar. |
+| ![](../capturas/e3/05-responder-con-escalas.jpg) | El fabricante responde con escalas sugeridas, plazo, validez y condición. |
+| ![](../capturas/e3/06-cotizacion-respondida.jpg) | Respondida: escala vigente 360 u. a US$ 4.61, total US$ 2,766.00. |
+| ![](../capturas/e3/07-muestra-enviada.jpg) | Muestra enviada con guía; indicadores actualizados. |
+| ![](../capturas/e3/08-chat-revision.jpg) | JCB ve el mensaje retenido para aprobar o bloquear. |
+| ![](../capturas/e3/09-supervision-dato-oculto.jpg) | Supervisión: original y versión publicada con "[dato oculto]". |
+| ![](../capturas/e3/10-cotizaciones-jcb.jpg) | Cotizaciones de JCB con filtro por estado y Exportar Excel. |
+| ![](../capturas/e3/11-aceptar-modalidades.jpg) | Aceptar: A = US$ 2,931.96 y B = US$ 3,097.92 (sin impuesto). |
+| ![](../capturas/e3/12-orden-creada.jpg) | Orden OC-2612-001 creada con modalidad B. |
 
 ## 3. Verificación
 

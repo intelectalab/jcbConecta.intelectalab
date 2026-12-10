@@ -2,7 +2,7 @@
 
 Fecha: 07/12/2026. Sin desplegar y sin commits.
 
-Este documento recoge cómo se corrigieron los hallazgos de `docs/REVISION_GENERAL.md`. Se respetó el orden propuesto en cinco lotes.
+Este documento recoge cómo se corrigieron los hallazgos de `docs/analisis/REVISION_GENERAL.md`. Se respetó el orden propuesto en cinco lotes.
 
 ## Resultado
 - **Pruebas:** 91 de 91 (eran 77; se agregan 14 para las reglas nuevas, y luego se ampliaron con los ajustes posteriores).

@@ -23,24 +23,24 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0 en Docker, PHP embebido, `npm 
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e6/01-inicio-comprador.jpg) | Inicio del comprador: 2 / 20 cotizaciones, compras de diciembre. |
-| ![](capturas/e6/02-recomienda-y-gana.jpg) | Código y enlace de recomendación. |
-| ![](capturas/e6/03-recomendar-empresa.jpg) | Recomendar una empresa. |
-| ![](capturas/e6/04-referido-invitado.jpg) | Referido en "Invitado". |
-| ![](capturas/e6/05-ayuda-preguntas.jpg) | Preguntas frecuentes. |
-| ![](capturas/e6/06-ticket-creado.jpg) | Ticket TK-0001 abierto por el comprador. |
-| ![](capturas/e6/07-centro-control.jpg) | Centro de control con valor transado US$ 5,526.00 e ingreso JCB US$ 497.52. |
-| ![](capturas/e6/08-programa-referidos.jpg) | Programa de referidos (JCB). |
-| ![](capturas/e6/09-referidos-configuracion.jpg) | Configuración de puntos y premios. |
-| ![](capturas/e6/10-referido-calificado.jpg) | Referido calificado con 300 puntos. |
-| ![](capturas/e6/11-ticket-respondido.jpg) | Soporte responde el ticket. |
-| ![](capturas/e6/12-comunicado-nuevo.jpg) | Nuevo comunicado. |
-| ![](capturas/e6/13-comunicado-enviado.jpg) | Enviado a 2 cuentas activas. |
-| ![](capturas/e6/14-reportes.jpg) | Reportes. |
-| ![](capturas/e6/15-premios.jpg) | Premios disponibles con 300 puntos. |
-| ![](capturas/e6/16-canje-plan-superior.jpg) | Canje: plan Premium hasta el 07/01/2027, luego vuelve a Business. |
-| ![](capturas/e6/17-movil-inicio.jpg) | Celular: indicadores en dos columnas y pestañas inferiores. |
-| ![](capturas/e6/18-inicio-fabricante.jpg) | Inicio del fabricante. |
+| ![](../capturas/e6/01-inicio-comprador.jpg) | Inicio del comprador: 2 / 20 cotizaciones, compras de diciembre. |
+| ![](../capturas/e6/02-recomienda-y-gana.jpg) | Código y enlace de recomendación. |
+| ![](../capturas/e6/03-recomendar-empresa.jpg) | Recomendar una empresa. |
+| ![](../capturas/e6/04-referido-invitado.jpg) | Referido en "Invitado". |
+| ![](../capturas/e6/05-ayuda-preguntas.jpg) | Preguntas frecuentes. |
+| ![](../capturas/e6/06-ticket-creado.jpg) | Ticket TK-0001 abierto por el comprador. |
+| ![](../capturas/e6/07-centro-control.jpg) | Centro de control con valor transado US$ 5,526.00 e ingreso JCB US$ 497.52. |
+| ![](../capturas/e6/08-programa-referidos.jpg) | Programa de referidos (JCB). |
+| ![](../capturas/e6/09-referidos-configuracion.jpg) | Configuración de puntos y premios. |
+| ![](../capturas/e6/10-referido-calificado.jpg) | Referido calificado con 300 puntos. |
+| ![](../capturas/e6/11-ticket-respondido.jpg) | Soporte responde el ticket. |
+| ![](../capturas/e6/12-comunicado-nuevo.jpg) | Nuevo comunicado. |
+| ![](../capturas/e6/13-comunicado-enviado.jpg) | Enviado a 2 cuentas activas. |
+| ![](../capturas/e6/14-reportes.jpg) | Reportes. |
+| ![](../capturas/e6/15-premios.jpg) | Premios disponibles con 300 puntos. |
+| ![](../capturas/e6/16-canje-plan-superior.jpg) | Canje: plan Premium hasta el 07/01/2027, luego vuelve a Business. |
+| ![](../capturas/e6/17-movil-inicio.jpg) | Celular: indicadores en dos columnas y pestañas inferiores. |
+| ![](../capturas/e6/18-inicio-fabricante.jpg) | Inicio del fabricante. |
 
 ## 4. Verificación
 

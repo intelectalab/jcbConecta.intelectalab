@@ -22,21 +22,21 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0.46 en Docker, `php artisan ser
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e1/01-registro-datos-validacion.jpg) | Crear cuenta: datos vacíos, "Completa todos los datos de la empresa." |
-| ![](capturas/e1/02-registro-documentos-validacion.jpg) | Documentos obligatorios sin adjuntar. |
-| ![](capturas/e1/03-registro-confirmar.jpg) | Confirmación con el resumen y la aceptación de términos. |
-| ![](capturas/e1/04-compradores-documentos.jpg) | Documentos del comprador verificados por JCB. |
-| ![](capturas/e1/05-compradores-aprobado.jpg) | Comprador aprobado (Activo). |
-| ![](capturas/e1/06-e1-e2-contrasena-guardada.jpg) | Corrección E1 y E2: tras crear la contraseña se llega a Ingresar con el mensaje nuevo. |
-| ![](capturas/e1/07-mi-membresia-solicitud.jpg) | Comprador solicita el plan Business. |
-| ![](capturas/e1/08-cuenta-datos-empresa.jpg) | Mi cuenta: datos de la empresa y documentos. |
-| ![](capturas/e1/09-direcciones-entrega.jpg) | Dirección de entrega agregada como principal. |
-| ![](capturas/e1/10-fabricantes-invitado.jpg) | Fabricantes: uno en revisión y uno invitado. |
-| ![](capturas/e1/11-registro-por-invitacion.jpg) | Registro desde la invitación con datos precargados. |
-| ![](capturas/e1/12-evaluacion-regla.jpg) | Evaluación: 3 documentos verificados y promedio 4; la regla impide aprobar. |
-| ![](capturas/e1/13-evaluacion-aprobado.jpg) | Fabricante aprobado con 4 documentos verificados. |
-| ![](capturas/e1/14-membresias-aplicada.jpg) | Membresías: solicitud aplicada con su referencia de pago. |
-| ![](capturas/e1/15-mi-verificacion.jpg) | Mi verificación del fabricante con documentos y estrellas. |
+| ![](../capturas/e1/01-registro-datos-validacion.jpg) | Crear cuenta: datos vacíos, "Completa todos los datos de la empresa." |
+| ![](../capturas/e1/02-registro-documentos-validacion.jpg) | Documentos obligatorios sin adjuntar. |
+| ![](../capturas/e1/03-registro-confirmar.jpg) | Confirmación con el resumen y la aceptación de términos. |
+| ![](../capturas/e1/04-compradores-documentos.jpg) | Documentos del comprador verificados por JCB. |
+| ![](../capturas/e1/05-compradores-aprobado.jpg) | Comprador aprobado (Activo). |
+| ![](../capturas/e1/06-e1-e2-contrasena-guardada.jpg) | Corrección E1 y E2: tras crear la contraseña se llega a Ingresar con el mensaje nuevo. |
+| ![](../capturas/e1/07-mi-membresia-solicitud.jpg) | Comprador solicita el plan Business. |
+| ![](../capturas/e1/08-cuenta-datos-empresa.jpg) | Mi cuenta: datos de la empresa y documentos. |
+| ![](../capturas/e1/09-direcciones-entrega.jpg) | Dirección de entrega agregada como principal. |
+| ![](../capturas/e1/10-fabricantes-invitado.jpg) | Fabricantes: uno en revisión y uno invitado. |
+| ![](../capturas/e1/11-registro-por-invitacion.jpg) | Registro desde la invitación con datos precargados. |
+| ![](../capturas/e1/12-evaluacion-regla.jpg) | Evaluación: 3 documentos verificados y promedio 4; la regla impide aprobar. |
+| ![](../capturas/e1/13-evaluacion-aprobado.jpg) | Fabricante aprobado con 4 documentos verificados. |
+| ![](../capturas/e1/14-membresias-aplicada.jpg) | Membresías: solicitud aplicada con su referencia de pago. |
+| ![](../capturas/e1/15-mi-verificacion.jpg) | Mi verificación del fabricante con documentos y estrellas. |
 
 ## 3. Verificación
 - **Pruebas automáticas**: 35 de 35 correctas. Las 11 nuevas de E1 cubren:

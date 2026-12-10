@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Manual de uso de JCB CONECTA</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1b2430; }
+h1 { font-size: 26pt; color: #1b2430; margin: 0 0 6mm; padding-bottom: 4mm; border-bottom: 3px solid #b88f51; }
+h2 { font-size: 17pt; color: #1b2430; border-bottom: 2px solid #b88f51; padding-bottom: 2mm; margin-top: 0; page-break-before: always; break-before: page; }
+h3 { font-size: 13pt; color: #1b2430; margin-top: 7mm; page-break-after: avoid; break-after: avoid; }
+h4 { font-size: 11.5pt; color: #8a6a3a; margin-top: 6mm; page-break-after: avoid; break-after: avoid; }
+a { color: #8a6a3a; text-decoration: none; }
+strong { color: #1b2430; }
+table { border-collapse: collapse; width: 100%; margin: 3mm 0 4mm; font-size: 9.5pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+th { background: #1b2430; color: #fff; text-align: left; padding: 1.8mm 2.2mm; }
+td { border-bottom: 1px solid #d9dde3; padding: 1.6mm 2.2mm; vertical-align: top; }
+tr:nth-child(even) td { background: #f5f6f8; }
+blockquote { margin: 4mm 0; padding: 2.5mm 4mm; border-left: 4px solid #b88f51; background: #faf6ef; color: #3a4350; }
+blockquote p { margin: 1mm 0; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f0f1f3; padding: 0 1mm; }
+figure { margin: 4mm 0 5mm; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 125mm; border: 1px solid #d9dde3; border-radius: 2px; }
+figcaption { font-size: 8.8pt; color: #5a6473; margin-top: 1.5mm; font-style: italic; }
+hr { display: none; }
+ul, ol { padding-left: 6mm; }
+li { margin: 0.6mm 0; }
+.portada { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+.portada .marca { font-size: 11pt; letter-spacing: 0.3em; color: #b88f51; font-weight: 600; margin-bottom: 6mm; }
+.portada h1 { font-size: 34pt; border-bottom: 4px solid #b88f51; }
+.portada .pie { margin-top: 10mm; color: #3a4350; font-size: 11pt; }
+</style></head><body>
+<section class="portada"><div class="marca">JCB EXPORT &amp; IMPORT</div><h1 id="manual-de-uso-de-jcb-conecta">Manual de uso de JCB CONECTA</h1><div class="pie"><p><strong>JCB CONECTA</strong> · Manual actualizado el 10/12/2026</p></div></section>
+<div style="page-break-before: always; break-before: page;">
+<p>Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plataforma con cada tipo de usuario: el <strong>personal de JCB</strong> (por área), el <strong>Comprador</strong> (empresas de Venezuela) y el <strong>Fabricante</strong> (talleres de Gamarra, Perú). También explica cómo se registra una empresa nueva.</p>
+<blockquote>
+<p>Las capturas se tomaron en el servidor de desarrollo con datos de prueba (por ejemplo, el comprador «Comercial Prueba Uno C.A.», el fabricante «Confecciones Prueba SAC» y las órdenes OC-2612-001 a OC-2612-003). Algunas son de versiones anteriores: muestran el diseño previo (texto «JCB CONECTA» en lugar del logo) o la palabra «Incidencias», que hoy se llama <strong>Reclamos y casos</strong>. El botón <strong>Diseño</strong> que aparece abajo en algunas capturas es una herramienta temporal del servidor de desarrollo y no forma parte del uso normal.</p>
+<p>Este manual describe lo que la plataforma hace hoy. Lo que todavía no está disponible se indica en <a href="#18-lo-que-todavia-no-esta-disponible">1.8</a>.</p>
+</blockquote>
+<hr>
+</div>
+<h2 id="indice-general" style="page-break-before: auto; break-before: auto;">Índice general</h2>
+<ol>
+<li><a href="#1-introduccion">Introducción</a></li>
+<li><a href="#2-acceso-a-la-plataforma-e-inicio-de-sesion">Acceso a la plataforma e inicio de sesión</a></li>
+<li><a href="#3-contrasena-y-verificacion-en-dos-pasos">Contraseña y verificación en dos pasos</a></li>
+<li><a href="#4-navegacion-general">Navegación general</a></li>
+<li><a href="#5-personal-de-jcb">Personal de JCB</a></li>
+<li><a href="#6-comprador">Comprador</a></li>
+<li><a href="#7-fabricante">Fabricante</a></li>
+<li><a href="#8-registro-de-empresas">Registro de empresas</a></li>
+<li><a href="#9-preguntas-frecuentes">Preguntas frecuentes</a></li>
+<li><a href="#10-glosario">Glosario</a></li>
+<li><a href="#11-anexo-pantallas-sin-captura">Anexo: pantallas sin captura</a></li>
+</ol>
+<p>Índice detallado</p>
+<ul>
+<li>1 Introducción: 1.1 Para qué sirve · 1.2 Tipos de usuario · 1.3 Ciclo de una operación · 1.4 Modalidades A y B · 1.5 Los seis hitos de una orden · 1.6 Estados · 1.7 Reglas generales · 1.8 Lo que todavía no está disponible</li>
+<li>2 Acceso: 2.1 Requisitos · 2.2 Ingresar · 2.3 Mensajes de error y bloqueos · 2.4 ¿Olvidaste tu contraseña? · 2.5 Crear tu contraseña desde el enlace · 2.6 Cierre de sesión</li>
+<li>3 Seguridad: 3.1 Reglas de la contraseña · 3.2 Cambiar la contraseña · 3.3 Dos pasos para el personal de JCB · 3.4 Dos pasos para compradores y fabricantes · 3.5 Sesiones activas · 3.6 Privacidad</li>
+<li>4 Navegación: 4.1 Estructura de la pantalla · 4.2 Menú lateral · 4.3 Búsqueda global · 4.4 Notificaciones · 4.5 Filtros desplegables y tarjetas que filtran · 4.6 Ayuda de cada pantalla · 4.7 Uso en el celular · 4.8 Mensajes, exportaciones y documentos · 4.9 Mi cuenta y seguridad</li>
+<li>5 Personal de JCB: 5.1 Roles y niveles · 5.2 Dirección y control · 5.3 Comercial · 5.4 Compras · 5.5 Finanzas · 5.6 Almacén y Exportaciones · 5.7 Reclamos y casos</li>
+<li>6 Comprador: 6.1 Inicio · 6.2 Catálogo y ficha · 6.3 Recomendados, favoritos y fabricantes verificados · 6.4 Mis cotizaciones · 6.5 Muestras · 6.6 Mis órdenes · 6.7 Mis anticipos · 6.8 Reclamos y devoluciones · 6.9 Estado de cuenta · 6.10 Mis proveedores · 6.11 Chat protegido · 6.12 Recomienda y gana · 6.13 Mi membresía · 6.14 Mi cuenta · 6.15 Ayuda y soporte</li>
+<li>7 Fabricante: 7.1 Inicio · 7.2 Mis productos · 7.3 Solicitudes de cotización · 7.4 Muestras · 7.5 Mis órdenes · 7.6 Reclamos y devoluciones · 7.7 Mis clientes · 7.8 Mis pagos y saldos · 7.9 Planificación y capacidad · 7.10 Chat protegido · 7.11 Perfil del fabricante y Mi verificación · 7.12 Recomienda y gana, membresía, cuenta y ayuda</li>
+<li>8 Registro: 8.1 Crear cuenta · 8.2 Documentos · 8.3 Registro por invitación · 8.4 Registro con código de recomendación · 8.5 Qué pasa después</li>
+</ul>
+<hr>
+<h2 id="1-introduccion">1. Introducción</h2>
+<h3 id="11-para-que-sirve-la-plataforma">1.1 Para qué sirve la plataforma</h3>
+<p>JCB CONECTA une a compradores de Venezuela con fabricantes de confecciones de Gamarra (Lima, Perú). JCB verifica a los fabricantes, resguarda el anticipo del comprador y sigue la producción hasta la entrega. Reúne en un solo lugar:</p>
+<ul>
+<li>El <strong>registro y la verificación</strong> de empresas compradoras y fabricantes, con sus documentos.</li>
+<li>El <strong>catálogo</strong> de productos de fabricantes aprobados, con fotos, video, variantes y precios por volumen.</li>
+<li>Las <strong>cotizaciones</strong>: solicitud, respuesta con escalas de precio, contraoferta y aceptación.</li>
+<li>Las <strong>órdenes</strong>, con su avance en seis hitos, términos TRADE PROTECT, evidencias de producción y documentos PDF.</li>
+<li>Los <strong>anticipos</strong> del comprador (ADVANCE CONTROL) y los <strong>pagos al fabricante</strong>, con aprobación.</li>
+<li>La <strong>logística</strong>: recepción en JCB, almacén, embalaje, envío y entrega.</li>
+<li>Los <strong>reclamos, devoluciones y cancelaciones</strong>, con plazo en días hábiles.</li>
+<li>Un <strong>chat protegido</strong>, que retiene los mensajes con datos de contacto directo.</li>
+<li><strong>Membresías</strong>, un programa de <strong>referidos</strong> con premios, <strong>comunicados</strong>, <strong>tickets de soporte</strong> y <strong>reportes</strong>.</li>
+</ul>
+<h3 id="12-tipos-de-usuario">1.2 Tipos de usuario</h3>
+<table>
+<thead>
+<tr>
+<th>Usuario</th>
+<th>Quién es</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Comprador</strong></td>
+<td>Empresa de Venezuela</td>
+<td>Explora el catálogo, pide cotizaciones y muestras, acepta ofertas, paga el anticipo, sigue sus órdenes, abre reclamos y califica al fabricante.</td>
+</tr>
+<tr>
+<td><strong>Fabricante</strong></td>
+<td>Taller de Gamarra</td>
+<td>Publica productos, responde cotizaciones, envía muestras, acepta los términos, marca los hitos de producción y cobra a JCB.</td>
+</tr>
+<tr>
+<td><strong>Personal de JCB</strong></td>
+<td>Equipo interno</td>
+<td>Verifica empresas, modera el catálogo, controla anticipos y pagos, recibe y despacha la mercadería, atiende casos y tickets y configura la plataforma.</td>
+</tr>
+</tbody>
+</table>
+<p>El personal de JCB tiene uno de siete roles: <strong>Administrador</strong>, <strong>Gerencia</strong>, <strong>Comercial</strong>, <strong>Finanzas</strong>, <strong>Compras</strong>, <strong>Almacén</strong> y <strong>Exportaciones</strong>. Cada rol ve solo los módulos que le corresponden, con un nivel <strong>Ver</strong>, <strong>Editar</strong> o <strong>Aprobar</strong> (ver <a href="#51-roles-de-jcb-y-niveles-de-permiso">5.1</a>).</p>
+<p>Cada usuario pertenece a un solo tipo y a un solo rol. Las pantallas que comparten compradores, fabricantes y JCB (por ejemplo, Muestras o Mis órdenes) muestran a cada uno solo lo que le toca.</p>
+<h3 id="13-ciclo-de-una-operacion">1.3 Ciclo de una operación</h3>
+<ol>
+<li><strong>Registro.</strong> La empresa crea su cuenta y adjunta sus documentos (o el fabricante recibe una invitación de JCB).</li>
+<li><strong>Verificación.</strong> JCB revisa los documentos. Al comprador lo aprueba; al fabricante lo evalúa en cuatro criterios antes de aprobarlo.</li>
+<li><strong>Catálogo.</strong> El fabricante sube sus productos y JCB los modera antes de publicarlos.</li>
+<li><strong>Cotización.</strong> El comprador pide una cotización (con o sin muestra). El fabricante responde con precios por volumen, plazo, validez y condición de pago. El comprador puede enviar una contraoferta.</li>
+<li><strong>Aceptación.</strong> El comprador acepta y elige la <strong>modalidad A o B</strong>. Se crea la <strong>orden</strong> con el porcentaje de JCB congelado.</li>
+<li><strong>Anticipo.</strong> El comprador registra su transferencia. JCB la verifica, la confirma y la vincula a la orden (hito 1).</li>
+<li><strong>Términos.</strong> Comprador y fabricante aceptan los términos TRADE PROTECT de la orden.</li>
+<li><strong>Producción.</strong> El fabricante marca «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», y carga evidencias.</li>
+<li><strong>Recepción y almacén.</strong> JCB recibe la mercadería (hito 5), la guarda en el almacén y prepara el embalaje y el envío.</li>
+<li><strong>Entrega.</strong> La fecha de entrega del envío marca el hito 6, «Entregado al comprador». El anticipo pasa a «Aplicado».</li>
+<li><strong>Pagos al fabricante.</strong> Desde el anticipo confirmado, JCB solicita, aprueba y registra los pagos al taller.</li>
+<li><strong>Postventa.</strong> El comprador califica al fabricante y puede abrir reclamos o devoluciones dentro del plazo.</li>
+</ol>
+<h3 id="14-modalidades-comerciales-a-y-b">1.4 Modalidades comerciales A y B</h3>
+<p>Al aceptar una cotización, el comprador elige una modalidad, que queda <strong>bloqueada</strong> en la orden:</p>
+<table>
+<thead>
+<tr>
+<th>Modalidad</th>
+<th>Cómo funciona</th>
+<th>Qué paga el comprador</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A · Intermediación</strong></td>
+<td>JCB intermedia y cobra una comisión (por defecto 6 %).</td>
+<td>Valor de la mercadería + comisión.</td>
+</tr>
+<tr>
+<td><strong>B · Trading</strong></td>
+<td>JCB compra la mercadería al fabricante y la revende (margen por defecto 12 %).</td>
+<td>Un solo total, sin ver el margen.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>El porcentaje se <strong>congela</strong> en la orden al aceptar: si JCB cambia la comisión después, no afecta a las órdenes ya creadas.</li>
+<li>Los montos se muestran <strong>sin impuesto</strong>, en dólares (US$). La tasa de impuesto (por defecto 18 %) la define JCB.</li>
+<li>El fabricante siempre ve el <strong>valor de su mercadería</strong>, nunca la comisión, el margen ni el anticipo del comprador. JCB le paga ese valor completo en ambas modalidades.</li>
+</ul>
+<h3 id="15-los-seis-hitos-de-una-orden">1.5 Los seis hitos de una orden</h3>
+<table>
+<thead>
+<tr>
+<th>N.°</th>
+<th>Hito</th>
+<th>Quién lo registra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Anticipo confirmado</td>
+<td>JCB, al vincular el anticipo a la orden (ADVANCE CONTROL).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Producción iniciada</td>
+<td>El fabricante (o JCB). Exige los términos aceptados por ambas partes.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Control de calidad</td>
+<td>El fabricante (o JCB).</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Despachado desde Gamarra</td>
+<td>El fabricante (o JCB).</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Recibido en JCB</td>
+<td>JCB, al registrar la recepción.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Entregado al comprador</td>
+<td>JCB, al registrar la fecha de entrega del envío.</td>
+</tr>
+</tbody>
+</table>
+<p>Cada hito tiene fecha plan y fecha real. Si el siguiente hito pasó su fecha plan, la orden se marca en <strong>Riesgo</strong> y, pasados 3 días (valor configurable), <strong>Atrasada</strong>. Las órdenes pendientes de anticipo o con un reclamo en curso no se marcan como atrasadas.</p>
+<h3 id="16-estados">1.6 Estados</h3>
+<table>
+<thead>
+<tr>
+<th>Registro</th>
+<th>Estados</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comprador</td>
+<td>Pendiente → Activo; Suspendido</td>
+</tr>
+<tr>
+<td>Fabricante</td>
+<td>Invitado → En revisión → Aprobado; Rechazado; Suspendido</td>
+</tr>
+<tr>
+<td>Documento de empresa</td>
+<td>Pendiente → Verificado</td>
+</tr>
+<tr>
+<td>Producto</td>
+<td>En revisión → Publicado; Rechazado; Pausado</td>
+</tr>
+<tr>
+<td>Cotización</td>
+<td>Solicitada → Respondida → Aceptada; Rechazada; Vencida</td>
+</tr>
+<tr>
+<td>Contraoferta</td>
+<td>Pendiente → Aceptada o Rechazada</td>
+</tr>
+<tr>
+<td>Muestra</td>
+<td>Solicitada → Enviada → Recibida → Aprobada o Rechazada</td>
+</tr>
+<tr>
+<td>Anticipo</td>
+<td>Pendiente → En verificación → Confirmado → Comprometido → Aplicado; también Reembolsado y Cerrado</td>
+</tr>
+<tr>
+<td>Caso (reclamo, devolución o cancelación)</td>
+<td>Abierto → En análisis → Resuelto o Rechazado</td>
+</tr>
+<tr>
+<td>Solicitud de pago al fabricante</td>
+<td>Solicitado → Aprobado → Pagado; Rechazado</td>
+</tr>
+<tr>
+<td>Ajuste al saldo del fabricante</td>
+<td>Solicitado → Aprobado; Rechazado</td>
+</tr>
+<tr>
+<td>Envío</td>
+<td>Sin datos → Embalada → En tránsito → Entregada</td>
+</tr>
+<tr>
+<td>Mensaje del chat</td>
+<td>Publicado; Pendiente (retenido) → Aprobado o Bloqueado</td>
+</tr>
+<tr>
+<td>Referido</td>
+<td>Invitado → Registrado → En evaluación → Calificado; Rechazado</td>
+</tr>
+<tr>
+<td>Ticket de soporte</td>
+<td>Abierto → Respondido → Cerrado</td>
+</tr>
+<tr>
+<td>Solicitud de cambio de plan</td>
+<td>Pendiente → Aplicada o Rechazada</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Códigos</strong> que verás en la plataforma: CT-0001 (cotización), OC-AAMM-NNN (orden, por ejemplo OC-2612-001), MU-0001 (muestra), AN-0001 (anticipo), RC-0001 (caso), SP-0001 (solicitud de pago al fabricante), AJ-0001 (ajuste), ON-0001 (orden de compra nacional), MV-0001 (movimiento de almacén) y TK-0001 (ticket).</p>
+<h3 id="17-reglas-generales-que-conviene-conocer">1.7 Reglas generales que conviene conocer</h3>
+<ul>
+<li><strong>Contacto protegido.</strong> Comprador y fabricante no ven el teléfono, el correo ni la dirección del otro. Se comunican por el <strong>chat protegido</strong>. Los mensajes, indicaciones, especificaciones, guías y motivos con teléfonos, correos, redes o enlaces se rechazan o se retienen para revisión de JCB.</li>
+<li><strong>Días hábiles.</strong> Los plazos de los casos se cuentan de lunes a viernes, sin los feriados registrados por JCB.</li>
+<li><strong>Nadie aprueba lo que solicitó.</strong> Las cancelaciones, los pagos al fabricante y los ajustes los aprueba una persona distinta de quien los pidió, con nivel <strong>Aprobar</strong>.</li>
+<li><strong>Archivos.</strong> Documentos en PDF de hasta 10 MB o imágenes JPG, PNG o WEBP de hasta 5 MB. Fotos de producto: hasta 4, de hasta 5 MB. Video de producto: MP4 o WebM de hasta 100 MB, con la duración máxima del plan del fabricante. Todos los archivos se guardan en forma privada y solo los ve quien tiene derecho.</li>
+<li><strong>Bitácora.</strong> Las acciones importantes quedan registradas con fecha, usuario y módulo. Nadie puede editarlas ni borrarlas.</li>
+<li><strong>Papelera.</strong> Lo que se borra (usuarios, productos, fotos, variantes, documentos de empresas, feriados) se puede restaurar.</li>
+<li><strong>Fechas.</strong> La plataforma usa la hora de Lima.</li>
+</ul>
+<h3 id="18-lo-que-todavia-no-esta-disponible">1.8 Lo que todavía no está disponible</h3>
+<ul>
+<li><strong>Correo.</strong> Mientras JCB no configure su servidor de correo (SMTP), <strong>no llegan los correos</strong>: ni el enlace para crear o recuperar la contraseña, ni las invitaciones a fabricantes, ni los avisos por correo. Los avisos dentro de la plataforma (campana) sí funcionan. Si esperas un enlace, comunícate con JCB.</li>
+<li><strong>Pagos en línea.</strong> No hay pasarela de pago con tarjeta. Las membresías y los anticipos se pagan por transferencia y JCB registra el pago.</li>
+<li><strong>Siguientes entregas de la Fase 2</strong>, todavía no construidas:</li>
+<li><strong>F2-3 Almacén:</strong> inspección con puntos de control y Kardex por variante y lote.</li>
+<li><strong>F2-4 Exportación:</strong> consolidados, documentos de exportación y seguimiento de la exportación para el comprador.</li>
+<li><strong>F2-5 Membresías y publicidad:</strong> cobro con voucher, cupones y espacios de publicidad.</li>
+<li><strong>F2-6 Atención y comunicación:</strong> asistente con base de conocimiento, avisos por WhatsApp e indicadores de la Fase 2.</li>
+<li><strong>Facturación electrónica.</strong> La factura de exportación se emite en el facturador de JCB; en la plataforma solo se registran su número y su PDF.</li>
+</ul>
+<hr>
+<h2 id="2-acceso-a-la-plataforma-e-inicio-de-sesion">2. Acceso a la plataforma e inicio de sesión</h2>
+<h3 id="21-requisitos">2.1 Requisitos</h3>
+<ul>
+<li>Un navegador actualizado (Chrome, Edge, Firefox o Safari) en computadora, tableta o celular.</li>
+<li>La dirección de la plataforma que te entregue JCB.</li>
+<li>Tu <strong>correo</strong> y tu <strong>contraseña</strong>. Si eres nuevo, primero debes crear tu contraseña con el enlace que envía JCB (ver <a href="#25-crear-tu-contrasena-desde-el-enlace">2.5</a>).</li>
+<li>Si eres personal de JCB, una <strong>app autenticadora</strong> en tu celular (Google Authenticator, Microsoft Authenticator u otra).</li>
+</ul>
+<h3 id="22-ingresar">2.2 Ingresar</h3>
+<p><strong>Quién:</strong> todos los usuarios.</p>
+<ol>
+<li>Abre la dirección de la plataforma. Verás la pantalla <strong>Ingresa a JCB CONECTA</strong>, con las pestañas <strong>Ingresar</strong> y <strong>Crear cuenta</strong>.</li>
+<li>Escribe tu <strong>Correo</strong> y tu <strong>Contraseña</strong>.</li>
+<li>Deja marcada <strong>Mantener sesión</strong> solo en un equipo personal: la sesión se conserva aunque cierres el navegador. Si la desmarcas, la sesión se borra al cerrar el navegador.</li>
+<li>Pulsa <strong>Ingresar</strong>.</li>
+<li>Si eres personal de JCB, el sistema te pide el código de tu app autenticadora (ver <a href="#33-verificacion-en-dos-pasos-para-el-personal-de-jcb">3.3</a>).</li>
+</ol>
+<figure><img src="../capturas/diseno/04_ingreso_costura.jpg" alt="Pantalla de ingreso en computadora"><figcaption>Pantalla de ingreso en computadora</figcaption></figure>
+<p>En computadora, el panel de la izquierda muestra las seis etapas de una orden. En el celular, el logo y el titular van arriba del formulario:</p>
+<figure><img src="../capturas/diseno/05_ingreso_costura_celular.jpg" alt="Pantalla de ingreso en el celular"><figcaption>Pantalla de ingreso en el celular</figcaption></figure>
+<p>Al ingresar llegas a tu primera pantalla: <strong>Centro de control</strong> para el personal de JCB (o el primer módulo de tu menú) e <strong>Inicio</strong> para compradores y fabricantes.</p>
+<h3 id="23-mensajes-de-error-y-bloqueos">2.3 Mensajes de error y bloqueos</h3>
+<table>
+<thead>
+<tr>
+<th>Mensaje</th>
+<th>Qué significa</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«El correo o la contraseña no son correctos.»</td>
+<td>Alguno de los dos datos no coincide.</td>
+<td>Revisa que Bloq Mayús no esté activo y vuelve a intentar.</td>
+</tr>
+<tr>
+<td>«Demasiados intentos de ingreso. Vuelve a intentarlo en N segundos.»</td>
+<td>Superaste 5 intentos fallidos seguidos desde tu equipo.</td>
+<td>Espera el tiempo indicado.</td>
+</tr>
+<tr>
+<td>(mismo mensaje, con un tiempo mayor)</td>
+<td>Hubo 10 intentos fallidos con tu correo desde cualquier lugar. Tu ingreso queda bloqueado 15 minutos y recibes un aviso.</td>
+<td>Espera. Si no fuiste tú, cambia tu contraseña al ingresar.</td>
+</tr>
+<tr>
+<td>«Tu solicitud está en evaluación por JCB...»</td>
+<td>Tu empresa aún no fue aprobada.</td>
+<td>Espera el aviso de JCB.</td>
+</tr>
+<tr>
+<td>«Tu cuenta está suspendida. Comunícate con JCB.»</td>
+<td>JCB suspendió a tu empresa.</td>
+<td>Comunícate con JCB.</td>
+</tr>
+<tr>
+<td>«Tu solicitud no fue aprobada. Comunícate con JCB.»</td>
+<td>JCB rechazó el registro del fabricante.</td>
+<td>Comunícate con JCB.</td>
+</tr>
+<tr>
+<td>«Tu usuario está desactivado. Comunícate con JCB.»</td>
+<td>Tu usuario fue desactivado.</td>
+<td>Pide a un administrador que lo active.</td>
+</tr>
+<tr>
+<td>«El código no es correcto o ya venció.»</td>
+<td>El código de dos pasos es incorrecto o ya se usó.</td>
+<td>Espera el código siguiente de tu app. Tras 5 códigos incorrectos el segundo paso se bloquea 15 minutos.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="24-olvidaste-tu-contrasena">2.4 ¿Olvidaste tu contraseña?</h3>
+<ol>
+<li>En la pantalla de ingreso pulsa <strong>¿Olvidaste tu contraseña?</strong>.</li>
+<li>Escribe tu correo y pulsa <strong>Enviar enlace</strong>.</li>
+<li>Verás el mensaje «Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva.». El mensaje es el mismo exista o no la cuenta, para no revelar qué correos están registrados.</li>
+<li>Abre el enlace del correo y crea tu contraseña (ver 2.5).</li>
+</ol>
+<blockquote>
+<p><strong>Importante:</strong> mientras JCB no configure su servidor de correo, este correo <strong>no llega</strong>. Si olvidaste tu contraseña, comunícate con JCB.</p>
+</blockquote>
+<h3 id="25-crear-tu-contrasena-desde-el-enlace">2.5 Crear tu contraseña desde el enlace</h3>
+<p>Se usa la misma pantalla cuando JCB te da de alta (usuario nuevo de JCB o empresa aprobada) y cuando recuperas la contraseña.</p>
+<ol>
+<li>Abre el enlace del correo. Verás <strong>Crear contraseña</strong> con tu cuenta.</li>
+<li>Escribe la <strong>Nueva contraseña</strong>. El medidor indica si es débil o fuerte.</li>
+<li>Repítela en <strong>Repite la contraseña</strong> y pulsa <strong>Guardar contraseña</strong>.</li>
+<li>Llegas a la pantalla de ingreso con el mensaje «Tu contraseña fue guardada. Ya puedes ingresar.». Si en ese navegador había otra sesión abierta, se cierra.</li>
+</ol>
+<figure><img src="../capturas/e0/05-crear-contrasena-validacion.jpg" alt="Crear contraseña: contraseña corta rechazada"><figcaption>Crear contraseña: contraseña corta rechazada</figcaption></figure>
+<figure><img src="../capturas/e1/06-e1-e2-contrasena-guardada.jpg" alt="Contraseña guardada: llegas a Ingresar"><figcaption>Contraseña guardada: llegas a Ingresar</figcaption></figure>
+<p>Si el enlace no es válido o ya venció, la pantalla lo indica y ofrece <strong>Volver a ingresar</strong>.</p>
+<h3 id="26-cierre-de-sesion">2.6 Cierre de sesión</h3>
+<ul>
+<li>Pulsa <strong>Cerrar sesión</strong>, abajo en el menú lateral.</li>
+<li>La sesión se cierra sola tras <strong>30 minutos sin actividad</strong> («Tu sesión se cerró por inactividad. Ingresa de nuevo.») y dura como máximo <strong>12 horas</strong>.</li>
+<li>Si JCB suspende a tu empresa o desactiva tu usuario, tus sesiones abiertas se cierran.</li>
+</ul>
+<hr>
+<h2 id="3-contrasena-y-verificacion-en-dos-pasos">3. Contraseña y verificación en dos pasos</h2>
+<p>Todo esto se hace en <strong>Mi cuenta y seguridad</strong>, pestaña <strong>Seguridad</strong>.</p>
+<figure><img src="../capturas/e0/07-cuenta-seguridad.jpg" alt="Mi cuenta y seguridad, pestaña Seguridad"><figcaption>Mi cuenta y seguridad, pestaña Seguridad</figcaption></figure>
+<h3 id="31-reglas-de-la-contrasena">3.1 Reglas de la contraseña</h3>
+<ul>
+<li>Usa <strong>10 caracteres o más</strong>, con <strong>números y símbolos</strong>.</li>
+<li>El medidor te ayuda a elegir una contraseña fuerte.</li>
+<li>Al cambiarla se cierran tus <strong>otras sesiones</strong> abiertas.</li>
+</ul>
+<h3 id="32-cambiar-la-contrasena">3.2 Cambiar la contraseña</h3>
+<ol>
+<li>Ve a <strong>Mi cuenta y seguridad</strong> y abre la pestaña <strong>Seguridad</strong>.</li>
+<li>En <strong>Cambiar contraseña</strong>, escribe tu <strong>Contraseña actual</strong>.</li>
+<li>Escribe la <strong>Nueva contraseña</strong> y repítela en <strong>Repite la nueva contraseña</strong>.</li>
+<li>Pulsa <strong>Actualizar</strong>. Si la contraseña actual no es correcta, verás «La contraseña es incorrecta.».</li>
+</ol>
+<h3 id="33-verificacion-en-dos-pasos-para-el-personal-de-jcb">3.3 Verificación en dos pasos para el personal de JCB</h3>
+<p>Para el personal de JCB la verificación en dos pasos es <strong>obligatoria</strong> y no se puede desactivar.</p>
+<p><strong>Primer ingreso:</strong></p>
+<ol>
+<li>Ingresa con tu correo y contraseña.</li>
+<li>La pantalla <strong>Verificación en dos pasos</strong> muestra una <strong>clave</strong>. Agrégala como cuenta nueva en tu app autenticadora. Si tu app acepta enlaces de configuración, puedes usar el enlace que aparece debajo.</li>
+<li>Escribe en <strong>Código de la app autenticadora</strong> los 6 dígitos que muestra la app.</li>
+<li>Pulsa <strong>Verificar e ingresar</strong>.</li>
+</ol>
+<p><strong>Ingresos siguientes:</strong> después del correo y la contraseña, escribe el código de 6 dígitos y pulsa <strong>Verificar e ingresar</strong>. <strong>Volver</strong> regresa a la pantalla de ingreso.</p>
+<blockquote>
+<p>La clave es personal: no la compartas ni la fotografíes. Por esa razón este manual no incluye una captura de esa pantalla.</p>
+</blockquote>
+<p><strong>Si perdiste el celular:</strong> en esta versión no hay códigos de recuperación ni un botón para restablecer la verificación desde la plataforma. Comunícate con el administrador de JCB.</p>
+<h3 id="34-verificacion-en-dos-pasos-para-compradores-y-fabricantes">3.4 Verificación en dos pasos para compradores y fabricantes</h3>
+<p>Para las empresas es <strong>recomendada</strong>.</p>
+<ol>
+<li>En <strong>Seguridad</strong>, activa el interruptor <strong>App autenticadora</strong>.</li>
+<li>Agrega la clave que aparece en tu app autenticadora.</li>
+<li>Escribe el <strong>Código de 6 dígitos</strong> y pulsa <strong>Activar</strong>.</li>
+</ol>
+<p>Desde ese momento cada ingreso te pedirá el código. Para desactivarla, apaga el interruptor y confirma con tu contraseña.</p>
+<h3 id="35-sesiones-activas">3.5 Sesiones activas</h3>
+<p>En <strong>Seguridad</strong>, la tarjeta <strong>Sesiones activas</strong> lista los equipos donde tienes la sesión abierta, con navegador, IP y última actividad. La sesión actual se marca como <strong>Esta sesión</strong>. Pulsa <strong>Cerrar</strong> en otra sesión para cerrarla.</p>
+<h3 id="36-privacidad-y-tratamiento-de-datos">3.6 Privacidad y tratamiento de datos</h3>
+<p>Al pie de <strong>Mi cuenta y seguridad</strong> está la tarjeta <strong>Privacidad y tratamiento de datos</strong>, con el resumen de la política de JCB:</p>
+<ul>
+<li>Si está <strong>Pendiente</strong>, pulsa <strong>Aceptar la política</strong>. Una vez aceptada muestra la fecha.</li>
+<li>Compradores y fabricantes pueden pulsar <strong>Solicitar mis datos</strong>: se crea un ticket de soporte para que JCB atienda el pedido.</li>
+</ul>
+<hr>
+<h2 id="4-navegacion-general">4. Navegación general</h2>
+<h3 id="41-estructura-de-la-pantalla">4.1 Estructura de la pantalla</h3>
+<p>Todas las pantallas internas tienen la misma estructura:</p>
+<ul>
+<li><strong>Menú lateral</strong> (izquierda): los módulos de tu rol, agrupados. Abajo está <strong>Cerrar sesión</strong>.</li>
+<li><strong>Barra superior</strong>: la ubicación (grupo / pantalla actual), el botón <strong>Buscar</strong> (Ctrl+K), el botón <strong>Ayuda</strong>, la campana de <strong>Notificaciones</strong> y tu nombre con tu rol e iniciales.</li>
+<li><strong>Área de trabajo</strong>: título y descripción de la pantalla, botón de actualizar (flechas circulares), tarjetas de indicadores, filtros, tablas y formularios.</li>
+</ul>
+<figure><img src="../capturas/diseno/06_estructura_centro_control.jpg" alt="Estructura de la pantalla: Centro de control"><figcaption>Estructura de la pantalla: Centro de control</figcaption></figure>
+<figure><img src="../capturas/diseno/07_estructura_mis_ordenes.jpg" alt="Estructura de la pantalla: Mis órdenes del comprador"><figcaption>Estructura de la pantalla: Mis órdenes del comprador</figcaption></figure>
+<h3 id="42-menu-lateral">4.2 Menú lateral</h3>
+<ul>
+<li><strong>Grupos plegables.</strong> Los módulos están en grupos (por ejemplo «Operación», «Plataforma» y «Control» para JCB; «Mi cuenta», «Mis compras» y «Cuenta» para el comprador; «Mi taller» y «Cuenta» para el fabricante). Pulsa el título de un grupo para plegarlo o desplegarlo; la flecha indica su estado.</li>
+<li><strong>Se recuerda.</strong> Los grupos plegados siguen así al volver a entrar desde el mismo navegador. En otro navegador o equipo el menú empieza desplegado.</li>
+<li><strong>No pierdes tu ubicación.</strong> Un grupo plegado sigue mostrando la pantalla abierta.</li>
+<li><strong>Pendientes.</strong> Un número rojo junto a un módulo indica cuántos pendientes tiene. Si el grupo está plegado, su título muestra la suma.</li>
+<li><strong>Menú contraído.</strong> El botón junto al logo reduce el menú a solo iconos; en ese modo no hay títulos de grupo y se ven todos los módulos. Pulsa de nuevo para expandirlo.</li>
+<li>La pantalla activa se marca con una puntada dorada.</li>
+</ul>
+<figure><img src="../capturas/menu/01-grupos-plegados.jpg" alt="Menú con los grupos «Operación» y «Plataforma» plegados"><figcaption>Menú con los grupos «Operación» y «Plataforma» plegados</figcaption></figure>
+<h3 id="43-busqueda-global">4.3 Búsqueda global</h3>
+<ol>
+<li>Pulsa <strong>Buscar</strong> en la barra superior o usa <strong>Ctrl+K</strong>.</li>
+<li>Escribe al menos 2 letras: un código de orden o cotización, un producto, un fabricante o un comprador.</li>
+<li>Los resultados se agrupan por tipo y muestran solo lo que tu rol puede ver. Pulsa uno para abrirlo.</li>
+</ol>
+<figure><img src="../capturas/e2/08-busqueda-global.jpg" alt="Búsqueda global del comprador"><figcaption>Búsqueda global del comprador</figcaption></figure>
+<h3 id="44-notificaciones">4.4 Notificaciones</h3>
+<ul>
+<li>La <strong>campana</strong> muestra cuántas notificaciones tienes sin leer.</li>
+<li>Púlsala para ver la lista. Cada aviso tiene fecha y hora; si lleva a una pantalla, púlsalo para ir.</li>
+<li><strong>Marcar todas como leídas</strong> quita el contador.</li>
+<li>En <strong>Mi cuenta y seguridad &gt; Notificaciones</strong> eliges, para cada evento, si quieres el aviso <strong>En la app</strong> y por <strong>Correo</strong>. Los eventos son: Cotización respondida, Anticipo confirmado, Avance de la orden, Mensaje nuevo en el chat, Reclamos, devoluciones y cancelaciones, y Novedades de la plataforma. Recuerda que los correos aún no llegan (ver <a href="#18-lo-que-todavia-no-esta-disponible">1.8</a>).</li>
+</ul>
+<h3 id="45-filtros-desplegables-y-tarjetas-que-filtran">4.5 Filtros desplegables y tarjetas que filtran</h3>
+<p>Todas las pantallas con listas funcionan igual:</p>
+<ul>
+<li><strong>Búsqueda.</strong> Escribe en el buscador de la lista; no distingue tildes ni mayúsculas.</li>
+<li><strong>Filtros desplegables.</strong> Elige un valor en cada desplegable (por ejemplo estado, fabricante, modalidad o etapa). El desplegable con un filtro elegido se resalta.</li>
+<li><strong>Limpiar filtros.</strong> Aparece cuando hay algún filtro activo y los quita todos.</li>
+<li><strong>Total.</strong> A la derecha verás «12 en total» o, con filtros, «3 de 12».</li>
+<li><strong>Tarjetas que filtran.</strong> Las tarjetas de indicadores sobre la lista se pueden pulsar: la lista muestra solo esos registros y la tarjeta activa se marca con borde dorado. Pulsa la tarjeta otra vez para quitar el filtro. Los números de las tarjetas se recalculan con los filtros elegidos.</li>
+<li><strong>Desde Inicio.</strong> Algunas tarjetas de Inicio abren su pantalla ya filtrada (por ejemplo, «Por aceptar» abre Mis cotizaciones con «Por decidir»).</li>
+</ul>
+<figure><img src="../capturas/autoayuda/04_cotizaciones_tarjeta_activa.png" alt="Tarjeta activa y lista vacía con «Limpiar filtros»"><figcaption>Tarjeta activa y lista vacía con «Limpiar filtros»</figcaption></figure>
+<figure><img src="../capturas/autoayuda/05_advance_control_filtros.jpg" alt="Filtros desplegables en ADVANCE CONTROL"><figcaption>Filtros desplegables en ADVANCE CONTROL</figcaption></figure>
+<p>En los capítulos siguientes no se repite esta explicación: se mencionan solo las tarjetas y los filtros propios de cada pantalla.</p>
+<h3 id="46-ayuda-de-cada-pantalla">4.6 Ayuda de cada pantalla</h3>
+<p>Cada pantalla tiene su propia ayuda.</p>
+<ol>
+<li>Pulsa <strong>Ayuda</strong> en la barra superior (en el celular, solo el ícono del signo de interrogación).</li>
+<li>Se abre un panel a la derecha con:
+   - <strong>para qué sirve</strong> la pantalla;
+   - <strong>Cómo hacerlo:</strong> sus tareas principales, con pasos numerados;
+   - <strong>Preguntas frecuentes</strong>;
+   - <strong>¿Necesitas más apoyo?</strong></li>
+<li>Ciérralo con la <strong>X</strong>, con la tecla Escape o haciendo clic fuera.</li>
+</ol>
+<p>En <strong>¿Necesitas más apoyo?</strong>:</p>
+<ul>
+<li><strong>Compradores y fabricantes:</strong> pulsa <strong>Escribir a soporte</strong>, cuenta qué intentabas hacer y pulsa <strong>Enviar a soporte</strong>. Se crea un ticket con el asunto «Ayuda con «pantalla»», que sigues en <strong>Ayuda y soporte</strong>.</li>
+<li><strong>Personal de JCB:</strong> se indica consultar al administrador de JCB.</li>
+</ul>
+<p>Las pantallas que usan varios tipos de usuario muestran la ayuda de cada uno.</p>
+<figure><img src="../capturas/autoayuda/01_ayuda_mis_ordenes.jpg" alt="Ayuda de Mis órdenes (comprador)"><figcaption>Ayuda de Mis órdenes (comprador)</figcaption></figure>
+<figure><img src="../capturas/autoayuda/02_ticket_desde_ayuda.jpg" alt="Ticket creado desde la ayuda"><figcaption>Ticket creado desde la ayuda</figcaption></figure>
+<h3 id="47-uso-en-el-celular">4.7 Uso en el celular</h3>
+<ul>
+<li>El menú lateral se abre con el botón de tres líneas, arriba a la izquierda.</li>
+<li>Compradores y fabricantes tienen además <strong>pestañas inferiores</strong>: Inicio, Catálogo (o Productos), Pedidos, Chat y Cuenta.</li>
+<li>Las tarjetas de indicadores se ordenan en dos columnas y el panel de ayuda ocupa toda la pantalla.</li>
+</ul>
+<figure><img src="../capturas/diseno/08_menu_celular.png" alt="Menú abierto en el celular"><figcaption>Menú abierto en el celular</figcaption></figure>
+<figure><img src="../capturas/e6/17-movil-inicio.jpg" alt="Inicio del comprador en el celular, con pestañas inferiores"><figcaption>Inicio del comprador en el celular, con pestañas inferiores</figcaption></figure>
+<figure><img src="../capturas/autoayuda/03_ayuda_celular_jcb.jpg" alt="Ayuda de ADVANCE CONTROL en el celular"><figcaption>Ayuda de ADVANCE CONTROL en el celular</figcaption></figure>
+<h3 id="48-mensajes-exportaciones-y-documentos">4.8 Mensajes, exportaciones y documentos</h3>
+<ul>
+<li><strong>Avisos.</strong> Las acciones correctas muestran un aviso verde arriba a la derecha; los errores, uno rojo con el motivo.</li>
+<li><strong>Validaciones.</strong> Los campos con error se marcan en rojo con el mensaje debajo.</li>
+<li><strong>Error al cargar.</strong> Si una pantalla no carga, aparece el mensaje con el botón <strong>Reintentar</strong>.</li>
+<li><strong>Actualizar.</strong> El botón de flechas circulares, arriba a la derecha de cada pantalla, vuelve a cargar los datos.</li>
+<li><strong>Confirmaciones.</strong> Las acciones importantes (suspender, reembolsar, aprobar una cancelación, enviar un comunicado) piden confirmación en una ventana.</li>
+<li><strong>Exportar Excel.</strong> Varias listas (Cotizaciones, Órdenes, Reportes, Estado de cuenta) tienen <strong>Exportar</strong> o <strong>Exportar Excel</strong>.</li>
+<li><strong>Documentos PDF.</strong> Las órdenes generan proforma, orden de compra, acta de recepción, guía de remisión, packing list, factura comercial informativa y constancia de entrega (ver <a href="#66-mis-ordenes">6.6</a>).</li>
+</ul>
+<h3 id="49-mi-cuenta-y-seguridad">4.9 Mi cuenta y seguridad</h3>
+<p>Pantalla común a todos. Sus pestañas:</p>
+<table>
+<thead>
+<tr>
+<th>Pestaña</th>
+<th>Contenido</th>
+<th>Quién la ve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Perfil</strong></td>
+<td>Datos de la empresa (contacto, teléfono, correo, ciudad; el fabricante también el punto de producción), documentos verificados y tu nombre de usuario.</td>
+<td>Todos (el personal de JCB solo ve su nombre)</td>
+</tr>
+<tr>
+<td><strong>Notificaciones</strong></td>
+<td>Preferencias por evento, en la app y por correo.</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td><strong>Seguridad</strong></td>
+<td>Cambiar contraseña, verificación en dos pasos y sesiones activas.</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td><strong>Direcciones de entrega</strong></td>
+<td>Direcciones del comprador y la principal.</td>
+<td>Comprador</td>
+</tr>
+<tr>
+<td><strong>Plan</strong></td>
+<td>Plan actual y botón <strong>Ver y cambiar plan</strong>.</td>
+<td>Comprador y fabricante</td>
+</tr>
+</tbody>
+</table>
+<p>La razón social, el RUC o RIF, el correo de ingreso y el rol no se cambian aquí: pídelo a JCB (las empresas, con un ticket en Ayuda y soporte).</p>
+<hr>
+<h2 id="5-personal-de-jcb">5. Personal de JCB</h2>
+<h3 id="51-roles-de-jcb-y-niveles-de-permiso">5.1 Roles de JCB y niveles de permiso</h3>
+<p>Cada módulo tiene, para cada rol, uno de tres niveles:</p>
+<ul>
+<li><strong>Ver:</strong> solo consulta. Si intentas una acción, verás «Tu nivel en este módulo es solo de consulta».</li>
+<li><strong>Editar:</strong> registra y modifica.</li>
+<li><strong>Aprobar:</strong> además autoriza decisiones de dinero: aprobar o rechazar cancelaciones, reembolsar anticipos, aprobar pagos y ajustes al fabricante.</li>
+</ul>
+<p>El Administrador siempre tiene <strong>Aprobar</strong> en todo. Los demás niveles los cambia el administrador en <strong>Equipo y permisos</strong> (ver <a href="#526-equipo-y-permisos">5.2.6</a>). La tabla muestra la configuración inicial:</p>
+<table>
+<thead>
+<tr>
+<th>Módulo</th>
+<th>Admin.</th>
+<th>Gerencia</th>
+<th>Comercial</th>
+<th>Finanzas</th>
+<th>Compras</th>
+<th>Almacén</th>
+<th>Export.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Centro de control</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Cotizaciones</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+<td></td>
+<td>E</td>
+</tr>
+<tr>
+<td>Órdenes</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Planificación</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Reclamos y casos</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td>E</td>
+<td>V</td>
+<td>V</td>
+<td>V</td>
+</tr>
+<tr>
+<td>ADVANCE CONTROL</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Pagos y registro económico</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Compras y trading</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td>E</td>
+<td>E</td>
+<td>V</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Muestras</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Recepción y logística</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td>E</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Almacén</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td>E</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Embalaje y envío</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td>E</td>
+<td>E</td>
+</tr>
+<tr>
+<td>Chat · revisión</td>
+<td>A</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Fabricantes</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Evaluación de fabricantes</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Compradores</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Membresías</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Catálogo y videos</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Recomendaciones</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Programa de referidos</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Bitácora de auditoría</td>
+<td>A</td>
+<td>A</td>
+<td></td>
+<td>E</td>
+<td></td>
+<td></td>
+<td>E</td>
+</tr>
+<tr>
+<td>Reportes</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Equipo y permisos</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Configuración</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Papelera</td>
+<td>A</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Comunicados</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Soporte (tickets)</td>
+<td>A</td>
+<td>A</td>
+<td>E</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Mi cuenta y seguridad</td>
+<td>Todos</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A = Aprobar, E = Editar, V = Ver; vacío = sin acceso.</p>
+<p>Los módulos están en tres grupos del menú: <strong>Operación</strong> (del Centro de control a Chat · revisión), <strong>Plataforma</strong> (de Fabricantes a Programa de referidos) y <strong>Control</strong> (Bitácora, Reportes, Equipo y permisos, Configuración, Papelera, Comunicados, Soporte y Mi cuenta).</p>
+<p>Este capítulo agrupa las pantallas por el área que las usa principalmente. Si tu rol tiene acceso a una pantalla de otra área, su sección te sirve igual.</p>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Secciones</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Administración y Gerencia</td>
+<td>5.2 Dirección y control</td>
+</tr>
+<tr>
+<td>Comercial</td>
+<td>5.3</td>
+</tr>
+<tr>
+<td>Compras</td>
+<td>5.4</td>
+</tr>
+<tr>
+<td>Finanzas</td>
+<td>5.5</td>
+</tr>
+<tr>
+<td>Almacén y Exportaciones</td>
+<td>5.6</td>
+</tr>
+<tr>
+<td>Todas</td>
+<td>5.7 Reclamos y casos</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-direccion-y-control-administracion-y-gerencia">5.2 Dirección y control (Administración y Gerencia)</h3>
+<h4 id="521-centro-de-control">5.2.1 Centro de control</h4>
+<p><strong>Para qué sirve:</strong> muestra en una sola vista lo que requiere atención hoy, los indicadores del negocio y el rendimiento de la red de fabricantes.</p>
+<ul>
+<li><strong>Indicadores:</strong> Valor transado, Ingreso JCB (comisión más margen, con su porcentaje del valor), Pipeline de cotizaciones y Alertas abiertas.</li>
+<li><strong>Requiere atención:</strong> anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso (las cancelaciones y los vencidos como alerta alta), mensajes del chat retenidos y productos por moderar. Se ordenan por severidad y se filtran por <strong>Severidad</strong> y <strong>Área</strong>. El botón de cada fila (Verificar, Ver, Abrir, Revisar o Moderar) lleva a la pantalla donde se resuelve; solo aparece si tu rol tiene acceso a ella.</li>
+<li><strong>Embudo comercial:</strong> solicitudes, cotizadas, aceptadas, con anticipo confirmado, en producción o más y entregadas. Cada porcentaje compara una etapa con la anterior.</li>
+<li><strong>Valor transado por mes.</strong></li>
+<li><strong>Red de fabricantes:</strong> carga frente a capacidad mensual, horas promedio de respuesta a cotizaciones («Resp. (h)») y porcentaje de hitos cumplidos a tiempo («Cumpl.»). <strong>Ver planificación</strong> abre el cronograma.</li>
+<li><strong>Actividad reciente</strong>, con <strong>Ver bitácora</strong>.</li>
+</ul>
+<figure><img src="../capturas/e6/07-centro-control.jpg" alt="Centro de control"><figcaption>Centro de control</figcaption></figure>
+<h4 id="522-reportes">5.2.2 Reportes</h4>
+<ol>
+<li>Elige el rango en <strong>Desde</strong> y <strong>Hasta</strong> (usa la fecha de creación de órdenes y cotizaciones). <strong>Quitar filtro</strong> vuelve a ver todo.</li>
+<li>Revisa volumen operado, ingreso JCB, conversión de cotización a orden, reclamos en curso, órdenes por mes, fabricantes por plan, modalidad A/B y el top de fabricantes por calificación.</li>
+<li>Pulsa <strong>Exportar</strong> para descargar el detalle de órdenes en Excel (desactivado si no hay órdenes en el rango).</li>
+</ol>
+<p>Las órdenes canceladas no cuentan en el volumen ni en el ingreso; se muestran aparte. «Fabricantes por plan» y el top de calificaciones muestran la situación actual, sin importar las fechas.</p>
+<figure><img src="../capturas/e6/14-reportes.jpg" alt="Reportes"><figcaption>Reportes</figcaption></figure>
+<h4 id="523-bitacora-de-auditoria">5.2.3 Bitácora de auditoría</h4>
+<p>Registro de las acciones importantes: quién hizo qué, cuándo y en qué módulo (cambios de estado de empresas, órdenes y productos, planes, permisos, configuración, restauraciones, comunicados, descargas de documentos, lecturas de conversaciones por JCB, ingresos bloqueados, etc.).</p>
+<ol>
+<li>Escribe en <strong>Filtrar eventos…</strong> un nombre, una acción o un módulo.</li>
+<li>Los resultados van del más reciente al más antiguo; usa la paginación para ver eventos anteriores.</li>
+</ol>
+<p>La bitácora es inmutable: no se puede corregir ni borrar.</p>
+<figure><img src="../capturas/e0/02-bitacora.jpg" alt="Bitácora de auditoría"><figcaption>Bitácora de auditoría</figcaption></figure>
+<h4 id="524-comunicados">5.2.4 Comunicados</h4>
+<ol>
+<li>En <strong>Audiencia</strong> elige <strong>Todos</strong>, <strong>Compradores</strong> o <strong>Fabricantes</strong>.</li>
+<li>Escribe el <strong>título</strong> (hasta 160 caracteres) y el <strong>mensaje</strong> (hasta 2000).</li>
+<li>Pulsa <strong>Enviar comunicado</strong>, revisa el resumen y pulsa <strong>Enviar</strong>.</li>
+</ol>
+<p>Solo lo reciben las cuentas activas (compradores «Activo» y fabricantes «Aprobado»), en la campana y por correo según sus preferencias. Un comunicado enviado no se puede retirar ni editar. La tarjeta <strong>Historial</strong> muestra fecha, audiencia, número de cuentas y quién lo envió.</p>
+<figure><img src="../capturas/e6/12-comunicado-nuevo.jpg" alt="Nuevo comunicado"><figcaption>Nuevo comunicado</figcaption></figure>
+<figure><img src="../capturas/e6/13-comunicado-enviado.jpg" alt="Comunicado enviado"><figcaption>Comunicado enviado</figcaption></figure>
+<h4 id="525-soporte-tickets">5.2.5 Soporte (tickets)</h4>
+<p>Para el personal de JCB, <strong>Ayuda y soporte</strong> se llama <strong>Soporte (tickets)</strong>. Tiene las pestañas <strong>Preguntas frecuentes</strong>, <strong>Primeros pasos</strong> y <strong>Tickets de soporte</strong>.</p>
+<ol>
+<li>En <strong>Tickets de soporte</strong>, filtra por estado o empresa, o pulsa las tarjetas <strong>Por responder</strong>, <strong>Respondidos</strong> o <strong>Cerrados</strong>.</li>
+<li>Abre el ticket, lee los mensajes, escribe tu respuesta y pulsa <strong>Enviar</strong>. El ticket pasa a «Respondido» y se avisa al usuario. Si el usuario contesta, vuelve a «Abierto».</li>
+<li>Cuando esté resuelto, pulsa <strong>Cerrar ticket</strong>. Un ticket cerrado no admite respuestas.</li>
+</ol>
+<p>Los tickets los abren solo las empresas; desde JCB se responden y se cierran.</p>
+<figure><img src="../capturas/e6/11-ticket-respondido.jpg" alt="Soporte responde un ticket"><figcaption>Soporte responde un ticket</figcaption></figure>
+<h4 id="526-equipo-y-permisos">5.2.6 Equipo y permisos</h4>
+<p><strong>Solo Administrador.</strong> Administra a los usuarios internos y la matriz de permisos.</p>
+<p><strong>Agregar un usuario:</strong></p>
+<ol>
+<li>Pulsa <strong>Agregar usuario</strong>.</li>
+<li>Escribe el nombre y el correo, y elige el rol.</li>
+<li>Pulsa <strong>Agregar</strong>. El usuario recibe un correo para crear su contraseña y, al ingresar, configura la verificación en dos pasos. <strong>Reenviar acceso</strong> envía el enlace otra vez.</li>
+</ol>
+<blockquote>
+<p>Mientras el correo no esté configurado, el enlace no llega. Pide apoyo al equipo técnico de JCB para entregarlo.</p>
+</blockquote>
+<figure><img src="../capturas/e0/03-equipo-validacion.jpg" alt="Validación al agregar un usuario sin rol"><figcaption>Validación al agregar un usuario sin rol</figcaption></figure>
+<figure><img src="../capturas/e0/04-equipo-usuario-agregado.jpg" alt="Usuario agregado y matriz de permisos"><figcaption>Usuario agregado y matriz de permisos</figcaption></figure>
+<p><strong>Cambiar el rol o desactivar:</strong> elige el nuevo rol en la columna <strong>Rol</strong>, o pulsa <strong>Desactivar</strong> / <strong>Activar</strong> y confirma. Nadie puede cambiar su propio rol ni desactivarse, y debe quedar al menos un Administrador activo. Al desactivar a un usuario se cierran sus sesiones.</p>
+<p><strong>Cambiar los permisos de un rol:</strong> en <strong>Matriz de permisos</strong>, ubica la fila del módulo y la columna del rol, y elige <strong>Ver</strong>, <strong>Editar</strong>, <strong>Aprobar</strong> o <strong>—</strong> (sin acceso). Al dar acceso a un módulo, aparece en el menú de ese rol en el mismo grupo que tiene en el menú del Administrador. Los cambios se aplican en el siguiente ingreso del usuario o cuando se recarga su menú. La columna del Administrador no se edita.</p>
+<figure><img src="../capturas/f2-1/07_matriz_niveles.jpg" alt="Matriz con niveles Ver, Editar y Aprobar"><figcaption>Matriz con niveles Ver, Editar y Aprobar</figcaption></figure>
+<h4 id="527-configuracion">5.2.7 Configuración</h4>
+<p><strong>Solo Administrador.</strong> Parámetros agrupados; cada uno con su descripción y su rango válido. Cambia el valor y pulsa <strong>Guardar cambios</strong>. Todo cambio queda en la bitácora.</p>
+<table>
+<thead>
+<tr>
+<th>Grupo</th>
+<th>Parámetros (valor por defecto)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modelo comercial</td>
+<td>Comisión A (6 %), margen B (12 %), tasa de impuesto (18 %). Se congelan en cada orden al aceptarse.</td>
+</tr>
+<tr>
+<td>Chat protegido</td>
+<td>Filtrar datos de contacto (activado).</td>
+</tr>
+<tr>
+<td>Costeo referencial</td>
+<td>Peso promedio por prenda, flete por kg, seguro de la carga y unidades por bulto.</td>
+</tr>
+<tr>
+<td>Precios por volumen</td>
+<td>Desde cuántas veces el pedido mínimo empiezan la segunda y la tercera escala y su descuento.</td>
+</tr>
+<tr>
+<td>Pesos del algoritmo</td>
+<td>Los pesos de las recomendaciones (se editan en Recomendaciones).</td>
+</tr>
+<tr>
+<td>Puntos por referido calificado</td>
+<td>Puntos por comprador y por fabricante, y vencimiento en meses.</td>
+</tr>
+<tr>
+<td>Reglas de operación</td>
+<td>Días de atraso (3), plazo para reclamar tras la entrega (72 h), documentos mínimos (4) y puntaje mínimo (3,0) para aprobar un fabricante, validez sugerida de una cotización (15 días), vigencia de la invitación a un fabricante (14 días), umbrales de uso de capacidad (85 % y 60 %) y descuento sugerido en contraofertas (5 %).</td>
+</tr>
+<tr>
+<td>Plazos de reclamos, devoluciones y cancelaciones</td>
+<td>Reclamo (5), devolución (7) y cancelación (3) días hábiles. Un cambio no mueve el plazo de los casos ya abiertos.</td>
+</tr>
+</tbody>
+</table>
+<p>Usa el buscador para encontrar un parámetro. La duración máxima de los videos se cambia en <strong>Membresías</strong>; aquí solo se muestra como referencia.</p>
+<p><strong>Feriados:</strong> en la tarjeta <strong>Feriados</strong>, elige el año con las flechas, la fecha y la descripción, y pulsa <strong>Agregar</strong>. Para quitar uno, pulsa el ícono de la papelera (va a la Papelera). Ya están cargados los feriados nacionales de Perú de 2026 y 2027; revísalos cada año.</p>
+<figure><img src="../capturas/e0/08-configuracion.jpg" alt="Configuración"><figcaption>Configuración</figcaption></figure>
+<figure><img src="../capturas/revision/01_configuracion_reglas.jpg" alt="Reglas de operación"><figcaption>Reglas de operación</figcaption></figure>
+<figure><img src="../capturas/f2-1/08_feriados.jpg" alt="Feriados del año"><figcaption>Feriados del año</figcaption></figure>
+<figure><img src="../capturas/autoayuda/07_configuracion_busqueda.jpg" alt="Búsqueda en Configuración"><figcaption>Búsqueda en Configuración</figcaption></figure>
+<h4 id="528-papelera">5.2.8 Papelera</h4>
+<p><strong>Solo Administrador.</strong> Registros borrados por tipo, en pestañas (Usuarios, Productos, Fotos de productos, Variantes de productos, Documentos de empresas, Feriados). Cada pestaña aparece solo si tienes acceso a su módulo.</p>
+<ol>
+<li>Elige la pestaña y busca el registro.</li>
+<li>Pulsa <strong>Restaurar</strong>.</li>
+</ol>
+<p>Para restaurar una foto o variante, restaura primero su producto. No se restaura si ya existe uno vigente igual (el mismo feriado, la misma variante, el mismo tipo de documento o el máximo de fotos). Desde aquí no se borra nada de forma definitiva.</p>
+<figure><img src="../capturas/e0/09-papelera.jpg" alt="Papelera vacía"><figcaption>Papelera vacía</figcaption></figure>
+<figure><img src="../capturas/revision/02_papelera_entidades.jpg" alt="Pestañas de la Papelera"><figcaption>Pestañas de la Papelera</figcaption></figure>
+<h3 id="53-comercial">5.3 Comercial</h3>
+<h4 id="531-cotizaciones">5.3.1 Cotizaciones</h4>
+<p>Vista de <strong>consulta</strong> de todas las cotizaciones entre compradores y fabricantes. Las partes son quienes cotizan, negocian y aceptan.</p>
+<ul>
+<li><strong>Tarjetas:</strong> Por responder, Por aceptar, Aceptadas, Rechazadas o vencidas. <strong>Filtros:</strong> estado, comprador, fabricante y búsqueda.</li>
+<li>Pulsa el número de una cotización para ver precio, total, plazo, variantes, escalas, validez y condición de pago. Si fue aceptada, <strong>Ver orden</strong> abre la orden.</li>
+<li>La fila indica «Contraoferta pendiente» cuando el comprador espera respuesta del fabricante.</li>
+<li><strong>Exportar Excel</strong> descarga la lista.</li>
+</ul>
+<figure><img src="../capturas/e3/10-cotizaciones-jcb.jpg" alt="Cotizaciones de JCB"><figcaption>Cotizaciones de JCB</figcaption></figure>
+<h4 id="532-muestras">5.3.2 Muestras</h4>
+<p>Supervisión de todas las muestras: estado, guía y cotización relacionada. Es de consulta: el fabricante marca el envío y el comprador la recepción y la aprobación. Revisa las que siguen en «Solicitada» o «Enviada» para detectar demoras.</p>
+<h4 id="533-chat-revision">5.3.3 Chat · revisión</h4>
+<ul>
+<li><strong>Mensajes retenidos:</strong> lee el texto y el motivo. <strong>Aprobar ocultando</strong> lo publica con los datos de contacto reemplazados por «[dato oculto]»; <strong>Bloquear</strong> impide que se publique.</li>
+<li><strong>Apelaciones de usuarios:</strong> <strong>Aceptar apelación</strong> (se publica con los datos ocultos) o <strong>Rechazar</strong> (queda bloqueado). Cada mensaje se apela una sola vez.</li>
+<li><strong>Conversaciones activas (supervisión):</strong> ábrelas para leerlas en solo lectura. Cada lectura queda en la bitácora.</li>
+</ul>
+<figure><img src="../capturas/e3/08-chat-revision.jpg" alt="Mensaje retenido para revisar"><figcaption>Mensaje retenido para revisar</figcaption></figure>
+<figure><img src="../capturas/e3/09-supervision-dato-oculto.jpg" alt="Supervisión con el dato oculto"><figcaption>Supervisión con el dato oculto</figcaption></figure>
+<figure><img src="../capturas/revision/03_chat_revision_icono.jpg" alt="Conversación entre comprador y fabricante"><figcaption>Conversación entre comprador y fabricante</figcaption></figure>
+<h4 id="534-fabricantes">5.3.4 Fabricantes</h4>
+<p>Lista de la red de fabricantes con estado, plan, productos y calificación.</p>
+<ul>
+<li><strong>Invitar fabricante:</strong> escribe nombre del taller, rubro principal y correo, y pulsa <strong>Enviar invitación</strong>. Queda «Invitado» y recibe un enlace de registro que vence en 14 días (ver <a href="#83-registro-por-invitacion">8.3</a>).</li>
+<li><strong>Cambiar el plan:</strong> elige el plan en la columna <strong>Plan</strong>; el fabricante recibe un aviso. Si tenía un plan superior ganado como premio, el cambio lo reemplaza.</li>
+<li><strong>Suspender / Reactivar:</strong> sus usuarios no pueden ingresar y se cierran sus sesiones; al reactivarlo vuelve a «Aprobado».</li>
+<li><strong>Evaluar:</strong> en los que están «En revisión», abre su expediente en Evaluación de fabricantes.</li>
+</ul>
+<figure><img src="../capturas/e1/10-fabricantes-invitado.jpg" alt="Fabricantes: uno en revisión y uno invitado"><figcaption>Fabricantes: uno en revisión y uno invitado</figcaption></figure>
+<h4 id="535-evaluacion-de-fabricantes">5.3.5 Evaluación de fabricantes</h4>
+<ol>
+<li>Elige al fabricante en la tabla de la izquierda.</li>
+<li>En <strong>Documentos</strong>, abre cada archivo con el ícono del ojo y activa el interruptor de los que verificaste.</li>
+<li>En <strong>Evaluación (1 a 5)</strong>, puntúa Capacidad productiva, Calidad de acabados, Cumplimiento legal y laboral, y Referencias del mercado. Revisa el <strong>Puntaje promedio</strong>.</li>
+<li>Decide con <strong>Aprobar</strong>, <strong>Pedir más información</strong> o <strong>Rechazar</strong>.</li>
+</ol>
+<p>Para aprobar se necesitan al menos 4 documentos verificados, los cuatro criterios y un promedio de 3,0 o más (valores configurables). Si falta algo, un aviso amarillo lo indica. <strong>Pedir más información</strong> deja al fabricante «En revisión», le avisa y le permite ingresar solo a Mi verificación y Mi cuenta para completar su expediente. Un rechazo se puede revertir con <strong>Pedir más información</strong>. Cada documento que la empresa adjunta o reemplaza vuelve a «Pendiente».</p>
+<figure><img src="../capturas/e1/12-evaluacion-regla.jpg" alt="La regla impide aprobar con 3 documentos"><figcaption>La regla impide aprobar con 3 documentos</figcaption></figure>
+<figure><img src="../capturas/e1/13-evaluacion-aprobado.jpg" alt="Fabricante aprobado"><figcaption>Fabricante aprobado</figcaption></figure>
+<h4 id="536-compradores">5.3.6 Compradores</h4>
+<ol>
+<li>Ubica al comprador «Pendiente» y pulsa <strong>Documentos</strong>. Revisa cada archivo (registro mercantil o RIF y cédula del representante) y activa el interruptor de los verificados.</li>
+<li>Pulsa <strong>Aprobar</strong> y confirma. La cuenta queda «Activo» y el comprador recibe el aviso y el correo para crear su contraseña.</li>
+</ol>
+<p>También puedes cambiar el plan en la columna <strong>Plan</strong> y <strong>Suspender</strong> o <strong>Reactivar</strong> la cuenta. Solo los compradores «Activo» pueden ingresar.</p>
+<figure><img src="../capturas/e1/04-compradores-documentos.jpg" alt="Documentos del comprador verificados"><figcaption>Documentos del comprador verificados</figcaption></figure>
+<figure><img src="../capturas/e1/05-compradores-aprobado.jpg" alt="Comprador aprobado"><figcaption>Comprador aprobado</figcaption></figure>
+<h4 id="537-catalogo-y-videos">5.3.7 Catálogo y videos</h4>
+<ul>
+<li><strong>Pendientes de moderación:</strong> pulsa el nombre para abrir la ficha (fotos, video y datos) y pulsa <strong>Publicar</strong>, o <strong>Rechazar</strong> con un motivo que verá el fabricante.</li>
+<li><strong>Todos los productos:</strong> estado, precio, pedido mínimo (MOQ) y duración del video.</li>
+</ul>
+<p>Llegan a moderación los productos nuevos, los rechazados que el fabricante corrige y los publicados a los que cambia fotos o video. Los cambios de precio o pedido mínimo se aplican de inmediato. Desde aquí no se despublica un producto; el fabricante puede pausarlo.</p>
+<figure><img src="../capturas/e2/03-moderacion-ficha.jpg" alt="Ficha en moderación"><figcaption>Ficha en moderación</figcaption></figure>
+<figure><img src="../capturas/e2/04-catalogo-videos-publicado.jpg" alt="Producto publicado"><figcaption>Producto publicado</figcaption></figure>
+<h4 id="538-recomendaciones">5.3.8 Recomendaciones</h4>
+<p>Ajusta cuánto pesa cada factor en el orden de los productos recomendados y del catálogo: afinidad con lo que el comprador ya cotizó, nivel de recomendación del plan del fabricante, calificación del fabricante y novedad del producto.</p>
+<ol>
+<li>Mueve las barras de <strong>Pesos del algoritmo</strong> y pulsa <strong>Guardar</strong>. Los pesos cuentan en proporción; no tienen que sumar 100.</li>
+<li>En <strong>Vista previa para</strong>, elige un comprador activo y revisa los productos con su puntaje (la vista previa usa los pesos guardados).</li>
+</ol>
+<figure><img src="../capturas/e2/05-recomendaciones.jpg" alt="Pesos y vista previa"><figcaption>Pesos y vista previa</figcaption></figure>
+<h4 id="539-programa-de-referidos">5.3.9 Programa de referidos</h4>
+<ul>
+<li><strong>Referidos:</strong> avanza cada empresa recomendada con <strong>Marcar registrado</strong>, <strong>Evaluar</strong> o <strong>Calificar</strong>, o pulsa <strong>Rechazar</strong>. Al marcarla «Calificado», quien la recomendó gana los puntos. Calificado y Rechazado son estados finales.</li>
+<li><strong>Premios canjeados:</strong> qué premio tomó cada empresa y hasta cuándo rige.</li>
+<li><strong>Ranking:</strong> empresas con más puntos y su nivel.</li>
+<li><strong>Configuración:</strong> puntos por comprador y por fabricante (por defecto 100 y 150), vencimiento en meses (12) y puntos de cada premio. Pulsa <strong>Guardar configuración</strong>.</li>
+</ul>
+<p>Si una empresa se registra con el código de quien la recomendó, el referido pasa solo a «Registrado».</p>
+<figure><img src="../capturas/e6/08-programa-referidos.jpg" alt="Programa de referidos"><figcaption>Programa de referidos</figcaption></figure>
+<figure><img src="../capturas/e6/09-referidos-configuracion.jpg" alt="Configuración de puntos y premios"><figcaption>Configuración de puntos y premios</figcaption></figure>
+<figure><img src="../capturas/e6/10-referido-calificado.jpg" alt="Referido calificado"><figcaption>Referido calificado</figcaption></figure>
+<h3 id="54-compras">5.4 Compras</h3>
+<h4 id="541-ordenes">5.4.1 Órdenes</h4>
+<p>Todas las órdenes con su avance por hitos, entrega prometida y riesgo.</p>
+<ul>
+<li><strong>Tarjetas:</strong> Valor en curso, Atrasadas, Entregadas y Con reclamo. <strong>Filtros:</strong> comprador, fabricante, modalidad, etapa y riesgo.</li>
+<li><strong>Tabla</strong> o <strong>Tablero</strong> (una columna por etapa). Pulsa una fila o tarjeta para abrir el expediente.</li>
+<li><strong>Marcar un hito:</strong> en el expediente, pulsa <strong>Marcar</strong> con el nombre del siguiente hito y confirma con <strong>Marcar hito</strong>. Desde aquí solo se marcan «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», con nivel Editar. «Producción iniciada» exige que ambas partes hayan aceptado los términos.</li>
+<li><strong>Exportar</strong> a Excel.</li>
+</ul>
+<figure><img src="../capturas/e4/17-ordenes-jcb.jpg" alt="Órdenes de JCB"><figcaption>Órdenes de JCB</figcaption></figure>
+<figure><img src="../capturas/diseno/09_ordenes_avance_costura.jpg" alt="Barra de avance de hitos"><figcaption>Barra de avance de hitos</figcaption></figure>
+<p><strong>Expediente de la orden.</strong> Pestañas:</p>
+<table>
+<thead>
+<tr>
+<th>Pestaña</th>
+<th>Contenido</th>
+<th>Quién la ve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resumen</td>
+<td>Producto, partes, modalidad, riesgo y plazos, y la tarjeta <strong>Reclamos y casos</strong> con <strong>Abrir caso</strong>.</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>Costeo</td>
+<td>Valor de la mercadería, comisión o margen, flete y seguro estimados.</td>
+<td>Solo JCB</td>
+</tr>
+<tr>
+<td>Producción</td>
+<td>Hitos con fecha plan, fecha real y desvío; evidencias.</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>Documentos</td>
+<td>PDF de la orden según la parte.</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>Pagos</td>
+<td>Cronograma de anticipo y saldo; <strong>Registrar pago del saldo</strong> (JCB, desde el despacho, si el anticipo no cubrió el total).</td>
+<td>Comprador y JCB</td>
+</tr>
+<tr>
+<td>Términos</td>
+<td>Aceptación de cada parte, con fecha (e IP, visible para JCB).</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>Auditoría</td>
+<td>Bitácora de la orden, su anticipo y su cotización.</td>
+<td>Solo JCB</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="../capturas/e4/13-costeo-jcb.jpg" alt="Costeo de JCB"><figcaption>Costeo de JCB</figcaption></figure>
+<figure><img src="../capturas/e4/14-pagos-saldo.jpg" alt="Saldo registrado como pagado"><figcaption>Saldo registrado como pagado</figcaption></figure>
+<figure><img src="../capturas/e4/15-documentos.jpg" alt="Documentos de la orden"><figcaption>Documentos de la orden</figcaption></figure>
+<figure><img src="../capturas/e4/16-auditoria.jpg" alt="Auditoría de la orden"><figcaption>Auditoría de la orden</figcaption></figure>
+<p>Como JCB puedes abrir <strong>reclamos</strong> desde la orden (nivel Editar en Reclamos y casos u Órdenes). Las devoluciones y cancelaciones las solicita el comprador.</p>
+<h4 id="542-planificacion">5.4.2 Planificación</h4>
+<p>Cronograma de las órdenes activas por hito, capacidad mensual de cada fabricante y calendario de entregas.</p>
+<ul>
+<li>Elige el <strong>Fabricante</strong>. En <strong>Cronograma de órdenes activas</strong>, un punto verde es un hito cumplido (en su fecha real) y un punto con borde, uno planificado; la línea roja es hoy. Pulsa el código para abrir la orden.</li>
+<li><strong>Capacidad mensual:</strong> unidades entre «Anticipo confirmado» y «Despachado desde Gamarra» frente a la capacidad del plan. Rojo desde 85 %, ámbar desde 60 % (configurables). «Sin capacidad definida» si el plan no la tiene.</li>
+<li><strong>Calendario de entregas:</strong> órdenes agrupadas por fecha prometida, con etapa y riesgo.</li>
+</ul>
+<p>No aparecen las órdenes entregadas ni canceladas.</p>
+<h4 id="543-compras-y-trading">5.4.3 Compras y trading</h4>
+<p>Órdenes de <strong>modalidad B</strong> con anticipo confirmado: costo (lo que se le debe al fabricante), venta (total del comprador), margen y <strong>dueño de la mercadería</strong>.</p>
+<ol>
+<li>Pulsa <strong>Ver cadena</strong> en la orden. El paso que sigue muestra su botón o formulario:</li>
+<li><strong>Orden de compra nacional:</strong> pulsa <strong>Emitir</strong>; se genera ON-0001 por el valor de la mercadería.</li>
+<li><strong>Pago al proveedor:</strong> se cumple solo cuando el saldo del fabricante llega a cero (en Pagos y registro económico).</li>
+<li><strong>Propiedad de JCB:</strong> registra el número y el archivo de la factura del fabricante a JCB. Desde aquí el dueño es JCB.</li>
+<li><strong>Ingreso a inventario:</strong> cuando la orden está «Recibido en JCB».</li>
+<li><strong>Factura de exportación:</strong> número y PDF de la factura emitida en el facturador de JCB.</li>
+<li>Para ver las órdenes de un paso, usa el filtro <strong>Siguiente paso</strong> o pulsa una tarjeta.</li>
+</ol>
+<p>Cada paso guarda quién lo hizo y cuándo; los documentos se descargan desde la ventana de la cadena.</p>
+<figure><img src="../capturas/f2-2/04_cadena_trading.jpg" alt="Cadena de trading con los pasos 1 a 4 cumplidos"><figcaption>Cadena de trading con los pasos 1 a 4 cumplidos</figcaption></figure>
+<h3 id="55-finanzas">5.5 Finanzas</h3>
+<h4 id="551-advance-control">5.5.1 ADVANCE CONTROL</h4>
+<p>Controla los anticipos de los compradores. <strong>Tarjetas:</strong> Por verificar, Disponibles, Comprometidos y Aplicados.</p>
+<ol>
+<li><strong>Verificar y confirmar:</strong> en «Pendiente», pulsa <strong>Ver</strong> en Comprobante, luego <strong>Verificar pago</strong> mientras lo revisas en el banco y <strong>Confirmar</strong> cuando el dinero esté recibido.</li>
+<li><strong>Vincular a orden:</strong> en un anticipo «Confirmado», pulsa <strong>Vincular a orden</strong>, elige la orden (la que indicó el comprador aparece marcada) y pulsa <strong>Vincular</strong>. El anticipo pasa a «Comprometido», la orden registra el hito 1 y se avisa al fabricante. Solo aparecen órdenes del mismo comprador, sin anticipo y sin iniciar; una orden se deshabilita si el anticipo no cubre el porcentaje de su condición de pago.</li>
+<li><strong>Reembolsar:</strong> solo anticipos «Confirmado» y con nivel Aprobar. No se puede deshacer. Los reembolsos por cancelación se aprueban en Reclamos y casos.</li>
+<li><strong>Cerrar:</strong> en «Aplicado» o «Reembolsado», pulsa <strong>Cerrar</strong> y confirma.</li>
+</ol>
+<p>El anticipo pasa a «Aplicado» automáticamente cuando la orden llega a «Entregado al comprador».</p>
+<figure><img src="../capturas/e4/05-advance-control-pendiente.jpg" alt="AN-0001 por verificar"><figcaption>AN-0001 por verificar</figcaption></figure>
+<figure><img src="../capturas/e4/06-vincular-anticipo.jpg" alt="Vincular el anticipo a la orden"><figcaption>Vincular el anticipo a la orden</figcaption></figure>
+<figure><img src="../capturas/e4/18-advance-aplicado.jpg" alt="Anticipo aplicado al entregar"><figcaption>Anticipo aplicado al entregar</figcaption></figure>
+<h4 id="552-pagos-y-registro-economico">5.5.2 Pagos y registro económico</h4>
+<p>Lo que JCB paga al fabricante por cada orden. <strong>Saldo = valor de la mercadería ± ajustes aprobados − pagos.</strong> JCB paga el valor completo, en uno o varios pagos, desde que la orden llega a «Anticipo confirmado».</p>
+<ul>
+<li><strong>Tarjetas:</strong> Por aprobar, Aprobado por pagar, Saldo por pagar y Pagado. <strong>Filtros:</strong> fabricante, modalidad, estado del pago y etapa.</li>
+<li><strong>Pendientes de aprobar o pagar:</strong> bandeja arriba de la tabla con las solicitudes y ajustes de todas las órdenes y sus botones.</li>
+</ul>
+<p><strong>Solicitar un pago:</strong></p>
+<ol>
+<li>Pulsa <strong>Ver</strong> en la orden. Verás valor, ajustes, total, pagado, saldo y lo que aún se puede solicitar.</li>
+<li>En <strong>Solicitudes y pagos</strong>, elige el concepto (<strong>Adelanto al taller</strong> o <strong>Saldo</strong>), el importe y, si quieres, una nota.</li>
+<li>Pulsa <strong>Enviar a aprobación</strong>. Se crea SP-0001.</li>
+</ol>
+<p><strong>Aprobar o rechazar:</strong> en la bandeja, pulsa <strong>Aprobar</strong>, o <strong>Rechazar</strong> con un motivo. Exige nivel Aprobar y que no seas quien lo solicitó. Una solicitud aprobada todavía se puede rechazar para liberar el monto.</p>
+<p><strong>Registrar el pago:</strong> junto a la solicitud aprobada pulsa <strong>Registrar pago</strong>, completa fecha y número de operación, adjunta el comprobante si lo tienes y confirma. El fabricante recibe el aviso.</p>
+<p><strong>Proponer un ajuste:</strong> pestaña <strong>Ajustes</strong>: elige descuento o suma a favor, importe y motivo (diferencia de cantidad, calidad, devolución, penalidad u otro), el reclamo relacionado si lo hay y el detalle que verá el fabricante. Pulsa <strong>Enviar a aprobación</strong>. Un ajuste de descuento no se aprueba si lo pagado más lo solicitado superaría lo que se debe.</p>
+<p>La pestaña <strong>Documentos</strong> muestra los documentos que exige cada modalidad. Si la orden se cancela, las solicitudes y ajustes pendientes se rechazan solos.</p>
+<figure><img src="../capturas/f2-2/01_solicitud_de_pago.jpg" alt="Solicitud de pago"><figcaption>Solicitud de pago</figcaption></figure>
+<figure><img src="../capturas/f2-2/02_bandeja_por_aprobar.jpg" alt="Bandeja por aprobar"><figcaption>Bandeja por aprobar</figcaption></figure>
+<figure><img src="../capturas/f2-2/03_pago_registrado.jpg" alt="Pago registrado"><figcaption>Pago registrado</figcaption></figure>
+<h4 id="553-membresias">5.5.3 Membresías</h4>
+<ul>
+<li><strong>Editar un plan:</strong> pulsa el lápiz, cambia precio mensual (indica si incluye impuesto), límites (vacío = sin límite), descripción y, para fabricantes, duración máxima del video, nivel de recomendación (1 a 3) y capacidad mensual. Pulsa <strong>Guardar</strong>.</li>
+<li><strong>Solicitudes de cambio de plan:</strong> verifica que llegó el pago, pulsa <strong>Aplicar</strong>, escribe la <strong>Referencia del pago</strong> y pulsa <strong>Aplicar plan</strong>; o <strong>Rechazar</strong> con un motivo opcional.</li>
+</ul>
+<p>Planes iniciales: comprador Starter (5 cotizaciones al mes), Business (20) y Premium (ilimitadas); fabricante Básico (10 productos, video de 1 min), Pro (50 productos, 3 min) y Premium (200 productos, 3 min, máxima recomendación). Precios y límites los define JCB aquí.</p>
+<figure><img src="../capturas/e1/14-membresias-aplicada.jpg" alt="Solicitud aplicada con su referencia"><figcaption>Solicitud aplicada con su referencia</figcaption></figure>
+<h3 id="56-almacen-y-exportaciones">5.6 Almacén y Exportaciones</h3>
+<h4 id="561-recepcion-y-logistica">5.6.1 Recepción y logística</h4>
+<ol>
+<li>En <strong>Por recibir en JCB</strong> (órdenes «Despachado desde Gamarra»), pulsa <strong>Registrar recepción</strong>.</li>
+<li>Completa fecha (hoy o pasada), estado (<strong>Conforme</strong> o <strong>Con observaciones</strong>, con el detalle), bultos, peso, unidades recibidas y ubicación.</li>
+<li>Pulsa <strong>Registrar</strong>. La orden pasa a «Recibido en JCB», las unidades entran al almacén y se avisa a las partes.</li>
+</ol>
+<p>La tabla <strong>Estado logístico de las órdenes</strong> muestra avance, estado logístico y datos de recepción.</p>
+<figure><img src="../capturas/e4/11-recepcion-formulario.jpg" alt="Registro de la recepción"><figcaption>Registro de la recepción</figcaption></figure>
+<figure><img src="../capturas/e5/04-recepcion-con-ingreso.jpg" alt="Recepción con unidades y ubicación"><figcaption>Recepción con unidades y ubicación</figcaption></figure>
+<figure><img src="../capturas/e4/12-recepcion-registrada.jpg" alt="Recepción registrada"><figcaption>Recepción registrada</figcaption></figure>
+<h4 id="562-almacen">5.6.2 Almacén</h4>
+<ul>
+<li><strong>Tarjetas:</strong> Unidades en almacén, Órdenes con mercadería y Movimientos.</li>
+<li><strong>Saldo por orden:</strong> ubicación, ingresado, despachado y saldo.</li>
+<li><strong>Registrar ingreso:</strong> solo para ingresos complementarios de órdenes ya recibidas (el primero lo crea la recepción), hasta completar la cantidad de la orden.</li>
+<li><strong>Registrar salida:</strong> exige la ficha de Embalaje y envío y no supera el saldo.</li>
+<li><strong>Movimientos recientes</strong> (MV-0001…).</li>
+</ul>
+<p>Deja el saldo en cero: la fecha de entrega solo se acepta sin unidades de la orden en el almacén.</p>
+<figure><img src="../capturas/e5/05-almacen-ingreso.jpg" alt="Ingreso al almacén"><figcaption>Ingreso al almacén</figcaption></figure>
+<figure><img src="../capturas/e5/06-salida-sin-envio.jpg" alt="Salida rechazada sin ficha de envío"><figcaption>Salida rechazada sin ficha de envío</figcaption></figure>
+<figure><img src="../capturas/e5/09-almacen-salida.jpg" alt="Salida con saldo cero"><figcaption>Salida con saldo cero</figcaption></figure>
+<figure><img src="../capturas/autoayuda/06_almacen_filtros.jpg" alt="Filtros en Almacén"><figcaption>Filtros en Almacén</figcaption></figure>
+<h4 id="563-embalaje-y-envio">5.6.3 Embalaje y envío</h4>
+<ol>
+<li><strong>Embalaje</strong> (desde «Control de calidad»): pulsa <strong>Registrar</strong>, completa bultos, peso total y dimensiones, sube la foto y pulsa <strong>Guardar</strong>. El estado pasa a «Embalada».</li>
+<li><strong>Salida</strong> (con la mercadería ya recibida en JCB): pulsa <strong>Editar</strong> y completa consignatario, destino, modalidad de transporte, transportista, número de guía y fecha de salida. Todos son obligatorios para guardar la salida. El estado pasa a «En tránsito».</li>
+<li><strong>Entrega:</strong> con todas las unidades despachadas del almacén, pulsa <strong>Editar</strong>, indica la fecha de entrega (no anterior a la salida ni futura) y pulsa <strong>Guardar</strong>. La orden pasa a «Entregado al comprador», el anticipo a «Aplicado» y la ficha queda cerrada.</li>
+</ol>
+<figure><img src="../capturas/e5/07-ficha-embalaje.jpg" alt="Ficha de embalaje y envío"><figcaption>Ficha de embalaje y envío</figcaption></figure>
+<figure><img src="../capturas/e5/08-envio-embalada.jpg" alt="Estado Embalada"><figcaption>Estado Embalada</figcaption></figure>
+<figure><img src="../capturas/e5/10-envio-fechas.jpg" alt="Fechas de salida y entrega"><figcaption>Fechas de salida y entrega</figcaption></figure>
+<figure><img src="../capturas/e5/11-envio-entregada.jpg" alt="Envío entregado"><figcaption>Envío entregado</figcaption></figure>
+<h3 id="57-reclamos-y-casos">5.7 Reclamos y casos</h3>
+<p>Concentra los reclamos, devoluciones y cancelaciones (código RC-0001). Cada caso tiene un <strong>área responsable</strong> (Comercial por defecto, Almacén en las devoluciones) y un <strong>plazo en días hábiles</strong> (5 para reclamos, 7 para devoluciones y 3 para cancelaciones, configurables).</p>
+<ol>
+<li><strong>Tomar un caso:</strong> ábrelo, pulsa <strong>Analizar</strong>, elige o mantén el área y confirma con <strong>Pasar a En análisis</strong>.</li>
+<li><strong>Responder:</strong> escribe en <strong>Conversación</strong>, adjunta una evidencia si hace falta y pulsa <strong>Enviar</strong>.</li>
+<li><strong>Cerrar un reclamo o devolución:</strong> pulsa <strong>Resolver</strong> o <strong>Rechazar</strong>, escribe la respuesta y confirma.</li>
+<li><strong>Decidir una cancelación:</strong> revisa si el fabricante aceptó y el reembolso calculado (anticipo confirmado menos lo pagado al taller), y pulsa <strong>Aprobar cancelación</strong> o <strong>Rechazar cancelación</strong>. Exige nivel Aprobar y no haberla solicitado tú.</li>
+</ol>
+<p>Al aprobar una cancelación, la orden queda <strong>Cancelada</strong>, el anticipo pasa a <strong>Reembolsado</strong> y se avisa a las partes y a ADVANCE CONTROL. No se puede deshacer. Con nivel Ver solo se consulta; los casos resueltos o rechazados no aceptan mensajes.</p>
+<figure><img src="../capturas/f2-1/03_lista_casos_jcb.jpg" alt="Lista de casos de JCB"><figcaption>Lista de casos de JCB</figcaption></figure>
+<figure><img src="../capturas/f2-1/04_aprobar_cancelacion.jpg" alt="Aprobar una cancelación"><figcaption>Aprobar una cancelación</figcaption></figure>
+<figure><img src="../capturas/f2-1/05_cancelacion_resuelta.jpg" alt="Cancelación resuelta"><figcaption>Cancelación resuelta</figcaption></figure>
+<figure><img src="../capturas/f2-1/06_expediente_orden_cancelada.jpg" alt="Expediente de la orden cancelada"><figcaption>Expediente de la orden cancelada</figcaption></figure>
+<hr>
+<h2 id="6-comprador">6. Comprador</h2>
+<p>Menú del comprador: <strong>Mi cuenta</strong> (Inicio, Catálogo, Recomendados para mí, Mis favoritos, Fabricantes verificados), <strong>Mis compras</strong> (Mis cotizaciones, Mis órdenes, Reclamos y devoluciones, Muestras, Mis anticipos, Estado de cuenta, Mis proveedores, Chat protegido) y <strong>Cuenta</strong> (Recomienda y gana, Mi membresía, Mi cuenta y seguridad, Ayuda y soporte).</p>
+<h3 id="61-inicio">6.1 Inicio</h3>
+<p>Resume tu actividad: <strong>cotizaciones del mes</strong> frente al límite de tu plan (cuentan todas, también las rechazadas; se reinicia cada mes), <strong>órdenes en curso</strong>, ofertas <strong>por aceptar</strong>, <strong>anticipo activo</strong>, compras por mes, favoritos, recomendados, tus órdenes y las cotizaciones por responder. Los indicadores llevan a su pantalla; algunos la abren ya filtrada.</p>
+<p>También muestra tu avance en <strong>Recomienda y gana</strong> y, si canjeaste un plan como premio, hasta qué fecha lo tienes.</p>
+<figure><img src="../capturas/e6/01-inicio-comprador.jpg" alt="Inicio del comprador"><figcaption>Inicio del comprador</figcaption></figure>
+<figure><img src="../capturas/autoayuda/10_inicio_a_cotizaciones_por_decidir.jpg" alt="Desde «Por aceptar» a Mis cotizaciones filtrada"><figcaption>Desde «Por aceptar» a Mis cotizaciones filtrada</figcaption></figure>
+<h3 id="62-catalogo-y-ficha-del-producto">6.2 Catálogo y ficha del producto</h3>
+<p>Productos publicados de fabricantes aprobados por JCB.</p>
+<ul>
+<li><strong>Filtros:</strong> búsqueda por producto o fabricante, categoría, fabricante, precio máximo y orden (más recomendados, menor o mayor precio).</li>
+<li><strong>Tarjetas:</strong> Muy afines a ti (70 % o más), Tus favoritos, Con video y Pedido mínimo bajo (hasta 50 unidades).</li>
+<li>El porcentaje con estrella es el puntaje de recomendación del producto para ti.</li>
+<li>El corazón guarda el producto en <strong>Mis favoritos</strong>.</li>
+</ul>
+<figure><img src="../capturas/e2/06-catalogo-comprador.jpg" alt="Catálogo del comprador"><figcaption>Catálogo del comprador</figcaption></figure>
+<figure><img src="../capturas/autoayuda/09_catalogo_tarjetas.jpg" alt="Tarjetas del catálogo"><figcaption>Tarjetas del catálogo</figcaption></figure>
+<p><strong>La ficha</strong> muestra galería, video, precio por unidad <strong>sin impuesto</strong>, pedido mínimo, tallas, colores, variantes con disponibilidad, <strong>precios por volumen</strong> (referenciales), especificaciones, el fabricante y productos similares.</p>
+<figure><img src="../capturas/e2/09-ficha-variantes-escalas.jpg" alt="Ficha con variantes y precios por volumen"><figcaption>Ficha con variantes y precios por volumen</figcaption></figure>
+<p><strong>Pedir una cotización:</strong></p>
+<ol>
+<li>Abre la ficha y escribe la <strong>cantidad</strong> (igual o mayor al pedido mínimo).</li>
+<li>Si quieres, escribe indicaciones y marca <strong>Quiero una muestra antes de producir</strong>.</li>
+<li>Pulsa <strong>Solicitar cotización</strong>. Se crea CT-0001 y cuenta en tu límite mensual.</li>
+</ol>
+<p>Para cotizar por talla y color, pulsa <strong>Cotización por tallas y colores</strong>, escribe las cantidades por color y talla, elige el Incoterm, la fecha requerida y las especificaciones, y pulsa <strong>Enviar solicitud</strong>.</p>
+<p>Las indicaciones no pueden incluir teléfonos, correos ni enlaces.</p>
+<figure><img src="../capturas/e3/01-ficha-solicitar-cotizacion.jpg" alt="Bloque de cotización en la ficha"><figcaption>Bloque de cotización en la ficha</figcaption></figure>
+<figure><img src="../capturas/e3/02-indicaciones-con-contacto.jpg" alt="Indicaciones con un teléfono: se rechazan"><figcaption>Indicaciones con un teléfono: se rechazan</figcaption></figure>
+<p><strong>Consultar por chat</strong> abre una conversación protegida con el fabricante (ver <a href="#611-chat-protegido">6.11</a>).</p>
+<h3 id="63-recomendados-favoritos-y-fabricantes-verificados">6.3 Recomendados, favoritos y fabricantes verificados</h3>
+<ul>
+<li><strong>Recomendados para mí:</strong> productos ordenados según lo que ya cotizaste, la calificación del fabricante y el nivel de su plan. Tiene las mismas tarjetas que el catálogo.</li>
+<li><strong>Mis favoritos:</strong> los productos que guardaste. Tarjetas: Con video, Pedido mínimo bajo y Hasta US$ 5. Toca el corazón relleno para quitarlo. El fabricante no sabe que lo guardaste. Si un producto se pausa o se retira, deja de aparecer.</li>
+<li><strong>Fabricantes verificados:</strong> fabricantes aprobados por JCB con rubro, plan, productos y calificación. Tarjetas: Bien calificados (4 o más), Con pedidos entregados, Con productos publicados y Sin opiniones aún. <strong>Ver perfil</strong> muestra sus opiniones (con estrellas, comentario, ciudad y fecha, sin la razón social de quien opinó) y sus productos; <strong>Chat</strong> abre una conversación.</li>
+</ul>
+<figure><img src="../capturas/e2/07-perfil-fabricante.jpg" alt="Perfil público del fabricante"><figcaption>Perfil público del fabricante</figcaption></figure>
+<figure><img src="../capturas/e4/21-perfil-opiniones.jpg" alt="Perfil con calificación y opinión"><figcaption>Perfil con calificación y opinión</figcaption></figure>
+<h3 id="64-mis-cotizaciones">6.4 Mis cotizaciones</h3>
+<p><strong>Tarjetas:</strong> Por decidir, Esperando al fabricante, Aceptadas y Rechazadas o vencidas. <strong>Filtros:</strong> estado, fabricante y búsqueda.</p>
+<figure><img src="../capturas/e3/03-mis-cotizaciones.jpg" alt="Mis cotizaciones"><figcaption>Mis cotizaciones</figcaption></figure>
+<p><strong>Revisar una oferta:</strong> abre una cotización «Respondida». Verás la escala vigente para tu cantidad, el total, el plazo, la validez y la condición de pago.</p>
+<figure><img src="../capturas/e3/06-cotizacion-respondida.jpg" alt="Cotización respondida"><figcaption>Cotización respondida</figcaption></figure>
+<figure><img src="../capturas/revision/05_comprador_ve_sin_impuesto.jpg" alt="Precio y escalas sin impuesto"><figcaption>Precio y escalas sin impuesto</figcaption></figure>
+<p><strong>Aceptar:</strong></p>
+<ol>
+<li>Pulsa <strong>Aceptar</strong>.</li>
+<li>Compara el total de la modalidad <strong>A · Intermediación</strong> y de la <strong>B · Trading</strong> (ver <a href="#14-modalidades-comerciales-a-y-b">1.4</a>) y elige una.</li>
+<li>Pulsa <strong>Aceptar y crear orden</strong>. Se crea la orden y la modalidad queda bloqueada.</li>
+</ol>
+<figure><img src="../capturas/e3/11-aceptar-modalidades.jpg" alt="Aceptar con modalidad A o B"><figcaption>Aceptar con modalidad A o B</figcaption></figure>
+<figure><img src="../capturas/e3/12-orden-creada.jpg" alt="Orden creada"><figcaption>Orden creada</figcaption></figure>
+<p><strong>Contraoferta:</strong> escribe tu precio propuesto y un comentario, y pulsa <strong>Enviar contraoferta</strong>. Solo una por cotización. Mientras está pendiente no puedes aceptar. Si el fabricante la acepta, el precio cambia; si no, se mantiene el suyo.</p>
+<p><strong>Rechazar:</strong> pulsa <strong>Rechazar</strong>. Una oferta vencida ya no se puede aceptar: pide una nueva. <strong>Nueva cotización</strong> te lleva al catálogo.</p>
+<h3 id="65-muestras">6.5 Muestras</h3>
+<ol>
+<li>Cuando la muestra esté «Enviada», revisa la <strong>Guía</strong> (courier y número de seguimiento).</li>
+<li>Al llegar, pulsa <strong>Recibí la muestra</strong>.</li>
+<li>Pulsa <strong>Aprobar</strong> o <strong>Rechazar</strong>.</li>
+</ol>
+<p>Aprobar la muestra no acepta la cotización: eso se hace en Mis cotizaciones.</p>
+<h3 id="66-mis-ordenes">6.6 Mis órdenes</h3>
+<p><strong>Tarjetas:</strong> Valor en curso, Atrasadas, Entregadas y Con reclamo. Vista <strong>Tabla</strong> o <strong>Tablero</strong>. Pulsa una orden para abrir su expediente (pestañas Resumen, Producción, Documentos, Pagos y Términos; ver <a href="#541-ordenes">5.4.1</a>).</p>
+<figure><img src="../capturas/e4/01-mis-ordenes-comprador.jpg" alt="Mis órdenes del comprador"><figcaption>Mis órdenes del comprador</figcaption></figure>
+<figure><img src="../capturas/e4/02-expediente-comprador.jpg" alt="Expediente del comprador"><figcaption>Expediente del comprador</figcaption></figure>
+<p><strong>Aceptar los términos:</strong> pulsa <strong>Revisar términos</strong> o la pestaña <strong>Términos</strong>, marca <strong>Leí y acepto los términos de esta orden</strong> y pulsa <strong>Aceptar términos</strong>. La producción empieza cuando JCB confirma tu anticipo y tú y el fabricante aceptan los términos.</p>
+<figure><img src="../capturas/e4/04-terminos-comprador.jpg" alt="Términos aceptados por el comprador"><figcaption>Términos aceptados por el comprador</figcaption></figure>
+<p><strong>Registrar el anticipo:</strong> en la pestaña <strong>Pagos</strong>, pulsa <strong>Registrar anticipo</strong>, revisa el <strong>monto sugerido</strong> (el porcentaje de tu condición de pago), escribe la referencia y la fecha de la transferencia, adjunta el comprobante (PDF o imagen de hasta 5 MB) y pulsa <strong>Registrar</strong>.</p>
+<figure><img src="../capturas/e4/03-registrar-anticipo.jpg" alt="Registrar anticipo"><figcaption>Registrar anticipo</figcaption></figure>
+<p><strong>Seguir la producción:</strong> la pestaña <strong>Producción</strong> muestra los hitos con fecha plan y real, y las fotos, videos o informes que carga el fabricante.</p>
+<p><strong>Documentos</strong> (se habilitan a medida que avanza la orden; los que aún no aplican dicen «Pendiente»): proforma, comprobante de anticipo, fotos y video de producción, informe de control de calidad, acta de recepción en JCB, guía de remisión Gamarra, packing list, factura comercial (informativa) y constancia de entrega.</p>
+<figure><img src="../capturas/e4/22-pdf-proforma.png" alt="Proforma (PDF)"><figcaption>Proforma (PDF)</figcaption></figure>
+<figure><img src="../capturas/e4/24-pdf-acta-recepcion.png" alt="Acta de recepción (PDF)"><figcaption>Acta de recepción (PDF)</figcaption></figure>
+<figure><img src="../capturas/e4/25-pdf-constancia-entrega.png" alt="Constancia de entrega (PDF)"><figcaption>Constancia de entrega (PDF)</figcaption></figure>
+<figure><img src="../capturas/e5/19-pdf-packing-list.png" alt="Packing list (PDF)"><figcaption>Packing list (PDF)</figcaption></figure>
+<figure><img src="../capturas/e5/20-pdf-factura-comercial.png" alt="Factura comercial informativa (PDF)"><figcaption>Factura comercial informativa (PDF)</figcaption></figure>
+<p><strong>Calificar al fabricante:</strong> en una orden entregada, pulsa <strong>Calificar</strong>, elige las estrellas, escribe un comentario si quieres y pulsa <strong>Enviar calificación</strong>. Una calificación por orden.</p>
+<figure><img src="../capturas/e4/19-calificar.jpg" alt="Calificar al fabricante"><figcaption>Calificar al fabricante</figcaption></figure>
+<figure><img src="../capturas/e4/20-calificacion-registrada.jpg" alt="Calificación registrada"><figcaption>Calificación registrada</figcaption></figure>
+<h3 id="67-mis-anticipos">6.7 Mis anticipos</h3>
+<p>Registra tus transferencias y sigue su verificación. <strong>Tarjetas:</strong> En verificación, Confirmados, Aplicados a tus órdenes y Órdenes por pagar.</p>
+<ol>
+<li>Pulsa <strong>Registrar anticipo</strong>.</li>
+<li>Elige la orden si ya la tienes (es opcional: JCB puede vincularlo después). Solo aparecen órdenes sin anticipo y sin iniciar.</li>
+<li>Revisa el monto sugerido, escribe referencia y fecha, adjunta el comprobante y pulsa <strong>Registrar</strong>.</li>
+</ol>
+<p>Estados: Pendiente (registrado), En verificación (JCB revisa), Confirmado (pago válido), Comprometido (vinculado a una orden), Aplicado (orden entregada). <strong>Ver</strong> en Comprobante abre el archivo.</p>
+<h3 id="68-reclamos-y-devoluciones">6.8 Reclamos y devoluciones</h3>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Cuándo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Reclamo</strong></td>
+<td>Antes de la entrega y hasta las horas indicadas en la orden después de entregada (por defecto 72 h).</td>
+</tr>
+<tr>
+<td><strong>Devolución</strong></td>
+<td>Desde el despacho desde Gamarra; si ya se entregó, dentro del mismo plazo.</td>
+</tr>
+<tr>
+<td><strong>Cancelación</strong></td>
+<td>Antes del despacho, y sin otra cancelación en curso.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Abrir un caso:</strong></p>
+<ol>
+<li>Pulsa <strong>Nuevo caso</strong> (o <strong>Abrir caso</strong> en la orden).</li>
+<li>Elige la orden y el tipo. Los tipos que no aplican se ven deshabilitados con el motivo.</li>
+<li>Describe el motivo, adjunta evidencia si tienes y pulsa <strong>Registrar</strong>.</li>
+</ol>
+<p>El caso muestra el área responsable de JCB y la fecha <strong>Responder hasta</strong>. Sigue la <strong>Conversación</strong> y escribe cuando haga falta. La tarjeta <strong>Plazo vencido</strong> muestra los casos en curso fuera de plazo; también hay filtros por estado y tipo.</p>
+<p><strong>Cancelación y reembolso:</strong> si la producción no empezó, se reembolsa el anticipo completo. Si ya empezó, el fabricante debe aceptar y se descuenta lo que JCB ya pagó al taller. JCB aprueba la cancelación.</p>
+<figure><img src="../capturas/f2-1/01_nuevo_caso_comprador.jpg" alt="Tipos de caso disponibles"><figcaption>Tipos de caso disponibles</figcaption></figure>
+<figure><img src="../capturas/f2-1/02_caso_cancelacion_comprador.jpg" alt="Caso de cancelación con el reembolso previsto"><figcaption>Caso de cancelación con el reembolso previsto</figcaption></figure>
+<figure><img src="../capturas/autoayuda/08_casos_comprador_en_curso.jpg" alt="Casos en curso del comprador"><figcaption>Casos en curso del comprador</figcaption></figure>
+<h3 id="69-estado-de-cuenta">6.9 Estado de cuenta</h3>
+<p>Cargos de tus órdenes, abonos de anticipos y pagos de saldo, y tu <strong>Saldo por pagar</strong>.</p>
+<ul>
+<li><strong>Tarjetas:</strong> Órdenes, Abonos y Anticipos por confirmar. <strong>Filtros:</strong> tipo de movimiento, estado, mes y búsqueda.</li>
+<li>Solo suman los anticipos confirmados, comprometidos o aplicados; los demás dicen «No suma al saldo».</li>
+<li>Una orden cancelada aparece sin cargo. Si tus abonos superan tus cargos, verás un <strong>saldo a favor</strong>.</li>
+<li><strong>Exportar</strong> descarga en Excel lo filtrado; <strong>Imprimir (PDF)</strong> genera el estado completo.</li>
+</ul>
+<figure><img src="../capturas/e5/16-estado-cuenta-saldo-a-favor.jpg" alt="Estado de cuenta con saldo a favor"><figcaption>Estado de cuenta con saldo a favor</figcaption></figure>
+<figure><img src="../capturas/e5/17-estado-cuenta.jpg" alt="Estado de cuenta"><figcaption>Estado de cuenta</figcaption></figure>
+<figure><img src="../capturas/e5/22-pdf-estado-cuenta.png" alt="Estado de cuenta en PDF"><figcaption>Estado de cuenta en PDF</figcaption></figure>
+<h3 id="610-mis-proveedores">6.10 Mis proveedores</h3>
+<p>Fabricantes con los que ya compraste, con calificación, órdenes y total. <strong>Tarjetas:</strong> Para recomprar y Bien calificados.</p>
+<ul>
+<li><strong>Recomprar:</strong> pulsa <strong>Recomprar</strong>, revisa el mensaje y pulsa <strong>Enviar cotización</strong>. Se crea una cotización nueva con la misma cantidad, tallas e Incoterm; cuenta en tu límite mensual. Si el producto ya no está publicado, el botón se deshabilita.</li>
+<li><strong>Escribir</strong> abre el chat con el fabricante.</li>
+</ul>
+<figure><img src="../capturas/e5/01-mis-proveedores.jpg" alt="Mis proveedores"><figcaption>Mis proveedores</figcaption></figure>
+<figure><img src="../capturas/e5/02-recomprar.jpg" alt="Confirmar la recompra"><figcaption>Confirmar la recompra</figcaption></figure>
+<figure><img src="../capturas/e5/03-cotizacion-recompra.jpg" alt="Cotización de recompra creada"><figcaption>Cotización de recompra creada</figcaption></figure>
+<h3 id="611-chat-protegido">6.11 Chat protegido</h3>
+<ul>
+<li>Inicia una conversación desde la ficha (<strong>Consultar por chat</strong>) o el perfil de un fabricante (<strong>Chat</strong>). También hay conversaciones ligadas a una cotización u orden.</li>
+<li><strong>Tarjetas:</strong> Activas esta semana, Sobre una orden y Sin mensajes. <strong>Filtros:</strong> tema y empresa.</li>
+<li>Escribe y pulsa <strong>Enviar</strong>.</li>
+<li>Un mensaje con teléfono, correo, red social o enlace <strong>no se envía</strong>: queda retenido para revisión de JCB. Puedes pulsar <strong>Apelar</strong>, explicar el motivo y <strong>Enviar apelación</strong> (una vez por mensaje). Si JCB la acepta, se publica con los datos ocultos.</li>
+</ul>
+<figure><img src="../capturas/e3/04-chat-mensaje-retenido.jpg" alt="Chat: un mensaje publicado y otro retenido"><figcaption>Chat: un mensaje publicado y otro retenido</figcaption></figure>
+<h3 id="612-recomienda-y-gana">6.12 Recomienda y gana</h3>
+<p>Recomienda empresas y gana puntos canjeables.</p>
+<ol>
+<li><strong>Compartir tu código:</strong> pulsa <strong>Copiar enlace</strong> o <strong>Compartir por WhatsApp</strong>.</li>
+<li><strong>Recomendar una empresa:</strong> pulsa <strong>Recomendar empresa</strong>, escribe el nombre, el tipo de cuenta y un correo o teléfono de contacto (solo lo ve JCB) y pulsa <strong>Enviar recomendación</strong>.</li>
+<li>Sigue el avance en <strong>Mis referidos</strong> (tarjetas En proceso, Calificados y Rechazados).</li>
+<li><strong>Canjear:</strong> en <strong>Premios</strong>, pulsa <strong>Canjear premio</strong> en uno que alcances y confirma con <strong>Canjear</strong>.</li>
+</ol>
+<p>Recibes los puntos cuando JCB califica al referido: un comprador, al pagar su membresía o tener su primer anticipo confirmado; un fabricante, al ser aprobado y publicar un producto. Solo cuentan empresas nuevas con RUC o RIF distinto al tuyo. Los puntos vencen (el plazo está en <strong>Cómo funciona</strong>). Un premio de plan superior vuelve a tu plan anterior en la fecha indicada.</p>
+<figure><img src="../capturas/e6/02-recomienda-y-gana.jpg" alt="Código y enlace de recomendación"><figcaption>Código y enlace de recomendación</figcaption></figure>
+<figure><img src="../capturas/e6/03-recomendar-empresa.jpg" alt="Recomendar una empresa"><figcaption>Recomendar una empresa</figcaption></figure>
+<figure><img src="../capturas/e6/04-referido-invitado.jpg" alt="Referido invitado"><figcaption>Referido invitado</figcaption></figure>
+<figure><img src="../capturas/e6/15-premios.jpg" alt="Premios disponibles"><figcaption>Premios disponibles</figcaption></figure>
+<figure><img src="../capturas/e6/16-canje-plan-superior.jpg" alt="Canje de plan superior"><figcaption>Canje de plan superior</figcaption></figure>
+<h3 id="613-mi-membresia">6.13 Mi membresía</h3>
+<p>Muestra tu plan actual y los demás, con precio y beneficios (cotizaciones al mes y nivel de recomendaciones; todos incluyen chat protegido y TRADE PROTECT).</p>
+<ol>
+<li>Pulsa <strong>Solicitar cambio a</strong> en el plan que quieres.</li>
+<li>Paga por transferencia según las indicaciones de JCB.</li>
+<li>JCB confirma el pago y aplica el plan. Mientras tanto verás el aviso de la solicitud pendiente y no puedes pedir otra.</li>
+</ol>
+<figure><img src="../capturas/e1/07-mi-membresia-solicitud.jpg" alt="Solicitud del plan Business"><figcaption>Solicitud del plan Business</figcaption></figure>
+<h3 id="614-mi-cuenta">6.14 Mi cuenta</h3>
+<p>Además de lo descrito en <a href="#49-mi-cuenta-y-seguridad">4.9</a>:</p>
+<ul>
+<li><strong>Perfil:</strong> edita contacto, teléfono, correo o ciudad de la empresa y pulsa <strong>Guardar cambios</strong>.</li>
+<li><strong>Direcciones de entrega:</strong> pulsa <strong>Agregar</strong>, escribe el nombre y la dirección con ciudad y pulsa <strong>Guardar</strong>. <strong>Hacer principal</strong> define la dirección que se usa por defecto.</li>
+</ul>
+<figure><img src="../capturas/e1/08-cuenta-datos-empresa.jpg" alt="Datos de la empresa y documentos"><figcaption>Datos de la empresa y documentos</figcaption></figure>
+<figure><img src="../capturas/e1/09-direcciones-entrega.jpg" alt="Dirección de entrega principal"><figcaption>Dirección de entrega principal</figcaption></figure>
+<h3 id="615-ayuda-y-soporte">6.15 Ayuda y soporte</h3>
+<p>Pestañas <strong>Preguntas frecuentes</strong> (con búsqueda), <strong>Primeros pasos</strong> (marca cada paso al completarlo) y <strong>Mis tickets</strong>.</p>
+<ol>
+<li>Pulsa <strong>Nuevo ticket</strong>, escribe asunto y mensaje y pulsa <strong>Crear ticket</strong> (código TK-0001).</li>
+<li>Cuando JCB responde, el ticket pasa a «Respondido» y recibes un aviso. Si contestas, vuelve a «Abierto».</li>
+<li>Lo cierra JCB. Todos los usuarios de tu empresa ven los tickets de la empresa.</li>
+</ol>
+<figure><img src="../capturas/e6/05-ayuda-preguntas.jpg" alt="Preguntas frecuentes"><figcaption>Preguntas frecuentes</figcaption></figure>
+<figure><img src="../capturas/e6/06-ticket-creado.jpg" alt="Ticket creado"><figcaption>Ticket creado</figcaption></figure>
+<hr>
+<h2 id="7-fabricante">7. Fabricante</h2>
+<p>Menú del fabricante: <strong>Mi taller</strong> (Inicio, Mis productos, Solicitudes de cotización, Muestras, Mis órdenes, Reclamos y devoluciones, Mis clientes, Mis pagos y saldos, Planificación y capacidad, Chat protegido) y <strong>Cuenta</strong> (Recomienda y gana, Mi membresía, Perfil del fabricante, Mi verificación, Mi cuenta y seguridad, Ayuda y soporte).</p>
+<blockquote>
+<p>Si JCB te pidió más información durante la evaluación, solo verás <strong>Mi verificación</strong> y <strong>Mi cuenta y seguridad</strong> hasta que te aprueben.</p>
+</blockquote>
+<h3 id="71-inicio">7.1 Inicio</h3>
+<p>Resume tu taller: solicitudes por cotizar, órdenes activas, productos frente al límite de tu plan, tu calificación y pedidos entregados, ventas por mes (valor de tu mercadería, sin la comisión de JCB), tus productos más vistos y el <strong>uso de tu plan</strong>. Accesos rápidos: <strong>Cotizar</strong>, <strong>Subir producto</strong> y <strong>Ver planes</strong>.</p>
+<figure><img src="../capturas/e6/18-inicio-fabricante.jpg" alt="Inicio del fabricante"><figcaption>Inicio del fabricante</figcaption></figure>
+<figure><img src="../capturas/diseno/10_inicio_fabricante.jpg" alt="Inicio del fabricante con el gráfico de ventas"><figcaption>Inicio del fabricante con el gráfico de ventas</figcaption></figure>
+<h3 id="72-mis-productos">7.2 Mis productos</h3>
+<p><strong>Tarjetas:</strong> Publicados, En revisión, Rechazados y Pausados. <strong>Filtros:</strong> estado, categoría y búsqueda. Arriba de la tabla se ve el límite de video de tu plan.</p>
+<p><strong>Subir un producto:</strong></p>
+<ol>
+<li>Pulsa <strong>Subir producto</strong>.</li>
+<li>Completa nombre, categoría, precio (indica si incluye impuesto), pedido mínimo y tallas.</li>
+<li>Agrega hasta 4 fotos, el video (con la duración máxima de tu plan), las variantes de color y talla con su stock, y las especificaciones (composición, gramaje, tejido, cuidado, capacidad mensual, días de producción).</li>
+<li>Pulsa <strong>Enviar a revisión</strong>. JCB lo modera antes de publicarlo.</li>
+</ol>
+<figure><img src="../capturas/e2/01-subir-producto.jpg" alt="Subir producto"><figcaption>Subir producto</figcaption></figure>
+<figure><img src="../capturas/e2/02-mis-productos-en-revision.jpg" alt="Producto en revisión"><figcaption>Producto en revisión</figcaption></figure>
+<ul>
+<li><strong>Editar:</strong> los cambios de precio, pedido mínimo u otros datos se aplican de inmediato; los de fotos o video vuelven a revisión.</li>
+<li><strong>Pausar / Reactivar:</strong> pausar lo oculta del catálogo; reactivar lo envía otra vez a revisión.</li>
+<li><strong>Rechazado:</strong> lee el motivo en la columna Estado, pulsa <strong>Editar</strong>, corrige y guarda para reenviarlo.</li>
+<li><strong>Eliminar:</strong> un producto con cotizaciones en curso u órdenes no se elimina; puedes pausarlo.</li>
+</ul>
+<p>Todos tus productos no eliminados cuentan para el límite del plan, también los pausados. Los textos no pueden incluir datos de contacto.</p>
+<h3 id="73-solicitudes-de-cotizacion">7.3 Solicitudes de cotización</h3>
+<p><strong>Tarjetas:</strong> Por responder, Contraofertas por resolver, Esperando al comprador y Aceptadas. <strong>Filtros:</strong> estado, comprador, ciudad y búsqueda.</p>
+<p><strong>Responder:</strong></p>
+<ol>
+<li>Abre una solicitud «Solicitada» y pulsa <strong>Cotizar</strong>.</li>
+<li>Completa los precios por escala de volumen (cada escala empieza en una cantidad mayor que la anterior; la primera cubre la cantidad pedida). El formulario sugiere escalas.</li>
+<li>Indica si tus precios <strong>incluyen impuesto</strong>: el comprador siempre ve el precio sin impuesto.</li>
+<li>Indica plazo, validez de la oferta y condición de pago, y pulsa <strong>Enviar cotización</strong>.</li>
+</ol>
+<p>Una cotización respondida no se edita.</p>
+<figure><img src="../capturas/e3/05-responder-con-escalas.jpg" alt="Responder con escalas"><figcaption>Responder con escalas</figcaption></figure>
+<figure><img src="../capturas/revision/04_responder_con_impuesto.jpg" alt="Precios que incluyen impuesto"><figcaption>Precios que incluyen impuesto</figcaption></figure>
+<p><strong>Contraoferta:</strong> abre la cotización con «Contraoferta pendiente», revisa el precio propuesto y pulsa <strong>Aceptar</strong> o <strong>Mantener mi precio</strong>.</p>
+<p>Si el comprador acepta, se crea una orden y te llega un aviso.</p>
+<h3 id="74-muestras">7.4 Muestras</h3>
+<ol>
+<li>En una muestra «Solicitada», pulsa <strong>Marcar enviada</strong>.</li>
+<li>Escribe el courier y el número de seguimiento (por ejemplo «Olva · 4471288»; no se aceptan correos ni enlaces) y confirma.</li>
+<li>El comprador la marca como recibida y luego la aprueba o la rechaza; recibes un aviso en cada cambio.</li>
+</ol>
+<figure><img src="../capturas/e3/07-muestra-enviada.jpg" alt="Muestra enviada con guía"><figcaption>Muestra enviada con guía</figcaption></figure>
+<h3 id="75-mis-ordenes">7.5 Mis órdenes</h3>
+<p>Ves las órdenes de tus clientes con el <strong>valor de tu mercadería</strong> (no ves el total del comprador, la comisión ni el anticipo). El expediente tiene las pestañas Resumen, Producción, Documentos y Términos.</p>
+<ol>
+<li><strong>Aceptar los términos:</strong> pestaña <strong>Términos</strong>, marca <strong>Leí y acepto los términos de esta orden</strong> y pulsa <strong>Aceptar términos</strong>.</li>
+<li><strong>Marcar un hito:</strong> pulsa <strong>Marcar</strong> con el nombre del siguiente hito y confirma con <strong>Marcar hito</strong>. Tú marcas Producción iniciada, Control de calidad y Despachado desde Gamarra, en ese orden. «Producción iniciada» exige el anticipo confirmado y los términos aceptados por ambas partes.</li>
+<li><strong>Cargar evidencias:</strong> en <strong>Producción</strong>, pulsa <strong>Cargar evidencia</strong> y elige foto, video o documento (por ejemplo el informe de calidad). Se puede desde «Anticipo confirmado» hasta «Despachado desde Gamarra». El comprador las ve.</li>
+</ol>
+<p><strong>Documentos</strong> del fabricante: orden de compra de JCB, fotos y video de producción, informe de control de calidad, guía de remisión Gamarra y constancia de entrega.</p>
+<figure><img src="../capturas/e4/07-expediente-fabricante.jpg" alt="Expediente del fabricante"><figcaption>Expediente del fabricante</figcaption></figure>
+<figure><img src="../capturas/e4/08-hito-sin-terminos.jpg" alt="Producción iniciada rechazada sin términos"><figcaption>Producción iniciada rechazada sin términos</figcaption></figure>
+<figure><img src="../capturas/e4/09-produccion-evidencia.jpg" alt="Hitos y evidencia de producción"><figcaption>Hitos y evidencia de producción</figcaption></figure>
+<figure><img src="../capturas/e4/23-pdf-orden-compra.png" alt="Orden de compra (PDF)"><figcaption>Orden de compra (PDF)</figcaption></figure>
+<figure><img src="../capturas/e5/21-pdf-guia-remision.png" alt="Guía de remisión Gamarra (PDF)"><figcaption>Guía de remisión Gamarra (PDF)</figcaption></figure>
+<h3 id="76-reclamos-y-devoluciones">7.6 Reclamos y devoluciones</h3>
+<ul>
+<li>Puedes abrir <strong>reclamos</strong> (por ejemplo por un pago): pulsa <strong>Nuevo caso</strong>, elige la orden, elige <strong>Reclamo</strong>, describe el motivo y pulsa <strong>Registrar</strong>. Estos reclamos son entre tu taller y JCB; el comprador no los ve.</li>
+<li>Las devoluciones y cancelaciones las pide el comprador.</li>
+<li><strong>Responder una cancelación:</strong> cuando la producción ya se inició, abre el caso, revisa la tarjeta <strong>Cancelación de la orden</strong> y pulsa <strong>Aceptar la cancelación</strong> o <strong>No aceptar</strong>, con un comentario. Si aceptas, JCB puede aprobarla.</li>
+</ul>
+<h3 id="77-mis-clientes">7.7 Mis clientes</h3>
+<p>Compradores con los que tienes órdenes, con ciudad, órdenes, valor de tu mercadería y última orden. <strong>Tarjetas:</strong> Activos (compraron en 90 días), Sin pedidos recientes y Frecuentes (2 órdenes o más). No se muestra el contacto del comprador.</p>
+<figure><img src="../capturas/e5/18-mis-clientes.jpg" alt="Mis clientes"><figcaption>Mis clientes</figcaption></figure>
+<h3 id="78-mis-pagos-y-saldos">7.8 Mis pagos y saldos</h3>
+<p>Lo que JCB te paga por cada orden: valor de la mercadería, ajustes, lo cobrado, lo que falta y el estado (Por pagar, Solicitado, Aprobado, Pagado o Cancelada).</p>
+<ul>
+<li><strong>Tarjetas:</strong> Por cobrar, Pago en camino, Cobrado y Ajustes.</li>
+<li><strong>Detalle</strong> muestra los pagos recibidos (con <strong>Comprobante</strong>) y los ajustes aplicados con su motivo. En modalidad B también ves el número de la orden de compra de JCB.</li>
+<li>«Aprobado» significa que JCB ya aprobó un pago y está por hacerlo.</li>
+<li>Recibes pagos desde que la orden llega a «Anticipo confirmado». Si no estás de acuerdo con un pago o ajuste, abre un reclamo.</li>
+</ul>
+<figure><img src="../capturas/f2-2/05_mis_pagos_fabricante.jpg" alt="Mis pagos y saldos"><figcaption>Mis pagos y saldos</figcaption></figure>
+<h3 id="79-planificacion-y-capacidad">7.9 Planificación y capacidad</h3>
+<p>El cronograma de tus órdenes activas por hito, el uso de tu capacidad mensual frente a la de tu plan y el calendario de entregas (igual que en <a href="#542-planificacion">5.4.2</a>, solo con tus órdenes).</p>
+<figure><img src="../capturas/e4/10-planificacion-fabricante.jpg" alt="Planificación y capacidad del fabricante"><figcaption>Planificación y capacidad del fabricante</figcaption></figure>
+<h3 id="710-chat-protegido">7.10 Chat protegido</h3>
+<p>Funciona como el del comprador (ver <a href="#611-chat-protegido">6.11</a>). Las consultas generales las inicia el comprador; tú puedes escribir desde una cotización u orden en la que participes (<strong>Chat</strong>). No compartas tu contacto: los términos de cada orden restringen el contacto comercial fuera de la plataforma.</p>
+<h3 id="711-perfil-del-fabricante-y-mi-verificacion">7.11 Perfil del fabricante y Mi verificación</h3>
+<ul>
+<li><strong>Perfil del fabricante:</strong> razón social, RUC, rubro, punto de producción, estado y fecha de alta. El punto de producción se edita en <strong>Mi cuenta y seguridad &gt; Perfil</strong>. Los compradores ven tu razón social, rubro, plan, calificación, opiniones y productos; no tu dirección ni tu contacto.</li>
+<li><strong>Mi verificación:</strong> tus documentos y la evaluación de JCB por criterio (estrellas de 1 a 5). <strong>Tarjetas:</strong> Sin adjuntar, Por verificar y Verificados.
+  1. Pulsa <strong>Adjuntar</strong> (o <strong>Reemplazar</strong> si venció) en el documento y elige un PDF o imagen.
+  2. Queda «Pendiente» hasta que JCB lo verifique.</li>
+</ul>
+<p>Mantén tus documentos vigentes para conservar el estado «Aprobado».</p>
+<figure><img src="../capturas/e1/15-mi-verificacion.jpg" alt="Mi verificación"><figcaption>Mi verificación</figcaption></figure>
+<figure><img src="../capturas/autoayuda/11_verificacion_sin_adjuntar.jpg" alt="Tarjeta «Sin adjuntar» en Mi verificación"><figcaption>Tarjeta «Sin adjuntar» en Mi verificación</figcaption></figure>
+<h3 id="712-recomienda-y-gana-membresia-cuenta-y-ayuda">7.12 Recomienda y gana, membresía, cuenta y ayuda</h3>
+<ul>
+<li><strong>Recomienda y gana:</strong> igual que para el comprador (ver <a href="#612-recomienda-y-gana">6.12</a>). Un plan superior te da más productos, videos más largos y más visibilidad mientras dure el premio.</li>
+<li><strong>Mi membresía:</strong> igual que para el comprador (ver <a href="#613-mi-membresia">6.13</a>). El plan define tu límite de productos, la duración del video y tu nivel de recomendación. Si bajas de plan y superas el límite, no puedes subir productos nuevos.</li>
+<li><strong>Mi cuenta y seguridad:</strong> ver <a href="#49-mi-cuenta-y-seguridad">4.9</a>. En <strong>Perfil</strong> también editas el punto de producción.</li>
+<li><strong>Ayuda y soporte:</strong> igual que para el comprador (ver <a href="#615-ayuda-y-soporte">6.15</a>). Para cambiar la razón social o el RUC, abre un ticket.</li>
+</ul>
+<hr>
+<h2 id="8-registro-de-empresas">8. Registro de empresas</h2>
+<h3 id="81-crear-cuenta">8.1 Crear cuenta</h3>
+<p><strong>Quién:</strong> compradores y fabricantes nuevos.</p>
+<ol>
+<li>En la pantalla de ingreso, abre la pestaña <strong>Crear cuenta</strong>.</li>
+<li><strong>Tipo de cuenta:</strong> elige <strong>Comprador</strong> o <strong>Fabricante</strong> y pulsa <strong>Continuar</strong>.</li>
+<li><strong>Datos de la empresa:</strong> razón social, RUC/RIF, ciudad, persona de contacto y correo (con ese correo ingresarás). El fabricante también indica su rubro principal y su punto de producción. El país lo fija la plataforma.</li>
+<li><strong>Documentos:</strong> adjunta los obligatorios y, si quieres, los opcionales (ver 8.2).</li>
+<li><strong>Confirmar:</strong> revisa el resumen, marca <strong>Acepto los términos de uso, la política de privacidad y las reglas de la plataforma (chat protegido, anticipos y TRADE PROTECT)</strong> y pulsa <strong>Enviar solicitud</strong>.</li>
+<li>Verás <strong>Solicitud enviada</strong>: «JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.».</li>
+</ol>
+<p><strong>Atrás</strong> vuelve al paso anterior sin perder lo escrito.</p>
+<figure><img src="../capturas/e1/01-registro-datos-validacion.jpg" alt="Datos de la empresa sin completar"><figcaption>Datos de la empresa sin completar</figcaption></figure>
+<figure><img src="../capturas/e1/02-registro-documentos-validacion.jpg" alt="Documentos obligatorios sin adjuntar"><figcaption>Documentos obligatorios sin adjuntar</figcaption></figure>
+<figure><img src="../capturas/e1/03-registro-confirmar.jpg" alt="Confirmar y aceptar los términos"><figcaption>Confirmar y aceptar los términos</figcaption></figure>
+<h3 id="82-documentos">8.2 Documentos</h3>
+<p>Formatos: PDF (hasta 10 MB) o imagen JPG, PNG o WEBP (hasta 5 MB).</p>
+<table>
+<thead>
+<tr>
+<th>Comprador</th>
+<th>Fabricante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registro mercantil / RIF (obligatorio)</td>
+<td>Ficha RUC vigente (SUNAT) (obligatorio)</td>
+</tr>
+<tr>
+<td>Cédula del representante (obligatorio)</td>
+<td>Documento del representante (obligatorio)</td>
+</tr>
+<tr>
+<td>Referencias comerciales (opcional)</td>
+<td>Fotos del taller y maquinaria (opcional)</td>
+</tr>
+<tr>
+<td></td>
+<td>Muestras de producto (opcional)</td>
+</tr>
+<tr>
+<td></td>
+<td>Referencias comerciales (opcional)</td>
+</tr>
+<tr>
+<td></td>
+<td>Declaración de cumplimiento (opcional)</td>
+</tr>
+</tbody>
+</table>
+<p>Para que JCB apruebe a un fabricante se necesitan al menos 4 documentos verificados: conviene adjuntar también los opcionales.</p>
+<h3 id="83-registro-por-invitacion">8.3 Registro por invitación</h3>
+<p>Cuando JCB invita a un fabricante, este recibe un enlace (válido 14 días). Al abrirlo, la pantalla <strong>Crear cuenta</strong> indica «Registro por invitación de JCB para …», con el tipo Fabricante fijo y los datos precargados. Sigue los mismos pasos.</p>
+<figure><img src="../capturas/e1/11-registro-por-invitacion.jpg" alt="Registro por invitación"><figcaption>Registro por invitación</figcaption></figure>
+<h3 id="84-registro-con-codigo-de-recomendacion">8.4 Registro con código de recomendación</h3>
+<p>Si llegas con el enlace de una empresa que te recomendó, la pantalla indica «Te registras con el código de recomendación …». Al completar el registro, esa empresa ve tu avance en Recomienda y gana.</p>
+<h3 id="85-que-pasa-despues">8.5 Qué pasa después</h3>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Estado al registrarse</th>
+<th>Siguiente paso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comprador</td>
+<td>Pendiente</td>
+<td>JCB verifica los documentos y lo aprueba (Activo).</td>
+</tr>
+<tr>
+<td>Fabricante</td>
+<td>En revisión</td>
+<td>JCB verifica los documentos, lo evalúa y lo aprueba, le pide más información o lo rechaza.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Mientras tanto, al intentar ingresar verás «Tu solicitud está en evaluación por JCB...».</li>
+<li>Al aprobarte, recibes el aviso y el correo para <strong>crear tu contraseña</strong> (ver <a href="#25-crear-tu-contrasena-desde-el-enlace">2.5</a>). Mientras el correo no esté configurado, comunícate con JCB para recibir el enlace.</li>
+<li>El fabricante empieza con el plan Básico y el comprador con el plan Starter, salvo que JCB asigne otro.</li>
+</ul>
+<hr>
+<h2 id="9-preguntas-frecuentes">9. Preguntas frecuentes</h2>
+<p><strong>No puedo ingresar: «El correo o la contraseña no son correctos».</strong>
+Revisa el correo y que Bloq Mayús no esté activo. Tras 5 intentos seguidos debes esperar un momento; tras 10 con tu correo, 15 minutos.</p>
+<p><strong>Pedí recuperar mi contraseña y no me llega el correo.</strong>
+El correo de la plataforma todavía no está configurado. Comunícate con JCB.</p>
+<p><strong>Soy de JCB y cambié de celular: no tengo el código de dos pasos.</strong>
+No hay códigos de recuperación en esta versión. Comunícate con el administrador de JCB.</p>
+<p><strong>Dice que mi solicitud está en evaluación.</strong>
+JCB aún no aprueba a tu empresa. Si eres fabricante y te pidieron más información, completa tus documentos en Mi verificación.</p>
+<p><strong>No veo un módulo o un botón que necesito.</strong>
+Tu rol no tiene acceso o tiene nivel Ver. Pide el acceso al administrador (Equipo y permisos). Si un pendiente del Centro de control no tiene botón, es por lo mismo.</p>
+<p><strong>No puedo aprobar una solicitud de pago, un ajuste o una cancelación.</strong>
+Necesitas nivel Aprobar y no haberla solicitado tú.</p>
+<p><strong>¿Por qué no puedo aceptar una cotización?</strong>
+La oferta venció o hay una contraoferta pendiente. Si venció, pide una nueva.</p>
+<p><strong>¿Por qué no puedo pedir más cotizaciones?</strong>
+Alcanzaste el límite mensual de tu plan. Espera al mes siguiente o pide un plan superior en Mi membresía.</p>
+<p><strong>¿Por qué mi orden no empieza la producción?</strong>
+Falta que JCB confirme y vincule tu anticipo, o que tú o el fabricante acepten los términos de la orden.</p>
+<p><strong>Mi mensaje del chat no se envió.</strong>
+Tenía un teléfono, correo, red social o enlace. Queda en revisión de JCB; puedes apelar una vez.</p>
+<p><strong>¿Cuándo pido devolución y cuándo cancelación?</strong>
+Cancelación antes del despacho desde Gamarra; devolución desde el despacho.</p>
+<p><strong>¿Recupero mi anticipo si cancelo?</strong>
+Completo si la producción no empezó. Si ya empezó, con la aceptación del fabricante y descontando lo pagado al taller.</p>
+<p><strong>¿Dónde están la proforma y la factura?</strong>
+En la pestaña Documentos de la orden. Se habilitan a medida que la orden avanza.</p>
+<p><strong>Soy fabricante y no puedo subir más productos.</strong>
+Llegaste al límite de tu plan (cuentan también los pausados). Elimina alguno o pide un plan superior.</p>
+<p><strong>Cambié la foto de un producto publicado y desapareció del catálogo.</strong>
+Los cambios de fotos o video vuelven a revisión de JCB. Los de precio se aplican de inmediato.</p>
+<p><strong>¿Cómo cambio la razón social, el RUC o el RIF?</strong>
+Con un ticket en Ayuda y soporte. No se cambian desde la plataforma.</p>
+<p><strong>Borré algo por error.</strong>
+El administrador puede restaurarlo desde la Papelera.</p>
+<p><strong>¿Por qué una orden está «Atrasada»?</strong>
+El siguiente hito pasó su fecha plan hace más de 3 días (valor configurable).</p>
+<p><strong>¿Se puede pagar con tarjeta?</strong>
+Todavía no. Los pagos se hacen por transferencia y JCB los registra.</p>
+<hr>
+<h2 id="10-glosario">10. Glosario</h2>
+<table>
+<thead>
+<tr>
+<th>Término</th>
+<th>Definición</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ADVANCE CONTROL</strong></td>
+<td>Módulo de JCB que verifica, confirma, vincula, reembolsa y cierra los anticipos de los compradores.</td>
+</tr>
+<tr>
+<td><strong>Ajuste</strong></td>
+<td>Suma o descuento aprobado sobre el valor que JCB debe al fabricante (código AJ-0001).</td>
+</tr>
+<tr>
+<td><strong>Anticipo</strong></td>
+<td>Pago por adelantado del comprador, protegido por JCB y aplicado a una sola orden (código AN-0001).</td>
+</tr>
+<tr>
+<td><strong>Apelación</strong></td>
+<td>Pedido del autor de un mensaje retenido para que JCB lo publique. Una por mensaje.</td>
+</tr>
+<tr>
+<td><strong>Área responsable</strong></td>
+<td>Área de JCB que atiende un caso (Comercial, Almacén, etc.).</td>
+</tr>
+<tr>
+<td><strong>Bitácora</strong></td>
+<td>Registro inmutable de las acciones importantes.</td>
+</tr>
+<tr>
+<td><strong>Caso</strong></td>
+<td>Reclamo, devolución o cancelación de una orden (código RC-0001).</td>
+</tr>
+<tr>
+<td><strong>Chat protegido</strong></td>
+<td>Conversación dentro de la plataforma que retiene los datos de contacto directo.</td>
+</tr>
+<tr>
+<td><strong>Condición de pago</strong></td>
+<td>Porcentaje de anticipo y saldo que fija el fabricante en su cotización (por ejemplo 50 % anticipo, 50 % contra despacho).</td>
+</tr>
+<tr>
+<td><strong>Contraoferta</strong></td>
+<td>Precio que propone el comprador sobre una cotización respondida. Una por cotización.</td>
+</tr>
+<tr>
+<td><strong>Cotización</strong></td>
+<td>Solicitud de precio del comprador y respuesta del fabricante (código CT-0001).</td>
+</tr>
+<tr>
+<td><strong>Días hábiles</strong></td>
+<td>Lunes a viernes, sin los feriados registrados por JCB.</td>
+</tr>
+<tr>
+<td><strong>Escala de precio</strong></td>
+<td>Precio por unidad según la cantidad pedida.</td>
+</tr>
+<tr>
+<td><strong>Expediente</strong></td>
+<td>Ficha completa de una orden, con sus pestañas.</td>
+</tr>
+<tr>
+<td><strong>Hito</strong></td>
+<td>Cada una de las seis etapas de una orden.</td>
+</tr>
+<tr>
+<td><strong>Incoterm</strong></td>
+<td>Término de comercio internacional que indica quién asume costos y riesgos del envío.</td>
+</tr>
+<tr>
+<td><strong>Modalidad A · Intermediación</strong></td>
+<td>JCB intermedia y cobra una comisión.</td>
+</tr>
+<tr>
+<td><strong>Modalidad B · Trading</strong></td>
+<td>JCB compra al fabricante y revende al comprador con un margen.</td>
+</tr>
+<tr>
+<td><strong>MOQ / pedido mínimo</strong></td>
+<td>Cantidad mínima que se puede cotizar de un producto.</td>
+</tr>
+<tr>
+<td><strong>Nivel (Ver, Editar, Aprobar)</strong></td>
+<td>Lo que un rol de JCB puede hacer en un módulo.</td>
+</tr>
+<tr>
+<td><strong>Orden</strong></td>
+<td>Compra creada al aceptar una cotización (código OC-AAMM-NNN).</td>
+</tr>
+<tr>
+<td><strong>Orden de compra nacional</strong></td>
+<td>Compra de JCB al fabricante en la modalidad B (código ON-0001).</td>
+</tr>
+<tr>
+<td><strong>Packing list</strong></td>
+<td>Documento con los bultos y el contenido del envío.</td>
+</tr>
+<tr>
+<td><strong>Plan</strong></td>
+<td>Membresía de la empresa, con sus límites y beneficios.</td>
+</tr>
+<tr>
+<td><strong>Referido</strong></td>
+<td>Empresa recomendada por otra en Recomienda y gana.</td>
+</tr>
+<tr>
+<td><strong>Saldo del fabricante</strong></td>
+<td>Valor de la mercadería ± ajustes aprobados − pagos.</td>
+</tr>
+<tr>
+<td><strong>Solicitud de pago</strong></td>
+<td>Pedido de pago al fabricante que otra persona aprueba (código SP-0001).</td>
+</tr>
+<tr>
+<td><strong>Tarjeta que filtra</strong></td>
+<td>Indicador que, al pulsarlo, deja en la lista solo esos registros.</td>
+</tr>
+<tr>
+<td><strong>Ticket</strong></td>
+<td>Consulta de soporte de una empresa a JCB (código TK-0001).</td>
+</tr>
+<tr>
+<td><strong>TRADE PROTECT</strong></td>
+<td>Términos de cada orden que aceptan comprador y fabricante; protegen anticipo, contacto y plazos.</td>
+</tr>
+<tr>
+<td><strong>Valor transado</strong></td>
+<td>Suma del valor de las órdenes vigentes.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="11-anexo-pantallas-sin-captura">11. Anexo: pantallas sin captura</h2>
+<p>Estas pantallas existen y se describen en el manual, pero no tienen captura en esta versión:</p>
+<ul>
+<li><strong>Acceso:</strong> ventana Recuperar contraseña; segundo paso del ingreso con verificación en dos pasos (omitida a propósito porque muestra la clave secreta); activación de dos pasos de una empresa.</li>
+<li><strong>Personal de JCB:</strong> Planificación (vista de JCB), Muestras (vista de JCB) y el menú actual de los roles distintos de Administrador.</li>
+<li><strong>Comprador:</strong> Recomendados para mí, Mis favoritos, lista de Fabricantes verificados, Muestras y Mis anticipos (lista).</li>
+<li><strong>Fabricante:</strong> Reclamos y devoluciones (incluida la respuesta a una cancelación), Chat protegido, Recomienda y gana, Mi membresía, Perfil del fabricante, Mi cuenta y seguridad, Ayuda y soporte, menú limitado del fabricante al que se pidió más información.</li>
+<li><strong>Registro:</strong> registro con código de recomendación.</li>
+</ul>
+</body></html>

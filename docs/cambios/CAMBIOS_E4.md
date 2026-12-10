@@ -28,31 +28,31 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0 en Docker, PHP embebido, `npm 
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e4/01-mis-ordenes-comprador.jpg) | Mis órdenes del comprador: OC-2612-001 pendiente de anticipo. |
-| ![](capturas/e4/02-expediente-comprador.jpg) | Expediente del comprador: total, modalidad B sin margen y aviso de términos. |
-| ![](capturas/e4/03-registrar-anticipo.jpg) | Registro de anticipo con el 50 % sugerido y comprobante PDF. |
-| ![](capturas/e4/04-terminos-comprador.jpg) | Términos aceptados por el comprador; el fabricante, pendiente. |
-| ![](capturas/e4/05-advance-control-pendiente.jpg) | ADVANCE CONTROL: AN-0001 por verificar, con comprobante y orden indicada. |
-| ![](capturas/e4/06-vincular-anticipo.jpg) | Vincular AN-0001 a OC-2612-001 (indicada por el comprador). |
-| ![](capturas/e4/07-expediente-fabricante.jpg) | Expediente del fabricante: ve el valor de su mercadería, sin Pagos. |
-| ![](capturas/e4/08-hito-sin-terminos.jpg) | "Producción iniciada" rechazada mientras falte un término. |
-| ![](capturas/e4/09-produccion-evidencia.jpg) | Hitos 1 a 4 con fecha real y desvío; foto de evidencia cargada. |
-| ![](capturas/e4/10-planificacion-fabricante.jpg) | Planificación y capacidad del fabricante (600 de 1,500 u., 40 %). |
-| ![](capturas/e4/11-recepcion-formulario.jpg) | Registro de la recepción en JCB. |
-| ![](capturas/e4/12-recepcion-registrada.jpg) | Recepción Conforme; la orden pasa a "Recibido en JCB". |
-| ![](capturas/e4/13-costeo-jcb.jpg) | Costeo de JCB con distribución y resultado. |
-| ![](capturas/e4/14-pagos-saldo.jpg) | Saldo registrado como pagado; pendiente US$ 0.00. |
-| ![](capturas/e4/15-documentos.jpg) | Documentos disponibles después de la entrega. |
-| ![](capturas/e4/16-auditoria.jpg) | Bitácora de la orden, su anticipo y su cotización. |
-| ![](capturas/e4/17-ordenes-jcb.jpg) | Órdenes de JCB: entregada, indicadores actualizados. |
-| ![](capturas/e4/18-advance-aplicado.jpg) | AN-0001 pasó solo a Aplicado al entregar. |
-| ![](capturas/e4/19-calificar.jpg) | El comprador califica al fabricante. |
-| ![](capturas/e4/20-calificacion-registrada.jpg) | Calificación registrada; 5.0 en Partes. |
-| ![](capturas/e4/21-perfil-opiniones.jpg) | Perfil público con calificación y opinión (sin la razón social del comprador). |
-| ![](capturas/e4/22-pdf-proforma.png) | Proforma (PDF). |
-| ![](capturas/e4/23-pdf-orden-compra.png) | Orden de compra al fabricante (PDF, sin montos de JCB). |
-| ![](capturas/e4/24-pdf-acta-recepcion.png) | Acta de recepción (PDF). |
-| ![](capturas/e4/25-pdf-constancia-entrega.png) | Constancia de entrega (PDF). |
+| ![](../capturas/e4/01-mis-ordenes-comprador.jpg) | Mis órdenes del comprador: OC-2612-001 pendiente de anticipo. |
+| ![](../capturas/e4/02-expediente-comprador.jpg) | Expediente del comprador: total, modalidad B sin margen y aviso de términos. |
+| ![](../capturas/e4/03-registrar-anticipo.jpg) | Registro de anticipo con el 50 % sugerido y comprobante PDF. |
+| ![](../capturas/e4/04-terminos-comprador.jpg) | Términos aceptados por el comprador; el fabricante, pendiente. |
+| ![](../capturas/e4/05-advance-control-pendiente.jpg) | ADVANCE CONTROL: AN-0001 por verificar, con comprobante y orden indicada. |
+| ![](../capturas/e4/06-vincular-anticipo.jpg) | Vincular AN-0001 a OC-2612-001 (indicada por el comprador). |
+| ![](../capturas/e4/07-expediente-fabricante.jpg) | Expediente del fabricante: ve el valor de su mercadería, sin Pagos. |
+| ![](../capturas/e4/08-hito-sin-terminos.jpg) | "Producción iniciada" rechazada mientras falte un término. |
+| ![](../capturas/e4/09-produccion-evidencia.jpg) | Hitos 1 a 4 con fecha real y desvío; foto de evidencia cargada. |
+| ![](../capturas/e4/10-planificacion-fabricante.jpg) | Planificación y capacidad del fabricante (600 de 1,500 u., 40 %). |
+| ![](../capturas/e4/11-recepcion-formulario.jpg) | Registro de la recepción en JCB. |
+| ![](../capturas/e4/12-recepcion-registrada.jpg) | Recepción Conforme; la orden pasa a "Recibido en JCB". |
+| ![](../capturas/e4/13-costeo-jcb.jpg) | Costeo de JCB con distribución y resultado. |
+| ![](../capturas/e4/14-pagos-saldo.jpg) | Saldo registrado como pagado; pendiente US$ 0.00. |
+| ![](../capturas/e4/15-documentos.jpg) | Documentos disponibles después de la entrega. |
+| ![](../capturas/e4/16-auditoria.jpg) | Bitácora de la orden, su anticipo y su cotización. |
+| ![](../capturas/e4/17-ordenes-jcb.jpg) | Órdenes de JCB: entregada, indicadores actualizados. |
+| ![](../capturas/e4/18-advance-aplicado.jpg) | AN-0001 pasó solo a Aplicado al entregar. |
+| ![](../capturas/e4/19-calificar.jpg) | El comprador califica al fabricante. |
+| ![](../capturas/e4/20-calificacion-registrada.jpg) | Calificación registrada; 5.0 en Partes. |
+| ![](../capturas/e4/21-perfil-opiniones.jpg) | Perfil público con calificación y opinión (sin la razón social del comprador). |
+| ![](../capturas/e4/22-pdf-proforma.png) | Proforma (PDF). |
+| ![](../capturas/e4/23-pdf-orden-compra.png) | Orden de compra al fabricante (PDF, sin montos de JCB). |
+| ![](../capturas/e4/24-pdf-acta-recepcion.png) | Acta de recepción (PDF). |
+| ![](../capturas/e4/25-pdf-constancia-entrega.png) | Constancia de entrega (PDF). |
 
 ## 3. Verificación
 

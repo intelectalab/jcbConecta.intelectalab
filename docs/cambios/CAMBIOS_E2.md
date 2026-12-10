@@ -23,15 +23,15 @@ Fecha: 07/12/2026. Verificado en local (MySQL 8.0.46 en Docker, PHP embebido con
 
 | Captura | Qué muestra |
 |---|---|
-| ![](capturas/e2/01-subir-producto.jpg) | Formulario Subir producto con el límite de video del plan Básico. |
-| ![](capturas/e2/02-mis-productos-en-revision.jpg) | Producto enviado a revisión, con miniatura y duración del video. |
-| ![](capturas/e2/03-moderacion-ficha.jpg) | JCB revisa la ficha (fotos, video, datos) y puede Publicar o Rechazar. |
-| ![](capturas/e2/04-catalogo-videos-publicado.jpg) | Producto publicado; no quedan pendientes. |
-| ![](capturas/e2/05-recomendaciones.jpg) | Pesos y vista previa: 34 % = 40x0,35 + 30x(1/3) + 10x1. |
-| ![](capturas/e2/06-catalogo-comprador.jpg) | Catálogo del comprador con filtros y tarjeta. |
-| ![](capturas/e2/09-ficha-variantes-escalas.jpg) | Ficha: variantes con stock y Agotado, precios por volumen, especificaciones. |
-| ![](capturas/e2/07-perfil-fabricante.jpg) | Perfil público del fabricante con su producto en favoritos. |
-| ![](capturas/e2/08-busqueda-global.jpg) | Búsqueda global del comprador (solo productos publicados). |
+| ![](../capturas/e2/01-subir-producto.jpg) | Formulario Subir producto con el límite de video del plan Básico. |
+| ![](../capturas/e2/02-mis-productos-en-revision.jpg) | Producto enviado a revisión, con miniatura y duración del video. |
+| ![](../capturas/e2/03-moderacion-ficha.jpg) | JCB revisa la ficha (fotos, video, datos) y puede Publicar o Rechazar. |
+| ![](../capturas/e2/04-catalogo-videos-publicado.jpg) | Producto publicado; no quedan pendientes. |
+| ![](../capturas/e2/05-recomendaciones.jpg) | Pesos y vista previa: 34 % = 40x0,35 + 30x(1/3) + 10x1. |
+| ![](../capturas/e2/06-catalogo-comprador.jpg) | Catálogo del comprador con filtros y tarjeta. |
+| ![](../capturas/e2/09-ficha-variantes-escalas.jpg) | Ficha: variantes con stock y Agotado, precios por volumen, especificaciones. |
+| ![](../capturas/e2/07-perfil-fabricante.jpg) | Perfil público del fabricante con su producto en favoritos. |
+| ![](../capturas/e2/08-busqueda-global.jpg) | Búsqueda global del comprador (solo productos publicados). |
 
 ## 3. Verificación
 - **Pruebas automáticas**: 49 de 49 correctas. Las 14 nuevas cubren:
