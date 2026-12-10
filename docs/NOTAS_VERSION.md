@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Documentación del proyecto (10/12/2026) - sin publicar
+## Documentación del proyecto (10/12/2026) - en el repositorio
 
 ### Qué incluye
 - **Entregables nuevos** en `docs/entregables/`: informe del proyecto de desarrollo de software, documentación técnica, manual de uso, guía de instalación y script repetible de base de datos para Workbench.
@@ -8,7 +8,7 @@
 
 Detalle: `docs/README.md`.
 
-## Menú lateral con grupos plegables (10/12/2026) - sin publicar
+## Menú lateral con grupos plegables (10/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
 - **Grupos plegables:** cada grupo del menú (por ejemplo «Operación», «Plataforma» o «Control») se pliega y se despliega pulsando su título.
