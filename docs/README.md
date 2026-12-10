@@ -29,6 +29,7 @@ Los dos `.sql` de `entregables/` son copias. Los originales, que son los que se 
 - `ANALISIS_PROTOTIPO.md`: análisis aprobado de la Fase 1 (preguntas P-01 a P-42, entregas E0 a E6).
 - `ANALISIS_FASE2.md`: análisis aprobado de la Fase 2 (preguntas P-43 a P-62, entregas F2-1 a F2-6).
 - `REVISION_GENERAL.md`: revisión general con los hallazgos E7 a E35.
+- `ANALISIS_APP_MOVIL.md`: app en Google Play y App Store hecha en Flutter (preguntas P-63 a P-78, entregas APP-1 a APP-8). Versión 2 aprobada el 10/12/2026. Código en `jcb-conecta-app`.
 
 ## 4. Cambios por entrega (`cambios/`) y capturas (`capturas/`)
 
@@ -49,6 +50,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Autoayuda, filtros y tarjetas (etapas 1 a 3) | `cambios/CAMBIOS_AUTOAYUDA.md` | `capturas/autoayuda` |
 | F2-2 Pagos al fabricante y trading | `cambios/CAMBIOS_F2_2.md` | `capturas/f2-2` |
 | Menú lateral con grupos plegables | `cambios/CAMBIOS_MENU.md` | `capturas/menu` |
+| App móvil APP-1 Base (Flutter) | `cambios/CAMBIOS_APP_1.md` | `capturas/app-1` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

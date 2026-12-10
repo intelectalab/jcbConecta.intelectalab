@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en compilaciones de depuración: permite HTTP sin cifrar hacia el backend local
+     (adb reverse tcp:8000 tcp:8000). La versión de las tiendas (release) no incluye este archivo. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

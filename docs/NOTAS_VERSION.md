@@ -1,5 +1,18 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-1 Base en Flutter (10/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **App nueva para compradores y fabricantes** (`jcb-conecta-app`, Flutter): ingreso con verificación en dos pasos, sesión segura en el teléfono y cierre por inactividad.
+- **Cinco pestañas** como el prototipo móvil: Inicio, Catálogo o Productos, Pedidos, Chat y Cuenta.
+- **Inicio** del comprador y del fabricante con los mismos indicadores y listas de la web.
+- **Ayuda en cada pantalla** con el mismo contenido de la web, notificaciones y «Escribir a soporte».
+- **Personal de JCB:** la app le indica usar la versión web.
+- Los demás módulos dicen en qué entrega llegan y se abren en la web mientras tanto.
+- Sin cambios en el backend ni en la web. Se instala como APK de prueba; la publicación en tiendas es desde APP-6.
+
+Detalle: `docs/cambios/CAMBIOS_APP_1.md`. Análisis: `docs/analisis/ANALISIS_APP_MOVIL.md`.
+
 ## Documentación del proyecto (10/12/2026) - en el repositorio
 
 ### Qué incluye
