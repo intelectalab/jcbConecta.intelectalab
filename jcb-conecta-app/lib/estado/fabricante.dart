@@ -56,7 +56,14 @@ class SelectorDelTelefono implements SelectorArchivos {
   static const _ladoMaximo = 2400.0;
   static const _calidad = 85;
 
-  ArchivoElegido _de(XFile f) => ArchivoElegido(ruta: f.path, nombre: f.name);
+  /// El selector entrega las fotos reducidas como «scaled_36.jpg»: se nombran con la fecha para reconocerlas.
+  ArchivoElegido _de(XFile f) {
+    if (!f.name.startsWith('scaled_') && !f.name.startsWith('image_picker')) return ArchivoElegido(ruta: f.path, nombre: f.name);
+    final ext = f.name.contains('.') ? f.name.substring(f.name.lastIndexOf('.')) : '.jpg';
+    final a = DateTime.now();
+    String dos(int n) => n.toString().padLeft(2, '0');
+    return ArchivoElegido(ruta: f.path, nombre: 'foto_${a.year}${dos(a.month)}${dos(a.day)}_${dos(a.hour)}${dos(a.minute)}${dos(a.second)}$ext');
+  }
 
   @override
   Future<List<ArchivoElegido>> fotosDeGaleria(int maximo) async {

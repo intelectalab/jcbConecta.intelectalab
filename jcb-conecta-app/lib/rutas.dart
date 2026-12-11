@@ -18,6 +18,10 @@ import 'pantallas/fabricante/formulario_producto.dart';
 import 'pantallas/fabricante/perfil.dart';
 import 'pantallas/ingreso/ingresar.dart';
 import 'pantallas/inicio/inicio.dart';
+import 'pantallas/operacion/casos.dart';
+import 'pantallas/operacion/dinero.dart';
+import 'pantallas/operacion/planificacion.dart';
+import 'pantallas/ordenes/ordenes.dart';
 import 'widgets/comunes.dart';
 
 /// Rutas de la app. Las cinco pestañas siguen el prototipo móvil: Inicio, Catálogo o Productos,
@@ -39,6 +43,8 @@ class Rutas {
   static String conversacion(int id) => '/conversacion/$id';
   static const productoNuevo = '/mi-producto/nuevo';
   static String miProducto(int id) => '/mi-producto/$id';
+  static String orden(int id) => '/orden/$id';
+  static String caso(int id) => '/caso/$id';
 }
 
 /// Módulos que viven en una pestaña.
@@ -62,6 +68,13 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'muestras' => const PantallaMuestras(),
       'solicitudes' => const PantallaCotizaciones.solicitudes(),
       'perfil_fabricante' => const PantallaPerfilEmpresa(),
+      'mis_anticipos' => const PantallaAnticipos(),
+      'estado_cuenta' => const PantallaEstadoCuenta(),
+      'mis_pagos' => const PantallaMisPagos(),
+      'mis_casos' => const PantallaCasos(),
+      'planificacion' => const PantallaPlanificacion(),
+      'mis_proveedores' => const PantallaProveedores(),
+      'mis_clientes' => const PantallaClientes(),
       _ => PantallaPendiente(clave: clave),
     };
 
@@ -102,7 +115,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Rutas.inicio, builder: (_, _) => const PantallaInicio())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.segunda, builder: (_, _) => const PestanaSegunda())]),
-          StatefulShellBranch(routes: [GoRoute(path: Rutas.pedidos, builder: (_, _) => const PantallaPendiente(clave: 'mis_ordenes', enPestana: true))]),
+          StatefulShellBranch(routes: [GoRoute(path: Rutas.pedidos, builder: (_, _) => const PantallaOrdenes())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.chat, builder: (_, _) => const PantallaChat())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.cuenta, builder: (_, _) => const PantallaCuenta())]),
         ],
@@ -113,6 +126,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/fabricante/:id', builder: (_, estado) => PantallaPerfilFabricante(id: _id(estado))),
       GoRoute(path: '/cotizacion/:id', builder: (_, estado) => PantallaCotizacion(id: _id(estado))),
       GoRoute(path: '/conversacion/:id', builder: (_, estado) => PantallaConversacion(id: _id(estado))),
+      GoRoute(path: '/orden/:id', builder: (_, estado) => PantallaExpediente(id: _id(estado))),
+      GoRoute(path: '/caso/:id', builder: (_, estado) => PantallaCaso(id: _id(estado))),
       GoRoute(path: Rutas.productoNuevo, builder: (_, _) => const PantallaFormularioProducto()),
       GoRoute(path: '/mi-producto/:id', builder: (_, estado) => PantallaFormularioProducto(id: _id(estado))),
     ],

@@ -1,5 +1,18 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-4 Operación (10/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **Mis órdenes** en la pestaña Pedidos, con el **expediente** de cada orden: resumen, producción por hitos, documentos en PDF, pagos y términos.
+- **Comprador:** acepta los términos, registra el anticipo con su comprobante, abre reclamos, devoluciones o cancelaciones y califica al fabricante.
+- **Fabricante:** marca los hitos de producción, control de calidad y despacho, y sube fotos, videos o el informe de calidad.
+- **Mis anticipos, estado de cuenta y mis proveedores** (con recompra) para el comprador; **mis pagos y saldos, planificación y mis clientes** para el fabricante.
+- **Reclamos y devoluciones** con conversación y adjuntos.
+- La fecha del pago del anticipo es la de Lima aunque el teléfono esté en otra zona horaria.
+- Sin cambios en el backend ni en la web.
+
+Detalle: `docs/cambios/CAMBIOS_APP_4.md`.
+
 ## App móvil · APP-3 Parte comercial del fabricante (10/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

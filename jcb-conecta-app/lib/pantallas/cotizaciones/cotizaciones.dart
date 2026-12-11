@@ -340,7 +340,7 @@ class _Detalle extends ConsumerWidget {
           OutlinedButton.icon(
             icon: const Icon(Icons.verified_user_outlined),
             label: Text('Ver orden ${q.orden ?? ''}'),
-            onPressed: () => context.go(Rutas.pedidos),
+            onPressed: () => context.push(Rutas.orden(q.ordenId!)),
           ),
         ],
       ],

@@ -52,6 +52,8 @@ class _PantallaBuscarState extends ConsumerState<PantallaBuscar> {
       context.pushReplacement(Rutas.producto(x.id));
     } else if (seccion == 'fabricantes' && comprador) {
       context.pushReplacement(Rutas.fabricante(x.id));
+    } else if (seccion == 'ordenes') {
+      context.pushReplacement(Rutas.orden(x.id));
     } else if (seccion == 'cotizaciones' && abrir != null) {
       context.pushReplacement(Rutas.cotizacion(abrir));
     } else {

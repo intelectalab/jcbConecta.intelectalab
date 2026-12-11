@@ -15,8 +15,8 @@ Análisis y plan de entregas: `docs/analisis/ANALISIS_APP_MOVIL.md`. Cambios de 
 | Carpeta | Contenido |
 |---|---|
 | `lib/core` | Configuración, cliente de la API (dio), sesión segura, errores, formatos y tema JCB. |
-| `lib/datos` | Modelos de la API: base (`modelos.dart`), parte comercial (`comercial.dart`) y del fabricante (`fabricante.dart`). |
-| `lib/estado` | Proveedores de Riverpod. Las pantallas leen estos proveedores, nunca la API directo (regla E35 de la web). `fabricante.dart` incluye el selector de fotos y videos, que las pruebas reemplazan por uno simulado. |
+| `lib/datos` | Modelos de la API: base (`modelos.dart`), parte comercial (`comercial.dart`), del fabricante (`fabricante.dart`) y la operación: órdenes, anticipos, pagos, casos y planificación (`operacion.dart`). |
+| `lib/estado` | Proveedores de Riverpod. Las pantallas leen estos proveedores, nunca la API directo (regla E35 de la web). `fabricante.dart` incluye el selector de fotos y videos y `operacion.dart` el selector de documentos y la apertura de archivos con el menú del teléfono; las pruebas los reemplazan por simulados. |
 | `lib/pantallas` | Pantallas por módulo. |
 | `lib/widgets` | Componentes comunes: marco de pantalla, ayuda, campana, tarjetas, filtros con tarjetas dinámicas (`filtros.dart`) y piezas comerciales (`comercial.dart`). |
 | `lib/rutas.dart` | Rutas (go_router): cinco pestañas y los demás módulos encima. |

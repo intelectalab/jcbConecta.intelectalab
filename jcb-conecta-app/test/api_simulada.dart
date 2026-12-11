@@ -63,6 +63,10 @@ const menuComprador = {
         {'clave': 'mis_cotizaciones', 'titulo': 'Mis cotizaciones', 'ruta': '/mis-cotizaciones', 'icono': 'FileText'},
         {'clave': 'mis_ordenes', 'titulo': 'Mis órdenes', 'ruta': '/mis-ordenes', 'icono': 'ShieldCheck'},
         {'clave': 'muestras', 'titulo': 'Muestras', 'ruta': '/muestras', 'icono': 'PackageCheck'},
+        {'clave': 'mis_anticipos', 'titulo': 'Mis anticipos', 'ruta': '/mis-anticipos', 'icono': 'Wallet'},
+        {'clave': 'estado_cuenta', 'titulo': 'Estado de cuenta', 'ruta': '/estado-cuenta', 'icono': 'Receipt'},
+        {'clave': 'mis_casos', 'titulo': 'Reclamos y devoluciones', 'ruta': '/mis-casos', 'icono': 'AlertCircle'},
+        {'clave': 'mis_proveedores', 'titulo': 'Mis proveedores', 'ruta': '/mis-proveedores', 'icono': 'Factory'},
       ],
     },
     {
@@ -255,6 +259,10 @@ const menuFabricante = {
         {'clave': 'solicitudes', 'titulo': 'Solicitudes', 'ruta': '/solicitudes', 'icono': 'FileText'},
         {'clave': 'muestras', 'titulo': 'Muestras', 'ruta': '/muestras', 'icono': 'PackageCheck'},
         {'clave': 'perfil_fabricante', 'titulo': 'Perfil del fabricante', 'ruta': '/perfil-fabricante', 'icono': 'Factory'},
+        {'clave': 'mis_pagos', 'titulo': 'Mis pagos y saldos', 'ruta': '/mis-pagos', 'icono': 'Wallet'},
+        {'clave': 'mis_casos', 'titulo': 'Reclamos y devoluciones', 'ruta': '/mis-casos', 'icono': 'AlertCircle'},
+        {'clave': 'planificacion', 'titulo': 'Planificación y capacidad', 'ruta': '/planificacion', 'icono': 'Calendar'},
+        {'clave': 'mis_clientes', 'titulo': 'Mis clientes', 'ruta': '/mis-clientes', 'icono': 'Users'},
       ],
     },
   ],
@@ -386,4 +394,248 @@ Map<String, (int, Object?)> apiFabricante({Map<String, dynamic>? detalleSolicitu
         'plan': {'nombre': 'Básico', 'limite_productos': 3, 'video_max_segundos': 60},
         'documentos': [],
       }),
+    };
+
+// ---------- APP-4: operación ----------
+
+Map<String, dynamic> filaOrden({int id = 1, String codigo = 'OC-2612-001', int hito = 2, String riesgo = 'en_plazo', num total = 3060, int casos = 0}) => {
+      'id': id,
+      'codigo': codigo,
+      'fecha': '2026-12-01T10:00:00Z',
+      'comprador': 'Comercial Uno C.A.',
+      'fabricante': 'Confecciones Prueba SAC',
+      'producto': 'Polo pique',
+      'imagen': null,
+      'cantidad': 600,
+      'total': total,
+      'modalidad': 'A',
+      'hito': hito,
+      'etapa': ['Pendiente de anticipo', 'Anticipo confirmado', 'Producción iniciada', 'Control de calidad', 'Despachado desde Gamarra', 'Recibido en JCB', 'Entregado al comprador'][hito],
+      'entrega_prometida': '2026-12-24',
+      'riesgo': {'tipo': riesgo, 'etiqueta': riesgo == 'atrasada' ? 'Atrasada 5 d' : 'En plazo', 'dias': 0},
+      'casos_en_curso': casos,
+      'cancelada': false,
+    };
+
+Map<String, dynamic> expediente({String parte = 'comprador', int hito = 0, bool terminos = true, Map<String, dynamic>? permisos}) => {
+      'id': 1,
+      'codigo': 'OC-2612-001',
+      'fecha': '2026-12-01T10:00:00Z',
+      'parte': parte,
+      'cotizacion': 'CT-0001',
+      'cotizacion_id': 1,
+      'producto': {'nombre': 'Polo pique', 'categoria': 'Polos', 'tallas': 'S–L', 'imagen': null},
+      'comprador': {'razon_social': 'Comercial Uno C.A.', 'ciudad': 'Caracas', 'plan': 'Business'},
+      'fabricante': {'razon_social': 'Confecciones Prueba SAC', 'rubro': 'Polos', 'calificacion': {'promedio': 5, 'opiniones': 1, 'entregados': 2}},
+      'cantidad': 600,
+      'incoterm': 'FOB Callao',
+      'condicion_pago': '50 % anticipo · 50 % contra despacho',
+      'plazo_dias': 24,
+      'modalidad': {'clave': 'A', 'nombre': 'A · Intermediación', 'porcentaje': parte == 'comprador' ? 6 : null, 'monto_jcb': parte == 'comprador' ? 183.6 : null},
+      'montos': {'precio_unitario': 5.1, 'valor_mercaderia': parte == 'fabricante' ? 3060 : null, 'total_comprador': parte == 'comprador' ? 3243.6 : null},
+      'hito': hito,
+      'etapa': hito == 0 ? 'Pendiente de anticipo' : 'Producción iniciada',
+      'logistica': 'En fabricante',
+      'riesgo': {'tipo': hito == 0 ? 'anticipo' : 'en_plazo', 'etiqueta': hito == 0 ? 'Pendiente de anticipo' : 'En plazo', 'dias': 0},
+      'entrega_prometida': '2026-12-24',
+      'anticipo': null,
+      'anticipo_sugerido': parte == 'comprador' ? 1621.8 : null,
+      'porcentaje_anticipo': 50,
+      'hitos': [
+        for (var n = 1; n <= 6; n++)
+          {'numero': n, 'nombre': 'Hito $n', 'responsable': n >= 2 && n <= 4 ? 'Fabricante' : 'JCB', 'plan': '2026-12-${(n * 4).toString().padLeft(2, '0')}', 'real': n <= hito ? '2026-12-0$n' : null, 'desvio': null, 'estado': n <= hito ? 'Completado' : (n == hito + 1 ? 'En curso' : 'Pendiente')},
+      ],
+      'evidencias': [],
+      'casos': [],
+      'cancelada_at': null,
+      'recepcion': null,
+      'calificacion': null,
+      'terminos': {
+        'textos': ['El precio, la cantidad y el plazo acordados quedan fijos desde la aceptación.', 'La modalidad comercial (A o B) queda bloqueada y no puede cambiarse.'],
+        'horas_incidencia': 48,
+        'aceptaciones': {'comprador': terminos ? null : {'fecha': '2026-12-01T10:00:00Z'}, 'fabricante': null},
+      },
+      'pagos': parte == 'fabricante'
+          ? null
+          : {
+              'filas': [
+                {'concepto': 'Anticipo (50 %)', 'vence': '2026-12-03', 'monto': 1621.8, 'estado': 'Pendiente', 'detalle': null},
+                {'concepto': 'Saldo contra despacho (50 %)', 'vence': '2026-12-15', 'monto': 1621.8, 'estado': 'Programado', 'detalle': null},
+              ],
+              'cubierto': 0,
+              'pendiente': 3243.6,
+            },
+      'documentos': [
+        {'clave': 'proforma', 'nombre': 'Proforma de la cotización CT-0001', 'disponible': true, 'tipo': 'pdf'},
+        {'clave': 'guia_remision', 'nombre': 'Guía de remisión Gamarra', 'disponible': false, 'tipo': 'pdf'},
+      ],
+      'permisos': {
+        'hito_siguiente': null,
+        'aceptar_terminos': terminos,
+        'subir_evidencia': false,
+        'casos': {'Reclamo': null, 'Devolución': 'Disponible desde el despacho.', 'Cancelación': null},
+        'registrar_anticipo': parte == 'comprador' && hito == 0,
+        'registrar_saldo': false,
+        'calificar': false,
+        'chat': true,
+        ...?permisos,
+      },
+    };
+
+Map<String, dynamic> anticipo({int id = 1, String estado = 'En verificación', num monto = 1621.8, String? orden}) => {
+      'id': id,
+      'codigo': 'AN-000$id',
+      'comprador': 'Comercial Uno C.A.',
+      'monto': monto,
+      'moneda': 'USD',
+      'referencia': 'TRX-$id',
+      'fecha_pago': '2026-12-02',
+      'estado': estado,
+      'orden': orden,
+      'orden_id': null,
+      'orden_sugerida': 'OC-2612-001',
+      'orden_sugerida_id': 1,
+      'comprobante': id == 1,
+      'comprobante_nombre': 'transferencia.pdf',
+      'acciones': [],
+      'fecha': '2026-12-02T10:00:00Z',
+    };
+
+Map<String, dynamic> filaCaso({int id = 1, String estado = 'Abierto', String tipo = 'Reclamo'}) => {
+      'id': id,
+      'codigo': 'CS-000$id',
+      'tipo': tipo,
+      'estado': estado,
+      'orden': {'id': 1, 'codigo': 'OC-2612-001', 'cancelada': false},
+      'comprador': 'Comercial Uno C.A.',
+      'fabricante': 'Confecciones Prueba SAC',
+      'area': 'Comercial',
+      'plazo': '2026-12-20',
+      'vencido': false,
+      'fecha': '2026-12-05T10:00:00Z',
+    };
+
+/// Respuestas de la operación, para el comprador o el fabricante.
+Map<String, (int, Object?)> apiOperacion({bool fabricante = false, Map<String, dynamic>? detalle}) => {
+      ...(fabricante ? apiFabricante() : apiComercial()),
+      'GET /ordenes': (200, {
+        'parte': fabricante ? 'fabricante' : 'comprador',
+        'etapas': [],
+        'indicadores': {},
+        'ordenes': [filaOrden(), filaOrden(id: 2, codigo: 'OC-2612-002', hito: 3, riesgo: 'atrasada', total: 1000, casos: 1), filaOrden(id: 3, codigo: 'OC-2612-003', hito: 6, total: 500)],
+      }),
+      'GET /ordenes/1': (200, detalle ?? expediente(parte: fabricante ? 'fabricante' : 'comprador')),
+      'POST /ordenes/1/terminos': (200, {'message': 'Términos aceptados.'}),
+      'POST /ordenes/1/hitos': (200, {'message': 'Hito registrado: Control de calidad.'}),
+      'POST /ordenes/1/casos': (201, {'message': 'Caso CS-0009 registrado. Plazo de respuesta: 18/12/2026.', 'id': 9}),
+      'GET /ordenes/1/documentos/proforma': (200, '%PDF-simulado'),
+      'GET /anticipos': (200, {
+        'estados': ['Pendiente', 'En verificación', 'Confirmado', 'Comprometido', 'Aplicado', 'Reembolsado', 'Cerrado'],
+        'indicadores': {},
+        'anticipos': [anticipo(), anticipo(id: 2, estado: 'Aplicado', monto: 500, orden: 'OC-2612-003')],
+        'ordenes_pendientes': [
+          {'id': 1, 'codigo': 'OC-2612-001', 'producto': 'Polo pique', 'total': 3243.6, 'sugerido': 1621.8, 'porcentaje': 50},
+        ],
+      }),
+      'POST /anticipos': (201, {'message': 'Anticipo AN-0003 registrado. JCB verificará el pago.', 'id': 3}),
+      'GET /estado-cuenta': (200, {
+        'comprador': 'Comercial Uno C.A.',
+        'indicadores': {'anticipos_confirmados': 500, 'ordenes': 3743.6, 'cantidad_ordenes': 2, 'saldo_por_pagar': 3243.6, 'saldo_a_favor': 0},
+        'movimientos': [
+          {'fecha': '2026-12-01', 'concepto': 'Orden OC-2612-001 · Polo pique', 'estado': 'Pendiente de anticipo', 'cargo': 3243.6, 'abono': 0, 'saldo': 3243.6, 'no_suma': false},
+          {'fecha': '2026-12-02', 'concepto': 'Anticipo AN-0001 · TRX-1', 'estado': 'En verificación', 'cargo': 0, 'abono': 0, 'saldo': 3243.6, 'no_suma': true},
+        ],
+      }),
+      'GET /mis-pagos': (200, {
+        'indicadores': {'por_cobrar': 2000, 'cobrado': 1060, 'ajustes': -50, 'en_camino': 0},
+        'ordenes': [
+          {
+            'id': 1,
+            'codigo': 'OC-2612-001',
+            'etapa': 'Producción iniciada',
+            'modalidad': 'A',
+            'orden_nacional': null,
+            'valor': 3060,
+            'ajustes': -50,
+            'total': 3010,
+            'pagado': 1060,
+            'saldo': 1950,
+            'estado': 'Por pagar',
+            'pagos': [
+              {'id': 7, 'fecha': '2026-12-04', 'monto': 1060, 'referencia': 'BCP-77', 'concepto': 'Adelanto', 'comprobante': true, 'comprobante_nombre': 'pago.pdf'},
+            ],
+            'detalle_ajustes': [
+              {'codigo': 'AJ-0001', 'monto': -50, 'motivo': 'Diferencia de calidad', 'detalle': '10 prendas', 'fecha': '2026-12-05'},
+            ],
+          },
+        ],
+      }),
+      'GET /pagos-fabricante/comprobantes/7': (200, '%PDF-simulado'),
+      'GET /casos': (200, {'data': [filaCaso(), filaCaso(id: 2, estado: 'Resuelto', tipo: 'Devolución')], 'resumen': {}, 'tipos': [], 'estados': []}),
+      'GET /casos/opciones': (200, [
+        {'id': 1, 'codigo': 'OC-2612-001', 'producto': 'Polo pique', 'etapa': 'Producción iniciada', 'tipos': {'Reclamo': null, 'Devolución': 'Disponible desde el despacho.', 'Cancelación': null}},
+      ]),
+      'GET /casos/1': (200, {
+        ...filaCaso(tipo: fabricante ? 'Cancelación' : 'Reclamo'),
+        'motivo': 'Faltan 10 prendas en la talla M.',
+        'abierto_por': 'comprador',
+        'autor': null,
+        'resolucion': null,
+        'resuelto_at': null,
+        'monto_reembolso': null,
+        'requiere_fabricante': fabricante,
+        'fabricante_acepta': null,
+        'reembolso': null,
+        'mensajes': [
+          {'id': 1, 'parte': 'jcb', 'texto': 'Revisamos el caso.', 'fecha': '2026-12-06T10:00:00Z', 'autor': null, 'adjunto': null},
+        ],
+        'areas': [],
+        'acciones': {'responder': true, 'responder_cancelacion': fabricante},
+      }),
+      'POST /casos/1/mensajes': (201, {'message': 'Mensaje enviado.'}),
+      'POST /casos/1/cancelacion/responder': (200, {'message': 'Respuesta registrada. JCB decidirá la cancelación.'}),
+      'GET /planificacion': (200, {
+        'parte': 'fabricante',
+        'etapas': [],
+        'cronograma': [
+          {
+            'id': 1,
+            'codigo': 'OC-2612-001',
+            'producto': 'Polo pique',
+            'cantidad': 600,
+            'comprador': null,
+            'fabricante': 'Confecciones Prueba SAC',
+            'hito': 2,
+            'riesgo': {'tipo': 'atrasada', 'etiqueta': 'Atrasada 5 d', 'dias': 5},
+            'hitos': [
+              {'numero': 1, 'plan': '2026-12-02', 'real': '2026-12-02'},
+              {'numero': 2, 'plan': '2026-12-05', 'real': null},
+            ],
+          },
+        ],
+        'capacidad': [
+          {'fabricante': 'Confecciones Prueba SAC', 'plan': 'Básico', 'en_produccion': 600, 'capacidad': 2000, 'uso': 30, 'nivel': 'normal'},
+        ],
+        'entregas': [
+          {'id': 1, 'codigo': 'OC-2612-001', 'producto': 'Polo pique', 'fecha': '2026-12-24', 'etapa': 'Producción iniciada', 'riesgo': {'tipo': 'atrasada', 'etiqueta': 'Atrasada 5 d', 'dias': 5}},
+        ],
+      }),
+      'GET /mis-proveedores': (200, [
+        {
+          'id': 1,
+          'razon_social': 'Confecciones Prueba SAC',
+          'rubro': 'Polos',
+          'plan': 'Básico',
+          'calificacion': {'promedio': 4.5, 'opiniones': 2, 'entregados': 2},
+          'ordenes': 1,
+          'total': 3243.6,
+          'detalle': [
+            {'id': 1, 'codigo': 'OC-2612-001', 'producto': 'Polo pique', 'cantidad': 600, 'precio': 5.41, 'puede_recomprar': true},
+          ],
+        },
+      ]),
+      'POST /mis-proveedores/recompra/1': (201, {'message': 'Cotización CT-0010 enviada con la misma cantidad.', 'id': 10}),
+      'GET /mis-clientes': (200, [
+        {'id': 1, 'razon_social': 'Comercial Uno C.A.', 'ciudad': 'Caracas', 'ordenes': 2, 'valor': 4060, 'ultima_orden': '2026-12-01'},
+      ]),
     };

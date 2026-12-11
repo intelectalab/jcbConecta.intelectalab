@@ -40,3 +40,10 @@ String duracion(int? segundos) {
 
 /// Primer nombre para el saludo.
 String primerNombre(String? nombre) => (nombre ?? '').trim().split(RegExp(r'\s+')).first;
+
+/// Fecha de hoy en Lima (UTC-5, sin horario de verano), la zona del servidor. El teléfono puede ir adelantado
+/// (en Venezuela ya es el día siguiente entre las 00:00 y la 01:00) y el servidor rechazaría la fecha por futura.
+DateTime hoyEnLima([DateTime? ahora]) {
+  final l = (ahora ?? DateTime.now()).toUtc().subtract(const Duration(hours: 5));
+  return DateTime(l.year, l.month, l.day);
+}

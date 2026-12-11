@@ -11,6 +11,7 @@ import 'package:jcb_conecta/datos/fabricante.dart';
 import 'package:jcb_conecta/datos/modelos.dart';
 import 'package:jcb_conecta/estado/datos.dart';
 import 'package:jcb_conecta/estado/fabricante.dart';
+import 'package:jcb_conecta/estado/operacion.dart';
 import 'package:jcb_conecta/main.dart';
 
 import 'api_simulada.dart';
@@ -78,6 +79,12 @@ void main() {
       expect(monto(6023.52), 'US\$ 6,023.52');
       expect(monto(0), 'US\$ 0.00');
       expect(monto(null), '—');
+    });
+
+    test('la fecha de hoy es la de Lima aunque el teléfono ya esté en el día siguiente', () {
+      // 00:30 en Caracas (UTC-4) = 04:30 UTC = 23:30 del día anterior en Lima.
+      expect(hoyEnLima(DateTime.utc(2026, 12, 11, 4, 30)), DateTime(2026, 12, 10));
+      expect(hoyEnLima(DateTime.utc(2026, 12, 11, 5, 30)), DateTime(2026, 12, 11));
     });
 
     test('duración del video y primer nombre', () {
@@ -187,7 +194,7 @@ void main() {
       await tester.tap(find.text('Cuenta').last);
       await tester.pumpAndSettle();
       expect(find.text('Muestras'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Cerrar sesión'), 200);
+      await bajarHasta(tester, find.text('Cerrar sesión'));
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
       expect(api.recibio('POST /auth/logout'), isTrue);
@@ -198,9 +205,10 @@ void main() {
       await abrirApp(tester, apiComprador(), token: 't-1');
       await tester.tap(find.text('Cuenta').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Mis órdenes'));
+      await bajarHasta(tester, find.text('Ayuda y soporte'));
+      await tester.tap(find.text('Ayuda y soporte'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('llega a la app en la entrega APP-4'), findsOneWidget);
+      expect(find.textContaining('llega a la app en la entrega APP-5'), findsOneWidget);
       expect(find.text('Abrir en la web'), findsOneWidget);
     });
   });
@@ -597,6 +605,250 @@ void main() {
       expect(find.text('Lima, Ate'), findsOneWidget);
       expect(find.text('2 de 3 · 1 publicado'), findsOneWidget);
       expect(find.text('hasta 1:00 min'), findsOneWidget);
+    });
+  });
+
+  group('APP-4 Operación', () {
+    /// Archivos que la app abrió con el menú del teléfono (nombre → tamaño).
+    late Map<String, int> abiertos;
+
+    Future<ApiSimulada> abrir(WidgetTester tester, {bool fabricante = false, Map<String, dynamic>? detalle}) {
+      abiertos = {};
+      return abrirApp(
+        tester,
+        apiOperacion(fabricante: fabricante, detalle: detalle),
+        token: 't-1',
+        overrides: [compartirArchivoProvider.overrideWithValue((bytes, nombre) async => abiertos[nombre] = bytes.length)],
+      );
+    }
+
+    Future<void> irAPedidos(WidgetTester tester) async {
+      await tester.tap(find.text('Pedidos').last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> irAModulo(WidgetTester tester, String titulo) async {
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text(titulo));
+      await tester.tap(find.text(titulo));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> abrirOrden(WidgetTester tester) async {
+      await irAPedidos(tester);
+      await tester.tap(find.text('OC-2612-001'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Mis órdenes: valor en curso, atrasadas y búsqueda', (tester) async {
+      await abrir(tester);
+      await irAPedidos(tester);
+      expect(find.text('Mis órdenes'), findsOneWidget);
+      // Valor en curso: solo las activas (3,060 + 1,000; la entregada no suma).
+      expect(find.bySemanticsLabel(RegExp(r'^Valor en curso: US\$ 4,060\.00\. 2 órdenes activas')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Atrasadas: 1')));
+      await tester.pumpAndSettle();
+      expect(find.text('OC-2612-001'), findsNothing);
+      expect(find.text('OC-2612-002'), findsOneWidget);
+      await tester.tap(find.text('Limpiar filtros'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Buscar orden, producto o empresa'), 'oc-2612-003');
+      await tester.pumpAndSettle();
+      expect(find.text('OC-2612-003'), findsOneWidget);
+      expect(find.text('OC-2612-002'), findsNothing);
+    });
+
+    testWidgets('expediente del comprador: acepta los términos', (tester) async {
+      final api = await abrir(tester);
+      await abrirOrden(tester);
+      expect(find.text('Orden OC-2612-001'), findsOneWidget);
+      expect(find.text('Falta tu aceptación de los términos TRADE PROTECT de esta orden.'), findsOneWidget);
+      await tester.tap(find.text('Revisar términos'));
+      await tester.pumpAndSettle();
+      final boton = find.widgetWithText(FilledButton, 'Aceptar términos');
+      expect(tester.widget<FilledButton>(boton).onPressed, isNull);
+      await tester.tap(find.text('Leí y acepto los términos de esta orden.'));
+      await tester.pumpAndSettle();
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/ordenes/1/terminos').data, {'acepto': true});
+      expect(find.text('Términos aceptados.'), findsOneWidget);
+    });
+
+    testWidgets('expediente: registra el anticipo con el monto sugerido', (tester) async {
+      final api = await abrir(tester);
+      await abrirOrden(tester);
+      await tester.tap(find.text('Pagos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Saldo contra despacho (50 %)'), findsOneWidget);
+      await tester.tap(find.text('Registrar anticipo'));
+      await tester.pumpAndSettle();
+      expect(find.text('1621.80'), findsOneWidget);
+      expect(find.textContaining('Sugerido: US\$ 1,621.80 (50 %'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Referencia de la transferencia'), 'BCP-123');
+      await tester.tap(find.widgetWithText(FilledButton, 'Registrar'));
+      await tester.pumpAndSettle();
+      final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/anticipos'));
+      expect(campos['monto'], '1621.8');
+      expect(campos['referencia'], 'BCP-123');
+      expect(campos['orden_id'], '1');
+      expect(campos['fecha_pago'], matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+      expect(find.text('Anticipo AN-0003 registrado. JCB verificará el pago.'), findsOneWidget);
+    });
+
+    testWidgets('documentos: el PDF se descarga y se abre con el menú del teléfono', (tester) async {
+      final api = await abrir(tester);
+      await abrirOrden(tester);
+      await tester.tap(find.text('Documentos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pendiente'), findsOneWidget);
+      await tester.tap(find.text('Proforma de la cotización CT-0001'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('GET /ordenes/1/documentos/proforma'), isTrue);
+      expect(abiertos.keys, ['Proforma de la cotización CT-0001.pdf']);
+    });
+
+    testWidgets('abrir caso desde la orden: tipos disponibles y motivo mínimo', (tester) async {
+      final api = await abrir(tester);
+      await abrirOrden(tester);
+      await bajarHasta(tester, find.text('Abrir caso'));
+      await tester.tap(find.text('Abrir caso'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disponible desde el despacho.'), findsOneWidget);
+      await tester.tap(find.text('Reclamo'));
+      await tester.enterText(find.widgetWithText(TextField, 'Motivo'), 'Corto');
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Registrar'));
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Registrar')).onPressed, isNull);
+      await tester.enterText(find.widgetWithText(TextField, 'Motivo'), 'Faltan 10 prendas en la talla M.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Registrar'));
+      await tester.pumpAndSettle();
+      final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/ordenes/1/casos'));
+      expect(campos, {'tipo': 'Reclamo', 'motivo': 'Faltan 10 prendas en la talla M.'});
+      expect(find.textContaining('Caso CS-0009 registrado'), findsOneWidget);
+    });
+
+    testWidgets('fabricante: marca el siguiente hito con confirmación', (tester) async {
+      final api = await abrir(tester,
+          fabricante: true,
+          detalle: expediente(parte: 'fabricante', hito: 2, terminos: false, permisos: {'hito_siguiente': {'numero': 3, 'nombre': 'Control de calidad'}, 'subir_evidencia': true}));
+      await abrirOrden(tester);
+      expect(find.text('Pagos'), findsNothing);
+      expect(find.text('Valor de la mercadería'), findsOneWidget);
+      await tester.tap(find.text('Marcar «Control de calidad»'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('se avisará a las partes'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Marcar hito'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/ordenes/1/hitos').data, {'numero': 3});
+      expect(find.text('Hito registrado: Control de calidad.'), findsOneWidget);
+    });
+
+    testWidgets('Mis anticipos: sumas por estado y registro eligiendo la orden', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mis anticipos');
+      expect(find.bySemanticsLabel(RegExp(r'^En verificación: US\$ 1,621\.80')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Órdenes por pagar: 1\. Esperan tu anticipo')), findsOneWidget);
+      expect(find.text('Orden OC-2612-001 (indicada)'), findsOneWidget);
+      await tester.tap(find.text('Comprobante'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('GET /anticipos/1/comprobante'), isTrue);
+      await tester.tap(find.text('Registrar anticipo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sin orden por ahora'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OC-2612-001 · Polo pique').last);
+      await tester.pumpAndSettle();
+      expect(find.text('1621.80'), findsOneWidget);
+    });
+
+    testWidgets('estado de cuenta: saldo de la API y movimiento que no suma', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Estado de cuenta');
+      expect(find.bySemanticsLabel(RegExp(r'^Saldo por pagar: US\$ 3,243\.60')), findsOneWidget);
+      expect(find.text('No suma al saldo'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Anticipos por confirmar: 1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Orden OC-2612-001 · Polo pique'), findsNothing);
+      await tester.tap(find.byTooltip('Descargar PDF'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('GET /estado-cuenta/pdf'), isTrue);
+    });
+
+    testWidgets('reclamos: abre en «En curso», responde en la conversación', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Reclamos y devoluciones');
+      expect(find.text('CS-0001 · Reclamo'), findsOneWidget);
+      expect(find.text('CS-0002 · Devolución'), findsNothing);
+      await tester.tap(find.text('CS-0001 · Reclamo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Faltan 10 prendas en la talla M.'), findsOneWidget);
+      expect(find.text('Revisamos el caso.'), findsOneWidget);
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Enviar'));
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe un mensaje'), 'Adjunto fotos mañana.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Enviar'));
+      await tester.pumpAndSettle();
+      expect(camposDe(api.pedidos.firstWhere((p) => p.path == '/casos/1/mensajes')), {'texto': 'Adjunto fotos mañana.'});
+    });
+
+    testWidgets('fabricante: responde la cancelación que pidió el comprador', (tester) async {
+      final api = await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Reclamos y devoluciones');
+      // La lista dice «Reclamo»; el detalle simulado del fabricante es una cancelación.
+      await tester.tap(find.text('CS-0001 · Reclamo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('el fabricante debe aceptar. Respuesta: pendiente'), findsOneWidget);
+      await tester.tap(find.text('No aceptar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Motivo'), 'La tela ya está cortada.');
+      await tester.tap(find.widgetWithText(FilledButton, 'No aceptar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/casos/1/cancelacion/responder').data, {'acepta': false, 'comentario': 'La tela ya está cortada.'});
+    });
+
+    testWidgets('fabricante: mis pagos con el detalle de pagos y ajustes', (tester) async {
+      final api = await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Mis pagos y saldos');
+      expect(find.bySemanticsLabel(RegExp(r'^Ajustes: − US\$ 50\.00')), findsOneWidget);
+      await tester.tap(find.text('OC-2612-001'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pagos de OC-2612-001'), findsOneWidget);
+      expect(find.text('− US\$ 50.00 · Diferencia de calidad'), findsOneWidget);
+      await tester.tap(find.text('Comprobante'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('GET /pagos-fabricante/comprobantes/7'), isTrue);
+      expect(abiertos.keys, ['pago.pdf']);
+    });
+
+    testWidgets('fabricante: planificación con capacidad y cronograma; mis clientes', (tester) async {
+      await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Planificación y capacidad');
+      expect(find.text('30 %'), findsOneWidget);
+      expect(find.text('Atrasada 5 d'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Atrasadas: 1')), findsOneWidget);
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Mis clientes'));
+      await tester.tap(find.text('Mis clientes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comercial Uno C.A.'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Valor de tu mercadería: US\$ 4,060\.00')), findsOneWidget);
+    });
+
+    testWidgets('mis proveedores: recompra con confirmación', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mis proveedores');
+      expect(find.bySemanticsLabel(RegExp(r'^Bien calificados: 1')), findsOneWidget);
+      await tester.tap(find.text('Recomprar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cuenta en el límite mensual de tu plan.'), findsOneWidget);
+      await tester.tap(find.text('Enviar cotización'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /mis-proveedores/recompra/1'), isTrue);
+      expect(find.text('Mis cotizaciones'), findsWidgets);
     });
   });
 }

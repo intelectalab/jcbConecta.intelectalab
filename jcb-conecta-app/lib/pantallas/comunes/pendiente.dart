@@ -9,10 +9,8 @@ import '../../widgets/comunes.dart';
 import '../../widgets/marco.dart';
 
 /// Entrega de la app en la que llega cada módulo pendiente (docs/analisis/ANALISIS_APP_MOVIL.md, sección 4).
-/// Los de APP-2 ya tienen su pantalla (rutas.dart).
+/// Los de APP-2 a APP-4 ya tienen su pantalla (rutas.dart).
 const entregaDe = {
-  'mis_ordenes': 'APP-4', 'mis_anticipos': 'APP-4', 'estado_cuenta': 'APP-4', 'mis_casos': 'APP-4',
-  'planificacion': 'APP-4', 'mis_pagos': 'APP-4', 'mis_proveedores': 'APP-4', 'mis_clientes': 'APP-4',
   'cuenta': 'APP-5', 'membresia': 'APP-5', 'recomienda': 'APP-5', 'verificacion': 'APP-5', 'ayuda': 'APP-5',
 };
 

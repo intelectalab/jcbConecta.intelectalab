@@ -7,26 +7,39 @@ import '../core/tema.dart';
 
 /// Filtro desplegable: sus opciones salen de los valores presentes en la lista (o de [opciones]).
 class Filtro<T> {
-  const Filtro({required this.clave, required this.etiqueta, required this.todos, required this.valor, this.opciones});
+  const Filtro({required this.clave, required this.etiqueta, required this.todos, required this.valor, this.opciones, this.textoOpcion, this.ordenInverso = false});
   final String clave;
   final String etiqueta;
   final String todos; // texto de «sin filtro», p. ej. «Todos los estados»
   final String? Function(T) valor;
   final List<String>? opciones;
+  final String Function(String)? textoOpcion; // texto visible de cada valor (p. ej. «2026-12» → «diciembre 2026»)
+  final bool ordenInverso; // opciones de mayor a menor (meses: el más reciente primero)
 }
 
 /// Tarjeta dinámica: cuenta los elementos que cumplen [prueba] y, al tocarla, filtra por ella.
+///
+/// Con [suma], muestra la suma de ese monto en vez de la cantidad. Con [valor], es solo informativa: muestra lo que
+/// devuelve (calculado sobre la lista filtrada) y no filtra al tocarla.
 class Tarjeta<T> {
-  const Tarjeta({required this.clave, required this.etiqueta, required this.icono, this.detalle, required this.prueba});
+  const Tarjeta({required this.clave, required this.etiqueta, required this.icono, this.detalle, this.prueba = _todos, this.suma, this.formato, this.valor, this.detalleDe});
   final String clave;
   final String etiqueta;
   final IconData icono;
   final String? detalle;
   final bool Function(T) prueba;
+  final num Function(T)? suma;
+  final String Function(num)? formato; // formato de la suma (por defecto, entero)
+  final String Function(List<T>)? valor;
+  final String Function(List<T>)? detalleDe; // detalle que depende de la lista
+
+  bool get filtra => valor == null;
 }
 
+bool _todos(Object? _) => true;
+
 class ControlFiltros<T> extends ChangeNotifier {
-  ControlFiltros({this.filtros = const [], this.tarjetas = const [], this.texto});
+  ControlFiltros({this.filtros = const [], this.tarjetas = const [], this.texto, String? tarjetaInicial}) : _tarjeta = tarjetaInicial;
 
   final List<Filtro<T>> filtros;
   final List<Tarjeta<T>> tarjetas;
@@ -56,8 +69,9 @@ class ControlFiltros<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tocar la tarjeta activa la desactiva.
+  /// Tocar la tarjeta activa la desactiva. Las informativas no filtran.
   void elegirTarjeta(String clave) {
+    if (tarjetas.any((t) => t.clave == clave && !t.filtra)) return;
     _tarjeta = _tarjeta == clave ? null : clave;
     notifyListeners();
   }
@@ -74,8 +88,8 @@ class ControlFiltros<T> extends ChangeNotifier {
       final e = _elegidos[f.clave];
       if (e != null && f.valor(x) != e) return false;
     }
-    final q = _busqueda.trim().toLowerCase();
-    if (q.isNotEmpty && texto != null && !texto!(x).any((c) => (c ?? '').toLowerCase().contains(q))) return false;
+    final q = sinTildes(_busqueda.trim());
+    if (q.isNotEmpty && texto != null && !texto!(x).any((c) => sinTildes(c ?? '').contains(q))) return false;
     return true;
   }
 
@@ -90,10 +104,25 @@ class ControlFiltros<T> extends ChangeNotifier {
     return {for (final t in tarjetas) t.clave: base.where(t.prueba).length};
   }
 
+  /// Lista con los desplegables y la búsqueda aplicados, sin la tarjeta (base de las tarjetas).
+  List<T> base(List<T> lista) => lista.where(_pasaSinTarjeta).toList();
+
+  /// Lo que muestra la tarjeta: el valor propio, la suma o la cantidad.
+  String valorDe(Tarjeta<T> t, List<T> lista) {
+    final b = base(lista);
+    if (t.valor != null) return t.valor!(b);
+    final filas = b.where(t.prueba);
+    if (t.suma != null) {
+      final total = filas.fold<num>(0, (s, x) => s + t.suma!(x));
+      return t.formato?.call(total) ?? '$total';
+    }
+    return '${filas.length}';
+  }
+
   List<String> opcionesDe(Filtro<T> f, List<T> lista) {
     if (f.opciones != null) return f.opciones!;
     final valores = lista.map(f.valor).whereType<String>().where((v) => v.isNotEmpty).toSet().toList()..sort();
-    return valores;
+    return f.ordenInverso ? valores.reversed.toList() : valores;
   }
 }
 
@@ -115,7 +144,6 @@ class BarraFiltros<T> extends StatelessWidget {
       listenable: control,
       builder: (context, _) {
         final lista = datos ?? const [];
-        final conteos = control.conteos(lista);
         final nFiltros = control.desplegablesActivos + extraActivos;
         final hayFiltros = control.filtros.isNotEmpty || extra != null;
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -150,7 +178,8 @@ class BarraFiltros<T> extends StatelessWidget {
                   final t = control.tarjetas[i];
                   return _TarjetaDinamica(
                     tarjeta: t,
-                    valor: datos == null ? '—' : '${conteos[t.clave] ?? 0}',
+                    valor: datos == null ? '—' : control.valorDe(t, lista),
+                    detalle: datos == null ? t.detalle : (t.detalleDe?.call(control.base(lista)) ?? t.detalle),
                     activa: control.tarjeta == t.clave,
                     alTocar: () => control.elegirTarjeta(t.clave),
                   );
@@ -194,7 +223,7 @@ class BarraFiltros<T> extends StatelessWidget {
                     etiqueta: f.etiqueta,
                     valor: control.elegido(f.clave),
                     todos: f.todos,
-                    opciones: {for (final o in control.opcionesDe(f, datos ?? const [])) o: o},
+                    opciones: {for (final o in control.opcionesDe(f, datos ?? const [])) o: f.textoOpcion?.call(o) ?? o},
                     alCambiar: (v) => control.elegir(f.clave, v),
                   ),
                   const SizedBox(height: 12),
@@ -285,9 +314,10 @@ class _BusquedaState extends State<_Busqueda> {
 }
 
 class _TarjetaDinamica extends StatelessWidget {
-  const _TarjetaDinamica({required this.tarjeta, required this.valor, required this.activa, required this.alTocar});
+  const _TarjetaDinamica({required this.tarjeta, required this.valor, this.detalle, required this.activa, required this.alTocar});
   final Tarjeta tarjeta;
   final String valor;
+  final String? detalle;
   final bool activa;
   final VoidCallback alTocar;
 
@@ -297,10 +327,10 @@ class _TarjetaDinamica extends StatelessWidget {
     return Semantics(
       button: true,
       selected: activa,
-      label: '${tarjeta.etiqueta}: $valor. ${tarjeta.detalle ?? ''}',
+      label: '${tarjeta.etiqueta}: $valor. ${detalle ?? ''}',
       excludeSemantics: true,
       child: Tooltip(
-        message: tarjeta.detalle ?? tarjeta.etiqueta,
+        message: detalle ?? tarjeta.etiqueta,
         child: Material(
           color: activa ? Colores.noche : Colores.superficie,
           shape: RoundedRectangleBorder(
@@ -316,8 +346,16 @@ class _TarjetaDinamica extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                   Row(children: [
-                    Text(valor, style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: activa ? Colors.white : Colores.texto, fontFeatures: const [FontFeature.tabularFigures()])),
-                    const Spacer(),
+                    // Los montos largos se achican para caber en la tarjeta.
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(valor,
+                            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: activa ? Colors.white : Colores.texto, fontFeatures: const [FontFeature.tabularFigures()])),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                     Icon(tarjeta.icono, size: 18, color: activa ? Colores.dorado : Colores.textoSuave),
                   ]),
                   const SizedBox(height: 2),
@@ -331,4 +369,16 @@ class _TarjetaDinamica extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Texto en minúsculas y sin tildes, para buscar sin importar acentos (igual que la web).
+String sinTildes(String texto) {
+  const de = 'áéíóúüñàèìòù';
+  const a = 'aeiouunaeiou';
+  final b = StringBuffer();
+  for (final c in texto.toLowerCase().split('')) {
+    final i = de.indexOf(c);
+    b.write(i >= 0 ? a[i] : c);
+  }
+  return b.toString();
 }
