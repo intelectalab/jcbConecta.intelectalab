@@ -54,6 +54,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | App móvil APP-2 Comercial del comprador | `cambios/CAMBIOS_APP_2.md` | `capturas/app-2` |
 | App móvil APP-3 Comercial del fabricante | `cambios/CAMBIOS_APP_3.md` | `capturas/app-3` |
 | App móvil APP-4 Operación | `cambios/CAMBIOS_APP_4.md` | `capturas/app-4` |
+| App móvil APP-5 Cuenta y red | `cambios/CAMBIOS_APP_5.md` | `capturas/app-5` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

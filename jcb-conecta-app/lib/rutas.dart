@@ -8,6 +8,8 @@ import 'pantallas/catalogo/ficha.dart';
 import 'pantallas/catalogo/productos.dart';
 import 'pantallas/chat/chat.dart';
 import 'pantallas/comunes/aviso_interno.dart';
+import 'pantallas/cuenta/mi_cuenta.dart';
+import 'pantallas/cuenta/red.dart';
 import 'pantallas/comunes/buscar.dart';
 import 'pantallas/comunes/cuenta.dart';
 import 'pantallas/comunes/pendiente.dart';
@@ -17,6 +19,7 @@ import 'pantallas/cotizaciones/muestras.dart';
 import 'pantallas/fabricante/formulario_producto.dart';
 import 'pantallas/fabricante/perfil.dart';
 import 'pantallas/ingreso/ingresar.dart';
+import 'pantallas/ingreso/registro.dart';
 import 'pantallas/inicio/inicio.dart';
 import 'pantallas/operacion/casos.dart';
 import 'pantallas/operacion/dinero.dart';
@@ -29,6 +32,7 @@ import 'widgets/comunes.dart';
 class Rutas {
   static const cargando = '/cargando';
   static const ingresar = '/ingresar';
+  static const registro = '/registro';
   static const avisoInterno = '/aviso-interno';
   static const inicio = '/inicio';
   static const segunda = '/explorar'; // catálogo del comprador o productos del fabricante
@@ -75,6 +79,11 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'planificacion' => const PantallaPlanificacion(),
       'mis_proveedores' => const PantallaProveedores(),
       'mis_clientes' => const PantallaClientes(),
+      'cuenta' => const PantallaMiCuenta(),
+      'membresia' => const PantallaMembresia(),
+      'recomienda' => const PantallaRecomienda(),
+      'verificacion' => const PantallaVerificacion(),
+      'ayuda' => const PantallaAyudaSoporte(),
       _ => PantallaPendiente(clave: clave),
     };
 
@@ -99,17 +108,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (sesion.restaurando) return lugar == Rutas.cargando ? null : Rutas.cargando;
       final usuario = sesion.usuario;
       if (usuario == null) {
-        return lugar == Rutas.ingresar || lugar == Rutas.avisoInterno ? null : Rutas.ingresar;
+        // Sin sesión solo se puede ingresar o crear una cuenta.
+        return lugar == Rutas.ingresar || lugar == Rutas.avisoInterno || lugar == Rutas.registro ? null : Rutas.ingresar;
       }
       // P-63: la app es para compradores y fabricantes.
       if (usuario.esInterno) return lugar == Rutas.avisoInterno ? null : Rutas.avisoInterno;
-      if (lugar == Rutas.cargando || lugar == Rutas.ingresar || lugar == Rutas.avisoInterno || lugar == '/') return Rutas.inicio;
+      if (lugar == Rutas.cargando || lugar == Rutas.ingresar || lugar == Rutas.avisoInterno || lugar == Rutas.registro || lugar == '/') return Rutas.inicio;
       return null;
     },
     routes: [
       GoRoute(path: Rutas.cargando, builder: (_, _) => const Scaffold(body: Cargando())),
       GoRoute(path: Rutas.ingresar, builder: (_, _) => const PantallaIngresar()),
       GoRoute(path: Rutas.avisoInterno, builder: (_, _) => const AvisoInterno()),
+      GoRoute(path: Rutas.registro, builder: (_, estado) => PantallaRegistro(codigoReferido: estado.uri.queryParameters['ref'])),
       StatefulShellRoute.indexedStack(
         builder: (context, estado, navegacion) => MarcoPestanas(navegacion: navegacion),
         branches: [

@@ -9,10 +9,9 @@ import '../../widgets/comunes.dart';
 import '../../widgets/marco.dart';
 
 /// Entrega de la app en la que llega cada módulo pendiente (docs/analisis/ANALISIS_APP_MOVIL.md, sección 4).
-/// Los de APP-2 a APP-4 ya tienen su pantalla (rutas.dart).
-const entregaDe = {
-  'cuenta': 'APP-5', 'membresia': 'APP-5', 'recomienda': 'APP-5', 'verificacion': 'APP-5', 'ayuda': 'APP-5',
-};
+/// Desde APP-5 todos los módulos de compradores y fabricantes tienen su pantalla (rutas.dart); esta queda para
+/// los módulos nuevos que aún no lleguen a la app.
+const Map<String, String> entregaDe = {};
 
 /// Módulo que todavía no está en la app: lo dice claramente y ofrece abrirlo en la web.
 /// La ayuda de la pantalla sí está disponible.

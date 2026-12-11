@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config.dart';
 import '../../core/errores.dart';
@@ -206,9 +205,8 @@ class _PantallaIngresarState extends ConsumerState<PantallaIngresar> {
         const SizedBox(height: 12),
         Text('¿Tu empresa aún no tiene cuenta?', textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
         TextButton(
-          // El registro de empresas llega a la app en APP-5; mientras tanto se hace en la web.
-          onPressed: () => launchUrl(Uri.parse('${Config.webUrl}/registro'), mode: LaunchMode.externalApplication),
-          child: const Text('Crear cuenta en la web'),
+          onPressed: () => context.push(Rutas.registro),
+          child: const Text('Crear cuenta'),
         ),
       ]);
 

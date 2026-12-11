@@ -1,6 +1,6 @@
 # Análisis · App de JCB CONECTA en Google Play y App Store (Flutter)
 
-Fecha: 10/12/2026. Estado: **aprobado (versión 2, Flutter, 10/12/2026)**. P-75 a P-77 se aprobaron con la propuesta recomendada; P-78 queda a cargo del cliente. APP-1 a APP-4 construidas el 10/12/2026 (`docs/cambios/CAMBIOS_APP_1.md` a `CAMBIOS_APP_4.md`); siguen APP-5 a APP-8.
+Fecha: 10/12/2026. Estado: **aprobado (versión 2, Flutter, 10/12/2026)**. P-75 a P-77 se aprobaron con la propuesta recomendada; P-78 queda a cargo del cliente. APP-1 a APP-4 construidas el 10/12/2026 y APP-5 el 11/12/2026 (`docs/cambios/CAMBIOS_APP_1.md` a `CAMBIOS_APP_5.md`); siguen APP-6 a APP-8.
 
 ## Historial de este análisis
 

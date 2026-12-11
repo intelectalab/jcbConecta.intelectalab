@@ -639,3 +639,163 @@ Map<String, (int, Object?)> apiOperacion({bool fabricante = false, Map<String, d
         {'id': 1, 'razon_social': 'Comercial Uno C.A.', 'ciudad': 'Caracas', 'ordenes': 2, 'valor': 4060, 'ultima_orden': '2026-12-01'},
       ]),
     };
+
+// ---------- APP-5: cuenta y red ----------
+
+const miEmpresaComprador = {
+  'tipo': 'comprador',
+  'razon_social': 'Comercial Uno C.A.',
+  'contacto': 'Ana Pérez',
+  'correo': 'compras@comercial.test',
+  'telefono': '0212-555',
+  'ciudad': 'Caracas',
+  'estado': 'Activo',
+  'fecha_alta': '2026-01-10',
+  'plan': {'id': 2, 'nombre': 'Business', 'descripcion': 'Para importadores frecuentes'},
+  'identificador': 'J-12345678-9',
+  'etiqueta_identificador': 'RIF',
+  'pais': 'Venezuela',
+  'documentos': [
+    {'tipo_id': 1, 'tipo': 'RIF', 'clave': 'rif', 'documento': {'id': 5, 'nombre': 'rif.pdf', 'estado': 'Verificado', 'subido_at': '2026-01-10T10:00:00Z'}},
+  ],
+};
+
+Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
+      ...(fabricante ? apiFabricante() : apiComercial()),
+      'GET /menu': (200, {
+        ...(fabricante ? menuFabricante : menuComprador),
+        'secciones': [
+          ...((fabricante ? menuFabricante : menuComprador)['secciones'] as List),
+          {
+            'seccion': 'Cuenta y red',
+            'items': [
+              {'clave': 'cuenta', 'titulo': 'Mi cuenta y seguridad', 'ruta': '/mi-cuenta', 'icono': 'UserCog'},
+              {'clave': 'membresia', 'titulo': 'Mi membresía', 'ruta': '/mi-membresia', 'icono': 'Award'},
+              {'clave': 'recomienda', 'titulo': 'Recomienda y gana', 'ruta': '/recomienda', 'icono': 'Gift'},
+              if (fabricante) {'clave': 'verificacion', 'titulo': 'Mi verificación', 'ruta': '/mi-verificacion', 'icono': 'BadgeCheck'},
+              // El comprador ya tiene «Ayuda y soporte» en su menú.
+              if (fabricante) {'clave': 'ayuda', 'titulo': 'Ayuda y soporte', 'ruta': '/ayuda', 'icono': 'LifeBuoy'},
+            ],
+          },
+        ],
+      }),
+      if (!fabricante) 'GET /mi-empresa': (200, miEmpresaComprador),
+      'PUT /mi-empresa': (200, {'message': 'Datos guardados.'}),
+      'PUT /cuenta/perfil': (200, {'message': 'Datos guardados.'}),
+      'GET /cuenta/preferencias': (200, [
+        {'evento': 'cotizacion_respondida', 'etiqueta': 'Cotización respondida', 'app': true, 'correo': true},
+        {'evento': 'hito', 'etiqueta': 'Avance de una orden', 'app': true, 'correo': false},
+      ]),
+      'PUT /cuenta/preferencias': (200, {'message': 'Preferencias guardadas.'}),
+      'PUT /cuenta/password': (200, {'message': 'Contraseña actualizada. Se cerraron tus otras sesiones.'}),
+      'GET /cuenta/sesiones': (200, [
+        {'id': 1, 'dispositivo': 'Android · app', 'ip': '10.0.0.2', 'actividad_at': '2026-12-11T10:00:00Z', 'actual': true},
+        {'id': 2, 'dispositivo': 'Chrome · Windows', 'ip': '10.0.0.3', 'actividad_at': '2026-12-10T10:00:00Z', 'actual': false},
+      ]),
+      'DELETE /cuenta/sesiones/2': (200, {'message': 'Sesión cerrada.'}),
+      'POST /cuenta/dos-pasos': (200, {'secreto': 'ABCDEF1234567890', 'otpauth': 'otpauth://totp/JCB:ana?secret=ABCDEF1234567890'}),
+      'POST /cuenta/dos-pasos/confirmar': (200, {'message': 'Verificación en dos pasos activada.'}),
+      'GET /cuenta/privacidad': (200, {'version': '1', 'texto': 'Tratamos tus datos para operar la plataforma.', 'aceptado_at': null}),
+      'POST /cuenta/privacidad': (200, {'message': 'Política de privacidad aceptada.', 'aceptado_at': '2026-12-11T10:00:00Z'}),
+      'GET /mi-empresa/direcciones': (200, [
+        {'id': 1, 'nombre': 'Almacén Caracas', 'direccion': 'Av. Principal 10, Caracas', 'principal': true},
+      ]),
+      'POST /mi-empresa/direcciones': (201, {'message': 'Dirección agregada.'}),
+      'GET /mi-membresia': (200, {
+        'plan_actual_id': 2,
+        'premio_hasta': null,
+        'plan_base': null,
+        'planes': [
+          {'id': 1, 'nombre': 'Básico', 'precio_sin_impuesto': 0, 'descripcion': 'Para empezar', 'recomendaciones': 'Básicas'},
+          {'id': 2, 'nombre': 'Business', 'precio_sin_impuesto': 49, 'descripcion': 'Para importadores frecuentes', 'recomendaciones': 'Avanzadas'},
+          {'id': 3, 'nombre': 'Premium', 'precio_sin_impuesto': 99, 'descripcion': 'Sin límites', 'recomendaciones': 'Prioritarias'},
+        ],
+        'solicitud_pendiente': null,
+      }),
+      'POST /mi-membresia/solicitud': (201, {'message': 'Solicitud enviada. JCB activará el plan Premium al confirmar el pago.'}),
+      'GET /recomienda': (200, {
+        'codigo': 'JCB7K2',
+        'enlace': 'https://jcbconecta.test/registro?ref=JCB7K2',
+        'puntos': 350,
+        'nivel': {'nivel': 'Aliado', 'calificados': 1, 'siguiente': 3},
+        'puntos_comprador': 300,
+        'puntos_fabricante': 200,
+        'vencimiento_meses': 12,
+        'plan': 'Business',
+        'plan_base': null,
+        'premio_hasta': null,
+        'referidos': [
+          {'id': 1, 'nombre': 'Textiles Andes', 'tipo': 'Fabricante', 'contacto': null, 'estado': 'Calificado', 'puntos': 200, 'fecha': '2026-11-02'},
+          {'id': 2, 'nombre': 'Moda Oriente', 'tipo': 'Comprador', 'contacto': null, 'estado': 'Registrado', 'puntos': 0, 'fecha': '2026-12-01'},
+        ],
+        'premios': [
+          {'id': 1, 'nombre': '1 mes del plan superior', 'puntos': 300, 'tipo': 'upgrade', 'meses': 1, 'dias': null},
+          {'id': 2, 'nombre': '3 meses del plan superior', 'puntos': 800, 'tipo': 'upgrade', 'meses': 3, 'dias': null},
+        ],
+        'canjes': [],
+      }),
+      'POST /recomienda': (201, {'message': 'Recomendación enviada. Te avisaremos cuando avance.'}),
+      'POST /recomienda/canje': (200, {'message': 'Listo: ahora tienes el plan Premium hasta el 11/01/2027.'}),
+      'GET /mi-empresa/verificacion': (200, {
+        'estado': 'Aprobado',
+        'documentos': [
+          {'tipo_id': 1, 'tipo': 'RUC', 'clave': 'ruc', 'documento': {'id': 7, 'nombre': 'ruc.pdf', 'estado': 'Verificado', 'subido_at': '2026-01-10T10:00:00Z'}},
+          {'tipo_id': 2, 'tipo': 'Licencia municipal', 'clave': 'licencia', 'documento': null},
+        ],
+        'documentos_verificados': 1,
+        'criterios': [
+          {'nombre': 'Calidad de confección', 'puntaje': 4},
+          {'nombre': 'Capacidad', 'puntaje': null},
+        ],
+      }),
+      'POST /mi-empresa/documentos': (201, {'message': 'Documento enviado a revisión.'}),
+      'GET /ayuda': (200, {
+        'soporte': false,
+        'faq': [
+          {'pregunta': '¿Qué es TRADE PROTECT?', 'respuesta': 'Tu anticipo se libera por hitos.'},
+          {'pregunta': '¿Cómo cambio mi plan?', 'respuesta': 'Desde Mi membresía.'},
+        ],
+        'primeros_pasos': [
+          {'paso': 1, 'texto': 'Completa los datos de tu empresa', 'completado': true},
+          {'paso': 2, 'texto': 'Explora el catálogo y guarda favoritos', 'completado': false},
+        ],
+        'tickets': [
+          {
+            'id': 3,
+            'codigo': 'TK-0003',
+            'asunto': 'No veo mi orden',
+            'estado': 'Respondido',
+            'fecha': '2026-12-09T10:00:00Z',
+            'autor': 'Ana Pérez',
+            'empresa': 'Comercial Uno C.A.',
+            'mensajes': [
+              {'id': 1, 'de_jcb': false, 'mensaje': 'No veo la orden OC-2612-001.', 'autor': 'Ana Pérez', 'fecha': '2026-12-09T10:00:00Z'},
+              {'id': 2, 'de_jcb': true, 'mensaje': 'Ya está visible.', 'autor': 'Soporte JCB', 'fecha': '2026-12-09T11:00:00Z'},
+            ],
+          },
+        ],
+      }),
+      'POST /ayuda/pasos/2': (200, {'message': 'Primeros pasos actualizados.'}),
+      'POST /ayuda/tickets/3/mensajes': (200, {'message': 'Respuesta enviada.'}),
+    };
+
+/// Respuestas sin sesión para crear una cuenta.
+Map<String, (int, Object?)> apiRegistro() => {
+      'GET /registro/opciones': (200, {
+        'comprador': {
+          'pais': 'Venezuela',
+          'identificador': 'RIF',
+          'documentos': [
+            {'clave': 'rif', 'nombre': 'RIF', 'obligatorio': false},
+          ],
+        },
+        'fabricante': {
+          'pais': 'Perú',
+          'identificador': 'RUC',
+          'documentos': [
+            {'clave': 'ficha_ruc', 'nombre': 'Ficha RUC', 'obligatorio': true},
+          ],
+        },
+      }),
+      'POST /registro': (201, {'message': 'Solicitud enviada. JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.'}),
+    };

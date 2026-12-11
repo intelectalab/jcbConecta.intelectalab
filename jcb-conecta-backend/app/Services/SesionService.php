@@ -70,6 +70,8 @@ class SesionService
             return 'Dispositivo desconocido';
         }
         $navegador = match (true) {
+            // La app móvil se identifica con «JCBConectaApp/versión (sistema)».
+            str_contains($ua, 'JCBConectaApp') => 'App JCB CONECTA',
             str_contains($ua, 'Edg/') => 'Edge',
             str_contains($ua, 'OPR/') => 'Opera',
             str_contains($ua, 'Firefox/') => 'Firefox',

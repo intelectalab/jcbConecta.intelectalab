@@ -124,4 +124,13 @@ class AccesoTest extends TestCase
     {
         $this->getJson('/api/menu')->assertStatus(401)->assertJsonPath('message', 'Tu sesión no es válida o venció. Ingresa de nuevo.');
     }
+
+    public function test_la_sesion_de_la_app_movil_se_reconoce_en_sesiones_activas(): void
+    {
+        $this->crearUsuario(Rol::TIPO_COMPRADOR, ['email' => 'c@prueba.local']);
+        $token = $this->withHeader('User-Agent', 'JCBConectaApp/1.0 (Android)')
+            ->postJson('/api/auth/login', ['correo' => 'c@prueba.local', 'password' => 'Clave-Prueba-123'])->assertOk()->json('token');
+        $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/cuenta/sesiones')
+            ->assertOk()->assertJsonPath('0.dispositivo', 'App JCB CONECTA · Android');
+    }
 }

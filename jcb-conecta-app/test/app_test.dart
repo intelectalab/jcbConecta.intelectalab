@@ -202,13 +202,26 @@ void main() {
     });
 
     testWidgets('un módulo que aún no está en la app lo dice y ofrece la web', (tester) async {
-      await abrirApp(tester, apiComprador(), token: 't-1');
+      // Un módulo nuevo de la web que la app todavía no tiene.
+      final menu = {
+        ...menuComprador,
+        'secciones': [
+          ...menuComprador['secciones'] as List,
+          {
+            'seccion': 'Nuevos',
+            'items': [
+              {'clave': 'modulo_nuevo', 'titulo': 'Módulo nuevo', 'ruta': '/modulo-nuevo', 'icono': 'Package'},
+            ],
+          },
+        ],
+      };
+      await abrirApp(tester, apiComprador()..['GET /menu'] = (200, menu), token: 't-1');
       await tester.tap(find.text('Cuenta').last);
       await tester.pumpAndSettle();
-      await bajarHasta(tester, find.text('Ayuda y soporte'));
-      await tester.tap(find.text('Ayuda y soporte'));
+      await bajarHasta(tester, find.text('Módulo nuevo'));
+      await tester.tap(find.text('Módulo nuevo'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('llega a la app en la entrega APP-5'), findsOneWidget);
+      expect(find.textContaining('todavía no está en la app'), findsOneWidget);
       expect(find.text('Abrir en la web'), findsOneWidget);
     });
   });
@@ -849,6 +862,271 @@ void main() {
       await tester.pumpAndSettle();
       expect(api.recibio('POST /mis-proveedores/recompra/1'), isTrue);
       expect(find.text('Mis cotizaciones'), findsWidgets);
+    });
+  });
+
+  group('APP-5 Cuenta y red', () {
+    Future<ApiSimulada> abrir(WidgetTester tester, {bool fabricante = false, List<Override> overrides = const []}) =>
+        abrirApp(tester, apiCuenta(fabricante: fabricante), token: 't-1', overrides: overrides);
+
+    Future<void> irAModulo(WidgetTester tester, String titulo) async {
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text(titulo));
+      await tester.tap(find.text(titulo));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Mi cuenta: guarda los datos de la empresa y el nombre', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      expect(find.text('J-12345678-9'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Persona de contacto'), 'Ana María Pérez');
+      await bajarHasta(tester, find.text('Documentos verificados'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar cambios').first);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/mi-empresa').data,
+          {'contacto': 'Ana María Pérez', 'telefono': '0212-555', 'correo': 'compras@comercial.test', 'ciudad': 'Caracas'});
+      await bajarHasta(tester, find.widgetWithText(TextField, 'Nombre'));
+      await bajarHasta(tester, find.widgetWithText(TextField, 'Rol'));
+      final guardarNombre = find.widgetWithText(FilledButton, 'Guardar cambios').last;
+      expect(tester.widget<FilledButton>(guardarNombre).onPressed, isNull);
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Ana P.');
+      await tester.pumpAndSettle();
+      await tester.tap(guardarNombre);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cuenta/perfil').data, {'nombre': 'Ana P.'});
+    });
+
+    testWidgets('notificaciones: cada interruptor guarda la lista completa', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      await tester.tap(find.text('Notificaciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch).at(3));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/cuenta/preferencias').data, {
+        'preferencias': [
+          {'evento': 'cotizacion_respondida', 'app': true, 'correo': true},
+          {'evento': 'hito', 'app': true, 'correo': true},
+        ],
+      });
+    });
+
+    testWidgets('seguridad: contraseña con medidor, dos pasos y sesiones', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      await tester.tap(find.text('Seguridad'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Contraseña actual'), 'Vieja#2026x');
+      await tester.enterText(find.widgetWithText(TextField, 'Nueva contraseña'), 'NuevaClave#2026');
+      await tester.enterText(find.widgetWithText(TextField, 'Repite la nueva contraseña'), 'NuevaClave#2026');
+      await tester.pumpAndSettle();
+      expect(find.text('Fuerte'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Actualizar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cuenta/password').data,
+          {'password_actual': 'Vieja#2026x', 'password': 'NuevaClave#2026', 'password_confirmation': 'NuevaClave#2026'});
+      expect(find.text('Contraseña actualizada. Se cerraron tus otras sesiones.'), findsOneWidget);
+      // Dos pasos: muestra la clave y exige 6 dígitos.
+      await bajarHasta(tester, find.text('App autenticadora'));
+      await tester.tap(find.text('App autenticadora'));
+      await tester.pumpAndSettle();
+      expect(find.text('ABCDEF1234567890'), findsOneWidget);
+      final activar = find.widgetWithText(FilledButton, 'Activar');
+      await tester.enterText(find.widgetWithText(TextField, 'Código de 6 dígitos'), '12a34');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(activar).onPressed, isNull);
+      await tester.enterText(find.widgetWithText(TextField, 'Código de 6 dígitos'), '123456');
+      await tester.pumpAndSettle();
+      await tester.tap(activar);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cuenta/dos-pasos/confirmar').data, {'codigo': '123456'});
+      // Sesiones: la actual no se cierra desde aquí.
+      await bajarHasta(tester, find.text('Chrome · Windows'));
+      expect(find.text('Esta sesión'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cerrar'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('DELETE /cuenta/sesiones/2'), isTrue);
+    });
+
+    testWidgets('direcciones de entrega y política de privacidad (comprador)', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      await tester.tap(find.text('Direcciones'));
+      await tester.pumpAndSettle();
+      expect(find.text('Principal'), findsOneWidget);
+      await tester.tap(find.text('Agregar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre'), 'Tienda Valencia');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/mi-empresa/direcciones').data, {'nombre': 'Tienda Valencia', 'direccion': null});
+      await bajarHasta(tester, find.text('Aceptar la política'));
+      await tester.tap(find.text('Aceptar la política'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /cuenta/privacidad'), isTrue);
+    });
+
+    testWidgets('membresía: solicita el cambio a otro plan', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi membresía');
+      expect(find.text('Plan actual'), findsOneWidget);
+      expect(find.text('Gratis'), findsOneWidget);
+      await bajarHasta(tester, find.text('Solicitar cambio a Premium'));
+      await tester.tap(find.text('Solicitar cambio a Premium'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/mi-membresia/solicitud').data, {'plan_id': 3});
+      expect(find.text('Solicitud enviada. JCB activará el plan Premium al confirmar el pago.'), findsOneWidget);
+    });
+
+    testWidgets('Recomienda y gana: recomienda una empresa y canjea un premio', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Recomienda y gana');
+      expect(find.text('JCB7K2'), findsOneWidget);
+      expect(find.text('Textiles Andes'), findsOneWidget);
+      await tester.tap(find.text('Recomendar empresa'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre de la empresa'), 'Confecciones Lima');
+      await tester.tap(find.text('Comprador').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fabricante').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enviar recomendación'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/recomienda').data, {'nombre': 'Confecciones Lima', 'tipo': 'Fabricante', 'contacto': null});
+      await tester.tap(find.text('Premios'));
+      await tester.pumpAndSettle();
+      expect(find.text('Te faltan 450 pts'), findsOneWidget);
+      await tester.tap(find.text('Canjear premio'));
+      await tester.pumpAndSettle();
+      expect(find.text('Se descontarán 300 puntos por «1 mes del plan superior».'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Canjear'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/recomienda/canje').data, {'premio_id': 1});
+    });
+
+    testWidgets('Mi verificación (fabricante): tarjetas, evaluación y documento por adjuntar', (tester) async {
+      await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Mi verificación');
+      expect(find.bySemanticsLabel(RegExp(r'^Sin adjuntar: 1\. Te falta subirlos')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Verificados: 1\. De 2 documentos')), findsOneWidget);
+      expect(find.text('Adjuntar'), findsOneWidget);
+      expect(find.text('Reemplazar'), findsOneWidget);
+      await bajarHasta(tester, find.text('Sin evaluar'));
+      expect(find.text('Calidad de confección'), findsOneWidget);
+    });
+
+    testWidgets('Ayuda y soporte: preguntas, primeros pasos y respuesta a un ticket', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Ayuda y soporte');
+      await tester.enterText(find.byType(TextField).first, 'plan');
+      await tester.pumpAndSettle();
+      expect(find.text('¿Cómo cambio mi plan?'), findsOneWidget);
+      expect(find.text('¿Qué es TRADE PROTECT?'), findsNothing);
+      await tester.tap(find.text('Primeros pasos').last);
+      await tester.pumpAndSettle();
+      expect(find.text('1/2'), findsOneWidget);
+      await tester.tap(find.text('Explora el catálogo y guarda favoritos'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /ayuda/pasos/2'), isTrue);
+      await tester.tap(find.text('Mis tickets'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ya está visible.'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe una respuesta…'), 'Gracias, ya la veo.');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Enviar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/ayuda/tickets/3/mensajes').data, {'mensaje': 'Gracias, ya la veo.'});
+    });
+
+    testWidgets('crear cuenta: cuatro pasos, validación y solicitud enviada', (tester) async {
+      final api = await abrirApp(tester, apiRegistro());
+      await tester.ensureVisible(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tu solicitud será evaluada por JCB antes de activarse.'), findsOneWidget);
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Datos de la empresa'), findsOneWidget);
+      await bajarHasta(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Completa todos los datos de la empresa.'), findsOneWidget);
+      final campos = {
+        'Razón social': 'Moda Caribe C.A.',
+        'RIF': 'J-98765432-1',
+        'Ciudad': 'Maracaibo',
+        'Persona de contacto': 'Luis Rojas',
+        'Correo': 'luis@modacaribe',
+      };
+      for (final e in campos.entries) {
+        await bajarHasta(tester, find.widgetWithText(TextField, e.key));
+        await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
+      }
+      await bajarHasta(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Escribe un correo válido.'), findsOneWidget);
+      await bajarHasta(tester, find.widgetWithText(TextField, 'Correo'));
+      await tester.enterText(find.widgetWithText(TextField, 'Correo'), 'luis@modacaribe.test');
+      await bajarHasta(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('RIF (opcional)'), findsOneWidget);
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Comprador · RIF J-98765432-1 · Maracaibo, Venezuela'), findsOneWidget);
+      await tester.tap(find.text('Enviar solicitud'));
+      await tester.pumpAndSettle();
+      expect(find.text('Debes aceptar los términos y la política de privacidad.'), findsOneWidget);
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text('Enviar solicitud'));
+      await tester.pumpAndSettle();
+      expect(camposDe(api.pedidos.firstWhere((p) => p.path == '/registro')), {
+        'tipo': 'comprador',
+        'razon_social': 'Moda Caribe C.A.',
+        'identificador': 'J-98765432-1',
+        'ciudad': 'Maracaibo',
+        'contacto': 'Luis Rojas',
+        'correo': 'luis@modacaribe.test',
+        'acepta': '1',
+      });
+      expect(find.text('Solicitud enviada'), findsOneWidget);
+      expect(find.textContaining('Te avisaremos por correo'), findsOneWidget);
+    });
+
+    testWidgets('crear cuenta de fabricante: pide rubro, punto de producción y documentos obligatorios', (tester) async {
+      await abrirApp(tester, apiRegistro());
+      await tester.ensureVisible(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fabricante'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      // El fabricante tiene RUC, rubro y punto de producción (el comprador no).
+      expect(find.widgetWithText(TextField, 'RUC'), findsOneWidget);
+      for (final e in {
+        'Razón social': 'Taller Sol SAC',
+        'RUC': '20111111111',
+        'Ciudad': 'Lima',
+        'Rubro principal': 'Polos',
+        'Punto de producción': 'Jr. Gamarra 1240',
+        'Persona de contacto': 'Rosa Quispe',
+        'Correo': 'rosa@tallersol.test',
+      }.entries) {
+        await bajarHasta(tester, find.widgetWithText(TextField, e.key));
+        await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
+      }
+      await bajarHasta(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Falta adjuntar: Ficha RUC.'), findsOneWidget);
     });
   });
 }

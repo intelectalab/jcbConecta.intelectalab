@@ -111,6 +111,12 @@ class SesionNotifier extends Notifier<EstadoSesion> with WidgetsBindingObserver 
     await _terminar(null);
   }
 
+  /// Vuelve a leer el usuario (después de cambiar el nombre o la verificación en dos pasos).
+  Future<void> recargarUsuario() async {
+    final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/auth/yo');
+    if (state.usuario != null) state = EstadoSesion(restaurando: false, usuario: Usuario.desdeJson(r.data!));
+  }
+
   /// Cualquier toque en la pantalla cuenta como actividad (cierre por inactividad).
   void marcarActividad() => _ultimaActividad = DateTime.now();
 

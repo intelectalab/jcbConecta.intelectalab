@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,7 +18,8 @@ final dioProvider = Provider<Dio>((ref) {
   final avisos = ref.watch(avisosSesionProvider);
   final dio = Dio(BaseOptions(
     baseUrl: Config.apiUrl,
-    headers: {'Accept': 'application/json'},
+    // El backend reconoce la app por «JCBConectaApp» y muestra «App JCB CONECTA · Android» en Sesiones activas.
+    headers: {'Accept': 'application/json', 'User-Agent': 'JCBConectaApp/1.0 (${Platform.isIOS ? 'iPhone' : (Platform.isAndroid ? 'Android' : Platform.operatingSystem)})'},
     connectTimeout: const Duration(seconds: 15),
     receiveTimeout: const Duration(seconds: 30),
   ));

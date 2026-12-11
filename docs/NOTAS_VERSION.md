@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-5 Cuenta y red (11/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **Crear cuenta** desde la app en 4 pasos, con los documentos del teléfono y el código de recomendación.
+- **Mi cuenta y seguridad:** datos de la empresa y del usuario, avisos por app y correo, cambio de contraseña, verificación en dos pasos con la app autenticadora del mismo teléfono, sesiones activas, direcciones de entrega y política de privacidad.
+- **Mi membresía**, **Recomienda y gana** (compartir el código, referidos y premios), **Mi verificación** del fabricante y **Ayuda y soporte** (preguntas, primeros pasos y tickets).
+- Todos los módulos de compradores y fabricantes ya están en la app.
+- Backend: la app aparece como «App JCB CONECTA · Android» en Sesiones activas. Sin cambios en la base de datos ni en la web.
+
+Detalle: `docs/cambios/CAMBIOS_APP_5.md`.
+
 ## App móvil · APP-4 Operación (10/12/2026) - sin publicar en tiendas
 
 ### Qué incluye
