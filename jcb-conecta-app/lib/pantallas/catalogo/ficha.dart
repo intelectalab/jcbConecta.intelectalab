@@ -8,14 +8,17 @@ import '../../core/errores.dart';
 import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../datos/comercial.dart';
+import '../../estado/auth.dart';
 import '../../estado/comercial.dart';
 import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/marco.dart';
 import '../cotizaciones/cotizacion_tallas.dart';
+import '../fabricante/mis_productos.dart';
 
-/// Ficha del producto para el comprador (FichaProducto.jsx y SolicitarCotizacion.jsx).
+/// Ficha del producto (FichaProducto.jsx y SolicitarCotizacion.jsx). El comprador guarda favoritos, cotiza y
+/// consulta por chat; el fabricante ve su propio producto como lo verán los compradores y puede editarlo.
 class PantallaFicha extends ConsumerWidget {
   const PantallaFicha({super.key, required this.id});
   final int id;
@@ -23,17 +26,20 @@ class PantallaFicha extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final datos = ref.watch(fichaProvider(id));
+    final comprador = ref.watch(sesionProvider).usuario?.esComprador ?? false;
     return Pantalla(
       titulo: datos.value?.nombre ?? 'Producto',
-      clave: 'catalogo',
+      clave: comprador ? 'catalogo' : 'mis_productos',
       alActualizar: () => ref.refresh(fichaProvider(id).future),
       cuerpo: switch (datos) {
-        AsyncData(:final value) => _Contenido(f: value),
+        AsyncData(:final value) => _Contenido(f: value, comprador: comprador),
         AsyncError(:final error) => MensajeError(mensaje: mensajeError(error), alReintentar: () => ref.invalidate(fichaProvider(id))),
         _ => const Cargando(),
       },
       accionesExtra: [
-        if (datos.value case final f?)
+        if (datos.value case final f? when f.esPropio)
+          IconButton(tooltip: 'Editar producto', icon: const Icon(Icons.edit_outlined), onPressed: () => abrirFormularioProducto(context, id: f.id)),
+        if (datos.value case final f? when comprador)
           Consumer(builder: (context, ref, _) {
             final favorito = ref.watch(favoritosCambiadosProvider)[f.id] ?? f.favorito;
             return IconButton(
@@ -48,8 +54,9 @@ class PantallaFicha extends ConsumerWidget {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.f});
+  const _Contenido({required this.f, required this.comprador});
   final Ficha f;
+  final bool comprador;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +94,7 @@ class _Contenido extends StatelessWidget {
               onPressed: () => _verVideo(context, f.videoUrl!, f.nombre),
             ),
           ),
-        _TarjetaFabricante(f: f),
+        _TarjetaFabricante(f: f, comprador: comprador),
         if (f.variantes != null && f.variantes!.colores.isNotEmpty) _Seccion(
           titulo: 'Variantes y disponibilidad',
           nota: 'Stock declarado por el fabricante (unidades).',
@@ -111,8 +118,8 @@ class _Contenido extends StatelessWidget {
           titulo: 'Especificaciones técnicas',
           hijo: Column(children: [for (final e in f.especificaciones.entries) _Dato(e.key, e.value)]),
         ),
-        if (f.publicado) _SolicitarCotizacion(f: f),
-        if (f.similares.isNotEmpty) ...[
+        if (comprador && f.publicado) _SolicitarCotizacion(f: f),
+        if (comprador && f.similares.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
             child: Text('Productos similares', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
@@ -221,8 +228,9 @@ class _GaleriaState extends State<_Galeria> {
 }
 
 class _TarjetaFabricante extends ConsumerWidget {
-  const _TarjetaFabricante({required this.f});
+  const _TarjetaFabricante({required this.f, required this.comprador});
   final Ficha f;
+  final bool comprador;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -248,7 +256,7 @@ class _TarjetaFabricante extends ConsumerWidget {
               const SizedBox(width: 4),
               Text('Dirección y contacto protegidos por JCB', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
             ]),
-            Wrap(spacing: 4, children: [
+            if (comprador) Wrap(spacing: 4, children: [
               TextButton(onPressed: () => abrirFabricante(context, f.fabricanteId), child: const Text('Ver perfil del fabricante')),
               TextButton.icon(
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),

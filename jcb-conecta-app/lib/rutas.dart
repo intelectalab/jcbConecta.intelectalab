@@ -14,6 +14,8 @@ import 'pantallas/comunes/pendiente.dart';
 import 'pantallas/comunes/pestanas.dart';
 import 'pantallas/cotizaciones/cotizaciones.dart';
 import 'pantallas/cotizaciones/muestras.dart';
+import 'pantallas/fabricante/formulario_producto.dart';
+import 'pantallas/fabricante/perfil.dart';
 import 'pantallas/ingreso/ingresar.dart';
 import 'pantallas/inicio/inicio.dart';
 import 'widgets/comunes.dart';
@@ -35,6 +37,8 @@ class Rutas {
   static String fabricante(int id) => '/fabricante/$id';
   static String cotizacion(int id) => '/cotizacion/$id';
   static String conversacion(int id) => '/conversacion/$id';
+  static const productoNuevo = '/mi-producto/nuevo';
+  static String miProducto(int id) => '/mi-producto/$id';
 }
 
 /// Módulos que viven en una pestaña.
@@ -56,6 +60,8 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'fabricantes_verificados' => const PantallaFabricantes(),
       'mis_cotizaciones' => const PantallaCotizaciones(),
       'muestras' => const PantallaMuestras(),
+      'solicitudes' => const PantallaCotizaciones.solicitudes(),
+      'perfil_fabricante' => const PantallaPerfilEmpresa(),
       _ => PantallaPendiente(clave: clave),
     };
 
@@ -107,6 +113,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/fabricante/:id', builder: (_, estado) => PantallaPerfilFabricante(id: _id(estado))),
       GoRoute(path: '/cotizacion/:id', builder: (_, estado) => PantallaCotizacion(id: _id(estado))),
       GoRoute(path: '/conversacion/:id', builder: (_, estado) => PantallaConversacion(id: _id(estado))),
+      GoRoute(path: Rutas.productoNuevo, builder: (_, _) => const PantallaFormularioProducto()),
+      GoRoute(path: '/mi-producto/:id', builder: (_, estado) => PantallaFormularioProducto(id: _id(estado))),
     ],
   );
 });

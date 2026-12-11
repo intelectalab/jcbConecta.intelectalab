@@ -7,17 +7,26 @@ import '../../core/errores.dart';
 import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../datos/comercial.dart';
+import '../../estado/auth.dart';
 import '../../estado/comercial.dart';
+import '../../estado/fabricante.dart';
 import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/filtros.dart';
 import '../../widgets/marco.dart';
+import 'responder.dart';
 
-/// Mis cotizaciones del comprador (MisCotizaciones.jsx) y su detalle (DetalleCotizacion.jsx y ModalAceptar.jsx).
+/// Mis cotizaciones del comprador (MisCotizaciones.jsx), Solicitudes del fabricante (Solicitudes.jsx) y el
+/// detalle de ambas (DetalleCotizacion.jsx, ModalAceptar.jsx y ModalResponder.jsx).
 
 class PantallaCotizaciones extends ConsumerStatefulWidget {
-  const PantallaCotizaciones({super.key});
+  const PantallaCotizaciones({super.key}) : deFabricante = false;
+
+  /// Solicitudes de cotización del fabricante.
+  const PantallaCotizaciones.solicitudes({super.key}) : deFabricante = true;
+
+  final bool deFabricante;
 
   @override
   ConsumerState<PantallaCotizaciones> createState() => _PantallaCotizacionesState();
@@ -26,7 +35,25 @@ class PantallaCotizaciones extends ConsumerStatefulWidget {
 class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
   ControlFiltros<Cotizacion>? _control;
 
-  ControlFiltros<Cotizacion> _controlCon(List<String> estados) => _control ??= ControlFiltros<Cotizacion>(
+  ControlFiltros<Cotizacion> _controlCon(List<String> estados) =>
+      _control ??= widget.deFabricante ? _controlFabricante(estados) : _controlComprador(estados);
+
+  ControlFiltros<Cotizacion> _controlFabricante(List<String> estados) => ControlFiltros<Cotizacion>(
+        filtros: [
+          Filtro(clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (q) => q.estado, opciones: estados.isEmpty ? null : estados),
+          Filtro(clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (q) => q.comprador),
+          Filtro(clave: 'ciudad', etiqueta: 'Ciudad', todos: 'Todas las ciudades', valor: (q) => q.ciudad),
+        ],
+        tarjetas: [
+          Tarjeta(clave: 'por_responder', etiqueta: 'Por responder', icono: Icons.schedule, detalle: 'Envía tu precio y plazo', prueba: (q) => q.estado == EstadoCotizacion.solicitada),
+          Tarjeta(clave: 'contraofertas', etiqueta: 'Contraofertas por resolver', icono: Icons.price_change_outlined, detalle: 'El comprador propone otro precio', prueba: (q) => q.contraofertaPorResolver),
+          Tarjeta(clave: 'esperando', etiqueta: 'Esperando al comprador', icono: Icons.hourglass_empty, detalle: 'Ya respondiste', prueba: (q) => q.esperandoComprador),
+          Tarjeta(clave: 'aceptadas', etiqueta: 'Aceptadas', icono: Icons.check_circle_outline, detalle: 'Ya son una orden', prueba: (q) => q.estado == EstadoCotizacion.aceptada),
+        ],
+        texto: (q) => [q.codigo, q.comprador, q.ciudad, q.producto, q.orden],
+      );
+
+  ControlFiltros<Cotizacion> _controlComprador(List<String> estados) => ControlFiltros<Cotizacion>(
         filtros: [
           Filtro(clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (q) => q.estado, opciones: estados.isEmpty ? null : estados),
           Filtro(clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (q) => q.fabricante),
@@ -48,30 +75,44 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
 
   @override
   Widget build(BuildContext context) {
+    final fabricante = widget.deFabricante;
     final datos = ref.watch(cotizacionesProvider);
-    final uso = ref.watch(usoCotizacionesProvider).value;
+    // El uso del plan es del comprador; el fabricante no tiene límite de solicitudes.
+    final uso = fabricante ? null : ref.watch(usoCotizacionesProvider).value;
     final control = _controlCon(datos.value?.estados ?? const []);
     return Pantalla(
-      titulo: 'Mis cotizaciones',
-      clave: 'mis_cotizaciones',
-      boton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva cotización'),
-        onPressed: () => context.go(Rutas.segunda),
-      ),
+      titulo: fabricante ? 'Solicitudes de cotización' : 'Mis cotizaciones',
+      clave: fabricante ? 'solicitudes' : 'mis_cotizaciones',
+      boton: fabricante
+          ? null
+          : FloatingActionButton.extended(
+              icon: const Icon(Icons.add),
+              label: const Text('Nueva cotización'),
+              onPressed: () => context.go(Rutas.segunda),
+            ),
       cuerpo: ListaConCarga(
         datos: datos,
         alActualizar: () {
-          ref.invalidate(usoCotizacionesProvider);
+          if (!fabricante) ref.invalidate(usoCotizacionesProvider);
           return ref.refresh(cotizacionesProvider.future);
         },
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (fabricante)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text('Responde con tu precio y plazo. El comprador decide la aceptación.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
+            ),
           if (uso != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(uso.texto, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
             ),
-          BarraFiltros<Cotizacion>(control: control, datos: datos.value?.cotizaciones, placeholder: 'Buscar cotización, producto u orden'),
+          BarraFiltros<Cotizacion>(
+            control: control,
+            datos: datos.value?.cotizaciones,
+            placeholder: fabricante ? 'Buscar solicitud, comprador o producto' : 'Buscar cotización, producto u orden',
+          ),
         ]),
         contenido: (d) => [
           ListenableBuilder(
@@ -80,7 +121,9 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
               final filas = control.aplicar(d.cotizaciones);
               if (filas.isEmpty) {
                 return SliverToBoxAdapter(
-                  child: EstadoVacio(control.activos > 0 ? 'Ninguna cotización coincide con los filtros.' : 'Aún no solicitaste cotizaciones. Elige un producto en el catálogo.'),
+                  child: EstadoVacio(control.activos > 0
+                      ? (fabricante ? 'Ninguna solicitud coincide con los filtros.' : 'Ninguna cotización coincide con los filtros.')
+                      : (fabricante ? 'No tienes solicitudes. Llegan cuando un comprador cotiza uno de tus productos publicados.' : 'Aún no solicitaste cotizaciones. Elige un producto en el catálogo.')),
                 );
               }
               return SliverPadding(
@@ -88,7 +131,7 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
                 sliver: SliverList.separated(
                   itemCount: filas.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) => _FilaCotizacion(filas[i]),
+                  itemBuilder: (_, i) => _FilaCotizacion(filas[i], deFabricante: fabricante),
                 ),
               );
             },
@@ -100,8 +143,9 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
 }
 
 class _FilaCotizacion extends StatelessWidget {
-  const _FilaCotizacion(this.q);
+  const _FilaCotizacion(this.q, {required this.deFabricante});
   final Cotizacion q;
+  final bool deFabricante;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +168,8 @@ class _FilaCotizacion extends StatelessWidget {
               ]),
               const SizedBox(height: 2),
               Text(q.producto, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyMedium),
-              Text(q.fabricante, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+              Text(deFabricante ? [q.comprador, if (q.ciudad?.isNotEmpty == true) q.ciudad].join(' · ') : q.fabricante,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
               const SizedBox(height: 4),
               Text(
                 [
@@ -138,7 +183,7 @@ class _FilaCotizacion extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Wrap(spacing: 6, runSpacing: 4, children: [
-                    if (q.contraofertaPendiente) const Insignia('Contraoferta pendiente', tono: Tono.aviso),
+                    if (q.contraofertaPendiente) Insignia(deFabricante ? 'Contraoferta por resolver' : 'Contraoferta pendiente', tono: Tono.aviso),
                     if (q.solicitaMuestra) const Insignia('Con muestra', tono: Tono.neutro),
                     if (q.orden != null) Insignia('Orden ${q.orden}', tono: Tono.exito),
                   ]),
@@ -151,7 +196,8 @@ class _FilaCotizacion extends StatelessWidget {
   }
 }
 
-/// Detalle de la cotización. El comprador acepta (eligiendo la modalidad), rechaza o contraoferta.
+/// Detalle de la cotización. El comprador acepta (eligiendo la modalidad), rechaza o contraoferta; el fabricante
+/// responde la solicitud y resuelve la contraoferta.
 class PantallaCotizacion extends ConsumerWidget {
   const PantallaCotizacion({super.key, required this.id});
   final int id;
@@ -159,9 +205,10 @@ class PantallaCotizacion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final datos = ref.watch(cotizacionProvider(id));
+    final fabricante = ref.watch(sesionProvider).usuario?.esFabricante ?? false;
     return Pantalla(
       titulo: datos.value == null ? 'Cotización' : 'Cotización ${datos.value!.codigo}',
-      clave: 'mis_cotizaciones',
+      clave: fabricante ? 'solicitudes' : 'mis_cotizaciones',
       alActualizar: () => ref.refresh(cotizacionProvider(id).future),
       cuerpo: switch (datos) {
         AsyncData(:final value) => _Detalle(q: value),
@@ -179,7 +226,9 @@ class _Detalle extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).textTheme;
-    final porDecidir = q.estado == EstadoCotizacion.respondida;
+    final fabricante = ref.watch(sesionProvider).usuario?.esFabricante ?? false;
+    final porDecidir = !fabricante && q.estado == EstadoCotizacion.respondida;
+    final porResponder = fabricante && q.estado == EstadoCotizacion.solicitada;
     // La escala vigente es la última cuyo «desde» alcanza la cantidad pedida.
     final vigente = q.escalas.isEmpty ? null : q.escalas.lastWhere((e) => q.cantidad >= e.desde, orElse: () => q.escalas.first);
     return ListView(
@@ -192,7 +241,8 @@ class _Detalle extends ConsumerWidget {
         ]),
         const SizedBox(height: 10),
         Text(q.producto, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-        Text('${q.fabricante} · ${fecha(q.fecha)}', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+        Text('${fabricante ? [q.comprador, if (q.ciudad?.isNotEmpty == true) q.ciudad].join(', ') : q.fabricante} · ${fecha(q.fecha)}',
+            style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
@@ -246,9 +296,22 @@ class _Detalle extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 12),
             child: Text(q.motivoNoAceptable!, style: const TextStyle(color: Colores.aviso)),
           ),
+        if (porResponder && q.pedidoMinimo != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('Tu pedido mínimo para este producto es ${entero(q.pedidoMinimo)} u.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+          ),
         const SizedBox(height: 16),
-        _Negociacion(q: q),
+        fabricante ? _ContraofertaRecibida(q: q) : _Negociacion(q: q),
         const SizedBox(height: 16),
+        if (porResponder) ...[
+          FilledButton.icon(
+            icon: const Icon(Icons.request_quote_outlined),
+            label: const Text('Responder con precio y plazo'),
+            onPressed: () => abrirResponder(context, q),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (porDecidir) ...[
           FilledButton(
             onPressed: q.motivoNoAceptable != null ? null : () => _aceptar(context, ref, q),
@@ -321,6 +384,59 @@ class _Matriz extends StatelessWidget {
           TableRow(children: [celda('Color', negrita: true), for (final ta in tallas) celda(ta, negrita: true)]),
           for (final c in colores) TableRow(children: [celda(c), for (final ta in tallas) celda(cant(c, ta) == null ? '—' : entero(cant(c, ta)))]),
         ],
+      ),
+    );
+  }
+}
+
+/// Contraoferta vista por el fabricante: la acepta (el precio cambia) o mantiene su precio.
+class _ContraofertaRecibida extends ConsumerWidget {
+  const _ContraofertaRecibida({required this.q});
+  final Cotizacion q;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = q.contraoferta;
+    if (c == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    final pendiente = q.contraofertaPorResolver;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+              child: Text.rich(TextSpan(children: [
+                const TextSpan(text: 'El comprador propone '),
+                TextSpan(text: monto(c.precio), style: const TextStyle(fontWeight: FontWeight.w700)),
+                const TextSpan(text: ' por unidad'),
+              ])),
+            ),
+            Insignia(c.estado),
+          ]),
+          if (c.comentario?.isNotEmpty == true) Text('«${c.comentario}»', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+          if (pendiente) ...[
+            const SizedBox(height: 4),
+            Text('Tu precio actual es ${monto(q.precio)}. Si aceptas, la cotización queda con el precio propuesto.', style: t.bodySmall),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: () => ejecutar(context, () => ref.read(fabricanteProvider).resolverContraoferta(q.id, aceptar: true)),
+                  child: const Text('Aceptar'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => ejecutar(context, () => ref.read(fabricanteProvider).resolverContraoferta(q.id, aceptar: false)),
+                  child: const Text('Mantener mi precio'),
+                ),
+              ),
+            ]),
+          ],
+        ]),
       ),
     );
   }

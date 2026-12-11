@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-3 Parte comercial del fabricante (10/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **Mis productos** en la pestaña Productos: uso del plan, tarjetas por estado, motivo del rechazo, pausar, reactivar y eliminar.
+- **Subir y editar productos** desde el teléfono: hasta 4 fotos de la galería o la cámara, video con el límite del plan, variantes con stock por color y talla, y especificaciones.
+- **Solicitudes de cotización:** responder con precios por escala, plazo, validez y condición de pago, y aceptar o rechazar la contraoferta del comprador.
+- **Perfil del fabricante** con los datos de la empresa y el uso del plan.
+- La ficha del propio producto se ve como la verá el comprador, con «Editar».
+- Sin cambios en el backend ni en la web.
+
+Detalle: `docs/cambios/CAMBIOS_APP_3.md`.
+
 ## App móvil · APP-2 Parte comercial del comprador (10/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

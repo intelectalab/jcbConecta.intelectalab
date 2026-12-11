@@ -68,5 +68,11 @@
 		</array>
 		<key>UIStatusBarHidden</key>
 		<false/>
-	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir las fotos y el video de tus productos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para tomar fotos de tus productos.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para grabar el video de tus productos con sonido.</string>
+</dict>
 </plist>

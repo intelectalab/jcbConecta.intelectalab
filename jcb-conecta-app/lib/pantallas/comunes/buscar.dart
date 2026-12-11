@@ -47,11 +47,12 @@ class _PantallaBuscarState extends ConsumerState<PantallaBuscar> {
     final comprador = ref.read(sesionProvider).usuario?.esComprador ?? false;
     final ruta = Uri.tryParse(x.ruta ?? '');
     final abrir = int.tryParse(ruta?.queryParameters['abrir'] ?? '');
-    if (seccion == 'productos' && comprador) {
+    // El fabricante encuentra sus propios productos: abre su ficha, como el comprador.
+    if (seccion == 'productos') {
       context.pushReplacement(Rutas.producto(x.id));
     } else if (seccion == 'fabricantes' && comprador) {
       context.pushReplacement(Rutas.fabricante(x.id));
-    } else if (seccion == 'cotizaciones' && comprador && abrir != null) {
+    } else if (seccion == 'cotizaciones' && abrir != null) {
       context.pushReplacement(Rutas.cotizacion(abrir));
     } else {
       // El resto abre su módulo (o el aviso de la entrega en que llega).

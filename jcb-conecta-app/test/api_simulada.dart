@@ -232,3 +232,158 @@ Map<String, (int, Object?)> apiComercial() => apiComprador()
     }),
     'POST /chat/hilos/1/mensajes': (200, {'retenido': true, 'message': 'Tu mensaje tiene datos de contacto y pasó a revisión.'}),
   });
+
+// ---------- APP-3: parte comercial del fabricante ----------
+
+const usuarioFabricante = {
+  'id': 9,
+  'nombre': 'Rosa Quispe',
+  'correo': 'rosa@confecciones.test',
+  'rol': {'clave': 'fabricante', 'nombre': 'Fabricante', 'tipo': 'fabricante'},
+  'empresa': {'tipo': 'fabricante', 'id': 1, 'razon_social': 'Confecciones Prueba SAC', 'estado': 'Aprobado'},
+  'dos_pasos_activo': false,
+  'inactividad_minutos': 30,
+};
+
+const menuFabricante = {
+  'secciones': [
+    {
+      'seccion': 'Mi negocio',
+      'items': [
+        {'clave': 'inicio', 'titulo': 'Inicio', 'ruta': '/inicio', 'icono': 'Home'},
+        {'clave': 'mis_productos', 'titulo': 'Mis productos', 'ruta': '/mis-productos', 'icono': 'Shirt'},
+        {'clave': 'solicitudes', 'titulo': 'Solicitudes', 'ruta': '/solicitudes', 'icono': 'FileText'},
+        {'clave': 'muestras', 'titulo': 'Muestras', 'ruta': '/muestras', 'icono': 'PackageCheck'},
+        {'clave': 'perfil_fabricante', 'titulo': 'Perfil del fabricante', 'ruta': '/perfil-fabricante', 'icono': 'Factory'},
+      ],
+    },
+  ],
+  'inicio': '/inicio',
+};
+
+const inicioFabricante = {
+  'tipo': 'fabricante',
+  'empresa': {'razon_social': 'Confecciones Prueba SAC', 'rubro': 'Polos', 'punto_produccion': 'Lima'},
+  'plan': {'nombre': 'Básico', 'nivel_recomendacion': 1, 'video_max_segundos': 60, 'limite_productos': 3},
+  'indicadores': {
+    'solicitudes': 1,
+    'ordenes_activas': 0,
+    'ordenes': 0,
+    'productos': 2,
+    'limite_productos': 3,
+    'plan': 'Básico',
+    'calificacion': {'promedio': null, 'opiniones': 0, 'entregados': 0},
+  },
+  'ventas_por_mes': [],
+  'mas_vistos': [],
+  'solicitudes': [],
+  'referidos': {
+    'puntos': 0,
+    'nivel': {'nivel': 'Aliado', 'calificados': 0, 'siguiente': 3},
+    'proximo': null,
+    'premio_hasta': null,
+    'plan': 'Básico',
+    'plan_base': null,
+  },
+};
+
+Map<String, dynamic> miProducto({int id = 1, String nombre = 'Polo pique', String estado = 'Publicado', String? motivo}) => {
+      'id': id,
+      'nombre': nombre,
+      'categoria': 'Polos',
+      'precio': 4.8,
+      'pedido_minimo': 120,
+      'video_segundos': 30,
+      'estado': estado,
+      'motivo_rechazo': motivo,
+      'imagen': null,
+    };
+
+Map<String, dynamic> misProductos({int limite = 3}) => {
+      'uso': {'plan': 'Básico', 'productos': 2, 'limite_productos': limite, 'video_max_segundos': 60},
+      'categorias': [{'id': 1, 'nombre': 'Polos'}, {'id': 2, 'nombre': 'Casacas'}],
+      'productos': [miProducto(), miProducto(id: 2, nombre: 'Casaca denim', estado: 'Rechazado', motivo: 'La foto principal está borrosa.')],
+    };
+
+const productoEditable = {
+  'id': 2,
+  'nombre': 'Casaca denim',
+  'categoria_id': 2,
+  'precio_unitario': '12.50',
+  'precio_incluye_impuesto': false,
+  'pedido_minimo': 40,
+  'tallas': 'S–XL',
+  'composicion': 'Denim 12 oz',
+  'gramaje': null,
+  'tejido': null,
+  'cuidado': null,
+  'capacidad_mensual': 2000,
+  'dias_produccion': 25,
+  'estado': 'Rechazado',
+  'motivo_rechazo': 'La foto principal está borrosa.',
+  'video_duracion_segundos': null,
+  'imagenes': [],
+  'video': null,
+  'variantes': [
+    {'color': 'Azul', 'talla': 'M', 'stock': 50},
+    {'color': 'Azul', 'talla': 'L', 'stock': 0},
+  ],
+};
+
+Map<String, dynamic> solicitud({String estado = 'Solicitada', bool contraoferta = false}) => {
+      ...cotizacion(estado: estado),
+      'comprador': 'Comercial Uno C.A.',
+      'ciudad': 'Caracas',
+      'precio': estado == 'Solicitada' ? null : 5.1,
+      'total': estado == 'Solicitada' ? null : 3060,
+      'escalas': estado == 'Solicitada' ? [] : [{'desde': 120, 'precio': 5.3}],
+      'modalidades': null,
+      'contraoferta_pendiente': contraoferta,
+      'contraoferta': contraoferta ? {'precio': 4.85, 'precio_incluye_impuesto': false, 'comentario': 'Recompra mensual', 'estado': 'Pendiente'} : null,
+      'pedido_minimo': 120,
+      'escalas_sugeridas': estado == 'Solicitada'
+          ? [{'desde': 120, 'hasta': 359, 'precio': 4.8}, {'desde': 360, 'hasta': 959, 'precio': 4.61}, {'desde': 960, 'hasta': null, 'precio': 4.42}]
+          : null,
+      'condiciones_pago': ['50 % anticipo · 50 % contra despacho', '70 % anticipo · 30 % contra despacho', '100 % anticipo'],
+      'validez_por_defecto': 15,
+    };
+
+/// Respuestas de un fabricante con productos y solicitudes.
+Map<String, (int, Object?)> apiFabricante({Map<String, dynamic>? detalleSolicitud}) => {
+      'GET /auth/yo': (200, usuarioFabricante),
+      'GET /menu': (200, menuFabricante),
+      'GET /inicio': (200, inicioFabricante),
+      'GET /menu/contadores': (200, {'solicitudes': 1}),
+      'GET /notificaciones': (200, {'no_leidas': 0, 'items': []}),
+      'GET /mis-productos': (200, misProductos()),
+      'GET /mis-productos/2': (200, productoEditable),
+      'POST /mis-productos': (201, {'message': 'Producto enviado a revisión de JCB.'}),
+      'POST /mis-productos/2': (200, {'message': 'Producto actualizado y enviado a revisión.'}),
+      'PATCH /mis-productos/1/pausa': (200, {'message': 'Producto pausado.', 'estado': 'Pausado'}),
+      'DELETE /mis-productos/1': (200, {'message': 'Producto eliminado. Puede restaurarse desde la papelera de JCB.'}),
+      'GET /catalogo/1': (200, {...ficha, 'es_propio': true}),
+      'GET /cotizaciones': (200, {
+        'estados': ['Solicitada', 'Respondida', 'Aceptada', 'Rechazada', 'Vencida'],
+        'cotizaciones': [
+          {...solicitud(), 'id': 4},
+          {...solicitud(estado: 'Respondida', contraoferta: true), 'id': 5, 'codigo': 'CT-0005'},
+        ],
+      }),
+      'GET /cotizaciones/4': (200, detalleSolicitud ?? solicitud()),
+      'GET /cotizaciones/5': (200, {...solicitud(estado: 'Respondida', contraoferta: true), 'id': 5, 'codigo': 'CT-0005'}),
+      'POST /cotizaciones/4/responder': (200, {'message': 'Cotización enviada: US\$ 4.80 por unidad para 600 u.'}),
+      'POST /cotizaciones/5/contraoferta/resolver': (200, {'message': 'Precio actualizado.'}),
+      'GET /mi-empresa': (200, {
+        'tipo': 'fabricante',
+        'razon_social': 'Confecciones Prueba SAC',
+        'identificador': '20123456789',
+        'etiqueta_identificador': 'RUC',
+        'rubro': 'Polos',
+        'punto_produccion': 'Lima, Ate',
+        'ciudad': 'Lima',
+        'estado': 'Aprobado',
+        'fecha_alta': '2026-01-15',
+        'plan': {'nombre': 'Básico', 'limite_productos': 3, 'video_max_segundos': 60},
+        'documentos': [],
+      }),
+    };

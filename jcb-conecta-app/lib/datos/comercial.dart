@@ -1,4 +1,4 @@
-// Modelos de la parte comercial del comprador (APP-2): catálogo, ficha, fabricantes, cotizaciones,
+// Modelos de la parte comercial (APP-2 comprador; APP-3 agrega lo del fabricante): catálogo, ficha, fabricantes, cotizaciones,
 // muestras y chat. Los nombres de campo son los del backend.
 
 num? _num(Object? v) => v is num ? v : (v is String ? num.tryParse(v) : null);
@@ -161,6 +161,7 @@ class Ficha {
     this.videoMaxPlan = 0,
     this.planFabricante = '',
     this.favorito = false,
+    this.esPropio = false,
     required this.fabricanteId,
     required this.fabricante,
     this.rubro = '',
@@ -191,6 +192,7 @@ class Ficha {
       videoMaxPlan: _int(j['video_max_plan']),
       planFabricante: j['plan_fabricante'] as String? ?? '',
       favorito: j['favorito'] == true,
+      esPropio: j['es_propio'] == true,
       fabricanteId: _int(f['id']),
       fabricante: f['razon_social'] as String? ?? '',
       rubro: f['rubro'] as String? ?? '',
@@ -216,6 +218,7 @@ class Ficha {
   final int videoMaxPlan;
   final String planFabricante;
   final bool favorito;
+  final bool esPropio; // producto del fabricante que la ve
   final int fabricanteId;
   final String fabricante;
   final String rubro;
@@ -288,6 +291,8 @@ class Cotizacion {
     required this.estado,
     this.fabricante = '',
     this.fabricanteId = 0,
+    this.comprador = '',
+    this.ciudad,
     this.producto = '',
     this.imagen,
     this.cantidad = 0,
@@ -312,6 +317,10 @@ class Cotizacion {
     this.motivoNoAceptable,
     this.modalidades = const {},
     this.precioSugeridoContraoferta,
+    this.pedidoMinimo,
+    this.escalasSugeridas = const [],
+    this.condicionesPago = const [],
+    this.validezPorDefecto,
   });
 
   factory Cotizacion.desdeJson(Map<String, dynamic> j) {
@@ -325,6 +334,8 @@ class Cotizacion {
       estado: j['estado'] as String? ?? '',
       fabricante: j['fabricante'] as String? ?? '',
       fabricanteId: _int(j['fabricante_id']),
+      comprador: j['comprador'] as String? ?? '',
+      ciudad: j['ciudad'] as String?,
       producto: j['producto'] as String? ?? '',
       imagen: j['imagen'] as String?,
       cantidad: _int(j['cantidad']),
@@ -357,6 +368,10 @@ class Cotizacion {
               )))
           : const {},
       precioSugeridoContraoferta: _num(j['precio_sugerido_contraoferta']),
+      pedidoMinimo: _num(j['pedido_minimo'])?.toInt(),
+      escalasSugeridas: _lista(j['escalas_sugeridas']).map(Escala.desdeJson).toList(),
+      condicionesPago: (j['condiciones_pago'] as List? ?? const []).map((e) => e.toString()).toList(),
+      validezPorDefecto: _num(j['validez_por_defecto'])?.toInt(),
     );
   }
 
@@ -366,6 +381,8 @@ class Cotizacion {
   final String estado;
   final String fabricante;
   final int fabricanteId;
+  final String comprador;
+  final String? ciudad;
   final String producto;
   final String? imagen;
   final int cantidad;
@@ -390,11 +407,20 @@ class Cotizacion {
   final String? motivoNoAceptable;
   final Map<String, Modalidad> modalidades; // 'A' intermediación, 'B' trading
   final num? precioSugeridoContraoferta;
+  final int? pedidoMinimo;
+  // Solo para el fabricante:
+  final List<Escala> escalasSugeridas; // escalas del catálogo, para responder una solicitud
+  final List<String> condicionesPago;
+  final int? validezPorDefecto;
 
   /// El fabricante ya respondió y la decisión es del comprador.
   bool get porDecidir => estado == EstadoCotizacion.respondida && !contraofertaPendiente;
   bool get esperandoFabricante => estado == EstadoCotizacion.solicitada || (estado == EstadoCotizacion.respondida && contraofertaPendiente);
   bool get cerrada => estado == EstadoCotizacion.rechazada || estado == EstadoCotizacion.vencida;
+
+  /// Para el fabricante: el comprador propuso otro precio y falta resolverlo.
+  bool get contraofertaPorResolver => estado == EstadoCotizacion.respondida && contraofertaPendiente;
+  bool get esperandoComprador => estado == EstadoCotizacion.respondida && !contraofertaPendiente;
 }
 
 class Contraoferta {

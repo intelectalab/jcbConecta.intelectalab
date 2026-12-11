@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:jcb_conecta/core/api.dart';
 import 'package:jcb_conecta/core/formato.dart';
 import 'package:jcb_conecta/core/sesion.dart';
+import 'package:jcb_conecta/datos/fabricante.dart';
 import 'package:jcb_conecta/datos/modelos.dart';
 import 'package:jcb_conecta/estado/datos.dart';
+import 'package:jcb_conecta/estado/fabricante.dart';
 import 'package:jcb_conecta/main.dart';
 
 import 'api_simulada.dart';
 
 /// Abre la app con la API simulada y un almacén de sesión en memoria.
-Future<ApiSimulada> abrirApp(WidgetTester tester, Map<String, (int, Object?)> respuestas, {String? token}) async {
+Future<ApiSimulada> abrirApp(WidgetTester tester, Map<String, (int, Object?)> respuestas, {String? token, List<Override> overrides = const []}) async {
   final api = ApiSimulada(respuestas);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       adaptadorHttpProvider.overrideWithValue(api),
       almacenProvider.overrideWithValue(AlmacenMemoria(token)),
+      ...overrides,
     ],
     child: const AppJcb(fuenteArchivo: false),
   ));
@@ -36,6 +41,27 @@ Future<void> bajarHasta(WidgetTester tester, Finder f) async {
           .last);
   await tester.pumpAndSettle();
 }
+
+/// Selector de fotos y videos simulado: devuelve un video de la duración indicada, sin abrir la galería.
+class SelectorSimulado implements SelectorArchivos {
+  SelectorSimulado({this.segundosVideo = 30});
+  final int segundosVideo;
+
+  @override
+  Future<List<ArchivoElegido>> fotosDeGaleria(int maximo) async => const [];
+
+  @override
+  Future<ArchivoElegido?> fotoDeCamara() async => null;
+
+  @override
+  Future<ArchivoElegido?> video() async => const ArchivoElegido(ruta: 'video.mp4', nombre: 'video.mp4');
+
+  @override
+  Future<int?> duracion(ArchivoElegido video) async => segundosVideo;
+}
+
+/// Campos de texto de un formulario con archivos enviado a la API simulada.
+Map<String, String> camposDe(RequestOptions pedido) => {for (final e in (pedido.data as FormData).fields) e.key: e.value};
 
 Future<void> ingresar(WidgetTester tester, String correo, String password) async {
   await tester.enterText(find.widgetWithText(TextField, 'Correo'), correo);
@@ -352,6 +378,225 @@ void main() {
       await tester.tap(find.text('CT-0004 · Polo pique'));
       await tester.pumpAndSettle();
       expect(find.text('Cotización CT-0004'), findsOneWidget);
+    });
+  });
+
+  group('APP-3 Comercial del fabricante', () {
+    Future<ApiSimulada> abrirComoFabricante(WidgetTester tester, {Map<String, dynamic>? detalleSolicitud, List<Override> overrides = const []}) async {
+      final api = await abrirApp(tester, apiFabricante(detalleSolicitud: detalleSolicitud), token: 't-9', overrides: overrides);
+      return api;
+    }
+
+    Future<void> irAProductos(WidgetTester tester) async {
+      await tester.tap(find.text('Productos').last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> irAModulo(WidgetTester tester, String titulo) async {
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(titulo));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Mis productos: uso del plan, tarjetas y motivo del rechazo', (tester) async {
+      await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      expect(find.text('Mis productos'), findsOneWidget);
+      expect(find.textContaining('Plan Básico: 2 de 3 productos'), findsOneWidget);
+      expect(find.text('La foto principal está borrosa.'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Rechazados: 1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Polo pique'), findsNothing);
+      expect(find.text('Casaca denim'), findsOneWidget);
+    });
+
+    testWidgets('pausar y eliminar desde el menú de la fila', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      await tester.tap(find.byTooltip('Acciones de Polo pique'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pausar'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('PATCH /mis-productos/1/pausa'), isTrue);
+      expect(find.text('Producto pausado.'), findsOneWidget);
+      // El rechazado no se pausa: se edita.
+      await tester.tap(find.byTooltip('Acciones de Casaca denim'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pausar'), findsNothing);
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Acciones de Polo pique'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Eliminar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('JCB puede restaurarlo desde la papelera'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('DELETE /mis-productos/1'), isTrue);
+    });
+
+    testWidgets('subir producto: envía el formulario y vuelve con el aviso', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      await tester.tap(find.text('Subir producto'));
+      await tester.pumpAndSettle();
+      expect(find.text('Subir producto'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre del producto'), 'Polo básico');
+      await tester.tap(find.text('Selecciona…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Polos').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Precio por unidad (US\$)'), '3,9');
+      await bajarHasta(tester, find.widgetWithText(TextField, 'Colores'));
+      await tester.enterText(find.widgetWithText(TextField, 'Colores'), 'Negro, Blanco');
+      await tester.enterText(find.widgetWithText(TextField, 'Tallas de la matriz'), 'S');
+      await tester.pumpAndSettle();
+      await tester.enterText(find.bySemanticsLabel(RegExp(r'^Stock Negro S')), '80');
+      await bajarHasta(tester, find.text('Enviar a revisión'));
+      await tester.tap(find.text('Enviar a revisión'));
+      await tester.pumpAndSettle();
+      final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/mis-productos'));
+      expect(campos['nombre'], 'Polo básico');
+      expect(campos['categoria_id'], '1');
+      expect(campos['precio_unitario'], '3.9');
+      expect(campos['precio_incluye_impuesto'], '0');
+      expect(campos['pedido_minimo'], '60');
+      expect(campos['variantes[0][stock]'], '80');
+      expect(campos['variantes[1][color]'], 'Blanco');
+      expect(campos['variantes[1][stock]'], '0');
+      expect(find.text('Producto enviado a revisión de JCB.'), findsOneWidget);
+      expect(find.text('Mis productos'), findsOneWidget);
+    });
+
+    testWidgets('con el plan lleno, «Subir producto» avisa en lugar de abrir el formulario', (tester) async {
+      await abrirApp(tester, apiFabricante()..['GET /mis-productos'] = (200, misProductos(limite: 2)), token: 't-9');
+      await irAProductos(tester);
+      await tester.tap(find.text('Subir producto'));
+      await tester.pumpAndSettle();
+      expect(find.text('Llegaste al límite de 2 productos de tu plan Básico.'), findsOneWidget);
+      expect(find.text('Enviar a revisión'), findsNothing);
+    });
+
+    testWidgets('video más largo que el plan: lo rechaza antes de subirlo', (tester) async {
+      await abrirComoFabricante(tester, overrides: [selectorArchivosProvider.overrideWithValue(SelectorSimulado(segundosVideo: 95))]);
+      await irAProductos(tester);
+      await tester.tap(find.text('Subir producto'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Elegir video'));
+      await tester.tap(find.text('Elegir video'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tu plan Básico permite videos de hasta 1:00 min. Tu video dura 1:35 min.'), findsOneWidget);
+    });
+
+    testWidgets('editar un rechazado: carga sus datos y envía las variantes', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      await tester.tap(find.byTooltip('Acciones de Casaca denim'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('JCB lo rechazó: La foto principal está borrosa.'), findsOneWidget);
+      expect(find.text('12.5'), findsOneWidget);
+      expect(find.text('Casacas'), findsOneWidget);
+      await bajarHasta(tester, find.bySemanticsLabel(RegExp(r'^Stock Azul L')));
+      await tester.enterText(find.bySemanticsLabel(RegExp(r'^Stock Azul L')), '30');
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+      final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/mis-productos/2'));
+      expect(campos['nombre'], 'Casaca denim');
+      expect(campos['variantes[0][stock]'], '50');
+      expect(campos['variantes[1][talla]'], 'L');
+      expect(campos['variantes[1][stock]'], '30');
+      expect(campos.containsKey('quitar_video'), isFalse);
+      expect(find.text('Producto actualizado y enviado a revisión.'), findsOneWidget);
+    });
+
+    testWidgets('salir del formulario con cambios pide confirmación', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      await tester.tap(find.text('Subir producto'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Nombre del producto'), 'Borrador');
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Salir sin guardar?'), findsOneWidget);
+      await tester.tap(find.text('Salir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mis productos'), findsOneWidget);
+      expect(api.recibio('POST /mis-productos'), isFalse);
+    });
+
+    testWidgets('su ficha: se ve como la verá el comprador, sin cotizar ni favorito, y con «Editar»', (tester) async {
+      await abrirComoFabricante(tester);
+      await irAProductos(tester);
+      await tester.tap(find.text('Polo pique'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Editar producto'), findsOneWidget);
+      expect(find.byTooltip('Añadir a favoritos'), findsNothing);
+      expect(find.text('Consultar por chat'), findsNothing);
+      await bajarHasta(tester, find.text('360 u. o más'));
+      expect(find.text('Solicitar cotización'), findsNothing);
+    });
+
+    testWidgets('solicitudes: responde con las escalas sugeridas, plazo y condición de pago', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAModulo(tester, 'Solicitudes');
+      expect(find.text('Solicitudes de cotización'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Por responder: 1')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Contraofertas por resolver: 1')), findsOneWidget);
+      expect(find.text('Comercial Uno C.A. · Caracas'), findsWidgets);
+      await tester.tap(find.text('CT-0004'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aceptar'), findsNothing);
+      await bajarHasta(tester, find.text('Responder con precio y plazo'));
+      await tester.tap(find.text('Responder con precio y plazo'));
+      await tester.pumpAndSettle();
+      expect(find.text('4.80'), findsOneWidget);
+      expect(find.text('4.42'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Plazo de entrega (días)'), '20');
+      await bajarHasta(tester, find.text('Enviar cotización'));
+      await tester.tap(find.text('Enviar cotización'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cotizaciones/4/responder').data, {
+        'escalas': [
+          {'desde': 120, 'precio': 4.8},
+          {'desde': 360, 'precio': 4.61},
+          {'desde': 960, 'precio': 4.42},
+        ],
+        'plazo_dias': 20,
+        'validez_dias': 15,
+        'condicion_pago': '50 % anticipo · 50 % contra despacho',
+        'precio_incluye_impuesto': false,
+      });
+      expect(find.text('Cotización enviada: US\$ 4.80 por unidad para 600 u.'), findsOneWidget);
+      expect(find.text('Cotización CT-0004'), findsOneWidget);
+    });
+
+    testWidgets('contraoferta del comprador: el fabricante la acepta', (tester) async {
+      final api = await abrirComoFabricante(tester);
+      await irAModulo(tester, 'Solicitudes');
+      await tester.tap(find.text('CT-0005'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Mantener mi precio'));
+      expect(find.text('«Recompra mensual»'), findsOneWidget);
+      expect(find.text('Enviar contraoferta'), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Aceptar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cotizaciones/5/contraoferta/resolver').data, {'aceptar': true});
+      expect(find.text('Precio actualizado.'), findsOneWidget);
+    });
+
+    testWidgets('perfil del fabricante: datos de la empresa y uso del plan', (tester) async {
+      await abrirComoFabricante(tester);
+      await irAModulo(tester, 'Perfil del fabricante');
+      expect(find.text('20123456789'), findsOneWidget);
+      expect(find.text('Lima, Ate'), findsOneWidget);
+      expect(find.text('2 de 3 · 1 publicado'), findsOneWidget);
+      expect(find.text('hasta 1:00 min'), findsOneWidget);
     });
   });
 }

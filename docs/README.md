@@ -52,6 +52,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Menú lateral con grupos plegables | `cambios/CAMBIOS_MENU.md` | `capturas/menu` |
 | App móvil APP-1 Base (Flutter) | `cambios/CAMBIOS_APP_1.md` | `capturas/app-1` |
 | App móvil APP-2 Comercial del comprador | `cambios/CAMBIOS_APP_2.md` | `capturas/app-2` |
+| App móvil APP-3 Comercial del fabricante | `cambios/CAMBIOS_APP_3.md` | `capturas/app-3` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

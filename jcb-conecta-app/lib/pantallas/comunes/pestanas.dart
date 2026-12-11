@@ -6,7 +6,7 @@ import '../../core/tema.dart';
 import '../../estado/auth.dart';
 import '../../estado/datos.dart';
 import '../catalogo/productos.dart';
-import 'pendiente.dart';
+import '../fabricante/mis_productos.dart';
 
 /// Marco con las cinco pestañas inferiores del prototipo móvil.
 class MarcoPestanas extends ConsumerWidget {
@@ -56,6 +56,6 @@ class PestanaSegunda extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final fabricante = ref.watch(sesionProvider).usuario?.esFabricante ?? false;
-    return fabricante ? const PantallaPendiente(clave: 'mis_productos', enPestana: true) : const PantallaCatalogo();
+    return fabricante ? const PantallaMisProductos() : const PantallaCatalogo();
   }
 }
