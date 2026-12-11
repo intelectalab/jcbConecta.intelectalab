@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- APP-7: nombre del canal de notificaciones que ve el usuario en los ajustes del teléfono. -->
+    <string name="fcm_fallback_notification_channel_label">Avisos de JCB CONECTA</string>
+</resources>

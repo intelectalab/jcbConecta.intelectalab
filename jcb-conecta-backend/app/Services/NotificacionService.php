@@ -11,6 +11,8 @@ use Illuminate\Support\Collection;
 
 class NotificacionService
 {
+    public function __construct(private readonly PushService $push) {}
+
     /** Eventos configurables con sus etiquetas. */
     public function eventos(): array
     {
@@ -52,7 +54,9 @@ class NotificacionService
         foreach ($usuarios as $user) {
             $pref = $evento ? $user->preferenciasNotificacion()->where('evento', $evento)->first() : null;
             if ($pref?->app ?? true) {
-                Notificacion::create(['user_id' => $user->id, 'evento' => $evento, 'texto' => $texto, 'enlace' => $enlace]);
+                $n = Notificacion::create(['user_id' => $user->id, 'evento' => $evento, 'texto' => $texto, 'enlace' => $enlace]);
+                // APP-7: el mismo aviso llega como notificación push a los teléfonos con la app (preferencia «En la app»).
+                $this->push->enviar($user, $texto, $enlace, $n->id);
             }
             if ($evento && ($pref?->correo ?? true)) {
                 $user->notify(new AvisoCorreo($texto, $enlace));

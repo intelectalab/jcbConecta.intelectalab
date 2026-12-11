@@ -23,10 +23,11 @@ URL: https://conecta-peru.intelectalab.com
   - `APP_URL` y `FRONTEND_URL` con el dominio. CORS solo acepta ese origen; se comprobó que un origen ajeno no recibe la cabecera.
   - `LOG_STACK=daily`, `LOG_LEVEL=warning`, `SESSION_ENCRYPT=true`.
   - `MAIL_MAILER=log`: **no se envían correos** hasta configurar SMTP.
+  - `FCM_MODO` y `FCM_CREDENCIALES` (APP-7, notificaciones push de la app): con `FCM_MODO=log` (valor por defecto) no se envía nada, solo se escribe en el log. Para enviar: `FCM_MODO=firebase` y `FCM_CREDENCIALES` con la ruta absoluta del JSON de la cuenta de servicio de Firebase, fuera de `public/`, dueño `conecta` y permiso 600. Después: `php artisan config:cache`.
   - Los datos legales de JCB (`JCB_RAZON_SOCIAL`, `JCB_RUC`, `JCB_DIRECCION`, `JCB_ALMACEN`) siguen pendientes (Q3). Mientras tanto los PDF salen con la razón social "JCB CONECTA", sin RUC ni dirección.
 - **Frontend `.env.production`:** `VITE_API_URL=https://conecta-peru.intelectalab.com/api`, `VITE_APP_NAME="JCB CONECTA"` y, temporalmente, `VITE_CONTROLES_DISENO=true` (panel de diseño).
 - **Cron** del usuario `conecta`: `schedule:run` cada minuto, con dos tareas: `cotizaciones:vencer` cada hora y `premios:vencer` cada día a las 00:10.
-- **Cola:** no hace falta un worker, porque ninguna notificación ni trabajo va a la cola.
+- **Cola:** no hace falta un worker, porque ninguna notificación ni trabajo va a la cola. Las notificaciones push se envían justo después de responder al usuario (`defer`), sin cola.
 
 ## Datos cargados
 - Copia de la base local: 62 tablas y 4 usuarios. Se borraron los tokens y las sesiones locales.
@@ -78,5 +79,6 @@ El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. 
 ## Pendientes
 - SMTP: hasta configurarlo no llegan los avisos ni la recuperación de contraseña.
 - Datos legales de JCB para los PDF (Q3).
+- Notificaciones push: crear el proyecto de Firebase de JCB y cargar su cuenta de servicio (ver APP-7 en `docs/cambios/CAMBIOS_APP_7.md`).
 - Quitar el panel temporal de diseño cuando se elija el diseño final.
 - `/root/conecta-import` guarda el respaldo inicial (base y archivos). Se puede borrar cuando ya no haga falta.

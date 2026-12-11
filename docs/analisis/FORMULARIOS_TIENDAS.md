@@ -4,7 +4,7 @@ Fecha: 11/12/2026 (APP-6). Estado: **borrador para que JCB lo revise**. Lo llena
 
 Antes de enviarlos:
 - La web debe estar publicada en el servidor con las páginas `/privacidad` y `/eliminar-cuenta`.
-- Hay que revisar de nuevo este documento en APP-7, porque las notificaciones push con Firebase agregan un identificador del dispositivo.
+- APP-7 (11/12/2026) ya está reflejada: las notificaciones push agregan el token de Firebase del teléfono (fila «ID del dispositivo») y Firebase Cloud Messaging como proveedor que procesa datos para la app.
 
 ## 1. Direcciones que piden las dos tiendas
 
@@ -35,7 +35,7 @@ Antes de enviarlos:
 | Fotos y videos | No | Funcionamiento de la app (fotos y video de productos) |
 | Archivos y documentos | No | Funcionamiento de la app (documentos de la empresa y evidencias) |
 | Actividad en la app: otras acciones (bitácora) | Sí | Seguridad, prevención de fraudes |
-| ID del dispositivo u otros identificadores | Sí | Seguridad (sesiones activas con IP y tipo de dispositivo). En APP-7 se suma el identificador para notificaciones. |
+| ID del dispositivo u otros identificadores | Sí | Seguridad (sesiones activas con IP y tipo de dispositivo) y funcionamiento de la app (token de Firebase para las notificaciones push, solo si el usuario las permite). |
 
 **No se recopila:** ubicación, contactos, calendario, audio, salud, historial web, apps instaladas, identificador de publicidad.
 
@@ -58,7 +58,7 @@ Antes de enviarlos:
 | Internet | `INTERNET` (no se muestra) | No aplica | Siempre |
 | Cámara | La pide el selector de fotos del sistema | «JCB CONECTA usa la cámara solo cuando eliges tomar una foto de tus productos.» | Al tocar «Tomar foto» en Mis productos |
 | Fotos | Selector de fotos del sistema, sin permiso de almacenamiento | «JCB CONECTA usa tus fotos solo cuando eliges adjuntar las fotos o el video de tus productos.» | Al elegir fotos o el video de un producto |
-| Notificaciones | `POST_NOTIFICATIONS` (APP-7) | Texto en APP-7 | APP-7 |
+| Notificaciones | `POST_NOTIFICATIONS`: Android 13 en adelante pregunta «¿Permitir que JCB CONECTA te envíe notificaciones?» | Lo pregunta el sistema (no lleva texto propio) | Al ingresar por primera vez |
 
 Se quitó el permiso de micrófono del iPhone: la app no graba video, solo lo elige de la galería.
 

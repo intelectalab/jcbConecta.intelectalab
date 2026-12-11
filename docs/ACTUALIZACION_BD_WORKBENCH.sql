@@ -3492,6 +3492,37 @@ SELECT '2026_12_17_100100_datos_iniciales_f2_2', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_17_100100_datos_iniciales_f2_2');
 
 -- =============================================================================
+-- CAMBIO 013 - APP-7: NOTIFICACIONES PUSH
+-- Telefonos con la app que reciben avisos push (Firebase Cloud Messaging).
+-- Cada uno queda ligado a la sesion de la app: al cerrarla se borra.
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 013.1 Tabla dispositivos
+-- Migracion: 2026_12_18_100000_crear_dispositivos
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `dispositivos` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `user_id` bigint unsigned NOT NULL,
+    `token_acceso_id` bigint unsigned NOT NULL COMMENT 'Sesión de la app: al cerrarla deja de recibir avisos',
+    `token_push` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token de Firebase del teléfono',
+    `plataforma` enum('android','ios') COLLATE utf8mb4_unicode_ci NOT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `dispositivos_token_push_unique` (`token_push`),
+    KEY `dispositivos_token_acceso_id_foreign` (`token_acceso_id`),
+    KEY `dispositivos_user_id_index` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CALL jc_agregar_fk('dispositivos', 'dispositivos_token_acceso_id_foreign', 'FOREIGN KEY (`token_acceso_id`) REFERENCES `personal_access_tokens` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('dispositivos', 'dispositivos_user_id_foreign', 'FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_18_100000_crear_dispositivos', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_18_100000_crear_dispositivos');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -3516,14 +3547,14 @@ SET SQL_SAFE_UPDATES = @jc_safe_updates;
 -- Los conteos de datos son los de una base nueva; si ya se agregaron o
 -- cambiaron registros desde la aplicacion, pueden ser distintos.
 -- =============================================================================
-SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 68 AS esperado
+SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 69 AS esperado
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
     'ajustes_fabricante', 'almacen_movimientos', 'anticipos', 'bitacora', 'cache', 'cache_locks',
     'calificaciones', 'canjes', 'caso_mensajes', 'casos', 'categorias', 'chat_apelaciones',
     'chat_hilos', 'chat_mensajes', 'compradores', 'comunicados', 'configuracion', 'consentimientos',
-    'contraofertas', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'direcciones_entrega', 'empresa_documentos',
+    'contraofertas', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'direcciones_entrega', 'dispositivos', 'empresa_documentos',
     'envios', 'evaluacion_criterios', 'fabricante_evaluaciones', 'fabricantes', 'failed_jobs', 'favoritos',
     'feriados', 'incidencias', 'invitaciones', 'job_batches', 'jobs', 'migrations',
     'modulos', 'muestras', 'notificaciones', 'orden_evidencias', 'orden_hitos', 'orden_terminos',
@@ -3532,7 +3563,7 @@ WHERE TABLE_SCHEMA = DATABASE()
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_documento',
     'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 26 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 27 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 48 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 142 FROM `rol_modulo`

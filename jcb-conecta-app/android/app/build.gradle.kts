@@ -42,3 +42,8 @@ android {
 flutter {
     source = "../.."
 }
+
+// APP-7: sin el archivo de Firebase la app compila igual, sin notificaciones push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

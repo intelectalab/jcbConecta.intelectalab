@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,17 +14,20 @@ import 'package:jcb_conecta/datos/modelos.dart';
 import 'package:jcb_conecta/estado/datos.dart';
 import 'package:jcb_conecta/estado/fabricante.dart';
 import 'package:jcb_conecta/estado/operacion.dart';
+import 'package:jcb_conecta/estado/push.dart';
 import 'package:jcb_conecta/main.dart';
 
 import 'api_simulada.dart';
 
 /// Abre la app con la API simulada y un almacén de sesión en memoria.
-Future<ApiSimulada> abrirApp(WidgetTester tester, Map<String, (int, Object?)> respuestas, {String? token, List<Override> overrides = const []}) async {
+Future<ApiSimulada> abrirApp(WidgetTester tester, Map<String, (int, Object?)> respuestas,
+    {String? token, List<Override> overrides = const [], ServicioPush? push}) async {
   final api = ApiSimulada(respuestas);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       adaptadorHttpProvider.overrideWithValue(api),
       almacenProvider.overrideWithValue(AlmacenMemoria(token)),
+      servicioPushProvider.overrideWithValue(push ?? PushSimulado(disponible: false)),
       ...overrides,
     ],
     child: const AppJcb(fuenteArchivo: false),
@@ -59,6 +64,34 @@ class SelectorSimulado implements SelectorArchivos {
 
   @override
   Future<int?> duracion(ArchivoElegido video) async => segundosVideo;
+}
+
+/// Firebase simulado: token fijo y avisos que la prueba empuja a mano.
+class PushSimulado implements ServicioPush {
+  PushSimulado({this.disponible = true, this.permiso = true, this.datosIniciales});
+  final bool disponible;
+  final bool permiso;
+  final Map<String, dynamic>? datosIniciales;
+  final tocadasCtrl = StreamController<Map<String, dynamic>>.broadcast();
+  final primerPlanoCtrl = StreamController<String>.broadcast();
+  final tokenCtrl = StreamController<String>.broadcast();
+
+  @override
+  Future<bool> iniciar() async => disponible;
+  @override
+  Future<bool> pedirPermiso() async => permiso;
+  @override
+  Future<String?> token() async => 'fcm-telefono-1';
+  @override
+  Stream<String> get tokenNuevo => tokenCtrl.stream;
+  @override
+  Stream<Map<String, dynamic>> get tocadas => tocadasCtrl.stream;
+  @override
+  Future<Map<String, dynamic>?> inicial() async => datosIniciales;
+  @override
+  Stream<String> get enPrimerPlano => primerPlanoCtrl.stream;
+  @override
+  String get plataforma => 'android';
 }
 
 /// Campos de texto de un formulario con archivos enviado a la API simulada.
@@ -1192,6 +1225,49 @@ void main() {
       await tester.binding.handlePopRoute(); // botón atrás de Android
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
+    });
+  });
+
+  group('APP-7 Notificaciones push', () {
+    Map<String, (int, Object?)> api() => {
+          ...apiCuenta(),
+          'POST /notificaciones/dispositivo': (200, {'message': 'Notificaciones activadas en este teléfono.'}),
+        };
+
+    testWidgets('al ingresar registra el teléfono con su token', (tester) async {
+      final r = await abrirApp(tester, api(), token: 't-1', push: PushSimulado());
+      expect(r.pedidos.firstWhere((p) => p.path == '/notificaciones/dispositivo').data, {'token_push': 'fcm-telefono-1', 'plataforma': 'android'});
+    });
+
+    testWidgets('sin permiso del usuario no registra nada', (tester) async {
+      final r = await abrirApp(tester, api(), token: 't-1', push: PushSimulado(permiso: false));
+      expect(r.recibio('POST /notificaciones/dispositivo'), isFalse);
+      expect(find.text('Inicio').first, findsOneWidget);
+    });
+
+    testWidgets('tocar la notificación abre el módulo del aviso', (tester) async {
+      final push = PushSimulado();
+      await abrirApp(tester, api(), token: 't-1', push: push);
+      push.tocadasCtrl.add({'enlace': '/muestras', 'notificacion_id': '3'});
+      await tester.pumpAndSettle();
+      expect(find.text('Muestras'), findsWidgets);
+    });
+
+    testWidgets('abrir la app desde una notificación lleva al módulo después de recuperar la sesión', (tester) async {
+      final push = PushSimulado(datosIniciales: {'enlace': '/muestras'});
+      await abrirApp(tester, api(), token: 't-1', push: push);
+      await tester.pumpAndSettle();
+      expect(find.text('Muestras'), findsWidgets);
+    });
+
+    testWidgets('con la app abierta muestra el aviso y actualiza la campana', (tester) async {
+      final push = PushSimulado();
+      final r = await abrirApp(tester, api(), token: 't-1', push: push);
+      final antes = r.pedidos.where((p) => p.path == '/notificaciones').length;
+      push.primerPlanoCtrl.add('Tu cotización fue respondida.');
+      await tester.pumpAndSettle();
+      expect(find.text('Tu cotización fue respondida.'), findsOneWidget);
+      expect(r.pedidos.where((p) => p.path == '/notificaciones').length, greaterThan(antes));
     });
   });
 }

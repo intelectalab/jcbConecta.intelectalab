@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- La app usa la API de JCB CONECTA. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- APP-7: notificaciones push (Android 13 en adelante pide permiso al usuario). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="JCB CONECTA"
         android:name="${applicationName}"
@@ -32,6 +34,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- APP-7: canal de las notificaciones push (el backend envía channel_id «avisos»). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

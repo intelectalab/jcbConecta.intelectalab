@@ -2301,3 +2301,35 @@ SELECT rm.nivel AS nivel_finanzas_pagos FROM rol_modulo rm JOIN roles r ON r.id 
 -- DELETE FROM secuencias WHERE clave IN ('F2-2-niveles','SP','AJ','ON');
 -- DROP TABLE ordenes_compra_nacionales; DROP TABLE ajustes_fabricante; DROP TABLE solicitudes_pago_fabricante;
 -- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- =====================================================================================
+-- 21. APP-7 Notificaciones push (P-69) (11/12/2026)
+--     Migración: 2026_12_18_100000_crear_dispositivos.
+--     Teléfonos con la app que reciben los avisos de la campana como notificación push (Firebase Cloud Messaging).
+--     Cada dispositivo queda ligado a la sesión de la app (personal_access_tokens): al cerrar sesión, cerrar
+--     todas las sesiones o eliminar la cuenta, se borra solo y deja de recibir avisos.
+--     APP-6 (eliminar cuenta) no tuvo cambios en la base de datos: usa el borrado lógico que ya existía.
+-- =====================================================================================
+
+-- 21.1 Cambio
+CREATE TABLE IF NOT EXISTS `dispositivos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `token_acceso_id` bigint unsigned NOT NULL COMMENT 'Sesión de la app: al cerrarla deja de recibir avisos',
+  `token_push` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token de Firebase del teléfono',
+  `plataforma` enum('android','ios') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `dispositivos_token_push_unique` (`token_push`),
+  KEY `dispositivos_token_acceso_id_foreign` (`token_acceso_id`),
+  KEY `dispositivos_user_id_index` (`user_id`),
+  CONSTRAINT `dispositivos_token_acceso_id_foreign` FOREIGN KEY (`token_acceso_id`) REFERENCES `personal_access_tokens` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `dispositivos_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 21.2 Verificación (esperado: 1)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'dispositivos';
+
+-- 21.3 Reversión (los teléfonos registrados se pierden; vuelven a registrarse al ingresar en la app)
+-- DROP TABLE dispositivos;

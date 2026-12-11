@@ -2,6 +2,12 @@
 
 return [
 
+    // APP-7: notificaciones push (ver App\Services\PushService). FCM_MODO: log, firebase o apagado.
+    'fcm' => [
+        'modo' => env('FCM_MODO', 'log'),
+        'credenciales' => env('FCM_CREDENCIALES'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

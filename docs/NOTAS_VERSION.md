@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-7 Notificaciones push (11/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- Los avisos de la campana llegan al teléfono como notificación, aunque la app esté cerrada. Al tocarla se abre el módulo del aviso; con la app abierta, el aviso aparece en pantalla.
+- Respeta la preferencia «En la app» de cada aviso. Al cerrar la sesión, el teléfono deja de recibir avisos.
+- Backend: tabla `dispositivos`, ruta `POST /api/notificaciones/dispositivo` y envío con Firebase Cloud Messaging (`FCM_MODO`, `FCM_CREDENCIALES`). Por defecto en modo `log`.
+- **Para recibir avisos reales falta el proyecto de Firebase de JCB.** Sin él, la app funciona igual, sin push.
+
+Detalle: `docs/cambios/CAMBIOS_APP_7.md`.
+
 ## App móvil · APP-6 Requisitos de tiendas (11/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

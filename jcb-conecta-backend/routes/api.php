@@ -78,6 +78,7 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
 
     Route::get('notificaciones', [NotificacionController::class, 'index'])->name('notificaciones.index');
     Route::post('notificaciones/leer-todas', [NotificacionController::class, 'leerTodas'])->name('notificaciones.leer-todas');
+    Route::post('notificaciones/dispositivo', [NotificacionController::class, 'registrarDispositivo'])->name('notificaciones.dispositivo');
 
     Route::prefix('cuenta')->name('cuenta.')->group(function () {
         Route::put('perfil', [CuentaController::class, 'actualizarPerfil'])->name('perfil');

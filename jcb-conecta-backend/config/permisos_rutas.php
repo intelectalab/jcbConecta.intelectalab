@@ -21,6 +21,7 @@ return [
     // Notificaciones (campana)
     'notificaciones.index' => 'autenticado',
     'notificaciones.leer-todas' => 'autenticado',
+    'notificaciones.dispositivo' => 'autenticado',
 
     // Mi cuenta y seguridad
     'cuenta.perfil' => ['cuenta'],
