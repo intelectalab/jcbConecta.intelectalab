@@ -3,13 +3,20 @@ import * as api from '../services/logistica'
 import { mensajeError } from '../utils/errores'
 import useOperacion from './useOperacion'
 
-/** Almacén (JCB): saldo por orden y movimientos; registra ingresos y salidas a despacho. */
+/**
+ * Almacén y Kardex (JCB, F2-3): saldo por orden y variante, movimientos; ingresos, salidas a despacho, ajustes y reversos
+ * (los dos últimos esperan la aprobación de otra persona con nivel «Aprobar»).
+ */
 export function useAlmacen() {
   const { lista, ejecutar } = useOperacion(api.obtenerAlmacen)
   return {
     lista,
     registrarIngreso: (datos) => ejecutar(() => api.registrarIngreso(datos)),
     registrarSalida: (id, datos) => ejecutar(() => api.registrarSalida(id, datos)),
+    ajustar: (datos) => ejecutar(() => api.solicitarAjusteKardex(datos)),
+    revertir: (id, motivo) => ejecutar(() => api.revertirMovimiento(id, motivo)),
+    aprobar: (id) => ejecutar(() => api.aprobarMovimiento(id)),
+    rechazar: (id, motivo) => ejecutar(() => api.rechazarMovimiento(id, motivo)),
   }
 }
 
@@ -77,4 +84,14 @@ export function useMisClientes() {
 export function useMisProveedores() {
   const { lista, ejecutar } = useOperacion(api.listarProveedores)
   return { lista, recomprar: (orden) => ejecutar(() => api.recomprar(orden)) }
+}
+
+/** Puntos de control de la inspección (Configuración, F2-3): agregar, renombrar, activar o desactivar y ordenar. */
+export function usePuntosControl() {
+  const { lista, ejecutar } = useOperacion(api.listarPuntosControl)
+  return {
+    lista,
+    agregar: (datos) => ejecutar(() => api.agregarPuntoControl(datos)),
+    cambiar: (id, datos) => ejecutar(() => api.cambiarPuntoControl(id, datos)),
+  }
 }

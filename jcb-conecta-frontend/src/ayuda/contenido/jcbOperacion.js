@@ -147,7 +147,7 @@ export default {
       },
       {
         pregunta: '¿Por qué no veo el botón para marcar un hito?',
-        respuesta: 'Desde aquí solo se marcan «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», y necesitas nivel Editar en Órdenes. Los demás hitos se registran en ADVANCE CONTROL, Recepción y logística y Embalaje y envío.',
+        respuesta: 'Desde aquí solo se marcan «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», y necesitas nivel Editar en Órdenes. Los demás hitos se registran en ADVANCE CONTROL, Recepción e inspección y Embalaje y envío.',
       },
       {
         pregunta: '¿Por qué no puedo marcar «Producción iniciada»?',
@@ -444,39 +444,48 @@ export default {
     ],
   },
   recepcion: {
-    proposito: 'Registra la llegada al almacén de JCB de la mercadería despachada desde Gamarra y muestra el estado logístico de cada orden.',
+    proposito: 'Registra la llegada al almacén de JCB de la mercadería despachada desde Gamarra, con su inspección de calidad, y muestra el estado logístico de cada orden.',
     tareas: [
       {
-        titulo: 'Registrar una recepción',
+        titulo: 'Registrar una recepción con su inspección',
         pasos: [
-          'Ubica la orden en «Por recibir en JCB».',
-          'Pulsa «Registrar recepción».',
-          'Completa fecha, estado, bultos, peso, unidades recibidas y ubicación.',
-          'Escribe las observaciones si el estado es «Con observaciones».',
-          'Pulsa «Registrar».',
+          'Pulsa la tarjeta «Por recibir» para ver las órdenes despachadas.',
+          'Pulsa «Registrar recepción» en la orden.',
+          'Completa fecha, responsable, bultos, peso y ubicación.',
+          'Escribe las unidades que llegaron de cada talla y color.',
+          'En «Control de calidad», desmarca los puntos que no son conformes y describe qué falla.',
+          'Revisa el resultado que calcula la ventana y pulsa «Registrar inspección».',
         ],
       },
       {
-        titulo: 'Consultar el estado logístico',
+        titulo: 'Revisar las recepciones con observaciones',
         pasos: [
-          'Ubica la tabla «Estado logístico de las órdenes».',
-          'Revisa el avance, el estado logístico y los datos de recepción.',
-          'Compara con la entrega prometida.',
+          'Pulsa la tarjeta «Con observaciones».',
+          'En la columna «Recepción e inspección» ves el lote, las unidades recibidas, los puntos no conformes, el reclamo y el ajuste propuesto.',
+          'Pulsa el reclamo para seguirlo en «Reclamos y casos».',
         ],
       },
     ],
     preguntas: [
       {
         pregunta: '¿Qué pasa al registrar la recepción?',
-        respuesta: 'La orden pasa a «Recibido en JCB» y las unidades recibidas entran al almacén en la ubicación elegida. Se avisa al comprador y al fabricante.',
+        respuesta: 'La orden pasa a «Recibido en JCB», se crea su lote (LT-0001) y las unidades de cada talla y color entran al almacén en la ubicación elegida. Se avisa al comprador y al fabricante.',
       },
       {
-        pregunta: '¿Por qué una orden no aparece en «Por recibir en JCB»?',
-        respuesta: 'Solo aparecen las órdenes en «Despachado desde Gamarra». Si el fabricante aún no registró el despacho, la orden no se puede recibir.',
+        pregunta: '¿Cuándo queda «Con observaciones»?',
+        respuesta: 'Cuando llegan menos unidades de las pedidas o algún punto de control no es conforme. No se elige a mano: lo calcula el sistema.',
       },
       {
-        pregunta: '¿Qué hago si llegó menos mercadería?',
-        respuesta: 'Registra las unidades que llegaron y elige «Con observaciones» con el detalle. Si luego llega el resto, regístralo con «Registrar ingreso» en Almacén.',
+        pregunta: '¿Qué pasa si faltan unidades o algo no es conforme?',
+        respuesta: 'Se abre un reclamo de JCB en la orden. Si faltan unidades, además se propone un ajuste al saldo del fabricante por esas unidades a su precio; lo aprueba Finanzas en «Pagos y registro económico».',
+      },
+      {
+        pregunta: '¿Quién define los puntos de control?',
+        respuesta: 'El administrador, en Configuración → «Puntos de control de la inspección». La ventana pide el resultado de todos los puntos activos.',
+      },
+      {
+        pregunta: '¿Qué hago si el resto de la mercadería llega después?',
+        respuesta: 'Regístralo con «Registrar ingreso» en Almacén e inventario. Entra al mismo lote.',
       },
       {
         pregunta: '¿Puedo registrar una fecha futura?',
@@ -486,48 +495,74 @@ export default {
   },
 
   almacen: {
-    proposito: 'Lleva el saldo de mercadería por orden en el almacén de JCB, con sus ingresos, ubicaciones y salidas a despacho.',
+    proposito: 'Lleva el inventario del almacén de JCB por pedido, talla, color y lote (Kardex), con ingresos, salidas a despacho, ajustes y reversos.',
     tareas: [
       {
         titulo: 'Registrar un ingreso adicional',
         pasos: [
           'Pulsa «Registrar ingreso».',
-          'Elige la orden.',
-          'Indica las unidades recibidas y la ubicación.',
-          'Agrega una observación si hace falta.',
+          'Elige la orden y la ubicación.',
+          'Escribe las unidades de cada talla y color (vienen las que faltan por ingresar).',
           'Pulsa «Registrar».',
         ],
       },
       {
         titulo: 'Registrar una salida a despacho',
         pasos: [
-          'Ubica la orden en «Saldo por orden».',
-          'Pulsa «Registrar salida».',
-          'Indica las unidades a despachar.',
-          'Agrega el detalle del despacho si hace falta.',
-          'Pulsa «Registrar salida».',
+          'En la pestaña «Saldo por orden», pulsa «Registrar salida».',
+          'Revisa las unidades de cada talla y color (vienen con todo el saldo).',
+          'Agrega el detalle del despacho si hace falta y pulsa «Registrar salida».',
         ],
       },
       {
-        titulo: 'Revisar los movimientos',
+        titulo: 'Ver el Kardex de una variante',
         pasos: [
-          'Ubica la tabla «Movimientos recientes».',
-          'Revisa el tipo, la ubicación y las unidades de cada movimiento.',
+          'Abre la pestaña «Kardex».',
+          'Filtra por producto o pedido, o busca la talla, el color o el lote.',
+          'Pulsa «Ver Kardex»: cada movimiento muestra su cantidad y el saldo acumulado.',
+        ],
+      },
+      {
+        titulo: 'Pedir un ajuste o un reverso',
+        pasos: [
+          'Para un ajuste: en el Kardex pulsa «Ajustar», escribe la cantidad (+ si entra, − si sale) y el motivo.',
+          'Para un reverso: en «Ver Kardex» pulsa «Revertir» en el movimiento y escribe el motivo.',
+          'Pulsa «Enviar a aprobación». No cambia el saldo hasta que se aprueba.',
+        ],
+      },
+      {
+        titulo: 'Aprobar o rechazar ajustes y reversos',
+        pasos: [
+          'Pulsa la tarjeta «Por aprobar» o abre la pestaña con ese nombre.',
+          'Revisa el motivo, la cantidad y el Kardex de la variante.',
+          'Pulsa «Aprobar» o «Rechazar» (con el motivo del rechazo).',
         ],
       },
     ],
     preguntas: [
       {
         pregunta: '¿Por qué «Registrar ingreso» está deshabilitado?',
-        respuesta: 'El primer ingreso lo crea la recepción en Recepción y logística. Este botón solo sirve para ingresos complementarios de órdenes ya recibidas y aún no entregadas.',
+        respuesta: 'El primer ingreso lo crea la recepción en «Recepción e inspección». Este botón solo sirve para ingresos complementarios de órdenes ya recibidas y aún no entregadas.',
       },
       {
-        pregunta: '¿Cuántas unidades puedo ingresar?',
-        respuesta: 'Hasta completar la cantidad de la orden. Si ya ingresó todo, el sistema no acepta más unidades.',
+        pregunta: '¿Qué es el lote?',
+        respuesta: 'Cada recepción crea un lote (LT-0001). Todos los movimientos de esa orden quedan en su lote, junto con el pedido, la talla y el color.',
+      },
+      {
+        pregunta: '¿Por qué no veo «Aprobar» en un ajuste?',
+        respuesta: 'Aprobar exige el nivel «Aprobar» en Almacén, y nadie aprueba lo que pidió. El administrador asigna los niveles en «Equipo y permisos».',
+      },
+      {
+        pregunta: '¿Puedo borrar un movimiento equivocado?',
+        respuesta: 'No. Ningún movimiento se borra: se revierte. El reverso crea el movimiento inverso y el original queda marcado como «Revertido». Un reverso no se revierte: si hace falta, registra un ajuste.',
+      },
+      {
+        pregunta: '¿Qué es el «Valor JCB»?',
+        respuesta: 'El valor de la mercadería que ya es de JCB (modalidad B, desde el paso «Propiedad de JCB» en Compras y trading), a precio de compra al fabricante. En la modalidad A la mercadería no es de JCB y no se valoriza.',
       },
       {
         pregunta: '¿Por qué no puedo registrar la salida?',
-        respuesta: 'La orden necesita una ficha en Embalaje y envío antes de salir del almacén. Además, la salida no puede superar el saldo disponible.',
+        respuesta: 'La orden necesita una ficha en Embalaje y envío antes de salir del almacén. Además, la salida de cada talla y color no puede superar su saldo.',
       },
       {
         pregunta: '¿Por qué es importante dejar el saldo en cero?',

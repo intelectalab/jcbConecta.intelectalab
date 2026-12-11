@@ -3505,8 +3505,8 @@ CREATE TABLE IF NOT EXISTS `dispositivos` (
     `id` bigint unsigned NOT NULL AUTO_INCREMENT,
     `user_id` bigint unsigned NOT NULL,
     `token_acceso_id` bigint unsigned NOT NULL COMMENT 'Sesión de la app: al cerrarla deja de recibir avisos',
-    `token_push` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token de Firebase del teléfono',
-    `plataforma` enum('android','ios') COLLATE utf8mb4_unicode_ci NOT NULL,
+    `token_push` varchar(255) NOT NULL COMMENT 'Token de Firebase del teléfono',
+    `plataforma` enum('android','ios') NOT NULL,
     `created_at` timestamp NULL DEFAULT NULL,
     `updated_at` timestamp NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
@@ -3521,6 +3521,129 @@ CALL jc_agregar_fk('dispositivos', 'dispositivos_user_id_foreign', 'FOREIGN KEY 
 INSERT INTO `migrations` (`migration`, `batch`)
 SELECT '2026_12_18_100000_crear_dispositivos', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_18_100000_crear_dispositivos');
+
+-- =============================================================================
+-- CAMBIO 014 - F2-3: ALMACEN (INSPECCION, KARDEX, AJUSTES Y REVERSOS)
+-- Puntos de control configurables e inspeccion de cada recepcion (P-53); lote por
+-- recepcion y Kardex por variante (P-54); ajustes y reversos con aprobacion (P-47).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 014.1 Tablas y columnas
+-- Migracion: 2026_12_19_100000_crear_almacen_f2_3
+-- -----------------------------------------------------------------------------
+SET @jc_pendiente = (SELECT COUNT(*) = 0 FROM `migrations` WHERE `migration` = '2026_12_19_100000_crear_almacen_f2_3');
+CREATE TABLE IF NOT EXISTS `puntos_control` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `nombre` varchar(80) NOT NULL,
+    `descripcion` varchar(200) DEFAULT NULL COMMENT 'Qué se revisa',
+    `activo` tinyint(1) NOT NULL DEFAULT '1',
+    `orden` smallint unsigned NOT NULL DEFAULT '0',
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `puntos_control_nombre_unique` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspecciones` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `recepcion_id` bigint unsigned NOT NULL,
+    `orden_id` bigint unsigned NOT NULL,
+    `unidades_esperadas` int unsigned NOT NULL COMMENT 'Cantidad de la orden',
+    `unidades_recibidas` int unsigned NOT NULL,
+    `diferencia` int NOT NULL COMMENT 'Recibidas − esperadas (negativo = faltan)',
+    `estado` enum('Conforme','Con observaciones') NOT NULL,
+    `responsable_id` bigint unsigned DEFAULT NULL,
+    `ajuste_fabricante_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: ajuste sugerido al saldo del fabricante',
+    `caso_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: caso abierto por la inspección',
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `inspecciones_recepcion_id_unique` (`recepcion_id`),
+    KEY `inspecciones_orden_id_foreign` (`orden_id`),
+    KEY `inspecciones_responsable_id_foreign` (`responsable_id`),
+    KEY `inspecciones_ajuste_fabricante_id_foreign` (`ajuste_fabricante_id`),
+    KEY `inspecciones_caso_id_foreign` (`caso_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspeccion_puntos` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `inspeccion_id` bigint unsigned NOT NULL,
+    `punto_control_id` bigint unsigned DEFAULT NULL,
+    `nombre` varchar(80) NOT NULL COMMENT 'Nombre del punto al momento de inspeccionar',
+    `conforme` tinyint(1) NOT NULL,
+    `nota` varchar(300) DEFAULT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `inspeccion_puntos_inspeccion_id_foreign` (`inspeccion_id`),
+    KEY `inspeccion_puntos_punto_control_id_foreign` (`punto_control_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CALL jc_agregar_columna('recepciones', 'lote', 'varchar(20) DEFAULT NULL COMMENT ''P-54: lote del Kardex (LT-0001)'' AFTER `orden_id`');
+CALL jc_agregar_indice('recepciones', 'recepciones_lote_unique', 'UNIQUE KEY `recepciones_lote_unique` (`lote`)');
+CALL jc_agregar_columna('almacen_movimientos', 'color', 'varchar(40) DEFAULT NULL COMMENT ''P-54: variante'' AFTER `tipo`');
+CALL jc_agregar_columna('almacen_movimientos', 'talla', 'varchar(20) DEFAULT NULL AFTER `color`');
+CALL jc_agregar_columna('almacen_movimientos', 'recepcion_id', 'bigint unsigned DEFAULT NULL COMMENT ''P-54: lote'' AFTER `talla`');
+CALL jc_agregar_columna('almacen_movimientos', 'signo', 'tinyint NOT NULL DEFAULT ''1'' COMMENT ''+1 entra, −1 sale'' AFTER `cantidad`');
+CALL jc_agregar_columna('almacen_movimientos', 'estado', 'enum(''Aplicado'',''Por aprobar'',''Rechazado'') NOT NULL DEFAULT ''Aplicado'' COMMENT ''Ajustes y reversos esperan la aprobación; solo los aplicados cuentan en el saldo'' AFTER `signo`');
+CALL jc_agregar_columna('almacen_movimientos', 'motivo', 'varchar(255) DEFAULT NULL COMMENT ''Ajustes y reversos'' AFTER `detalle`');
+CALL jc_agregar_columna('almacen_movimientos', 'revierte_id', 'bigint unsigned DEFAULT NULL COMMENT ''Movimiento que este reverso anula'' AFTER `motivo`');
+CALL jc_agregar_columna('almacen_movimientos', 'decidido_por', 'bigint unsigned DEFAULT NULL AFTER `registrado_por`');
+CALL jc_agregar_columna('almacen_movimientos', 'decidido_at', 'timestamp NULL DEFAULT NULL AFTER `decidido_por`');
+CALL jc_agregar_columna('almacen_movimientos', 'motivo_rechazo', 'varchar(300) DEFAULT NULL AFTER `decidido_at`');
+CALL jc_agregar_indice('almacen_movimientos', 'almacen_movimientos_orden_id_color_talla_index', 'INDEX `almacen_movimientos_orden_id_color_talla_index` (`orden_id`, `color`, `talla`)');
+ALTER TABLE `almacen_movimientos` MODIFY `tipo` enum('Ingreso','Salida a despacho','Ajuste','Reverso') NOT NULL;
+
+CALL jc_agregar_fk('inspecciones', 'inspecciones_ajuste_fabricante_id_foreign', 'FOREIGN KEY (`ajuste_fabricante_id`) REFERENCES `ajustes_fabricante` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('inspecciones', 'inspecciones_caso_id_foreign', 'FOREIGN KEY (`caso_id`) REFERENCES `casos` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('inspecciones', 'inspecciones_orden_id_foreign', 'FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`)');
+CALL jc_agregar_fk('inspecciones', 'inspecciones_recepcion_id_foreign', 'FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('inspecciones', 'inspecciones_responsable_id_foreign', 'FOREIGN KEY (`responsable_id`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('inspeccion_puntos', 'inspeccion_puntos_inspeccion_id_foreign', 'FOREIGN KEY (`inspeccion_id`) REFERENCES `inspecciones` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('inspeccion_puntos', 'inspeccion_puntos_punto_control_id_foreign', 'FOREIGN KEY (`punto_control_id`) REFERENCES `puntos_control` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('almacen_movimientos', 'almacen_movimientos_recepcion_id_foreign', 'FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('almacen_movimientos', 'almacen_movimientos_revierte_id_foreign', 'FOREIGN KEY (`revierte_id`) REFERENCES `almacen_movimientos` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('almacen_movimientos', 'almacen_movimientos_decidido_por_foreign', 'FOREIGN KEY (`decidido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_19_100000_crear_almacen_f2_3', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_19_100000_crear_almacen_f2_3');
+
+-- -----------------------------------------------------------------------------
+-- 014.2 Datos: puntos de control, lotes, signo de las salidas y nombres de menu
+-- Migracion: 2026_12_19_100100_datos_iniciales_f2_3
+-- -----------------------------------------------------------------------------
+SET @jc_pendiente = (SELECT COUNT(*) = 0 FROM `migrations` WHERE `migration` = '2026_12_19_100100_datos_iniciales_f2_3');
+-- Puntos de control iniciales, solo si la lista está vacía.
+INSERT INTO `puntos_control` (`nombre`, `descripcion`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT x.`nombre`, x.`descripcion`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Costuras' AS `nombre`, 'Puntadas parejas, sin hilos sueltos ni costuras abiertas.' AS `descripcion`, 1 AS `orden`
+    UNION ALL SELECT 'Tallas', 'Medidas y etiqueta de talla según la ficha del producto.', 2
+    UNION ALL SELECT 'Etiquetas', 'Etiquetas de marca, composición y cuidado completas y legibles.', 3
+    UNION ALL SELECT 'Empaque', 'Prendas dobladas, embolsadas y en cajas rotuladas sin daños.', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `puntos_control`);
+
+-- Lote (LT-0001) para las recepciones que no lo tienen, en orden de registro.
+SET @jc_lt = (SELECT COALESCE(MAX(`ultimo`), 0) FROM `secuencias` WHERE `clave` = 'LT');
+UPDATE `recepciones` r
+JOIN (SELECT `id`, ROW_NUMBER() OVER (ORDER BY `id`) AS `n` FROM `recepciones` WHERE `lote` IS NULL) x ON x.`id` = r.`id`
+SET r.`lote` = CONCAT('LT-', LPAD(@jc_lt + x.`n`, 4, '0'));
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`)
+SELECT 'LT', COALESCE(MAX(CAST(SUBSTRING(`lote`, 4) AS UNSIGNED)), 0), NOW(), NOW() FROM `recepciones` WHERE `lote` IS NOT NULL
+ON DUPLICATE KEY UPDATE `ultimo` = GREATEST(`secuencias`.`ultimo`, VALUES(`ultimo`)), `updated_at` = NOW();
+
+-- Movimientos anteriores: las salidas restan (una sola vez) y cada movimiento va al lote de la recepción de su orden.
+UPDATE `almacen_movimientos` SET `signo` = -1 WHERE @jc_pendiente AND `tipo` = 'Salida a despacho' AND `signo` = 1;
+UPDATE `almacen_movimientos` m JOIN `recepciones` r ON r.`orden_id` = m.`orden_id` SET m.`recepcion_id` = r.`id` WHERE m.`recepcion_id` IS NULL;
+
+-- Nombres de menú del prototipo (una sola vez).
+UPDATE `modulos` SET `nombre` = 'Recepción e inspección', `updated_at` = NOW() WHERE @jc_pendiente AND `clave` = 'recepcion';
+UPDATE `modulos` SET `nombre` = 'Almacén e inventario', `updated_at` = NOW() WHERE @jc_pendiente AND `clave` = 'almacen';
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_19_100100_datos_iniciales_f2_3', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_19_100100_datos_iniciales_f2_3');
 
 -- =============================================================================
 -- Cache de la aplicacion
@@ -3547,7 +3670,7 @@ SET SQL_SAFE_UPDATES = @jc_safe_updates;
 -- Los conteos de datos son los de una base nueva; si ya se agregaron o
 -- cambiaron registros desde la aplicacion, pueden ser distintos.
 -- =============================================================================
-SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 69 AS esperado
+SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 72 AS esperado
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
@@ -3556,14 +3679,14 @@ WHERE TABLE_SCHEMA = DATABASE()
     'chat_hilos', 'chat_mensajes', 'compradores', 'comunicados', 'configuracion', 'consentimientos',
     'contraofertas', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'direcciones_entrega', 'dispositivos', 'empresa_documentos',
     'envios', 'evaluacion_criterios', 'fabricante_evaluaciones', 'fabricantes', 'failed_jobs', 'favoritos',
-    'feriados', 'incidencias', 'invitaciones', 'job_batches', 'jobs', 'migrations',
+    'feriados', 'incidencias', 'inspeccion_puntos', 'inspecciones', 'invitaciones', 'job_batches', 'jobs', 'migrations',
     'modulos', 'muestras', 'notificaciones', 'orden_evidencias', 'orden_hitos', 'orden_terminos',
     'ordenes', 'ordenes_compra_nacionales', 'pagos_fabricante', 'password_reset_tokens', 'personal_access_tokens', 'planes',
-    'preferencias_notificacion', 'premios', 'primeros_pasos', 'producto_imagenes', 'producto_variantes', 'producto_vistas',
+    'preferencias_notificacion', 'premios', 'primeros_pasos', 'producto_imagenes', 'producto_variantes', 'producto_vistas', 'puntos_control',
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_documento',
     'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 27 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 29 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 48 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 142 FROM `rol_modulo`

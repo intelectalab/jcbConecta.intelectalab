@@ -70,7 +70,7 @@ class LogisticaFinanzasTest extends TestCase
     private function recibir(int $unidades = 600): void
     {
         $this->actuarComo('almacen');
-        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 10, 'peso_kg' => 168, 'estado' => 'Conforme',
+        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 10, 'peso_kg' => 168, 'puntos' => $this->puntosConformes(),
             'unidades' => $unidades, 'ubicacion_id' => Ubicacion::where('codigo', 'B-01')->value('id')])->assertCreated();
     }
 
@@ -79,8 +79,8 @@ class LogisticaFinanzasTest extends TestCase
         $this->despachar();
         $this->actuarComo('almacen');
         $this->postJson('/api/almacen/ingresos', ['orden_id' => $this->orden->id, 'cantidad' => 10, 'ubicacion_id' => Ubicacion::where('codigo', 'A-01')->value('id')])
-            ->assertStatus(422)->assertJsonPath('errors.orden_id.0', 'Primero registra la recepción de la orden en «Recepción y logística».');
-        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 10, 'peso_kg' => 168, 'estado' => 'Conforme',
+            ->assertStatus(422)->assertJsonPath('errors.orden_id.0', 'Primero registra la recepción de la orden en «Recepción e inspección».');
+        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 10, 'peso_kg' => 168, 'puntos' => $this->puntosConformes(),
             'unidades' => 700, 'ubicacion_id' => Ubicacion::where('codigo', 'B-01')->value('id')])->assertStatus(422)->assertJsonValidationErrors('unidades');
         $this->recibir(550);
 

@@ -17,5 +17,8 @@ return [
         'pagos-fabricante.rechazar',
         'pagos-fabricante.ajuste.aprobar',
         'pagos-fabricante.ajuste.rechazar',
+        // F2-3: ajustes y reversos del Kardex (3.4).
+        'almacen.aprobar',
+        'almacen.rechazar',
     ],
 ];

@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## F2-3 Almacén: inspección, Kardex, ajustes y reversos (11/12/2026) - sin publicar
+
+### Qué incluye
+- **Recepción e inspección:** al recibir se registran las unidades por talla y color y el control de calidad por punto. El estado se calcula. Con observaciones se abre un reclamo de JCB y, si faltan unidades, se propone un ajuste al fabricante.
+- **Puntos de control** configurables en Configuración (vienen Costuras, Tallas, Etiquetas y Empaque).
+- **Almacén e inventario:** Kardex por pedido, talla, color y lote (cada recepción es un lote LT-0001), con saldo acumulado y valor solo para la mercadería de JCB (modalidad B).
+- **Ajustes y reversos** con motivo, que aprueba otra persona con nivel «Aprobar» en Almacén. Ningún movimiento se borra.
+- Ingresos y salidas por talla y color. El menú pasa a «Recepción e inspección» y «Almacén e inventario».
+- Base de datos: 3 tablas nuevas y columnas en `recepciones` y `almacen_movimientos` (SQL sección 22 / cambio 014).
+
+Detalle: `docs/cambios/CAMBIOS_F2_3.md`.
+
 ## App móvil · APP-7 Notificaciones push (11/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

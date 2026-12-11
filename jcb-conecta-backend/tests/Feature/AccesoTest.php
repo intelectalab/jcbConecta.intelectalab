@@ -19,6 +19,8 @@ class AccesoTest extends TestCase
 
     public function test_limite_de_intentos_bloquea_el_ingreso(): void
     {
+        // E36: con el reloj fijo, el tiempo de espera es siempre 60 s aunque los intentos tarden más de un segundo.
+        $this->freezeTime();
         $this->crearUsuario(Rol::TIPO_COMPRADOR, ['email' => 'c@prueba.local']);
         for ($i = 0; $i < config('jcb.seguridad.login_max_intentos'); $i++) {
             $this->postJson('/api/auth/login', ['correo' => 'c@prueba.local', 'password' => 'mala'])->assertStatus(422);

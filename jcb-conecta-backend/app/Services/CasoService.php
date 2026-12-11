@@ -143,6 +143,27 @@ class CasoService
         return $caso;
     }
 
+    /**
+     * F2-3 (P-53): reclamo que abre JCB cuando la inspección de la recepción tiene observaciones.
+     * Lo registra el sistema en nombre de quien inspeccionó, sin pedir permiso de casos. Se llama dentro de la transacción.
+     */
+    public function abrirPorInspeccion(Orden $o, string $motivo, User $user): Caso
+    {
+        $caso = Caso::create([
+            'codigo' => $this->secuencias->caso(), 'tipo' => Caso::RECLAMO, 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id,
+            'fabricante_id' => $o->fabricante_id, 'abierto_por' => 'jcb', 'user_id' => $user->id, 'motivo' => $motivo,
+            'area_rol_id' => Rol::where('clave', Caso::AREA[Caso::RECLAMO])->value('id'),
+            'plazo_at' => DiasHabiles::sumar(now(), (int) Reglas::valor(Caso::PLAZO[Caso::RECLAMO]))->toDateString(),
+            'estado' => Caso::ABIERTO,
+        ]);
+        $this->bitacora->registrar("Abrió el caso {$caso->codigo} (Reclamo) por la inspección de {$o->codigo}", 'Reclamos y casos', $caso);
+        $texto = "Reclamo {$caso->codigo} en {$o->codigo} por la inspección de la recepción";
+        $this->notificaciones->aModulo('casos', "Nuevo caso: {$texto}", "/casos/{$caso->id}");
+        $this->avisarPartes($caso, "Nuevo caso: {$texto}", $user);
+
+        return $caso;
+    }
+
     /** Mensaje de una parte o de JCB. Se aplica el filtro de contacto, como en el chat. */
     public function responder(Caso $caso, string $texto, ?UploadedFile $adjunto, User $user): CasoMensaje
     {

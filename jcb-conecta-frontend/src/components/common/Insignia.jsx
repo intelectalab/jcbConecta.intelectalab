@@ -29,6 +29,8 @@ const TONO_POR_ESTADO = {
   Ingreso: 'exito', 'Salida a despacho': 'aviso', Despachada: 'exito',
   // Pagos al fabricante y trading (F2-2)
   Solicitado: 'aviso', 'Por pagar': 'neutro', Fabricante: 'neutro', JCB: 'info',
+  // Kardex (F2-3)
+  Ajuste: 'info', Reverso: 'neutro', 'Por aprobar': 'aviso', Revertido: 'neutro',
 }
 
 export default function Insignia({ children, tono }) {

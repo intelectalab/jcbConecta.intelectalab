@@ -55,6 +55,9 @@ return [
     'feriados.index' => ['configuracion'],
     'feriados.store' => ['configuracion'],
     'feriados.destroy' => ['configuracion'],
+    'puntos-control.index' => ['configuracion'],
+    'puntos-control.store' => ['configuracion'],
+    'puntos-control.update' => ['configuracion'],
 
     // Papelera
     'papelera.entidades' => ['papelera'],
@@ -212,6 +215,10 @@ return [
     'almacen.index' => ['almacen'],
     'almacen.ingreso' => ['almacen'],
     'almacen.salida' => ['almacen'],
+    'almacen.ajuste' => ['almacen'],
+    'almacen.revertir' => ['almacen'],
+    'almacen.aprobar' => ['almacen'],
+    'almacen.rechazar' => ['almacen'],
 
     // Embalaje y envío
     'envios.index' => ['envios'],

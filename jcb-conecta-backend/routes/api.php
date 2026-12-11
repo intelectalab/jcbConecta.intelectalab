@@ -36,6 +36,7 @@ use App\Http\Controllers\API\ReferidoController;
 use App\Http\Controllers\API\SoporteController;
 use App\Http\Controllers\API\PapeleraController;
 use App\Http\Controllers\API\PlanificacionController;
+use App\Http\Controllers\API\PuntoControlController;
 use App\Http\Controllers\API\RecepcionController;
 use App\Http\Controllers\API\RecomendacionesController;
 use App\Http\Controllers\API\RegistroController;
@@ -112,6 +113,9 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::get('feriados', [FeriadoController::class, 'index'])->name('feriados.index');
     Route::post('feriados', [FeriadoController::class, 'store'])->name('feriados.store');
     Route::delete('feriados/{id}', [FeriadoController::class, 'destroy'])->whereNumber('id')->name('feriados.destroy');
+    Route::get('puntos-control', [PuntoControlController::class, 'index'])->name('puntos-control.index');
+    Route::post('puntos-control', [PuntoControlController::class, 'store'])->name('puntos-control.store');
+    Route::patch('puntos-control/{id}', [PuntoControlController::class, 'update'])->whereNumber('id')->name('puntos-control.update');
 
     Route::get('papelera', [PapeleraController::class, 'entidades'])->name('papelera.entidades');
     Route::get('papelera/{entidad}', [PapeleraController::class, 'index'])->name('papelera.index');
@@ -276,6 +280,10 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::get('almacen', [AlmacenController::class, 'index'])->name('almacen.index');
     Route::post('almacen/ingresos', [AlmacenController::class, 'ingreso'])->name('almacen.ingreso');
     Route::post('almacen/{id}/salida', [AlmacenController::class, 'salida'])->whereNumber('id')->name('almacen.salida');
+    Route::post('almacen/ajustes', [AlmacenController::class, 'ajuste'])->name('almacen.ajuste');
+    Route::post('almacen/movimientos/{movimiento}/revertir', [AlmacenController::class, 'revertir'])->whereNumber('movimiento')->name('almacen.revertir');
+    Route::post('almacen/movimientos/{movimiento}/aprobar', [AlmacenController::class, 'aprobar'])->whereNumber('movimiento')->name('almacen.aprobar');
+    Route::post('almacen/movimientos/{movimiento}/rechazar', [AlmacenController::class, 'rechazar'])->whereNumber('movimiento')->name('almacen.rechazar');
 
     // Embalaje y envío (JCB)
     Route::get('envios', [EnvioController::class, 'index'])->name('envios.index');

@@ -8,6 +8,10 @@ const formulario = aFormData
 export const obtenerAlmacen = () => api.get('/almacen').then((r) => r.data)
 export const registrarIngreso = (datos) => api.post('/almacen/ingresos', datos).then((r) => r.data)
 export const registrarSalida = (id, datos) => api.post(`/almacen/${id}/salida`, datos).then((r) => r.data)
+export const solicitarAjusteKardex = (datos) => api.post('/almacen/ajustes', datos).then((r) => r.data)
+export const revertirMovimiento = (id, motivo) => api.post(`/almacen/movimientos/${id}/revertir`, { motivo }).then((r) => r.data)
+export const aprobarMovimiento = (id) => api.post(`/almacen/movimientos/${id}/aprobar`).then((r) => r.data)
+export const rechazarMovimiento = (id, motivo) => api.post(`/almacen/movimientos/${id}/rechazar`, { motivo }).then((r) => r.data)
 
 // Embalaje y envío
 export const listarEnvios = () => api.get('/envios').then((r) => r.data)
@@ -38,3 +42,8 @@ export const abrirEstadoCuentaPdf = () => abrirArchivo('/estado-cuenta/pdf', 'Es
 export const listarProveedores = () => api.get('/mis-proveedores').then((r) => r.data)
 export const recomprar = (orden) => api.post(`/mis-proveedores/recompra/${orden}`).then((r) => r.data)
 export const listarClientes = () => api.get('/mis-clientes').then((r) => r.data)
+
+// Puntos de control de la inspección (Configuración, F2-3)
+export const listarPuntosControl = () => api.get('/puntos-control').then((r) => r.data)
+export const agregarPuntoControl = (datos) => api.post('/puntos-control', datos).then((r) => r.data)
+export const cambiarPuntoControl = (id, datos) => api.patch(`/puntos-control/${id}`, datos).then((r) => r.data)

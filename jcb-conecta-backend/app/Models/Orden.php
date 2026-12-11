@@ -203,7 +203,7 @@ class Orden extends Model
     {
         $m = $this->relationLoaded('movimientos') ? $this->movimientos : $this->movimientos()->get();
 
-        return (int) $m->sum(fn ($x) => $x->tipo === AlmacenMovimiento::INGRESO ? $x->cantidad : -$x->cantidad);
+        return (int) $m->sum(fn (AlmacenMovimiento $x) => $x->efecto());
     }
 
     /** Pagado al fabricante. Usa los pagos cargados si los hay. */

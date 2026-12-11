@@ -498,7 +498,7 @@ export default {
   },
 
   configuracion: {
-    proposito: 'Aquí ajustas los parámetros que usa la plataforma: comisiones e impuesto, filtro del chat, costeo, precios por volumen, reglas de operación, plazos de reclamos y feriados.',
+    proposito: 'Aquí ajustas los parámetros que usa la plataforma: comisiones e impuesto, filtro del chat, costeo, precios por volumen, reglas de operación, plazos de reclamos, feriados y puntos de control de la inspección.',
     tareas: [
       {
         titulo: 'Cambiar un parámetro',
@@ -531,6 +531,15 @@ export default {
           'Haz clic en el ícono de la papelera.',
         ],
       },
+      {
+        titulo: 'Configurar los puntos de control de la inspección',
+        pasos: [
+          'Ubica la tarjeta «Puntos de control de la inspección».',
+          'Para agregar uno, escribe el nombre y qué se revisa, y haz clic en «Agregar».',
+          'Con las flechas cambias el orden en que aparecen al inspeccionar.',
+          'Con el interruptor lo activas o desactivas.',
+        ],
+      },
     ],
     preguntas: [
       {
@@ -552,6 +561,10 @@ export default {
       {
         pregunta: '¿Qué hace «Filtrar datos de contacto»?',
         respuesta: 'Retiene los mensajes del chat que tienen teléfonos, correos, redes o enlaces y los envía a revisión antes de publicarlos.',
+      },
+      {
+        pregunta: '¿Por qué no puedo borrar un punto de control?',
+        respuesta: 'Para no perder la historia: se desactiva y deja de pedirse en las inspecciones nuevas. Las inspecciones ya hechas guardan el nombre que tenía. Debe quedar al menos uno activo.',
       },
     ],
   },

@@ -55,6 +55,9 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | App móvil APP-3 Comercial del fabricante | `cambios/CAMBIOS_APP_3.md` | `capturas/app-3` |
 | App móvil APP-4 Operación | `cambios/CAMBIOS_APP_4.md` | `capturas/app-4` |
 | App móvil APP-5 Cuenta y red | `cambios/CAMBIOS_APP_5.md` | `capturas/app-5` |
+| App móvil APP-6 Requisitos de tiendas | `cambios/CAMBIOS_APP_6.md` | `capturas/app-6` |
+| App móvil APP-7 Notificaciones push | `cambios/CAMBIOS_APP_7.md` | `capturas/app-7` |
+| F2-3 Almacén: inspección, Kardex, ajustes y reversos | `cambios/CAMBIOS_F2_3.md` | `capturas/f2-3` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

@@ -1,6 +1,6 @@
 # JCB CONECTA · Análisis de la Fase 2
 
-Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`) y F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`); siguen F2-3 a F2-6.
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) y F2-3 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md`); siguen F2-4 a F2-6.
 
 ## Decisiones aprobadas
 

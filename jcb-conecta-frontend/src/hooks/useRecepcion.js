@@ -4,7 +4,7 @@ import { listarRecepcion, registrarRecepcion } from '../services/ordenes'
 import { erroresCampos, mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
-/** Recepción y logística: lista y registro de la recepción. registrar devuelve { ok, errores }. */
+/** Recepción e inspección (F2-3): lista y registro de la recepción. registrar devuelve { ok, errores }. */
 export default function useRecepcion() {
   const lista = useRecurso(listarRecepcion)
   const registrar = useCallback(async (id, datos) => {

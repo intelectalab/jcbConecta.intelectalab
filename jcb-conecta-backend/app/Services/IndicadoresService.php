@@ -55,7 +55,7 @@ class IndicadoresService
     }
 
     /**
-     * Recepción y logística sobre un conjunto de órdenes:
+     * Recepción e inspección sobre un conjunto de órdenes:
      *  - Por recibir: despachadas desde Gamarra (etapa 4).  - En almacén: recibidas en JCB (etapa 5).
      *  - Entregadas: etapa 6.  - Con observaciones: recepciones registradas "Con observaciones".
      */
@@ -73,11 +73,11 @@ class IndicadoresService
      * Almacén sobre las órdenes con movimientos (con movimientos cargados):
      *  - Unidades en almacén: suma de (ingresos - salidas) por orden.
      *  - Órdenes con mercadería: órdenes con saldo mayor a 0.
-     *  - Movimientos: ingresos + salidas (se informan por separado).
+     *  - Movimientos: ingresos + salidas aplicados (se informan por separado). Ajustes y reversos cuentan en el saldo (F2-3).
      */
     public function almacen(Collection $ordenes): array
     {
-        $movs = $ordenes->flatMap->movimientos;
+        $movs = $ordenes->flatMap->movimientos->where('estado', \App\Models\AlmacenMovimiento::APLICADO);
 
         return [
             'unidades' => (int) $ordenes->sum(fn ($o) => $o->saldoAlmacen()),

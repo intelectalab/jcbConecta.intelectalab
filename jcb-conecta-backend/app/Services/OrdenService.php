@@ -28,7 +28,7 @@ class OrdenService
         private readonly BitacoraService $bitacora,
         private readonly NotificacionService $notificaciones,
         private readonly FiltroContactoService $filtro,
-        private readonly AlmacenService $almacen,
+        private readonly SecuenciaService $secuencias,
     ) {}
 
     public function visiblesPara(User $user): Builder
@@ -69,7 +69,7 @@ class OrdenService
         $error = match (true) {
             $o->estaCancelada() => 'La orden está cancelada.',
             $numero === 1 => 'Este hito se registra al vincular el anticipo en ADVANCE CONTROL.',
-            $numero === 5 => 'Este hito se registra al registrar la recepción en «Recepción y logística».',
+            $numero === 5 => 'Este hito se registra al registrar la recepción en «Recepción e inspección».',
             $numero === 6 => 'La entrega se registra con la fecha de entrega de la ficha de envío, en «Embalaje y envío» (P-20).',
             in_array($numero, [2, 3, 4], true) && $parte === 'comprador' => 'Este hito lo reporta el fabricante.',
             $parte === null && ! $user->puedeUsarModulo('ordenes') => 'No tienes permiso para registrar hitos.',
@@ -130,19 +130,23 @@ class OrdenService
     }
 
     /** Recepción en el almacén de JCB: marca el hito 5 (P-18). */
-    public function registrarRecepcion(Orden $o, array $d, User $user): Recepcion
+    /**
+     * Recepción en el almacén de JCB: crea el lote (P-54) y marca el hito 5 (P-18).
+     * $completar corre dentro de la misma transacción: inspección e ingreso al almacén (F2-3, InspeccionService).
+     */
+    public function registrarRecepcion(Orden $o, array $d, User $user, ?\Closure $completar = null): Recepcion
     {
         if ($o->hito_actual !== 4) {
             throw ValidationException::withMessages(['orden' => 'Solo se recibe una orden despachada desde Gamarra.']);
         }
-        $r = DB::transaction(function () use ($o, $d, $user) {
-            $unidades = (int) $d['unidades'];
-            $ubicacion = (int) $d['ubicacion_id'];
-            unset($d['unidades'], $d['ubicacion_id']);
-            $r = $o->recepcion()->create($d + ['registrado_por' => $user->id]);
-            $this->bitacora->registrar("Registró la recepción de {$o->codigo} ({$r->estado}, {$r->bultos} bultos)", 'Recepción', $o);
-            // La misma acción crea el ingreso al almacén (P-18).
-            $this->almacen->ingreso($o, $unidades, $ubicacion, "Recepción {$r->estado}", $user);
+        $r = DB::transaction(function () use ($o, $d, $user, $completar) {
+            $r = $o->recepcion()->create($d + ['registrado_por' => $user->id,
+                'lote' => 'LT-'.str_pad((string) $this->secuencias->siguiente('LT'), 4, '0', STR_PAD_LEFT)]);
+            $o->setRelation('recepcion', $r);
+            $this->bitacora->registrar("Registró la recepción de {$o->codigo} ({$r->estado}, {$r->bultos} bultos, lote {$r->lote})", 'Recepción', $o);
+            if ($completar) {
+                $completar($r);
+            }
 
             return $r;
         });

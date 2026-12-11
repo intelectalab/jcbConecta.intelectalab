@@ -33,4 +33,11 @@ abstract class TestCase extends BaseTestCase
 
         return $user;
     }
+
+    /** F2-3: resultado «conforme» para cada punto de control activo de la inspección. */
+    protected function puntosConformes(): array
+    {
+        return \App\Models\PuntoControl::where('activo', true)->pluck('id')
+            ->map(fn ($id) => ['punto_control_id' => $id, 'conforme' => true])->all();
+    }
 }

@@ -110,7 +110,7 @@ class OrdenesTest extends TestCase
         $this->actuarComo('almacen');
         $this->getJson('/api/recepcion')->assertOk()->assertJsonPath('indicadores.por_recibir', 1);
         $ubicacion = Ubicacion::where('codigo', 'A-01')->value('id');
-        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 12, 'peso_kg' => 170.5, 'estado' => 'Conforme',
+        $this->postJson("/api/recepcion/{$this->orden->id}", ['fecha' => today()->toDateString(), 'bultos' => 12, 'peso_kg' => 170.5, 'puntos' => $this->puntosConformes(),
             'unidades' => 600, 'ubicacion_id' => $ubicacion])->assertCreated();
         $this->assertSame(600, $this->orden->fresh()->saldoAlmacen(), 'La recepción crea el ingreso al almacén (P-18).');
         $this->assertSame(5, $this->orden->fresh()->hito_actual);

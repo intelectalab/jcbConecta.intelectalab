@@ -2333,3 +2333,147 @@ SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DA
 
 -- 21.3 Reversión (los teléfonos registrados se pierden; vuelven a registrarse al ingresar en la app)
 -- DROP TABLE dispositivos;
+
+-- =====================================================================================
+-- 22. F2-3 Almacén: inspección, Kardex, ajustes y reversos (P-53, P-54, P-47; flujo 3.4) (11/12/2026)
+--     Migraciones: 2026_12_19_100000_crear_almacen_f2_3 y 2026_12_19_100100_datos_iniciales_f2_3.
+--     - puntos_control: lista configurable de la inspección (Configuración). No se borran: se desactivan.
+--     - inspecciones / inspeccion_puntos: una inspección por recepción, con unidades recibidas y resultado por punto.
+--       Con diferencia o un punto no conforme queda «Con observaciones», abre un reclamo de JCB y, si faltan unidades,
+--       propone un ajuste al fabricante (ajustes_fabricante, origen «Inspección»).
+--     - recepciones.lote: cada recepción es un lote del Kardex (LT-0001).
+--     - almacen_movimientos: variante (color, talla), lote, signo (+1/−1), estado (Aplicado, Por aprobar, Rechazado),
+--       motivo y reverso. Saldo = suma de signo × cantidad de los aplicados. Nada se borra.
+--     - Menú: «Recepción e inspección» y «Almacén e inventario».
+-- =====================================================================================
+
+-- 22.1 Cambio
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+
+CREATE TABLE IF NOT EXISTS `puntos_control` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Qué se revisa',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `puntos_control_nombre_unique` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspecciones` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `recepcion_id` bigint unsigned NOT NULL,
+  `orden_id` bigint unsigned NOT NULL,
+  `unidades_esperadas` int unsigned NOT NULL COMMENT 'Cantidad de la orden',
+  `unidades_recibidas` int unsigned NOT NULL,
+  `diferencia` int NOT NULL COMMENT 'Recibidas − esperadas (negativo = faltan)',
+  `estado` enum('Conforme','Con observaciones') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `responsable_id` bigint unsigned DEFAULT NULL,
+  `ajuste_fabricante_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: ajuste sugerido al saldo del fabricante',
+  `caso_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: caso abierto por la inspección',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `inspecciones_recepcion_id_unique` (`recepcion_id`),
+  KEY `inspecciones_orden_id_foreign` (`orden_id`),
+  KEY `inspecciones_responsable_id_foreign` (`responsable_id`),
+  KEY `inspecciones_ajuste_fabricante_id_foreign` (`ajuste_fabricante_id`),
+  KEY `inspecciones_caso_id_foreign` (`caso_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspeccion_puntos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `inspeccion_id` bigint unsigned NOT NULL,
+  `punto_control_id` bigint unsigned DEFAULT NULL,
+  `nombre` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Nombre del punto al momento de inspeccionar',
+  `conforme` tinyint(1) NOT NULL,
+  `nota` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `inspeccion_puntos_inspeccion_id_foreign` (`inspeccion_id`),
+  KEY `inspeccion_puntos_punto_control_id_foreign` (`punto_control_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `recepciones`
+  ADD COLUMN `lote` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'P-54: lote del Kardex (LT-0001)' AFTER `orden_id`,
+  ADD UNIQUE KEY `recepciones_lote_unique` (`lote`);
+
+ALTER TABLE `almacen_movimientos`
+  MODIFY `tipo` enum('Ingreso','Salida a despacho','Ajuste','Reverso') COLLATE utf8mb4_unicode_ci NOT NULL,
+  ADD COLUMN `color` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'P-54: variante' AFTER `tipo`,
+  ADD COLUMN `talla` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `color`,
+  ADD COLUMN `recepcion_id` bigint unsigned DEFAULT NULL COMMENT 'P-54: lote' AFTER `talla`,
+  ADD COLUMN `signo` tinyint NOT NULL DEFAULT '1' COMMENT '+1 entra, −1 sale' AFTER `cantidad`,
+  ADD COLUMN `estado` enum('Aplicado','Por aprobar','Rechazado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Aplicado' COMMENT 'Ajustes y reversos esperan la aprobación; solo los aplicados cuentan en el saldo' AFTER `signo`,
+  ADD COLUMN `motivo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Ajustes y reversos' AFTER `detalle`,
+  ADD COLUMN `revierte_id` bigint unsigned DEFAULT NULL COMMENT 'Movimiento que este reverso anula' AFTER `motivo`,
+  ADD COLUMN `decidido_por` bigint unsigned DEFAULT NULL AFTER `registrado_por`,
+  ADD COLUMN `decidido_at` timestamp NULL DEFAULT NULL AFTER `decidido_por`,
+  ADD COLUMN `motivo_rechazo` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `decidido_at`,
+  ADD INDEX `almacen_movimientos_orden_id_color_talla_index` (`orden_id`, `color`, `talla`),
+  ADD CONSTRAINT `almacen_movimientos_recepcion_id_foreign` FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `almacen_movimientos_revierte_id_foreign` FOREIGN KEY (`revierte_id`) REFERENCES `almacen_movimientos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `almacen_movimientos_decidido_por_foreign` FOREIGN KEY (`decidido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `inspecciones`
+  ADD CONSTRAINT `inspecciones_ajuste_fabricante_id_foreign` FOREIGN KEY (`ajuste_fabricante_id`) REFERENCES `ajustes_fabricante` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `inspecciones_caso_id_foreign` FOREIGN KEY (`caso_id`) REFERENCES `casos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `inspecciones_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`),
+  ADD CONSTRAINT `inspecciones_recepcion_id_foreign` FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `inspecciones_responsable_id_foreign` FOREIGN KEY (`responsable_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `inspeccion_puntos`
+  ADD CONSTRAINT `inspeccion_puntos_inspeccion_id_foreign` FOREIGN KEY (`inspeccion_id`) REFERENCES `inspecciones` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `inspeccion_puntos_punto_control_id_foreign` FOREIGN KEY (`punto_control_id`) REFERENCES `puntos_control` (`id`) ON DELETE SET NULL;
+
+-- Puntos de control iniciales, solo si la lista está vacía.
+INSERT INTO `puntos_control` (`nombre`, `descripcion`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT x.`nombre`, x.`descripcion`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Costuras' AS `nombre`, 'Puntadas parejas, sin hilos sueltos ni costuras abiertas.' AS `descripcion`, 1 AS `orden`
+    UNION ALL SELECT 'Tallas', 'Medidas y etiqueta de talla según la ficha del producto.', 2
+    UNION ALL SELECT 'Etiquetas', 'Etiquetas de marca, composición y cuidado completas y legibles.', 3
+    UNION ALL SELECT 'Empaque', 'Prendas dobladas, embolsadas y en cajas rotuladas sin daños.', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `puntos_control`);
+
+-- Lote (LT-0001) para las recepciones que no lo tienen, en orden de registro.
+SET @jc_lt = (SELECT COALESCE(MAX(`ultimo`), 0) FROM `secuencias` WHERE `clave` = 'LT');
+UPDATE `recepciones` r
+JOIN (SELECT `id`, ROW_NUMBER() OVER (ORDER BY `id`) AS `n` FROM `recepciones` WHERE `lote` IS NULL) x ON x.`id` = r.`id`
+SET r.`lote` = CONCAT('LT-', LPAD(@jc_lt + x.`n`, 4, '0'));
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`)
+SELECT 'LT', COALESCE(MAX(CAST(SUBSTRING(`lote`, 4) AS UNSIGNED)), 0), NOW(), NOW() FROM `recepciones` WHERE `lote` IS NOT NULL
+ON DUPLICATE KEY UPDATE `ultimo` = GREATEST(`secuencias`.`ultimo`, VALUES(`ultimo`)), `updated_at` = NOW();
+
+-- Movimientos anteriores: las salidas restan () y cada movimiento va al lote de la recepción de su orden.
+UPDATE `almacen_movimientos` SET `signo` = -1 WHERE `tipo` = 'Salida a despacho' AND `signo` = 1;
+UPDATE `almacen_movimientos` m JOIN `recepciones` r ON r.`orden_id` = m.`orden_id` SET m.`recepcion_id` = r.`id` WHERE m.`recepcion_id` IS NULL;
+
+-- Nombres de menú del prototipo ().
+UPDATE `modulos` SET `nombre` = 'Recepción e inspección', `updated_at` = NOW() WHERE `clave` = 'recepcion';
+UPDATE `modulos` SET `nombre` = 'Almacén e inventario', `updated_at` = NOW() WHERE `clave` = 'almacen';
+
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 22.2 Verificación (esperado: 3 tablas, 4 puntos de control activos, ninguna recepción sin lote, ninguna salida con signo +1)
+SELECT COUNT(*) AS tablas FROM information_schema.tables
+ WHERE table_schema = DATABASE() AND table_name IN ('puntos_control','inspecciones','inspeccion_puntos');
+SELECT COUNT(*) AS puntos_activos FROM puntos_control WHERE activo = 1;
+SELECT COUNT(*) AS recepciones_sin_lote FROM recepciones WHERE lote IS NULL;
+SELECT COUNT(*) AS salidas_mal_signo FROM almacen_movimientos WHERE tipo = 'Salida a despacho' AND signo = 1;
+
+-- 22.3 Reversión (las inspecciones, ajustes y reversos registrados después se pierden: respaldar antes)
+-- SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+-- UPDATE modulos SET nombre = 'Recepción y logística' WHERE clave = 'recepcion';
+-- UPDATE modulos SET nombre = 'Almacén' WHERE clave = 'almacen';
+-- DELETE FROM almacen_movimientos WHERE tipo IN ('Ajuste','Reverso');
+-- ALTER TABLE almacen_movimientos DROP FOREIGN KEY almacen_movimientos_recepcion_id_foreign, DROP FOREIGN KEY almacen_movimientos_revierte_id_foreign,
+--   DROP FOREIGN KEY almacen_movimientos_decidido_por_foreign, DROP INDEX almacen_movimientos_orden_id_color_talla_index,
+--   DROP COLUMN color, DROP COLUMN talla, DROP COLUMN recepcion_id, DROP COLUMN signo, DROP COLUMN estado, DROP COLUMN motivo,
+--   DROP COLUMN revierte_id, DROP COLUMN decidido_por, DROP COLUMN decidido_at, DROP COLUMN motivo_rechazo,
+--   MODIFY tipo enum('Ingreso','Salida a despacho') NOT NULL;
+-- DROP TABLE inspeccion_puntos; DROP TABLE inspecciones; ALTER TABLE recepciones DROP COLUMN lote; DROP TABLE puntos_control;
+-- DELETE FROM secuencias WHERE clave = 'LT';
+-- SET SQL_SAFE_UPDATES = @safe_updates_previo;
