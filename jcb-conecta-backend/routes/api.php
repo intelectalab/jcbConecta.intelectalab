@@ -55,6 +55,7 @@ Route::middleware(['permiso'])->group(function () {
         Route::get('registro/opciones', [RegistroController::class, 'opciones'])->name('registro.opciones');
         Route::get('registro/invitacion/{token}', [RegistroController::class, 'invitacion'])->name('registro.invitacion');
         Route::post('registro', [RegistroController::class, 'store'])->name('registro.store');
+        Route::get('publico/privacidad', [CuentaController::class, 'privacidadPublica'])->name('publico.privacidad');
     });
 });
 
@@ -90,6 +91,8 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::delete('dos-pasos', [CuentaController::class, 'desactivarDosPasos'])->name('dos-pasos.desactivar');
         Route::get('privacidad', [CuentaController::class, 'privacidad'])->name('privacidad');
         Route::post('privacidad', [CuentaController::class, 'aceptarPrivacidad'])->name('privacidad.aceptar');
+        Route::get('eliminar', [CuentaController::class, 'estadoEliminacion'])->name('eliminar.estado');
+        Route::delete('/', [CuentaController::class, 'eliminar'])->middleware('throttle:publica')->name('eliminar');
     });
 
     Route::prefix('equipo')->name('equipo.')->group(function () {

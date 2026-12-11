@@ -1129,4 +1129,69 @@ void main() {
       expect(find.text('Falta adjuntar: Ficha RUC.'), findsOneWidget);
     });
   });
+
+  group('APP-6 Requisitos de tiendas', () {
+    Future<void> irASeguridad(WidgetTester tester) async {
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Mi cuenta y seguridad'));
+      await tester.tap(find.text('Mi cuenta y seguridad'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Seguridad'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Eliminar mi cuenta'));
+    }
+
+    testWidgets('eliminar cuenta: con pendientes dice qué falta cerrar y no deja eliminar', (tester) async {
+      await abrirApp(tester, {
+        ...apiCuenta(),
+        'GET /cuenta/eliminar': (200, {
+          'puede': false,
+          'pendientes': [
+            {'clave': 'ordenes', 'cantidad': 2, 'texto': 'órdenes en curso'},
+            {'clave': 'anticipos', 'cantidad': 1, 'texto': 'anticipos sin aplicar ni devolver'},
+          ],
+        }),
+      }, token: 't-1');
+      await irASeguridad(tester);
+      expect(find.text('Antes de eliminarla debes cerrar:'), findsOneWidget);
+      expect(find.text('• 2 órdenes en curso'), findsOneWidget);
+      expect(find.text('• 1 anticipos sin aplicar ni devolver'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Eliminar mi cuenta')).onPressed, isNull);
+    });
+
+    testWidgets('eliminar cuenta: pide contraseña y ELIMINAR, y vuelve al ingreso', (tester) async {
+      final api = await abrirApp(tester, apiCuenta(), token: 't-1');
+      await irASeguridad(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Eliminar mi cuenta'));
+      await tester.pumpAndSettle();
+      final eliminar = find.widgetWithText(FilledButton, 'Eliminar definitivamente');
+      await tester.enterText(find.widgetWithText(TextField, 'Confirma con tu contraseña'), 'Clave#2026x');
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe ELIMINAR'), 'ELIMINA');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(eliminar).onPressed, isNull);
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe ELIMINAR'), 'ELIMINAR');
+      await tester.pumpAndSettle();
+      await tester.tap(eliminar);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'DELETE' && p.path == '/cuenta').data, {'password': 'Clave#2026x', 'confirmacion': 'ELIMINAR'});
+      expect(api.recibio('POST /auth/logout'), isFalse);
+      expect(find.text('Tu cuenta fue eliminada. Se cerraron todas tus sesiones.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
+    });
+
+    testWidgets('política de privacidad pública: se abre desde el ingreso sin sesión', (tester) async {
+      await abrirApp(tester, apiRegistro());
+      await tester.ensureVisible(find.text('Política de privacidad'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Política de privacidad'));
+      await tester.pumpAndSettle();
+      expect(find.text('Política de privacidad de JCB CONECTA'), findsOneWidget);
+      expect(find.text('Borrador en revisión por JCB.'), findsOneWidget);
+      expect(find.text('8. Cómo eliminar tu cuenta'), findsOneWidget);
+      await tester.binding.handlePopRoute(); // botón atrás de Android
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'Ingresar'), findsOneWidget);
+    });
+  });
 }

@@ -106,7 +106,7 @@ export default function Registro() {
           </div>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={r.acepta} onChange={(e) => r.setAcepta(e.target.checked)} />
-            <span>Acepto los términos de uso, la política de privacidad y las reglas de la plataforma (chat protegido, anticipos y TRADE PROTECT).</span>
+            <span>Acepto los términos de uso, la <a className="text-primario hover:underline" href="/privacidad" target="_blank" rel="noreferrer">política de privacidad</a> y las reglas de la plataforma (chat protegido, anticipos y TRADE PROTECT).</span>
           </label>
         </div>
       )}

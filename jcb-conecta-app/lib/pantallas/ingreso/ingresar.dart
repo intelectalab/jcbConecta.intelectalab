@@ -208,6 +208,11 @@ class _PantallaIngresarState extends ConsumerState<PantallaIngresar> {
           onPressed: () => context.push(Rutas.registro),
           child: const Text('Crear cuenta'),
         ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => context.push(Rutas.privacidad),
+          child: Text('Política de privacidad', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+        ),
       ]);
 
   Widget _segundoPaso(TextTheme t) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

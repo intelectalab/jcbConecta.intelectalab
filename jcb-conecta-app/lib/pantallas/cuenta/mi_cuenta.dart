@@ -45,7 +45,10 @@ class PantallaMiCuenta extends ConsumerWidget {
             await ref.read(miEmpresaProvider.future);
           }),
           pestana(const [_Notificaciones()], () => ref.refresh(preferenciasProvider.future)),
-          pestana(const [_CambiarPassword(), _DosPasos(), _Sesiones()], () => ref.refresh(sesionesProvider.future)),
+          pestana(const [_CambiarPassword(), _DosPasos(), _Sesiones(), _EliminarCuenta()], () {
+            ref.invalidate(eliminacionProvider);
+            return ref.refresh(sesionesProvider.future);
+          }),
           if (comprador) pestana(const [_Direcciones()], () => ref.refresh(direccionesProvider.future)),
           pestana(const [_PlanActual()], () => ref.refresh(miEmpresaProvider.future)),
         ]),
@@ -665,6 +668,91 @@ class _PlanActual extends ConsumerWidget {
   }
 }
 
+// ---------- Eliminar cuenta (P-79) ----------
+
+/// Eliminar la cuenta de la empresa (EliminarCuenta.jsx): borrado lógico, se conservan los trabajos anteriores.
+class _EliminarCuenta extends ConsumerWidget {
+  const _EliminarCuenta();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final estado = ref.watch(eliminacionProvider).value;
+    if (estado == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return TarjetaSeccion(titulo: 'Eliminar mi cuenta', hijos: [
+      Text(
+        'Tu empresa deja de mostrarse y ya no podrás ingresar. Se conservan las órdenes, pagos y conversaciones de los trabajos que hiciste, como indica la política de privacidad.',
+        style: t.bodySmall?.copyWith(color: Colores.textoSuave),
+      ),
+      if (!estado.puede) ...[
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colores.superficieAlt, borderRadius: BorderRadius.circular(8)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Antes de eliminarla debes cerrar:', style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            for (final p in estado.pendientes) Text('• $p', style: t.bodySmall),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colores.peligro),
+          onPressed: estado.puede ? () => _confirmar(context, ref) : null,
+          child: const Text('Eliminar mi cuenta'),
+        ),
+      ),
+    ]);
+  }
+
+  Future<void> _confirmar(BuildContext context, WidgetRef ref) async {
+    final password = TextEditingController();
+    final palabra = TextEditingController();
+    final si = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: const Text('Eliminar mi cuenta'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Esta acción no se puede deshacer desde la plataforma. Se cerrarán todas tus sesiones, también las de la web.'),
+              const SizedBox(height: 12),
+              TextField(controller: password, obscureText: true, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Confirma con tu contraseña')),
+              const SizedBox(height: 8),
+              TextField(
+                controller: palabra,
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (_) => set(() {}),
+                decoration: const InputDecoration(labelText: 'Escribe ELIMINAR'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colores.peligro),
+              onPressed: password.text.isEmpty || palabra.text.trim() != 'ELIMINAR' ? null : () => Navigator.of(d).pop(true),
+              child: const Text('Eliminar definitivamente'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final clave = password.text;
+    final texto = palabra.text.trim();
+    if (si != true || !context.mounted) return;
+    // Si sale bien, la app vuelve al ingreso y allí se muestra el mensaje.
+    try {
+      await ref.read(cuentaProvider).eliminarCuenta(clave, texto);
+    } catch (e) {
+      if (context.mounted) avisar(context, mensajeError(e), error: true);
+    }
+  }
+}
+
 // ---------- Privacidad ----------
 
 class _Privacidad extends ConsumerWidget {
@@ -682,6 +770,7 @@ class _Privacidad extends ConsumerWidget {
         Text(datos.texto, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
+          TextButton(onPressed: () => context.push(Rutas.privacidad), child: const Text('Leer la política completa')),
           if (datos.aceptadoAt == null) FilledButton(onPressed: () => ejecutar(context, () => ref.read(cuentaProvider).aceptarPrivacidad()), child: const Text('Aceptar la política')),
           if (tieneAyuda)
             OutlinedButton(

@@ -47,7 +47,10 @@ class SesionNotifier extends Notifier<EstadoSesion> with WidgetsBindingObserver 
 
   @override
   EstadoSesion build() {
-    _avisos = ref.read(avisosSesionProvider).finalizada.listen((m) => _terminar(m));
+    // Un 401 que llega cuando la sesión ya terminó (por ejemplo, justo después de eliminar la cuenta) no cambia el aviso.
+    _avisos = ref.read(avisosSesionProvider).finalizada.listen((m) {
+      if (state.restaurando || state.usuario != null) _terminar(m);
+    });
     WidgetsBinding.instance.addObserver(this);
     ref.onDispose(() {
       _avisos?.cancel();
@@ -109,6 +112,13 @@ class SesionNotifier extends Notifier<EstadoSesion> with WidgetsBindingObserver 
       // la sesión puede haber vencido
     }
     await _terminar(null);
+  }
+
+  /// La API ya cerró la sesión (por ejemplo, al eliminar la cuenta): solo se borra en el teléfono.
+  Future<void> olvidar(String aviso) async {
+    _reloj?.cancel();
+    state = EstadoSesion(restaurando: false, aviso: aviso);
+    await ref.read(almacenProvider).borrar();
   }
 
   /// Vuelve a leer el usuario (después de cambiar el nombre o la verificación en dos pasos).

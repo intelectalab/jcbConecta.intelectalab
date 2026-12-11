@@ -69,10 +69,8 @@
 		<key>UIStatusBarHidden</key>
 		<false/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Para elegir las fotos y el video de tus productos.</string>
+	<string>JCB CONECTA usa tus fotos solo cuando eliges adjuntar las fotos o el video de tus productos.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Para tomar fotos de tus productos.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Para grabar el video de tus productos con sonido.</string>
+	<string>JCB CONECTA usa la cámara solo cuando eliges tomar una foto de tus productos.</string>
 </dict>
 </plist>

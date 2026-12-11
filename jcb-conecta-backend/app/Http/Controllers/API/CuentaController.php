@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Consentimiento;
 use App\Services\BitacoraService;
 use App\Services\DosPasosService;
+use App\Services\EliminarCuentaService;
 use App\Services\NotificacionService;
 use App\Services\SesionService;
 use App\Support\ReglasContrasena;
@@ -22,6 +23,7 @@ class CuentaController extends Controller
         private readonly NotificacionService $notificaciones,
         private readonly SesionService $sesiones,
         private readonly DosPasosService $dosPasos,
+        private readonly EliminarCuentaService $eliminacion,
     ) {}
 
     public function actualizarPerfil(Request $request): JsonResponse
@@ -141,5 +143,44 @@ class CuentaController extends Controller
         }
 
         return response()->json(['message' => 'Política de privacidad aceptada.', 'aceptado_at' => $consentimiento->aceptado_at]);
+    }
+
+    /** P-79: qué falta cerrar antes de eliminar la cuenta. */
+    public function estadoEliminacion(Request $request): JsonResponse
+    {
+        $pendientes = $this->eliminacion->pendientes($request->user());
+
+        return response()->json(['puede' => $pendientes === [], 'pendientes' => $pendientes]);
+    }
+
+    /** P-79: elimina la cuenta con borrado lógico (se conservan los trabajos anteriores). */
+    public function eliminar(Request $request): JsonResponse
+    {
+        $request->validate([
+            'password' => ['required', 'current_password:sanctum'],
+            'confirmacion' => ['required', 'string', Rule::in(['ELIMINAR'])],
+        ], [
+            'password.current_password' => 'La contraseña no es correcta.',
+            'confirmacion.in' => 'Escribe ELIMINAR para confirmar.',
+            'confirmacion.required' => 'Escribe ELIMINAR para confirmar.',
+        ]);
+        $user = $request->user();
+        if ($user->esInterno()) {
+            throw ValidationException::withMessages(['password' => 'La cuenta del personal de JCB la da de baja el administrador.']);
+        }
+        $pendientes = $this->eliminacion->pendientes($user);
+        if ($pendientes !== []) {
+            $detalle = implode(', ', array_map(fn ($p) => $p['cantidad'].' '.$p['texto'], $pendientes));
+            throw ValidationException::withMessages(['password' => "No puedes eliminar tu cuenta todavía. Primero cierra: {$detalle}."]);
+        }
+        $this->eliminacion->eliminar($user);
+
+        return response()->json(['message' => 'Tu cuenta fue eliminada. Se cerraron todas tus sesiones.']);
+    }
+
+    /** P-68 y P-80: política de privacidad completa, pública (tiendas y página /privacidad). */
+    public function privacidadPublica(): JsonResponse
+    {
+        return response()->json(config('privacidad'));
     }
 }

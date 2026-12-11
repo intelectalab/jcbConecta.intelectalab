@@ -75,6 +75,46 @@ class Privacidad {
   final String? aceptadoAt;
 }
 
+/// P-79: lo que falta cerrar antes de eliminar la cuenta (GET /cuenta/eliminar).
+class EstadoEliminacion {
+  const EstadoEliminacion({required this.puede, required this.pendientes});
+
+  factory EstadoEliminacion.desdeJson(Map<String, dynamic> j) => EstadoEliminacion(
+        puede: j['puede'] == true,
+        pendientes: [
+          for (final p in (j['pendientes'] as List? ?? const []).whereType<Map<String, dynamic>>()) '${p['cantidad']} ${p['texto']}',
+        ],
+      );
+
+  final bool puede;
+  final List<String> pendientes;
+}
+
+/// P-80: política de privacidad completa (GET /publico/privacidad).
+class PoliticaPrivacidad {
+  const PoliticaPrivacidad({required this.titulo, required this.actualizada, required this.borrador, required this.secciones, required this.contacto});
+
+  factory PoliticaPrivacidad.desdeJson(Map<String, dynamic> j) {
+    final r = j['responsable'] as Map<String, dynamic>? ?? const {};
+    return PoliticaPrivacidad(
+      titulo: j['titulo'] as String? ?? 'Política de privacidad',
+      actualizada: j['actualizada'] as String?,
+      borrador: j['borrador'] == true,
+      secciones: [
+        for (final s in (j['secciones'] as List? ?? const []).whereType<Map<String, dynamic>>())
+          (titulo: s['titulo'] as String? ?? '', parrafos: [for (final p in (s['parrafos'] as List? ?? const [])) '$p']),
+      ],
+      contacto: ['${r['nombre'] ?? ''} · RUC ${r['ruc'] ?? ''}', '${r['direccion'] ?? ''} · ${r['correo'] ?? ''}'],
+    );
+  }
+
+  final String titulo;
+  final String? actualizada;
+  final bool borrador;
+  final List<({String titulo, List<String> parrafos})> secciones;
+  final List<String> contacto;
+}
+
 // ---------- Membresía ----------
 
 class Plan {

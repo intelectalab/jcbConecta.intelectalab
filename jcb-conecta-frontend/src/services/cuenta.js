@@ -11,3 +11,6 @@ export const confirmarDosPasos = (codigo) => api.post('/cuenta/dos-pasos/confirm
 export const desactivarDosPasos = (password) => api.delete('/cuenta/dos-pasos', { data: { password } }).then((r) => r.data)
 export const obtenerPrivacidad = () => api.get('/cuenta/privacidad').then((r) => r.data)
 export const aceptarPrivacidad = () => api.post('/cuenta/privacidad').then((r) => r.data)
+export const estadoEliminacion = () => api.get('/cuenta/eliminar').then((r) => r.data)
+export const eliminarCuenta = (password, confirmacion) => api.delete('/cuenta', { data: { password, confirmacion } }).then((r) => r.data)
+export const obtenerPoliticaPublica = () => api.get('/publico/privacidad').then((r) => r.data)

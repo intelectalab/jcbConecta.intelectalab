@@ -9,6 +9,8 @@ import { CONTROLES_DISENO } from './utils/marca'
 import Ingresar from './views/auth/Ingresar'
 import Registro from './views/auth/Registro'
 import Restablecer from './views/auth/Restablecer'
+import EliminarCuentaInfo from './views/publico/EliminarCuentaInfo'
+import Privacidad from './views/publico/Privacidad'
 
 // Temporal: panel de diseño del servidor de desarrollo (ver src/desarrollo). No entra en el build si la variable no está.
 const ControlesDiseno = CONTROLES_DISENO ? lazy(() => import('./desarrollo/ControlesDiseno')) : null
@@ -22,6 +24,8 @@ export default function App() {
             <Route path="/ingresar" element={<Ingresar />} />
             <Route path="/restablecer" element={<Restablecer />} />
             <Route path="/registro" element={<Registro />} />
+            <Route path="/privacidad" element={<Privacidad />} />
+            <Route path="/eliminar-cuenta" element={<EliminarCuentaInfo />} />
             <Route path="/*" element={<ProtectedRoute><AreaPrivada /></ProtectedRoute>} />
           </Routes>
           <Toaster position="top-right" toastOptions={{ duration: 4000 }} />

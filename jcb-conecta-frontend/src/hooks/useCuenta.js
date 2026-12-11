@@ -75,3 +75,20 @@ export function useDosPasos() {
     desactivar: (password, alTerminar) => formulario(async () => { avisar(await cuentaApi.desactivarDosPasos(password)); alTerminar?.(); await refrescarUsuario() }),
   }
 }
+
+/** P-79: lo que falta cerrar antes de eliminar la cuenta y la eliminación (al terminar cierra la sesión). */
+export function useEliminarCuenta() {
+  const { olvidarSesion } = useAuth()
+  const r = useRecurso(cuentaApi.estadoEliminacion)
+  const eliminar = (password, confirmacion) => formulario(async () => {
+    const respuesta = avisar(await cuentaApi.eliminarCuenta(password, confirmacion))
+    olvidarSesion()
+    return respuesta
+  })
+  return { ...r, eliminar }
+}
+
+/** P-80: política de privacidad completa (pública). */
+export function usePoliticaPrivacidad() {
+  return useRecurso(cuentaApi.obtenerPoliticaPublica)
+}

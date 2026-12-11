@@ -275,6 +275,10 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
           onChanged: (v) => setState(() => _acepta = v ?? false),
           title: const Text('Acepto los términos de uso, la política de privacidad y las reglas de la plataforma (chat protegido, anticipos y TRADE PROTECT).'),
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: () => context.push(Rutas.privacidad), child: const Text('Leer la política de privacidad')),
+        ),
       ];
 }
 

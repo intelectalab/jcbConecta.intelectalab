@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import CambiarContrasena from '../../components/cuenta/CambiarContrasena'
 import DatosEmpresa from '../../components/cuenta/DatosEmpresa'
+import EliminarCuenta from '../../components/cuenta/EliminarCuenta'
 import DireccionesEntrega from '../../components/cuenta/DireccionesEntrega'
 import PerfilUsuario from '../../components/cuenta/PerfilUsuario'
 import PlanActual from '../../components/cuenta/PlanActual'
@@ -53,6 +54,7 @@ export default function MiCuenta() {
           <div className="grid gap-4 lg:grid-cols-2">
             <CambiarContrasena alCambiar={() => setVersionSesiones((v) => v + 1)} />
             <div className="flex flex-col gap-4"><VerificacionDosPasos /><SesionesActivas key={versionSesiones} /></div>
+            {tipoEmpresa && <div className="lg:col-span-2"><EliminarCuenta /></div>}
           </div>
         )}
         {pestana === 'direcciones' && <DireccionesEntrega />}

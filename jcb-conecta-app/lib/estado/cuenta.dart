@@ -35,6 +35,18 @@ final privacidadProvider = FutureProvider.autoDispose<Privacidad>((ref) async {
   return Privacidad.desdeJson(r.data!);
 });
 
+final eliminacionProvider = FutureProvider.autoDispose<EstadoEliminacion>((ref) async {
+  ref.watch(usuarioIdProvider);
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/cuenta/eliminar');
+  return EstadoEliminacion.desdeJson(r.data!);
+});
+
+/// Pública: se ve también sin sesión (desde Ingresar y Crear cuenta).
+final politicaProvider = FutureProvider.autoDispose<PoliticaPrivacidad>((ref) async {
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/publico/privacidad');
+  return PoliticaPrivacidad.desdeJson(r.data!);
+});
+
 final membresiaProvider = FutureProvider.autoDispose<Membresia>((ref) async {
   ref.watch(usuarioIdProvider);
   final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/mi-membresia');
@@ -137,6 +149,14 @@ class AccionesCuenta {
     final r = await _dio.post<Map<String, dynamic>>('/cuenta/privacidad');
     _ref.invalidate(privacidadProvider);
     return _m(r, 'Política de privacidad aceptada.');
+  }
+
+  /// P-79: elimina la cuenta. La API ya cerró todas las sesiones: aquí solo se borra la sesión guardada.
+  Future<String> eliminarCuenta(String password, String confirmacion) async {
+    final r = await _dio.delete<Map<String, dynamic>>('/cuenta', data: {'password': password, 'confirmacion': confirmacion});
+    final mensaje = _m(r, 'Tu cuenta fue eliminada.');
+    await _ref.read(sesionProvider.notifier).olvidar(mensaje);
+    return mensaje;
   }
 
   Future<String> agregarDireccion(String nombre, String? direccion) async {

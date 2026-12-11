@@ -660,6 +660,18 @@ const miEmpresaComprador = {
   ],
 };
 
+/// GET /publico/privacidad (config/privacidad.php, resumida).
+const politicaPublica = {
+  'borrador': true,
+  'titulo': 'Política de privacidad de JCB CONECTA',
+  'actualizada': '2026-12-11',
+  'responsable': {'nombre': 'JCB Export & Import Corporation S.A.C.', 'ruc': '[RUC]', 'direccion': '[dirección]', 'correo': '[correo de privacidad]'},
+  'secciones': [
+    {'titulo': '1. Quién trata tus datos', 'parrafos': ['JCB es responsable de los datos personales que se registran en la web y en la app.']},
+    {'titulo': '8. Cómo eliminar tu cuenta', 'parrafos': ['En la app o en la web: Mi cuenta, pestaña Seguridad, «Eliminar mi cuenta».']},
+  ],
+};
+
 Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
       ...(fabricante ? apiFabricante() : apiComercial()),
       'GET /menu': (200, {
@@ -697,6 +709,9 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
       'POST /cuenta/dos-pasos/confirmar': (200, {'message': 'Verificación en dos pasos activada.'}),
       'GET /cuenta/privacidad': (200, {'version': '1', 'texto': 'Tratamos tus datos para operar la plataforma.', 'aceptado_at': null}),
       'POST /cuenta/privacidad': (200, {'message': 'Política de privacidad aceptada.', 'aceptado_at': '2026-12-11T10:00:00Z'}),
+      'GET /publico/privacidad': (200, politicaPublica),
+      'GET /cuenta/eliminar': (200, {'puede': true, 'pendientes': <Object>[]}),
+      'DELETE /cuenta': (200, {'message': 'Tu cuenta fue eliminada. Se cerraron todas tus sesiones.'}),
       'GET /mi-empresa/direcciones': (200, [
         {'id': 1, 'nombre': 'Almacén Caracas', 'direccion': 'Av. Principal 10, Caracas', 'principal': true},
       ]),
@@ -781,6 +796,7 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
 
 /// Respuestas sin sesión para crear una cuenta.
 Map<String, (int, Object?)> apiRegistro() => {
+      'GET /publico/privacidad': (200, politicaPublica),
       'GET /registro/opciones': (200, {
         'comprador': {
           'pais': 'Venezuela',

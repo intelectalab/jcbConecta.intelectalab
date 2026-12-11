@@ -34,6 +34,8 @@ return [
     'cuenta.dos-pasos.desactivar' => ['cuenta'],
     'cuenta.privacidad' => ['cuenta'],
     'cuenta.privacidad.aceptar' => ['cuenta'],
+    'cuenta.eliminar.estado' => ['cuenta'],
+    'cuenta.eliminar' => ['cuenta'],
 
     // Equipo y permisos
     'equipo.index' => ['equipo'],
@@ -62,6 +64,7 @@ return [
     'registro.opciones' => 'publica',
     'registro.invitacion' => 'publica',
     'registro.store' => 'publica',
+    'publico.privacidad' => 'publica',
 
     // Fabricantes
     'fabricantes.index' => ['fabricantes'],

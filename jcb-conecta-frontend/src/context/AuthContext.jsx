@@ -75,8 +75,11 @@ export function AuthProvider({ children }) {
 
   const refrescarUsuario = useCallback(async () => setUsuario(await authApi.yo()), [])
 
-  const valor = useMemo(() => ({ usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario }),
-    [usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario])
+  // La API ya cerró la sesión (por ejemplo, al eliminar la cuenta): solo se limpia en el navegador.
+  const olvidarSesion = useCallback(() => limpiar(), [limpiar])
+
+  const valor = useMemo(() => ({ usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario, olvidarSesion }),
+    [usuario, cargando, ingresar, verificarDosPasos, salir, refrescarUsuario, olvidarSesion])
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }

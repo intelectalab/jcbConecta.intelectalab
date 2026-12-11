@@ -49,6 +49,9 @@ export default function AuthLayout({ children, pestana, ancho = 'max-w-sm' }) {
             </nav>
           )}
           {children}
+          <p className="mt-10 text-center text-xs text-texto-suave">
+            <Link className="hover:underline" to="/privacidad">Política de privacidad</Link> · <Link className="hover:underline" to="/eliminar-cuenta">Eliminar cuenta</Link>
+          </p>
         </div>
       </main>
     </div>

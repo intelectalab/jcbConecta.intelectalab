@@ -1,6 +1,6 @@
 # Análisis · App de JCB CONECTA en Google Play y App Store (Flutter)
 
-Fecha: 10/12/2026. Estado: **aprobado (versión 2, Flutter, 10/12/2026)**. P-75 a P-77 se aprobaron con la propuesta recomendada; P-78 queda a cargo del cliente. APP-1 a APP-4 construidas el 10/12/2026 y APP-5 el 11/12/2026 (`docs/cambios/CAMBIOS_APP_1.md` a `CAMBIOS_APP_5.md`); siguen APP-6 a APP-8.
+Fecha: 10/12/2026. Estado: **aprobado (versión 2, Flutter, 10/12/2026)**. P-75 a P-77 se aprobaron con la propuesta recomendada; P-78 queda a cargo del cliente. APP-1 a APP-4 construidas el 10/12/2026, APP-5 y APP-6 el 11/12/2026 (`docs/cambios/CAMBIOS_APP_1.md` a `CAMBIOS_APP_6.md`); siguen APP-7 y APP-8.
 
 ## Historial de este análisis
 
@@ -104,6 +104,12 @@ Nuevas por el cambio a Flutter:
 - **P-76 Orden de entregas.** Propuesta: el orden de la sección 4. ¿Prefiere JCB priorizar al comprador completo (APP-2, APP-4 del comprador, APP-5) antes que al fabricante?
 - **P-77 Cambios futuros.** Propuesta: cada entrega de la web que toque pantallas del comprador o del fabricante incluye su parte en la app (2.2). ¿Se acepta que eso alargue esas entregas?
 - **P-78 Licencias de Android.** El SDK de Android de este equipo tiene licencias sin aceptar (`flutter doctor`). Aceptarlas es un paso tuyo: corre `flutter doctor --android-licenses` en una terminal y acepta las que correspondan. Sin eso, algunas compilaciones pueden fallar.
+
+Nuevas para APP-6 (respondidas el 11/12/2026):
+
+- **P-79 Eliminar cuenta.** Si la empresa tiene órdenes en curso, anticipos, pagos o reclamos abiertos, no se elimina y se le dice qué falta cerrar. Si no tiene pendientes, se elimina al momento **con borrado lógico**: el usuario y la empresa quedan dados de baja, se cierran todas sus sesiones y ya no puede ingresar, pero se conserva la información de los trabajos anteriores (órdenes, pagos, expedientes, conversaciones). La política de privacidad debe decir que esa información se conserva.
+- **P-80 Política de privacidad.** Se redacta un borrador según la Ley 29733 y lo que la app realmente recoge. Queda marcado como borrador hasta que JCB (o su abogado) lo apruebe.
+- **P-81 Enlace web para eliminar.** Página pública `/eliminar-cuenta` que explica los pasos y lleva a ingresar; en Mi cuenta de la web está el mismo botón de eliminar que en la app.
 
 ## 7. Lo que no cambia
 

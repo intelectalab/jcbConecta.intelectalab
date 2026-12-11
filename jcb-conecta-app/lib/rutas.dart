@@ -19,6 +19,7 @@ import 'pantallas/cotizaciones/muestras.dart';
 import 'pantallas/fabricante/formulario_producto.dart';
 import 'pantallas/fabricante/perfil.dart';
 import 'pantallas/ingreso/ingresar.dart';
+import 'pantallas/cuenta/politica.dart';
 import 'pantallas/ingreso/registro.dart';
 import 'pantallas/inicio/inicio.dart';
 import 'pantallas/operacion/casos.dart';
@@ -34,6 +35,7 @@ class Rutas {
   static const ingresar = '/ingresar';
   static const registro = '/registro';
   static const avisoInterno = '/aviso-interno';
+  static const privacidad = '/privacidad'; // pública, con o sin sesión
   static const inicio = '/inicio';
   static const segunda = '/explorar'; // catálogo del comprador o productos del fabricante
   static const pedidos = '/pedidos';
@@ -106,9 +108,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final sesion = ref.read(sesionProvider);
       final lugar = estado.matchedLocation;
       if (sesion.restaurando) return lugar == Rutas.cargando ? null : Rutas.cargando;
+      if (lugar == Rutas.privacidad) return null;
       final usuario = sesion.usuario;
       if (usuario == null) {
-        // Sin sesión solo se puede ingresar o crear una cuenta.
+        // Sin sesión solo se puede ingresar, crear una cuenta o leer la política de privacidad.
         return lugar == Rutas.ingresar || lugar == Rutas.avisoInterno || lugar == Rutas.registro ? null : Rutas.ingresar;
       }
       // P-63: la app es para compradores y fabricantes.
@@ -120,6 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Rutas.cargando, builder: (_, _) => const Scaffold(body: Cargando())),
       GoRoute(path: Rutas.ingresar, builder: (_, _) => const PantallaIngresar()),
       GoRoute(path: Rutas.avisoInterno, builder: (_, _) => const AvisoInterno()),
+      GoRoute(path: Rutas.privacidad, builder: (_, _) => const PantallaPolitica()),
       GoRoute(path: Rutas.registro, builder: (_, estado) => PantallaRegistro(codigoReferido: estado.uri.queryParameters['ref'])),
       StatefulShellRoute.indexedStack(
         builder: (context, estado, navegacion) => MarcoPestanas(navegacion: navegacion),

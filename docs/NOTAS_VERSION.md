@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-6 Requisitos de tiendas (11/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **Eliminar mi cuenta** en la app y en la web (Mi cuenta, Seguridad): si hay órdenes en curso, anticipos, pagos por cobrar o reclamos abiertos, dice qué falta cerrar; si no, da de baja la empresa con borrado lógico, cierra todas las sesiones y conserva los trabajos anteriores.
+- **Política de privacidad pública** (borrador para revisión de JCB) en la web (`/privacidad`) y en la app, también sin sesión.
+- Página pública **`/eliminar-cuenta`** para Google Play.
+- Textos de permisos del iPhone revisados (sin micrófono) y borrador de los formularios de datos de las tiendas (`docs/analisis/FORMULARIOS_TIENDAS.md`).
+- Backend: tres rutas nuevas y `config/privacidad.php`. Sin cambios en la base de datos. **Falta publicar backend y web en el servidor.**
+
+Detalle: `docs/cambios/CAMBIOS_APP_6.md`.
+
 ## App móvil · APP-5 Cuenta y red (11/12/2026) - sin publicar en tiendas
 
 ### Qué incluye
