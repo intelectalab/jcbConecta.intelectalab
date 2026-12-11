@@ -62,10 +62,6 @@ class _PantallaMuestrasState extends ConsumerState<PantallaMuestras> {
         datos: datos,
         alActualizar: () => ref.refresh(muestrasProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Seguimiento de las muestras previas a la compra.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<Muestra>(control: control, datos: datos.value, placeholder: 'Buscar muestra, producto, cotización o guía'),
         ]),
         contenido: (lista) => [

@@ -199,10 +199,6 @@ class _PantallaListaProductosState extends ConsumerState<PantallaListaProductos>
         datos: datos,
         alActualizar: () => ref.refresh(proveedor.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text(widget.descripcion, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<Producto>(control: _control, datos: productos, placeholder: 'Buscar producto o fabricante'),
         ]),
         contenido: (_) => [

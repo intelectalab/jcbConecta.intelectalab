@@ -97,6 +97,14 @@ class PushSimulado implements ServicioPush {
 /// Campos de texto de un formulario con archivos enviado a la API simulada.
 Map<String, String> camposDe(RequestOptions pedido) => {for (final e in (pedido.data as FormData).fields) e.key: e.value};
 
+/// Toca una tarjeta dinámica (chip): primero la trae a la vista, porque la fila se desliza de lado.
+Future<void> tocarTarjeta(WidgetTester tester, Pattern etiqueta) async {
+  final f = find.bySemanticsLabel(etiqueta);
+  await tester.ensureVisible(f);
+  await tester.pumpAndSettle();
+  await tester.tap(f);
+}
+
 Future<void> ingresar(WidgetTester tester, String correo, String password) async {
   await tester.enterText(find.widgetWithText(TextField, 'Correo'), correo);
   await tester.enterText(find.widgetWithText(TextField, 'Contraseña'), password);
@@ -272,7 +280,7 @@ void main() {
       expect(find.text('Polo pique'), findsOneWidget);
       expect(find.text('Casaca denim'), findsOneWidget);
       // «Pedido mínimo bajo» cuenta solo la casaca (40 u.) y filtra al tocarla.
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Pedido mínimo bajo: 1')));
+      await tocarTarjeta(tester, RegExp(r'^Pedido mínimo bajo: 1'));
       await tester.pumpAndSettle();
       expect(find.text('Polo pique'), findsNothing);
       expect(find.text('Casaca denim'), findsOneWidget);
@@ -449,6 +457,7 @@ void main() {
     Future<void> irAModulo(WidgetTester tester, String titulo) async {
       await tester.tap(find.text('Cuenta').last);
       await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text(titulo));
       await tester.tap(find.text(titulo));
       await tester.pumpAndSettle();
     }
@@ -459,7 +468,7 @@ void main() {
       expect(find.text('Mis productos'), findsOneWidget);
       expect(find.textContaining('Plan Básico: 2 de 3 productos'), findsOneWidget);
       expect(find.text('La foto principal está borrosa.'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Rechazados: 1')));
+      await tocarTarjeta(tester, RegExp(r'^Rechazados: 1'));
       await tester.pumpAndSettle();
       expect(find.text('Polo pique'), findsNothing);
       expect(find.text('Casaca denim'), findsOneWidget);
@@ -693,7 +702,7 @@ void main() {
       expect(find.text('Mis órdenes'), findsOneWidget);
       // Valor en curso: solo las activas (3,060 + 1,000; la entregada no suma).
       expect(find.bySemanticsLabel(RegExp(r'^Valor en curso: US\$ 4,060\.00\. 2 órdenes activas')), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Atrasadas: 1')));
+      await tocarTarjeta(tester, RegExp(r'^Atrasadas: 1'));
       await tester.pumpAndSettle();
       expect(find.text('OC-2612-001'), findsNothing);
       expect(find.text('OC-2612-002'), findsOneWidget);
@@ -815,7 +824,7 @@ void main() {
       await irAModulo(tester, 'Estado de cuenta');
       expect(find.bySemanticsLabel(RegExp(r'^Saldo por pagar: US\$ 3,243\.60')), findsOneWidget);
       expect(find.text('No suma al saldo'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Anticipos por confirmar: 1')));
+      await tocarTarjeta(tester, RegExp(r'^Anticipos por confirmar: 1'));
       await tester.pumpAndSettle();
       expect(find.text('Orden OC-2612-001 · Polo pique'), findsNothing);
       await tester.tap(find.byTooltip('Descargar PDF'));

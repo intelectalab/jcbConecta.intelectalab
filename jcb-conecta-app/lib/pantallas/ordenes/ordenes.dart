@@ -78,11 +78,6 @@ class _PantallaOrdenesState extends ConsumerState<PantallaOrdenes> {
         datos: datos,
         alActualizar: () => ref.refresh(ordenesProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Órdenes con avance, entrega prometida y riesgo. Toca una para abrir su expediente.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<FilaOrden>(control: control, datos: datos.value?.ordenes, placeholder: 'Buscar orden, producto o empresa'),
         ]),
         contenido: (d) => [
@@ -94,11 +89,11 @@ class _PantallaOrdenesState extends ConsumerState<PantallaOrdenes> {
                 return SliverToBoxAdapter(child: EstadoVacio(control.activos > 0 ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes.'));
               }
               return SliverPadding(
-                padding: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 24),
                 sliver: SliverList.separated(
                   itemCount: filas.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) => _FilaOrden(filas[i], fabricante: fabricante),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => ElementoLista(child: _FilaOrden(filas[i], fabricante: fabricante)),
                 ),
               );
             },

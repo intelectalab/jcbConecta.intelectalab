@@ -15,16 +15,11 @@ import '../ordenes/formularios.dart';
 
 /// Pantallas de dinero: Mis anticipos y Estado de cuenta (comprador), Mis pagos y saldos (fabricante).
 
-Widget _descripcion(BuildContext context, String texto) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Text(texto, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-    );
-
 Widget _vacio(String texto) => SliverToBoxAdapter(child: EstadoVacio(texto));
 
 Widget _lista<T>(List<T> filas, Widget Function(T) fila) => SliverPadding(
-      padding: const EdgeInsets.only(bottom: 88),
-      sliver: SliverList.separated(itemCount: filas.length, separatorBuilder: (_, _) => const Divider(height: 1), itemBuilder: (_, i) => fila(filas[i])),
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
+      sliver: SliverList.separated(itemCount: filas.length, separatorBuilder: (_, _) => const SizedBox(height: 10), itemBuilder: (_, i) => ElementoLista(child: fila(filas[i]))),
     );
 
 /// Monto con signo para los ajustes: «+ US$ 10.00» o «− US$ 10.00».
@@ -114,7 +109,6 @@ class _PantallaAnticiposState extends ConsumerState<PantallaAnticipos> {
         datos: datos,
         alActualizar: () => ref.refresh(misAnticiposProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _descripcion(context, 'Registra la transferencia del anticipo. JCB la verifica y la aplica a tu orden; el dinero queda protegido por TRADE PROTECT.'),
           BarraFiltros<Anticipo>(control: control, datos: datos.value?.anticipos, placeholder: 'Buscar anticipo, referencia u orden'),
         ]),
         contenido: (d) => [
@@ -233,7 +227,6 @@ class _PantallaEstadoCuentaState extends ConsumerState<PantallaEstadoCuenta> {
         datos: datos,
         alActualizar: () => ref.refresh(estadoCuentaProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _descripcion(context, 'Movimientos de tus órdenes y anticipos con el saldo por pagar. Los anticipos suman cuando JCB los confirma. El saldo es el acumulado de la cuenta.'),
           BarraFiltros<Movimiento>(control: _control, datos: datos.value?.movimientos, placeholder: 'Buscar orden, anticipo o referencia'),
         ]),
         contenido: (d) => [
@@ -336,8 +329,6 @@ class _PantallaMisPagosState extends ConsumerState<PantallaMisPagos> {
         datos: datos,
         alActualizar: () => ref.refresh(misPagosProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _descripcion(context,
-              'JCB te paga el valor completo de la mercadería de cada orden, en uno o varios pagos. Los ajustes por diferencias, calidad o devoluciones suman o descuentan de ese valor.'),
           BarraFiltros<SaldoOrden>(control: _control, datos: datos.value?.ordenes, placeholder: 'Buscar orden'),
         ]),
         contenido: (d) => [

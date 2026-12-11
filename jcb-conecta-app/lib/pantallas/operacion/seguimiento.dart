@@ -43,7 +43,6 @@ class _PantallaSeguimientoState extends ConsumerState<PantallaSeguimiento> {
   @override
   Widget build(BuildContext context) {
     final datos = ref.watch(seguimientoProvider);
-    final t = Theme.of(context).textTheme;
     return Pantalla(
       titulo: 'Seguimiento de exportación',
       clave: 'seguimiento',
@@ -51,11 +50,6 @@ class _PantallaSeguimientoState extends ConsumerState<PantallaSeguimiento> {
         datos: datos,
         alActualizar: () => ref.refresh(seguimientoProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Dónde está tu mercadería, tramo por tramo, desde el almacén de JCB en Lima hasta la entrega.',
-                style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<OrdenSeguimiento>(control: _control, datos: datos.value, placeholder: 'Buscar orden, producto o consolidado'),
         ]),
         contenido: (lista) => [

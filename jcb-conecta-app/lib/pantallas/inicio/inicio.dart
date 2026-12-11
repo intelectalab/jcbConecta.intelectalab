@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/errores.dart';
 import '../../core/formato.dart';
 import '../../core/tema.dart';
+import '../../datos/modelos.dart';
+import '../../estado/auth.dart';
 import '../../estado/datos.dart';
+import '../../rutas.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/marco.dart';
 
@@ -17,9 +20,15 @@ class PantallaInicio extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final datos = ref.watch(inicioProvider);
     final menu = ref.watch(menuProvider).value;
+    final usuario = ref.watch(sesionProvider).usuario;
+    final subir = menu?.item('mis_productos');
     return Pantalla(
-      titulo: 'Inicio',
+      // APP-9: el saludo es el título, como en las apps.
+      titulo: 'Hola, ${primerNombre(usuario?.nombre)}',
       clave: 'inicio',
+      boton: usuario?.esFabricante == true && subir != null
+          ? FloatingActionButton.extended(heroTag: null, onPressed: () => abrirModulo(context, subir), icon: const Icon(Icons.add), label: const Text('Subir producto'))
+          : null,
       alActualizar: () async {
         ref.invalidate(inicioProvider);
         ref.read(notificacionesProvider.notifier).actualizar();
@@ -35,7 +44,8 @@ class PantallaInicio extends ConsumerWidget {
             return item == null ? null : () => abrirModulo(context, item);
           }
 
-          return d['tipo'] == 'comprador' ? _InicioComprador(d: d, irA: irA) : _InicioFabricante(d: d, irA: irA);
+          final accesos = _Accesos(items: [for (final i in menu?.items ?? const <ItemMenu>[]) if (!esPestana(i.clave) && !_fuera.contains(i.clave)) i]);
+          return d['tipo'] == 'comprador' ? _InicioComprador(d: d, irA: irA, accesos: accesos) : _InicioFabricante(d: d, irA: irA, accesos: accesos);
         },
       ),
     );
@@ -44,10 +54,92 @@ class PantallaInicio extends ConsumerWidget {
 
 typedef _IrA = VoidCallback? Function(String clave);
 
+/// Módulos que no van en los accesos rápidos: ya están en la pestaña Cuenta.
+const _fuera = {'cuenta', 'ayuda', 'membresia', 'verificacion', 'perfil_fabricante'};
+
+/// Accesos rápidos: íconos redondos con su nombre, deslizables, como en las apps.
+class _Accesos extends StatelessWidget {
+  const _Accesos({required this.items});
+  final List<ItemMenu> items;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return SizedBox(
+      height: 96,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 2),
+        itemBuilder: (context, i) => SizedBox(
+          width: 90,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => abrirModulo(context, items[i]),
+            child: Column(children: [
+              const SizedBox(height: 4),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(color: Colores.superficie, shape: BoxShape.circle),
+                child: Icon(iconoDe(items[i].icono), color: Colores.noche),
+              ),
+              const SizedBox(height: 6),
+              Text(items[i].titulo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: t.labelSmall?.copyWith(height: 1.15)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Ocupa también el margen lateral de la lista (para que los accesos se deslicen de borde a borde).
+class _AnchoCompleto extends StatelessWidget {
+  const _AnchoCompleto({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => SizedBox(
+          height: 96,
+          child: OverflowBox(maxWidth: c.maxWidth + 32, minWidth: c.maxWidth + 32, child: child),
+        ),
+      );
+}
+
+/// Buscador de inicio: abre el catálogo.
+class _Buscador extends StatelessWidget {
+  const _Buscador({required this.alTocar, required this.texto});
+  final VoidCallback? alTocar;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colores.superficie,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: alTocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            child: Row(children: [
+              const Icon(Icons.search, color: Colores.textoSuave),
+              const SizedBox(width: 12),
+              Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Colores.textoSuave))),
+            ]),
+          ),
+        ),
+      );
+}
+
 class _InicioComprador extends StatelessWidget {
-  const _InicioComprador({required this.d, required this.irA});
+  const _InicioComprador({required this.d, required this.irA, required this.accesos});
   final Map<String, dynamic> d;
   final _IrA irA;
+  final Widget accesos;
 
   @override
   Widget build(BuildContext context) {
@@ -59,16 +151,14 @@ class _InicioComprador extends StatelessWidget {
     final porAceptar = (d['por_aceptar'] as List).cast<Map<String, dynamic>>();
     final t = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
-        Text('Hola, ${primerNombre(empresa['contacto'] as String?)}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
         Text([empresa['razon_social'], empresa['ciudad']].whereType<String>().join(' · '), style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(onPressed: irA('catalogo'), icon: const Icon(Icons.search), label: const Text('Explorar catálogo')),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
+        _Buscador(alTocar: irA('catalogo'), texto: 'Buscar productos o fabricantes'),
+        const SizedBox(height: 14),
+        _AnchoCompleto(child: accesos),
+        const SizedBox(height: 8),
         _Grilla(children: [
           TarjetaIndicador(
             etiqueta: 'Cotizaciones del mes',
@@ -83,8 +173,10 @@ class _InicioComprador extends StatelessWidget {
             valor: '${i['ordenes_en_curso']}',
             detalle: '${i['ordenes']} en total',
             alTocar: irA('mis_ordenes'),
+            tono: Colores.info,
           ),
           TarjetaIndicador(
+            tono: Colores.aviso,
             etiqueta: 'Por aceptar',
             icono: Icons.sell_outlined,
             valor: '${i['por_aceptar']}',
@@ -97,6 +189,7 @@ class _InicioComprador extends StatelessWidget {
             valor: monto(i['anticipos_activos'] as num?),
             detalle: 'Activos',
             alTocar: irA('mis_anticipos'),
+            tono: Colores.exito,
           ),
         ]),
         const SizedBox(height: 16),
@@ -161,9 +254,10 @@ class _InicioComprador extends StatelessWidget {
 }
 
 class _InicioFabricante extends StatelessWidget {
-  const _InicioFabricante({required this.d, required this.irA});
+  const _InicioFabricante({required this.d, required this.irA, required this.accesos});
   final Map<String, dynamic> d;
   final _IrA irA;
+  final Widget accesos;
 
   @override
   Widget build(BuildContext context) {
@@ -178,16 +272,12 @@ class _InicioFabricante extends StatelessWidget {
     final promedio = calificacion['promedio'] as num?;
     final t = Theme.of(context).textTheme;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
-        Text('Panel de ${empresa['razon_social']}', style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
-        Text([empresa['rubro'], empresa['punto_produccion']].whereType<String>().join(' · '), style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: FilledButton.icon(onPressed: irA('mis_productos'), icon: const Icon(Icons.add), label: const Text('Subir producto')),
-        ),
-        const SizedBox(height: 16),
+        Text([empresa['razon_social'], empresa['rubro'], empresa['punto_produccion']].whereType<String>().join(' · '), style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
+        const SizedBox(height: 14),
+        _AnchoCompleto(child: accesos),
+        const SizedBox(height: 8),
         _Grilla(children: [
           TarjetaIndicador(etiqueta: 'Solicitudes nuevas', icono: Icons.description_outlined, valor: '${i['solicitudes']}', detalle: 'Por cotizar', alTocar: irA('solicitudes')),
           TarjetaIndicador(
@@ -196,6 +286,7 @@ class _InicioFabricante extends StatelessWidget {
             valor: '${i['ordenes_activas']}',
             detalle: '${i['ordenes']} en total',
             alTocar: irA('mis_ordenes'),
+            tono: Colores.info,
           ),
           TarjetaIndicador(
             etiqueta: 'Productos',
@@ -203,12 +294,14 @@ class _InicioFabricante extends StatelessWidget {
             valor: '$productos${limite != null ? ' / $limite' : ''}',
             detalle: 'Plan ${i['plan']}',
             alTocar: irA('mis_productos'),
+            tono: Colores.exito,
           ),
           TarjetaIndicador(
             etiqueta: 'Calificación',
             icono: Icons.star_outline,
             valor: promedio == null || promedio == 0 ? '—' : promedio.toStringAsFixed(1),
             detalle: '${calificacion['entregados']} pedidos entregados',
+            tono: Colores.aviso,
           ),
         ]),
         const SizedBox(height: 16),
@@ -325,7 +418,7 @@ class _Referidos extends StatelessWidget {
       if (r['premio_hasta'] != null) ...[
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colores.avisoFondo, border: Border.all(color: Colores.aviso), borderRadius: BorderRadius.circular(6)),
+          decoration: BoxDecoration(color: Colores.avisoFondo, borderRadius: BorderRadius.circular(16)),
           child: Text.rich(
             TextSpan(style: t.bodyMedium?.copyWith(color: Colores.aviso), children: [
               const TextSpan(text: 'Tienes el plan '),
@@ -347,7 +440,7 @@ class _Referidos extends StatelessWidget {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Colores.avisoFondo, borderRadius: BorderRadius.circular(6)),
+                decoration: const BoxDecoration(color: Colores.avisoFondo, shape: BoxShape.circle),
                 child: const Icon(Icons.card_giftcard, color: Colores.aviso),
               ),
               const SizedBox(width: 12),

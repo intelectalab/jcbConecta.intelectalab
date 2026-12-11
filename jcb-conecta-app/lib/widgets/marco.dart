@@ -26,9 +26,12 @@ class Pantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final contenido = cuerpo;
+    final interna = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return Scaffold(
       appBar: AppBar(
-        title: Text(titulo),
+        // Título grande en las pestañas; en las pantallas internas (con flecha atrás) va más chico, como en las apps.
+        title: Text(titulo, style: interna ? const TextStyle(fontSize: 18, letterSpacing: 0) : null),
+        titleSpacing: interna ? 0 : null,
         bottom: abajo,
         actions: [
           ...accionesExtra,

@@ -53,11 +53,6 @@ class _PantallaFabricantesState extends ConsumerState<PantallaFabricantes> {
         datos: datos,
         alActualizar: () => ref.refresh(fabricantesProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Todos fueron revisados y aprobados por JCB. Los datos de contacto directo no se muestran.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<Fabricante>(control: _control, datos: datos.value, placeholder: 'Buscar fabricante o rubro'),
         ]),
         contenido: (lista) => [

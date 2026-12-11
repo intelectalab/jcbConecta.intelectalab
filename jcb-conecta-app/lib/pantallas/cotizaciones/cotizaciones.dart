@@ -97,12 +97,6 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
           return ref.refresh(cotizacionesProvider.future);
         },
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (fabricante)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: Text('Responde con tu precio y plazo. El comprador decide la aceptación.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-            ),
           if (uso != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -127,11 +121,11 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
                 );
               }
               return SliverPadding(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
                 sliver: SliverList.separated(
                   itemCount: filas.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) => _FilaCotizacion(filas[i], deFabricante: fabricante),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => ElementoLista(child: _FilaCotizacion(filas[i], deFabricante: fabricante)),
                 ),
               );
             },

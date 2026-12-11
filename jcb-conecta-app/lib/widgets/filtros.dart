@@ -157,8 +157,9 @@ class BarraFiltros<T> extends StatelessWidget {
                   isLabelVisible: nFiltros > 0,
                   label: Text('$nFiltros'),
                   backgroundColor: Colores.dorado,
-                  child: IconButton.outlined(
+                  child: IconButton.filled(
                     tooltip: 'Filtros',
+                    style: IconButton.styleFrom(backgroundColor: Colores.superficie, foregroundColor: Colores.texto, fixedSize: const Size(48, 48)),
                     icon: const Icon(Icons.tune),
                     onPressed: () => _abrirPanel(context),
                   ),
@@ -167,24 +168,25 @@ class BarraFiltros<T> extends StatelessWidget {
             ]),
           ),
           if (control.tarjetas.isNotEmpty)
-            SizedBox(
-              height: 92,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                itemCount: control.tarjetas.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, i) {
-                  final t = control.tarjetas[i];
-                  return _TarjetaDinamica(
-                    tarjeta: t,
-                    valor: datos == null ? '—' : control.valorDe(t, lista),
-                    detalle: datos == null ? t.detalle : (t.detalleDe?.call(control.base(lista)) ?? t.detalle),
-                    activa: control.tarjeta == t.clave,
-                    alTocar: () => control.elegirTarjeta(t.clave),
-                  );
-                },
-              ),
+            // Pocas chips: se construyen todas (una lista perezosa no crearía las que quedan fuera de la pantalla).
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+              child: Row(children: [
+                for (final t in control.tarjetas) ...[
+                  if (t != control.tarjetas.first) const SizedBox(width: 8),
+                  SizedBox(
+                    height: 40,
+                    child: _TarjetaDinamica(
+                      tarjeta: t,
+                      valor: datos == null ? '—' : control.valorDe(t, lista),
+                      detalle: datos == null ? t.detalle : (t.detalleDe?.call(control.base(lista)) ?? t.detalle),
+                      activa: control.tarjeta == t.clave,
+                      alTocar: () => control.elegirTarjeta(t.clave),
+                    ),
+                  ),
+                ],
+              ]),
             ),
           if (control.activos + extraActivos > 0)
             Padding(
@@ -298,6 +300,12 @@ class _BusquedaState extends State<_Busqueda> {
           hintText: widget.placeholder,
           prefixIcon: const Icon(Icons.search),
           isDense: true,
+          // Píldora blanca sobre el fondo, como el buscador de una app.
+          fillColor: Colores.superficie,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: const BorderSide(color: Colores.dorado, width: 1.5)),
           suffixIcon: _texto.text.isEmpty
               ? null
               : IconButton(
@@ -313,6 +321,7 @@ class _BusquedaState extends State<_Busqueda> {
       );
 }
 
+/// Tarjeta dinámica como chip: «Etiqueta  n». Activa, se rellena de azul noche. Las informativas (con valor) no se tocan.
 class _TarjetaDinamica extends StatelessWidget {
   const _TarjetaDinamica({required this.tarjeta, required this.valor, this.detalle, required this.activa, required this.alTocar});
   final Tarjeta tarjeta;
@@ -324,45 +333,39 @@ class _TarjetaDinamica extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final informativa = !tarjeta.filtra;
+    final fondo = activa ? Colores.noche : (informativa ? Colores.avisoFondo : Colores.superficie);
+    final texto = activa ? Colors.white : Colores.texto;
     return Semantics(
-      button: true,
+      button: !informativa,
       selected: activa,
       label: '${tarjeta.etiqueta}: $valor. ${detalle ?? ''}',
       excludeSemantics: true,
       child: Tooltip(
         message: detalle ?? tarjeta.etiqueta,
         child: Material(
-          color: activa ? Colores.noche : Colores.superficie,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: BorderSide(color: activa ? Colores.noche : Colores.borde),
-          ),
+          color: fondo,
+          shape: const StadiumBorder(),
           child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: alTocar,
-            child: SizedBox(
-              width: 132,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Row(children: [
-                    // Los montos largos se achican para caber en la tarjeta.
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(valor,
-                            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w600, color: activa ? Colors.white : Colores.texto, fontFeatures: const [FontFeature.tabularFigures()])),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(tarjeta.icono, size: 18, color: activa ? Colores.dorado : Colores.textoSuave),
-                  ]),
-                  const SizedBox(height: 2),
-                  Text(tarjeta.etiqueta, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: t.bodySmall?.copyWith(color: activa ? Colores.nocheTexto : Colores.textoSuave, height: 1.2)),
-                ]),
-              ),
+            customBorder: const StadiumBorder(),
+            onTap: informativa ? null : alTocar,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 6, 0),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(tarjeta.icono, size: 18, color: activa ? Colores.dorado : (informativa ? Colores.aviso : Colores.textoSuave)),
+                const SizedBox(width: 6),
+                Text(tarjeta.etiqueta, style: t.labelLarge?.copyWith(color: texto, fontWeight: FontWeight.w500)),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: activa ? Colors.white.withValues(alpha: 0.16) : (informativa ? Colors.white.withValues(alpha: 0.7) : Colores.superficieAlt),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(valor,
+                      style: t.labelLarge?.copyWith(color: texto, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+              ]),
             ),
           ),
         ),

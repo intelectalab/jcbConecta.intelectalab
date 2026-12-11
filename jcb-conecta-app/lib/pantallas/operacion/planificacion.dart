@@ -73,10 +73,6 @@ class _PantallaPlanificacionState extends ConsumerState<PantallaPlanificacion> {
         datos: datos,
         alActualizar: () => ref.refresh(planificacionProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Cronograma de las órdenes activas por hito, capacidad del mes y próximas entregas.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<_Fila>(control: _control, datos: filas, placeholder: 'Buscar orden o producto'),
         ]),
         contenido: (p) => [
@@ -234,7 +230,6 @@ class _PantallaProveedoresState extends ConsumerState<PantallaProveedores> {
   @override
   Widget build(BuildContext context) {
     final datos = ref.watch(proveedoresProvider);
-    final t = Theme.of(context).textTheme;
     return Pantalla(
       titulo: 'Mis proveedores',
       clave: 'mis_proveedores',
@@ -242,11 +237,6 @@ class _PantallaProveedoresState extends ConsumerState<PantallaProveedores> {
         datos: datos,
         alActualizar: () => ref.refresh(proveedoresProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Fabricantes con los que ya operaste. Repite una compra: se envía una nueva cotización con la misma cantidad y tallas.',
-                style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<Proveedor>(control: _control, datos: datos.value, placeholder: 'Buscar fabricante, producto u orden'),
         ]),
         contenido: (lista) => [
@@ -387,7 +377,6 @@ class _PantallaClientesState extends ConsumerState<PantallaClientes> {
   @override
   Widget build(BuildContext context) {
     final datos = ref.watch(clientesProvider);
-    final t = Theme.of(context).textTheme;
     return Pantalla(
       titulo: 'Mis clientes',
       clave: 'mis_clientes',
@@ -395,10 +384,6 @@ class _PantallaClientesState extends ConsumerState<PantallaClientes> {
         datos: datos,
         alActualizar: () => ref.refresh(clientesProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Compradores con los que tienes operaciones. El valor es el de tu mercadería.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<Cliente>(control: _control, datos: datos.value, placeholder: 'Buscar cliente o ciudad'),
         ]),
         contenido: (lista) => [
@@ -409,15 +394,15 @@ class _PantallaClientesState extends ConsumerState<PantallaClientes> {
               if (filas.isEmpty) return SliverToBoxAdapter(child: EstadoVacio(_control.activos > 0 ? 'Ningún cliente coincide con los filtros.' : 'Sin clientes aún.'));
               return SliverList.separated(
                 itemCount: filas.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                itemBuilder: (_, i) => ElementoLista(child: Builder(builder: (context) {
                   final c = filas[i];
                   return ListTile(
                     title: Text(c.razonSocial, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text('${c.ciudad ?? '—'} · ${c.ordenes} ${c.ordenes == 1 ? 'orden' : 'órdenes'} · última ${fecha(c.ultimaOrden)}'),
                     trailing: Text(monto(c.valor), style: const TextStyle(fontWeight: FontWeight.w700)),
                   );
-                },
+                })),
               );
             },
           ),

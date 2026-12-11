@@ -102,11 +102,11 @@ class _PantallaMisProductosState extends ConsumerState<PantallaMisProductos> {
                 );
               }
               return SliverPadding(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
                 sliver: SliverList.separated(
                   itemCount: filas.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) => _FilaProducto(filas[i]),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => ElementoLista(child: _FilaProducto(filas[i])),
                 ),
               );
             },

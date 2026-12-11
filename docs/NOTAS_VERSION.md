@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-9 Aspecto de aplicación nativa (11/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- La app deja de parecer el sitio web adaptado: títulos grandes sin párrafos de explicación (siguen en «Ayuda»), superficies sin bordes y listas en tarjetas.
+- Búsqueda en píldora y tarjetas dinámicas como chips deslizables.
+- Inicio con saludo, buscador (comprador), accesos rápidos y botón flotante «Subir producto» (fabricante).
+- Cuenta con tarjeta de perfil, cuadrícula de accesos con pendientes y lista corta de ajustes.
+- Sin cambios en el backend ni en la web.
+
+Detalle: `docs/cambios/CAMBIOS_APP_9.md`.
+
 ## F2-4 Exportación (11/12/2026)
 
 ### Qué incluye

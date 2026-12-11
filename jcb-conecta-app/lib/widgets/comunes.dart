@@ -33,15 +33,17 @@ IconData iconoDe(String nombre) => const {
     }[nombre] ??
     Icons.circle_outlined;
 
-/// Tarjeta de indicador (TarjetaIndicador de la web). Si tiene acción, se toca para ir al detalle.
+/// Indicador en mosaico (TarjetaIndicador de la web): ícono en un círculo de color suave, valor grande y etiqueta.
+/// Si tiene acción, se toca para ir al detalle.
 class TarjetaIndicador extends StatelessWidget {
-  const TarjetaIndicador({super.key, required this.etiqueta, required this.valor, required this.icono, this.detalle, this.alTocar});
+  const TarjetaIndicador({super.key, required this.etiqueta, required this.valor, required this.icono, this.detalle, this.alTocar, this.tono = Colores.dorado});
 
   final String etiqueta;
   final String valor;
   final IconData icono;
   final String? detalle;
   final VoidCallback? alTocar;
+  final Color tono; // color del ícono y de su círculo
 
   @override
   Widget build(BuildContext context) {
@@ -56,15 +58,23 @@ class TarjetaIndicador extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Expanded(child: Text(etiqueta, style: t.bodyMedium?.copyWith(color: Colores.textoSuave), maxLines: 2)),
-                Icon(icono, size: 18, color: Colores.textoSuave),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: tono.withValues(alpha: 0.14), shape: BoxShape.circle),
+                  child: Icon(icono, size: 20, color: tono),
+                ),
+                const Spacer(),
+                if (alTocar != null) const Icon(Icons.chevron_right, size: 20, color: Colores.textoSuave),
               ]),
-              const SizedBox(height: 8),
-              Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()])),
-              if (detalle != null) ...[
-                const SizedBox(height: 4),
-                Text(detalle!, style: t.bodySmall?.copyWith(color: Colores.textoSuave), maxLines: 2),
-              ],
+              const SizedBox(height: 12),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(valor, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
+              ),
+              const SizedBox(height: 2),
+              Text(etiqueta, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w500), maxLines: 2),
+              if (detalle != null) Text(detalle!, style: t.bodySmall?.copyWith(color: Colores.textoSuave), maxLines: 2),
             ],
           ),
         ),
@@ -73,7 +83,19 @@ class TarjetaIndicador extends StatelessWidget {
   }
 }
 
-/// Bloque con título y acción opcional (Tarjeta de la web).
+/// Fila de una lista como tarjeta (APP-9): en una app los elementos se separan en tarjetas, no con líneas de tabla.
+class ElementoLista extends StatelessWidget {
+  const ElementoLista({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Card(clipBehavior: Clip.antiAlias, child: child),
+      );
+}
+
+/// Bloque con título y acción opcional (Tarjeta de la web): superficie redondeada sin borde.
 class Bloque extends StatelessWidget {
   const Bloque({super.key, required this.titulo, required this.hijo, this.accion});
 
@@ -85,12 +107,12 @@ class Bloque extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 14),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
+              Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
               if (accion != null) accion! else const SizedBox(height: 40),
             ]),
             const SizedBox(height: 4),
@@ -102,14 +124,24 @@ class Bloque extends StatelessWidget {
   }
 }
 
+
 class EstadoVacio extends StatelessWidget {
-  const EstadoVacio(this.mensaje, {super.key});
+  const EstadoVacio(this.mensaje, {super.key, this.icono = Icons.inbox_outlined});
   final String mensaje;
+  final IconData icono;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Text(mensaje, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colores.textoSuave)),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(color: Colores.superficieAlt, shape: BoxShape.circle),
+            child: Icon(icono, size: 28, color: Colores.textoSuave),
+          ),
+          const SizedBox(height: 10),
+          Text(mensaje, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colores.textoSuave)),
+        ]),
       );
 }
 

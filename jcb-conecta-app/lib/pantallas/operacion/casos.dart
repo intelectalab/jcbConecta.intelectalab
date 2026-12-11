@@ -70,11 +70,6 @@ class _PantallaCasosState extends ConsumerState<PantallaCasos> {
         datos: datos,
         alActualizar: () => ref.refresh(casosProvider.future),
         cabecera: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Text('Reclamos, devoluciones y cancelaciones de órdenes. Cada caso tiene un área responsable y un plazo de respuesta en días hábiles.',
-                style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
-          ),
           BarraFiltros<FilaCaso>(control: control, datos: datos.value?.casos, placeholder: 'Buscar caso, orden o empresa'),
         ]),
         contenido: (d) => [
@@ -91,11 +86,11 @@ class _PantallaCasosState extends ConsumerState<PantallaCasos> {
                 );
               }
               return SliverPadding(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 88),
                 sliver: SliverList.separated(
                   itemCount: filas.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (_, i) {
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (_, i) => ElementoLista(child: Builder(builder: (context) {
                     final c = filas[i];
                     return ListTile(
                       contentPadding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
@@ -111,7 +106,7 @@ class _PantallaCasosState extends ConsumerState<PantallaCasos> {
                       ]),
                       onTap: () => context.push(Rutas.caso(c.id)),
                     );
-                  },
+                  })),
                 ),
               );
             },
