@@ -19,6 +19,7 @@ use App\Http\Controllers\API\CuentaController;
 use App\Http\Controllers\API\EnvioController;
 use App\Http\Controllers\API\EquipoController;
 use App\Http\Controllers\API\EvaluacionController;
+use App\Http\Controllers\API\ExportacionController;
 use App\Http\Controllers\API\FabricanteController;
 use App\Http\Controllers\API\FeriadoController;
 use App\Http\Controllers\API\MediaController;
@@ -40,6 +41,8 @@ use App\Http\Controllers\API\PuntoControlController;
 use App\Http\Controllers\API\RecepcionController;
 use App\Http\Controllers\API\RecomendacionesController;
 use App\Http\Controllers\API\RegistroController;
+use App\Http\Controllers\API\SeguimientoController;
+use App\Http\Controllers\API\TramoExportacionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -116,6 +119,9 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::get('puntos-control', [PuntoControlController::class, 'index'])->name('puntos-control.index');
     Route::post('puntos-control', [PuntoControlController::class, 'store'])->name('puntos-control.store');
     Route::patch('puntos-control/{id}', [PuntoControlController::class, 'update'])->whereNumber('id')->name('puntos-control.update');
+    Route::get('tramos-exportacion', [TramoExportacionController::class, 'index'])->name('tramos-exportacion.index');
+    Route::post('tramos-exportacion', [TramoExportacionController::class, 'store'])->name('tramos-exportacion.store');
+    Route::patch('tramos-exportacion/{id}', [TramoExportacionController::class, 'update'])->whereNumber('id')->name('tramos-exportacion.update');
 
     Route::get('papelera', [PapeleraController::class, 'entidades'])->name('papelera.entidades');
     Route::get('papelera/{entidad}', [PapeleraController::class, 'index'])->name('papelera.index');
@@ -281,6 +287,14 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::post('almacen/ingresos', [AlmacenController::class, 'ingreso'])->name('almacen.ingreso');
     Route::post('almacen/{id}/salida', [AlmacenController::class, 'salida'])->whereNumber('id')->name('almacen.salida');
     Route::post('almacen/ajustes', [AlmacenController::class, 'ajuste'])->name('almacen.ajuste');
+    Route::get('exportacion', [ExportacionController::class, 'index'])->name('exportacion.index');
+    Route::post('exportacion', [ExportacionController::class, 'store'])->name('exportacion.store');
+    Route::patch('exportacion/{id}', [ExportacionController::class, 'update'])->whereNumber('id')->name('exportacion.update');
+    Route::delete('exportacion/{id}', [ExportacionController::class, 'destroy'])->whereNumber('id')->name('exportacion.destroy');
+    Route::post('exportacion/{id}/tramo', [ExportacionController::class, 'avanzar'])->whereNumber('id')->name('exportacion.avanzar');
+    Route::post('exportacion/{id}/documentos/{tipo}', [ExportacionController::class, 'subirDocumento'])->whereNumber('id')->name('exportacion.documento.subir');
+    Route::get('exportacion/{id}/documentos/{tipo}', [ExportacionController::class, 'documento'])->whereNumber('id')->name('exportacion.documento');
+    Route::get('seguimiento-exportacion', [SeguimientoController::class, 'index'])->name('seguimiento.index');
     Route::post('almacen/movimientos/{movimiento}/revertir', [AlmacenController::class, 'revertir'])->whereNumber('movimiento')->name('almacen.revertir');
     Route::post('almacen/movimientos/{movimiento}/aprobar', [AlmacenController::class, 'aprobar'])->whereNumber('movimiento')->name('almacen.aprobar');
     Route::post('almacen/movimientos/{movimiento}/rechazar', [AlmacenController::class, 'rechazar'])->whereNumber('movimiento')->name('almacen.rechazar');

@@ -157,6 +157,17 @@ class Orden extends Model
         return $this->hasMany(AlmacenMovimiento::class)->orderBy('id');
     }
 
+    /** F2-4: consolidado de exportación en el que viaja la orden (uno como máximo). */
+    public function consolidados(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Consolidado::class, 'consolidado_orden')->withTimestamps();
+    }
+
+    public function consolidado(): ?Consolidado
+    {
+        return $this->consolidados->first();
+    }
+
     public function envio(): HasOne
     {
         return $this->hasOne(Envio::class);

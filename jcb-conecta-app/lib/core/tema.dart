@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Paleta de la marca JCB (la misma de la web, src/index.css).
 class Colores {
@@ -24,11 +23,10 @@ class Colores {
   static const infoFondo = Color(0xFFE3EDFA);
 }
 
-/// fuenteArchivo: la tipografía de la marca (Archivo). Las pruebas la desactivan porque no tienen red.
+/// fuenteArchivo: la tipografía de la marca (Archivo), incluida en la app (assets/fuentes). Las pruebas la desactivan.
 ThemeData temaJcb({bool fuenteArchivo = true}) {
   final base = ThemeData(useMaterial3: true, brightness: Brightness.light);
-  final textos = (fuenteArchivo ? GoogleFonts.archivoTextTheme(base.textTheme) : base.textTheme)
-      .apply(bodyColor: Colores.texto, displayColor: Colores.texto);
+  final textos = base.textTheme.apply(fontFamily: fuenteArchivo ? 'Archivo' : null, bodyColor: Colores.texto, displayColor: Colores.texto);
   final esquema = ColorScheme.fromSeed(seedColor: Colores.noche, brightness: Brightness.light).copyWith(
     primary: Colores.noche,
     onPrimary: Colors.white,

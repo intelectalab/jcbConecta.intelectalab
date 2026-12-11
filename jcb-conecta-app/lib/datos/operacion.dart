@@ -849,3 +849,73 @@ class Cliente {
   final double valor;
   final String? ultimaOrden;
 }
+
+// ---------- Seguimiento de exportación (F2-4) ----------
+
+/// Tramo del tracking de un consolidado: alcanzado si tiene fecha.
+class TramoSeguimiento {
+  const TramoSeguimiento({required this.nombre, this.fecha, this.nota});
+
+  factory TramoSeguimiento.desdeJson(Map<String, dynamic> j) =>
+      TramoSeguimiento(nombre: j['nombre'] as String? ?? '', fecha: j['fecha'] as String?, nota: j['nota'] as String?);
+
+  final String nombre;
+  final String? fecha;
+  final String? nota;
+}
+
+/// Orden del comprador con el tracking de su consolidado (GET /seguimiento-exportacion). Sin consolidado aún: [codigoConsolidado] es null.
+class OrdenSeguimiento {
+  const OrdenSeguimiento({
+    required this.id,
+    required this.codigo,
+    required this.producto,
+    required this.etapa,
+    this.bultos,
+    this.codigoConsolidado,
+    this.via,
+    this.destino,
+    this.estado,
+    this.tramoActual = 0,
+    this.tramos = const [],
+    this.estadoGeneral = 'Por consolidar',
+    this.envioPropio,
+  });
+
+  factory OrdenSeguimiento.desdeJson(Map<String, dynamic> j) {
+    final c = j['consolidado'] as Map<String, dynamic>?;
+    return OrdenSeguimiento(
+      id: _int(j['id']),
+      codigo: j['codigo'] as String? ?? '',
+      producto: j['producto'] as String? ?? '',
+      etapa: j['etapa'] as String? ?? '',
+      bultos: j['bultos'] == null ? null : _int(j['bultos']),
+      codigoConsolidado: c?['codigo'] as String?,
+      via: c?['via'] as String?,
+      destino: c?['destino'] as String?,
+      estado: c?['estado'] as String?,
+      tramoActual: _int(c?['tramo_actual']),
+      tramos: (c?['tramos'] as List? ?? const []).whereType<Map<String, dynamic>>().map(TramoSeguimiento.desdeJson).toList(),
+      estadoGeneral: j['estado'] as String? ?? 'Por consolidar',
+      envioPropio: j['envio_propio'] as Map<String, dynamic>?,
+    );
+  }
+
+  static const porConsolidar = 'Por consolidar';
+
+  final int id;
+  final String codigo;
+  final String producto;
+  final String etapa;
+  final int? bultos;
+  final String? codigoConsolidado;
+  final String? via;
+  final String? destino;
+  final String? estado; // En preparación, En tránsito, Entregado
+  final int tramoActual;
+  final List<TramoSeguimiento> tramos;
+  final String estadoGeneral; // En preparación, En tránsito, Entregado o Por consolidar (también con envío propio)
+  final Map<String, dynamic>? envioPropio; // sin consolidado: la orden viajó con su propio envío
+
+  String get estadoVisible => estadoGeneral;
+}

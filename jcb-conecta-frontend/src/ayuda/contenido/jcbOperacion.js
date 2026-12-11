@@ -619,6 +619,72 @@ export default {
         pregunta: '¿Qué pasa al registrar la entrega?',
         respuesta: 'La orden pasa a «Entregado al comprador», el anticipo pasa a «Aplicado» y la ficha queda cerrada. Ya no se puede editar.',
       },
+      {
+        pregunta: '¿Por qué no puedo registrar la salida de una orden con «Consolidado»?',
+        respuesta: 'Viaja en un consolidado: su salida y su entrega se registran en «Consolidación y exportación», para todas las órdenes del consolidado a la vez. Aquí sigues registrando su embalaje.',
+      },
+    ],
+  },
+
+  exportacion: {
+    proposito: 'Reúne en un consolidado la mercadería de varios fabricantes y compradores que va al mismo destino, con sus documentos de exportación y el tracking por tramos que ve cada comprador.',
+    tareas: [
+      {
+        titulo: 'Crear un consolidado',
+        pasos: [
+          'Pulsa «Crear consolidado».',
+          'Elige la vía y el destino: aparecen las órdenes recibidas en JCB que van ahí.',
+          'Marca las órdenes que viajan juntas.',
+          'Completa bultos, peso, volumen, transportista y guía, si ya los tienes.',
+          'Pulsa «Crear consolidado».',
+        ],
+      },
+      {
+        titulo: 'Cargar los documentos de exportación',
+        pasos: [
+          'Pulsa «Ver» en el consolidado y abre la pestaña «Documentos».',
+          'El packing list consolidado se genera solo: pulsa «Ver PDF».',
+          'Para la factura, las guías y el certificado de origen, pulsa «Subir», elige el archivo y escribe su número y fecha.',
+        ],
+      },
+      {
+        titulo: 'Actualizar el tracking',
+        pasos: [
+          'Pulsa «Ver» en el consolidado y abre la pestaña «Tracking».',
+          'Elige el nuevo tramo, la fecha y, si quieres, una nota.',
+          'Pulsa «Actualizar tracking». Los compradores reciben el aviso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Qué órdenes se pueden consolidar?',
+        respuesta: 'Las recibidas en el almacén de JCB, no canceladas, sin otro consolidado y sin un envío propio que ya salió. Todas deben ir al mismo destino (la ciudad del comprador) y, si su ficha de envío tiene vía, la misma del consolidado.',
+      },
+      {
+        pregunta: '¿Qué pasa en la salida?',
+        respuesta: 'Al pasar del primer tramo al siguiente, cada orden recibe su ficha de envío (consignatario, destino, vía, transportista, guía y fecha de salida) y se despacha todo su saldo del almacén. Por eso se exigen bultos, peso, transportista y guía.',
+      },
+      {
+        pregunta: '¿Qué pasa en «Entregado al comprador»?',
+        respuesta: 'Cada orden del consolidado pasa a «Entregado al comprador» con esa fecha y su anticipo se aplica.',
+      },
+      {
+        pregunta: '¿Puedo volver a un tramo anterior?',
+        respuesta: 'No: el tracking solo avanza. Puedes saltar varios tramos; los intermedios quedan con la misma fecha.',
+      },
+      {
+        pregunta: '¿Puedo cambiar las órdenes o eliminar un consolidado?',
+        respuesta: 'Solo mientras está «En preparación». Después de la salida ya no.',
+      },
+      {
+        pregunta: '¿El comprador ve los documentos o las otras órdenes?',
+        respuesta: 'No. Ve en «Seguimiento de exportación» el tramo de cada una de sus órdenes, nunca las de otros compradores ni los documentos del consolidado.',
+      },
+      {
+        pregunta: '¿Dónde se cambian los tramos de cada vía?',
+        respuesta: 'En Configuración, «Tramos de exportación por vía». Los consolidados guardan sus tramos al crearse, así que un cambio vale para los nuevos.',
+      },
     ],
   },
 

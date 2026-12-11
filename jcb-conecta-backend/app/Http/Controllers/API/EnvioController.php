@@ -21,14 +21,14 @@ class EnvioController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $lista = $this->ordenes->visiblesPara($request->user())->with(['envio', 'movimientos'])->vigentes()->where('hito_actual', '>=', 3)->latest('id')->get();
+        $lista = $this->ordenes->visiblesPara($request->user())->with(['envio', 'movimientos', 'consolidados:id,codigo'])->vigentes()->where('hito_actual', '>=', 3)->latest('id')->get();
 
         return response()->json([
             'vias' => Envio::VIAS,
             'ordenes' => $lista->map(fn (Orden $o) => [
                 'id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'ciudad' => $o->comprador->ciudad,
                 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad, 'hito' => $o->hito_actual, 'etapa' => $o->etapa(),
-                'saldo_almacen' => $o->saldoAlmacen(), 'estado' => Envio::estadoDe($o->envio),
+                'saldo_almacen' => $o->saldoAlmacen(), 'estado' => Envio::estadoDe($o->envio), 'consolidado' => $o->consolidado()?->codigo,
                 'envio' => $o->envio ? $o->envio->only('bultos', 'peso_kg', 'dimensiones', 'observaciones', 'consignatario', 'destino', 'ruta', 'via', 'transportista', 'guia')
                     + ['fecha_salida' => $o->envio->fecha_salida?->toDateString(), 'fecha_entrega' => $o->envio->fecha_entrega?->toDateString(), 'foto' => $o->envio->foto_ruta !== null] : null,
             ])->values(),

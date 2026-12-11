@@ -25,6 +25,7 @@ import 'pantallas/inicio/inicio.dart';
 import 'pantallas/operacion/casos.dart';
 import 'pantallas/operacion/dinero.dart';
 import 'pantallas/operacion/planificacion.dart';
+import 'pantallas/operacion/seguimiento.dart';
 import 'pantallas/ordenes/ordenes.dart';
 import 'widgets/comunes.dart';
 
@@ -78,6 +79,7 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'estado_cuenta' => const PantallaEstadoCuenta(),
       'mis_pagos' => const PantallaMisPagos(),
       'mis_casos' => const PantallaCasos(),
+      'seguimiento' => const PantallaSeguimiento(),
       'planificacion' => const PantallaPlanificacion(),
       'mis_proveedores' => const PantallaProveedores(),
       'mis_clientes' => const PantallaClientes(),

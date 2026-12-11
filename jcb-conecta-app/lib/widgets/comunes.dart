@@ -29,6 +29,7 @@ IconData iconoDe(String nombre) => const {
       'CalendarRange': Icons.date_range_outlined,
       'Store': Icons.storefront_outlined,
       'Shirt': Icons.checkroom_outlined,
+      'MapPinned': Icons.share_location_outlined,
     }[nombre] ??
     Icons.circle_outlined;
 

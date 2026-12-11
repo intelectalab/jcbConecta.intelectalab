@@ -235,3 +235,10 @@ class AccionesOperacion {
     return _mensaje(r, 'Cotización enviada.');
   }
 }
+
+/// Seguimiento de exportación del comprador (F2-4): sus órdenes con el tracking de su consolidado.
+final seguimientoProvider = FutureProvider.autoDispose<List<OrdenSeguimiento>>((ref) async {
+  ref.watch(usuarioIdProvider);
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/seguimiento-exportacion');
+  return (r.data?['ordenes'] as List? ?? const []).whereType<Map<String, dynamic>>().map(OrdenSeguimiento.desdeJson).toList();
+});

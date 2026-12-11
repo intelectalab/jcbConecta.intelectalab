@@ -35,6 +35,19 @@ class User extends Authenticatable
         ];
     }
 
+    /** Un usuario de una empresa eliminada vuelve al restaurar la empresa, no solo (P-79). */
+    public function motivoNoRestaurable(): ?string
+    {
+        if ($this->comprador_id && Comprador::onlyTrashed()->whereKey($this->comprador_id)->exists()) {
+            return 'Su empresa está eliminada: restaura el comprador en «Compradores» y vuelve con sus usuarios.';
+        }
+        if ($this->fabricante_id && Fabricante::onlyTrashed()->whereKey($this->fabricante_id)->exists()) {
+            return 'Su empresa está eliminada: restaura el fabricante en «Fabricantes» y vuelve con sus usuarios.';
+        }
+
+        return null;
+    }
+
     public function rol(): BelongsTo
     {
         return $this->belongsTo(Rol::class);

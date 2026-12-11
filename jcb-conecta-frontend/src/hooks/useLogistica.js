@@ -95,3 +95,32 @@ export function usePuntosControl() {
     cambiar: (id, datos) => ejecutar(() => api.cambiarPuntoControl(id, datos)),
   }
 }
+
+/** Consolidación y exportación (JCB, F2-4): consolidados, órdenes por consolidar, documentos y tracking por tramos. */
+export function useExportacion() {
+  const { lista, ejecutar, abrir } = useOperacion(api.listarExportacion)
+  return {
+    lista,
+    crear: (datos) => ejecutar(() => api.crearConsolidado(datos)),
+    guardar: (id, datos) => ejecutar(() => api.guardarConsolidado(id, datos)),
+    eliminar: (id) => ejecutar(() => api.eliminarConsolidado(id)),
+    avanzar: (id, datos) => ejecutar(() => api.avanzarTramo(id, datos)),
+    subirDocumento: (id, tipo, datos) => ejecutar(() => api.subirDocumentoExportacion(id, tipo, datos)),
+    verDocumento: (id, tipo, nombre) => abrir(() => api.abrirDocumentoExportacion(id, tipo, nombre)),
+  }
+}
+
+/** Seguimiento de exportación del comprador (F2-4): sus órdenes, tramo por tramo. */
+export function useSeguimiento() {
+  return useOperacion(api.obtenerSeguimiento).lista
+}
+
+/** Tramos del tracking por vía (Configuración, F2-4). */
+export function useTramosExportacion() {
+  const { lista, ejecutar } = useOperacion(api.listarTramosExportacion)
+  return {
+    lista,
+    agregar: (datos) => ejecutar(() => api.agregarTramoExportacion(datos)),
+    cambiar: (id, datos) => ejecutar(() => api.cambiarTramoExportacion(id, datos)),
+  }
+}

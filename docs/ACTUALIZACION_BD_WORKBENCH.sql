@@ -3646,6 +3646,170 @@ SELECT '2026_12_19_100100_datos_iniciales_f2_3', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_19_100100_datos_iniciales_f2_3');
 
 -- =============================================================================
+-- CAMBIO 015 - F2-4: EXPORTACION (CONSOLIDADOS, DOCUMENTOS Y TRAMOS)
+-- Consolidados con ordenes del mismo destino y via (P-55), documentos de
+-- exportacion y tracking por tramos configurables por via (P-56); modulos
+-- «Consolidacion y exportacion» (JCB) y «Seguimiento de exportacion» (comprador).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- 015.1 Tablas
+-- Migracion: 2026_12_20_100000_crear_exportacion_f2_4
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `tramos_exportacion` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+    `nombre` varchar(120) NOT NULL,
+    `activo` tinyint(1) NOT NULL DEFAULT '1',
+    `orden` smallint unsigned NOT NULL DEFAULT '0',
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `tramos_exportacion_via_nombre_unique` (`via`,`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidados` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `codigo` varchar(20) NOT NULL COMMENT 'C-0001',
+    `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+    `destino` varchar(160) NOT NULL COMMENT 'Ciudad de los compradores (P-55)',
+    `bultos` int unsigned DEFAULT NULL,
+    `peso_kg` decimal(10,2) DEFAULT NULL,
+    `volumen_m3` decimal(8,2) DEFAULT NULL,
+    `transportista` varchar(160) DEFAULT NULL,
+    `guia` varchar(80) DEFAULT NULL COMMENT 'Guía aérea, conocimiento de embarque o guía terrestre',
+    `estado` enum('En preparación','En tránsito','Entregado') NOT NULL DEFAULT 'En preparación',
+    `tramos` json NOT NULL COMMENT 'Tramos de la vía al crearlo; el último es «Entregado al comprador»',
+    `tramo_actual` smallint unsigned NOT NULL DEFAULT '0' COMMENT 'Índice en tramos',
+    `observaciones` varchar(1000) DEFAULT NULL,
+    `created_by` bigint unsigned DEFAULT NULL,
+    `updated_by` bigint unsigned DEFAULT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    `deleted_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `consolidados_codigo_unique` (`codigo`),
+    KEY `consolidados_created_by_foreign` (`created_by`),
+    KEY `consolidados_updated_by_foreign` (`updated_by`),
+    KEY `consolidados_estado_index` (`estado`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_orden` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `consolidado_id` bigint unsigned NOT NULL,
+    `orden_id` bigint unsigned NOT NULL COMMENT 'Una orden viaja en un solo consolidado',
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `consolidado_orden_orden_id_unique` (`orden_id`),
+    KEY `consolidado_orden_consolidado_id_foreign` (`consolidado_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_tramos` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `consolidado_id` bigint unsigned NOT NULL,
+    `indice` smallint unsigned NOT NULL,
+    `nombre` varchar(120) NOT NULL,
+    `fecha` date NOT NULL,
+    `nota` varchar(300) DEFAULT NULL,
+    `registrado_por` bigint unsigned DEFAULT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `consolidado_tramos_consolidado_id_foreign` (`consolidado_id`),
+    KEY `consolidado_tramos_registrado_por_foreign` (`registrado_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `documentos_exportacion` (
+    `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+    `consolidado_id` bigint unsigned NOT NULL,
+    `tipo` enum('factura_exportacion','guia_nacional','guia_internacional','certificado_origen') NOT NULL,
+    `numero` varchar(80) DEFAULT NULL,
+    `fecha` date DEFAULT NULL,
+    `ruta` varchar(255) NOT NULL COMMENT 'Disco privado',
+    `mime` varchar(100) NOT NULL,
+    `nombre` varchar(200) NOT NULL,
+    `subido_por` bigint unsigned DEFAULT NULL,
+    `created_at` timestamp NULL DEFAULT NULL,
+    `updated_at` timestamp NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `documentos_exportacion_consolidado_id_tipo_unique` (`consolidado_id`,`tipo`),
+    KEY `documentos_exportacion_subido_por_foreign` (`subido_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CALL jc_agregar_fk('consolidados', 'consolidados_created_by_foreign', 'FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('consolidados', 'consolidados_updated_by_foreign', 'FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('consolidado_orden', 'consolidado_orden_consolidado_id_foreign', 'FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('consolidado_orden', 'consolidado_orden_orden_id_foreign', 'FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`)');
+CALL jc_agregar_fk('consolidado_tramos', 'consolidado_tramos_consolidado_id_foreign', 'FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('consolidado_tramos', 'consolidado_tramos_registrado_por_foreign', 'FOREIGN KEY (`registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('documentos_exportacion', 'documentos_exportacion_consolidado_id_foreign', 'FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE');
+CALL jc_agregar_fk('documentos_exportacion', 'documentos_exportacion_subido_por_foreign', 'FOREIGN KEY (`subido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_20_100000_crear_exportacion_f2_4', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_20_100000_crear_exportacion_f2_4');
+
+-- -----------------------------------------------------------------------------
+-- 015.2 Datos: tramos por via, modulos y permisos
+-- Migracion: 2026_12_20_100100_datos_iniciales_f2_4
+-- -----------------------------------------------------------------------------
+-- Tramos por via (solo si la via no tiene ninguno; despues los cambia JCB en Configuracion)
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Aérea', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida del aeropuerto de Lima', 2
+    UNION ALL SELECT 'Tránsito por tercer país (Panamá)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Aérea');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Marítima', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Embarque en el Callao', 2
+    UNION ALL SELECT 'Tránsito internacional', 3
+    UNION ALL SELECT 'Arribo a La Guaira', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Marítima');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Terrestre', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida de Lima', 2
+    UNION ALL SELECT 'Paso de frontera (Tumbes, Cúcuta)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Terrestre');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'exportacion', 'Consolidación y exportación', '/exportacion', 'Ship', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'exportacion');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'seguimiento', 'Seguimiento de exportación', '/seguimiento-exportacion', 'MapPinned', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'seguimiento');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'exportaciones'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'almacen'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Mis compras', 2, 17, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'seguimiento' WHERE r.`clave` = 'comprador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_20_100100_datos_iniciales_f2_4', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_20_100100_datos_iniciales_f2_4');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -3670,14 +3834,14 @@ SET SQL_SAFE_UPDATES = @jc_safe_updates;
 -- Los conteos de datos son los de una base nueva; si ya se agregaron o
 -- cambiaron registros desde la aplicacion, pueden ser distintos.
 -- =============================================================================
-SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 72 AS esperado
+SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 77 AS esperado
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
     'ajustes_fabricante', 'almacen_movimientos', 'anticipos', 'bitacora', 'cache', 'cache_locks',
-    'calificaciones', 'canjes', 'caso_mensajes', 'casos', 'categorias', 'chat_apelaciones',
+    'calificaciones', 'canjes', 'caso_mensajes', 'casos', 'consolidado_orden', 'consolidado_tramos', 'consolidados', 'categorias', 'chat_apelaciones',
     'chat_hilos', 'chat_mensajes', 'compradores', 'comunicados', 'configuracion', 'consentimientos',
-    'contraofertas', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'direcciones_entrega', 'dispositivos', 'empresa_documentos',
+    'contraofertas', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'direcciones_entrega', 'dispositivos', 'documentos_exportacion', 'empresa_documentos',
     'envios', 'evaluacion_criterios', 'fabricante_evaluaciones', 'fabricantes', 'failed_jobs', 'favoritos',
     'feriados', 'incidencias', 'inspeccion_puntos', 'inspecciones', 'invitaciones', 'job_batches', 'jobs', 'migrations',
     'modulos', 'muestras', 'notificaciones', 'orden_evidencias', 'orden_hitos', 'orden_terminos',
@@ -3685,12 +3849,12 @@ WHERE TABLE_SCHEMA = DATABASE()
     'preferencias_notificacion', 'premios', 'primeros_pasos', 'producto_imagenes', 'producto_variantes', 'producto_vistas', 'puntos_control',
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_documento',
-    'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 29 FROM `migrations`
+    'tramos_exportacion', 'ubicaciones', 'users')
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 31 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
-UNION ALL SELECT 'modulos', COUNT(*), 48 FROM `modulos`
-UNION ALL SELECT 'permisos por rol', COUNT(*), 142 FROM `rol_modulo`
-UNION ALL SELECT 'permisos con nivel aprobar', COUNT(*), 55 FROM `rol_modulo` WHERE `nivel` = 'aprobar'
+UNION ALL SELECT 'modulos', COUNT(*), 50 FROM `modulos`
+UNION ALL SELECT 'permisos por rol', COUNT(*), 147 FROM `rol_modulo`
+UNION ALL SELECT 'permisos con nivel aprobar', COUNT(*), 57 FROM `rol_modulo` WHERE `nivel` = 'aprobar'
 UNION ALL SELECT 'parametros de configuracion', COUNT(*), 31 FROM `configuracion`
 UNION ALL SELECT 'planes', COUNT(*), 6 FROM `planes`
 UNION ALL SELECT 'tipos de documento', COUNT(*), 9 FROM `tipos_documento`

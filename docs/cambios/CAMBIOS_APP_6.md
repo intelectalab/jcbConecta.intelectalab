@@ -116,12 +116,7 @@ No hay cambios en la base de datos: se usa el borrado lógico (`deleted_at`) que
 
 ## 4. Pendiente
 
-- **Tipografía embebida.** La app descarga la fuente Archivo de Google la primera vez. Para embeberla hacen falta los archivos TTF de Archivo:
-  - descargarlos de Google Fonts (licencia OFL); o
-  - convertir los que ya trae la web (`@fontsource-variable/archivo`) con la herramienta `fonttools`.
-
-  En esta entrega no se instaló esa herramienta. Mientras tanto, el formulario de datos no cambia: Google Fonts no recibe datos del usuario.
+- **Tipografía embebida (resuelto el 11/12/2026):** la fuente Archivo de la web se convirtió a TTF (pesos 400, 500, 600 y 700) con `fonttools` y va dentro de la app (`assets/fuentes`, licencia OFL en `OFL.txt`). Se quitó `google_fonts`: la app ya no descarga nada de Google. Captura `08-tipografia-sin-internet.png`: primera apertura sin internet, con la tipografía de la marca.
 - **Revisión legal** de la política y datos de JCB (RUC, dirección, correo de privacidad).
 - **Publicar** el backend y la web, para que existan `/privacidad` y `/eliminar-cuenta`.
-- **Restaurar una cuenta eliminada:** la Papelera (`config/papelera.php`) incluye usuarios, pero no compradores ni fabricantes. Restaurar solo el usuario no devuelve la empresa. Propuesta: agregar «Compradores» y «Fabricantes» a la Papelera (la restauración en cascada ya devuelve usuarios y documentos).
-- **Correo ya usado:** si alguien elimina su cuenta y quiere volver con el mismo correo, el registro lo rechaza porque el correo sigue registrado. Se resuelve con el punto anterior.
+- **Restaurar una cuenta eliminada (resuelto el 11/12/2026):** la Papelera tiene las secciones «Compradores» y «Fabricantes». Al restaurar la empresa vuelven sus usuarios y documentos, y pueden ingresar con su contraseña (y su correo vuelve a ser suyo). Un usuario solo no se restaura mientras su empresa siga eliminada. Prueba `EliminarCuentaTest::test_la_cuenta_eliminada_se_restaura_desde_la_papelera`.

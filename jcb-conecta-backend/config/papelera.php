@@ -7,6 +7,21 @@
 // 'con' son las relaciones que se cargan de una vez para el título y el detalle (evita una consulta por fila).
 // Si el modelo define motivoNoRestaurable(), la restauración se impide con ese mensaje (E33).
 return [
+    // Cuentas eliminadas por la empresa (P-79): al restaurarlas vuelven sus usuarios y documentos (cascada).
+    'compradores' => [
+        'modelo' => App\Models\Comprador::class,
+        'etiqueta' => 'Compradores',
+        'titulo' => 'razon_social',
+        'detalle' => 'rif',
+        'modulo' => 'compradores',
+    ],
+    'fabricantes' => [
+        'modelo' => App\Models\Fabricante::class,
+        'etiqueta' => 'Fabricantes',
+        'titulo' => 'razon_social',
+        'detalle' => 'ruc',
+        'modulo' => 'fabricantes',
+    ],
     'usuarios' => [
         'modelo' => App\Models\User::class,
         'etiqueta' => 'Usuarios',

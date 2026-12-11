@@ -23,6 +23,8 @@ export const AUDIENCIA = { TODOS: 'Todos', COMPRADORES: 'Compradores', FABRICANT
 /** F2-2: SolicitudPagoFabricante (ESTADOS) y el estado del pago de una orden para el fabricante (PagoFabricanteService::estadoPago). */
 export const SOLICITUD_PAGO = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado', PAGADO: 'Pagado' }
 export const ESTADO_PAGO = { POR_PAGAR: 'Por pagar', SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', PAGADO: 'Pagado', CANCELADA: 'Cancelada' }
+/** F2-4: Consolidado (ESTADOS). */
+export const CONSOLIDADO = { EN_PREPARACION: 'En preparación', EN_TRANSITO: 'En tránsito', ENTREGADO: 'Entregado' }
 /** F2-3: AlmacenMovimiento (TIPOS y ESTADOS). */
 export const MOVIMIENTO = { INGRESO: 'Ingreso', SALIDA: 'Salida a despacho', AJUSTE: 'Ajuste', REVERSO: 'Reverso' }
 export const MOVIMIENTO_ESTADO = { APLICADO: 'Aplicado', POR_APROBAR: 'Por aprobar', RECHAZADO: 'Rechazado' }

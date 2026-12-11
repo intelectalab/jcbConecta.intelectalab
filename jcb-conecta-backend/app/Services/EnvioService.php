@@ -28,6 +28,11 @@ class EnvioService
             throw ValidationException::withMessages(['fecha_entrega' => 'El envío ya fue entregado: la ficha está cerrada.']);
         }
         $o->exigirVigente();
+        // F2-4: si la orden viaja en un consolidado, su salida y su entrega se registran en el consolidado.
+        $c = $o->consolidado();
+        if ($c && ((! empty($d['fecha_salida']) && $d['fecha_salida'] !== $e?->fecha_salida?->toDateString()) || ! empty($d['fecha_entrega']))) {
+            throw ValidationException::withMessages(['fecha_salida' => "La orden viaja en el consolidado {$c->codigo}: su salida y su entrega se registran en «Consolidación y exportación»."]);
+        }
         if ($o->hito_actual === 6) {
             throw ValidationException::withMessages(['orden' => 'La orden ya fue entregada al comprador.']);
         }

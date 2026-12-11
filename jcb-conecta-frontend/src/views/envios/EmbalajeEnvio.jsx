@@ -44,7 +44,8 @@ export default function EmbalajeEnvio() {
   const tarjeta = (clave) => ({ valor: lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.comprador}</div></> },
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.comprador}</div>
+      {o.consolidado && <div className="text-xs text-texto-suave">Consolidado {o.consolidado}</div>}</> },
     { clave: 'etapa', titulo: 'Etapa', render: (o) => <span className="text-xs">{o.etapa}</span> },
     { clave: 'destino', titulo: 'Destino', render: (o) => o.envio?.destino || '—' },
     { clave: 'via', titulo: 'Vía', render: (o) => o.envio?.via || '—' },
@@ -100,6 +101,8 @@ function ModalEnvio({ orden, vias, alCerrar, alGuardar }) {
   const cambiar = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }))
   const campo = (k, etiqueta, props = {}) => <Campo etiqueta={etiqueta} value={v[k] ?? ''} onChange={cambiar(k)} error={errores[k]} {...props} />
   const recibida = orden.hito >= 5
+  // F2-4: en un consolidado, la salida y la entrega se registran en «Consolidación y exportación».
+  const consolidada = Boolean(orden.consolidado)
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
@@ -139,9 +142,11 @@ function ModalEnvio({ orden, vias, alCerrar, alGuardar }) {
             </Campo>
             {campo('transportista', 'Transportista', { maxLength: 160 })}
             {campo('guia', 'N.º de guía o documento', { maxLength: 80 })}
-            {campo('fecha_salida', 'Fecha de salida', { type: 'date', max: hoy(), disabled: !recibida, ayuda: recibida ? 'Para registrarla se exige la ficha completa.' : 'Disponible cuando la mercadería se recibe en JCB.' })}
-            {campo('fecha_entrega', 'Fecha de entrega', { type: 'date', max: hoy(), disabled: !recibida || !v.fecha_salida,
-              ayuda: `Registra «Entregado al comprador». Saldo en almacén: ${orden.saldo_almacen} u.` })}
+            {campo('fecha_salida', 'Fecha de salida', { type: 'date', max: hoy(), disabled: !recibida || consolidada,
+              ayuda: consolidada ? `Viaja en el consolidado ${orden.consolidado}: la salida se registra en «Consolidación y exportación».`
+                : recibida ? 'Para registrarla se exige la ficha completa.' : 'Disponible cuando la mercadería se recibe en JCB.' })}
+            {campo('fecha_entrega', 'Fecha de entrega', { type: 'date', max: hoy(), disabled: !recibida || !v.fecha_salida || consolidada,
+              ayuda: consolidada ? 'Se registra al llegar el consolidado al tramo «Entregado al comprador».' : `Registra «Entregado al comprador». Saldo en almacén: ${orden.saldo_almacen} u.` })}
           </div>
         </section>
       </form>

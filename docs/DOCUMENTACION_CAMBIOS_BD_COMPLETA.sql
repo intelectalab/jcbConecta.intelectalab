@@ -2477,3 +2477,174 @@ SELECT COUNT(*) AS salidas_mal_signo FROM almacen_movimientos WHERE tipo = 'Sali
 -- DROP TABLE inspeccion_puntos; DROP TABLE inspecciones; ALTER TABLE recepciones DROP COLUMN lote; DROP TABLE puntos_control;
 -- DELETE FROM secuencias WHERE clave = 'LT';
 -- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- =====================================================================================
+-- 23. F2-4 Exportación: consolidados, documentos y tramos (P-55, P-56; flujo 3.5) (11/12/2026)
+--     Migraciones: 2026_12_20_100000_crear_exportacion_f2_4 y 2026_12_20_100100_datos_iniciales_f2_4.
+--     - tramos_exportacion: tramos de cada vía, configurables en Configuración. «Entregado al comprador» es fijo
+--       y no se guarda; cada consolidado copia sus tramos al crearse (consolidados.tramos).
+--     - consolidados / consolidado_orden: expedición con órdenes recibidas en JCB del mismo destino y vía.
+--       La salida completa la ficha de envío de cada orden y despacha su saldo del almacén; «Entregado al comprador»
+--       registra la entrega (hito 6) de cada orden.
+--     - consolidado_tramos: historial del tracking. documentos_exportacion: archivos privados (el packing list se genera).
+--     - Módulos: «Consolidación y exportación» (JCB) y «Seguimiento de exportación» (comprador).
+--     También en esta entrega (sin cambios de esquema): la Papelera muestra compradores y fabricantes eliminados.
+-- =====================================================================================
+
+-- 23.1 Cambio
+CREATE TABLE IF NOT EXISTS `tramos_exportacion` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tramos_exportacion_via_nombre_unique` (`via`,`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidados` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'C-0001',
+  `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+  `destino` varchar(160) NOT NULL COMMENT 'Ciudad de los compradores (P-55)',
+  `bultos` int unsigned DEFAULT NULL,
+  `peso_kg` decimal(10,2) DEFAULT NULL,
+  `volumen_m3` decimal(8,2) DEFAULT NULL,
+  `transportista` varchar(160) DEFAULT NULL,
+  `guia` varchar(80) DEFAULT NULL COMMENT 'Guía aérea, conocimiento de embarque o guía terrestre',
+  `estado` enum('En preparación','En tránsito','Entregado') NOT NULL DEFAULT 'En preparación',
+  `tramos` json NOT NULL COMMENT 'Tramos de la vía al crearlo; el último es «Entregado al comprador»',
+  `tramo_actual` smallint unsigned NOT NULL DEFAULT '0' COMMENT 'Índice en tramos',
+  `observaciones` varchar(1000) DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `consolidados_codigo_unique` (`codigo`),
+  KEY `consolidados_created_by_foreign` (`created_by`),
+  KEY `consolidados_updated_by_foreign` (`updated_by`),
+  KEY `consolidados_estado_index` (`estado`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_orden` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `orden_id` bigint unsigned NOT NULL COMMENT 'Una orden viaja en un solo consolidado',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `consolidado_orden_orden_id_unique` (`orden_id`),
+  KEY `consolidado_orden_consolidado_id_foreign` (`consolidado_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_tramos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `indice` smallint unsigned NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `fecha` date NOT NULL,
+  `nota` varchar(300) DEFAULT NULL,
+  `registrado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `consolidado_tramos_consolidado_id_foreign` (`consolidado_id`),
+  KEY `consolidado_tramos_registrado_por_foreign` (`registrado_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `documentos_exportacion` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `tipo` enum('factura_exportacion','guia_nacional','guia_internacional','certificado_origen') NOT NULL,
+  `numero` varchar(80) DEFAULT NULL,
+  `fecha` date DEFAULT NULL,
+  `ruta` varchar(255) NOT NULL COMMENT 'Disco privado',
+  `mime` varchar(100) NOT NULL,
+  `nombre` varchar(200) NOT NULL,
+  `subido_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `documentos_exportacion_consolidado_id_tipo_unique` (`consolidado_id`,`tipo`),
+  KEY `documentos_exportacion_subido_por_foreign` (`subido_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `consolidados` ADD CONSTRAINT `consolidados_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `consolidados` ADD CONSTRAINT `consolidados_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `consolidado_orden` ADD CONSTRAINT `consolidado_orden_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `consolidado_orden` ADD CONSTRAINT `consolidado_orden_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`);
+ALTER TABLE `consolidado_tramos` ADD CONSTRAINT `consolidado_tramos_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `consolidado_tramos` ADD CONSTRAINT `consolidado_tramos_registrado_por_foreign` FOREIGN KEY (`registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `documentos_exportacion` ADD CONSTRAINT `documentos_exportacion_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `documentos_exportacion` ADD CONSTRAINT `documentos_exportacion_subido_por_foreign` FOREIGN KEY (`subido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+-- Tramos por via (solo si la via no tiene ninguno; despues los cambia JCB en Configuracion)
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Aérea', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida del aeropuerto de Lima', 2
+    UNION ALL SELECT 'Tránsito por tercer país (Panamá)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Aérea');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Marítima', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Embarque en el Callao', 2
+    UNION ALL SELECT 'Tránsito internacional', 3
+    UNION ALL SELECT 'Arribo a La Guaira', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Marítima');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Terrestre', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida de Lima', 2
+    UNION ALL SELECT 'Paso de frontera (Tumbes, Cúcuta)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Terrestre');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'exportacion', 'Consolidación y exportación', '/exportacion', 'Ship', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'exportacion');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'seguimiento', 'Seguimiento de exportación', '/seguimiento-exportacion', 'MapPinned', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'seguimiento');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'exportaciones'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'almacen'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Mis compras', 2, 17, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'seguimiento' WHERE r.`clave` = 'comprador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 23.2 Verificación (esperado: 5 tablas, 12 tramos, 2 módulos, 5 permisos)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('tramos_exportacion','consolidados','consolidado_orden','consolidado_tramos','documentos_exportacion');
+SELECT COUNT(*) AS tramos FROM tramos_exportacion;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('exportacion','seguimiento');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('exportacion','seguimiento'));
+
+-- 23.3 Reversión (los consolidados, su tracking y sus documentos se pierden: respaldar antes; las fichas de envío
+--      y las salidas de almacén que hizo cada consolidado se conservan)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('exportacion','seguimiento'));
+-- DELETE FROM modulos WHERE clave IN ('exportacion','seguimiento');
+-- DROP TABLE documentos_exportacion; DROP TABLE consolidado_tramos; DROP TABLE consolidado_orden; DROP TABLE consolidados; DROP TABLE tramos_exportacion;
+-- DELETE FROM secuencias WHERE clave = 'C';
+

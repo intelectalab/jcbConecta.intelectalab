@@ -236,6 +236,18 @@ export default {
     ],
   },
 
+  seguimiento: {
+    proposito: 'Sigues dónde está tu mercadería desde el almacén de JCB en Lima hasta la entrega, tramo por tramo.',
+    tareas: [
+      { titulo: 'Ver dónde está una orden', pasos: ['Busca la orden o pulsa una tarjeta, por ejemplo «En tránsito».', 'En su tarjeta ves el consolidado, la vía y cada tramo con su fecha.'] },
+    ],
+    preguntas: [
+      { pregunta: '¿Qué es un consolidado?', respuesta: 'Es la expedición en la que JCB junta tu mercadería con otras que van al mismo destino. Solo ves tus órdenes.' },
+      { pregunta: '¿Por qué mi orden dice «Aún no consolidada»?', respuesta: 'Todavía no llega al almacén de JCB o aún no se arma su consolidado. Aparecerá aquí cuando JCB la incluya en una expedición.' },
+      { pregunta: '¿Me avisan de cada avance?', respuesta: 'Sí. Cada nuevo tramo te llega como notificación (en la app y por correo, según tus preferencias de «Avance de la orden»).' },
+    ],
+  },
+
   estado_cuenta: {
     proposito: 'Muestra los cargos de tus órdenes, los abonos de tus anticipos y pagos de saldo, y tu saldo por pagar.',
     tareas: [

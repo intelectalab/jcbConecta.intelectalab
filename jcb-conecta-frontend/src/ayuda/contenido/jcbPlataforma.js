@@ -498,7 +498,7 @@ export default {
   },
 
   configuracion: {
-    proposito: 'Aquí ajustas los parámetros que usa la plataforma: comisiones e impuesto, filtro del chat, costeo, precios por volumen, reglas de operación, plazos de reclamos, feriados y puntos de control de la inspección.',
+    proposito: 'Aquí ajustas los parámetros que usa la plataforma: comisiones e impuesto, filtro del chat, costeo, precios por volumen, reglas de operación, plazos de reclamos, feriados, puntos de control de la inspección y tramos de exportación.',
     tareas: [
       {
         titulo: 'Cambiar un parámetro',
@@ -538,6 +538,15 @@ export default {
           'Para agregar uno, escribe el nombre y qué se revisa, y haz clic en «Agregar».',
           'Con las flechas cambias el orden en que aparecen al inspeccionar.',
           'Con el interruptor lo activas o desactivas.',
+        ],
+      },
+      {
+        titulo: 'Configurar los tramos de exportación',
+        pasos: [
+          'Ubica la tarjeta «Tramos de exportación por vía» y elige la vía.',
+          'Para agregar uno, escribe su nombre y haz clic en «Agregar».',
+          'Con las flechas cambias el orden y con el interruptor lo activas o desactivas.',
+          '«Entregado al comprador» es siempre el último y no se cambia.',
         ],
       },
     ],
@@ -588,15 +597,23 @@ export default {
           'Haz clic en «Restaurar» en el registro que necesitas.',
         ],
       },
+      {
+        titulo: 'Recuperar una cuenta que la empresa eliminó',
+        pasos: [
+          'Abre la pestaña «Compradores» o «Fabricantes».',
+          'Busca la razón social y haz clic en «Restaurar».',
+          'La empresa vuelve con sus usuarios y documentos, y puede ingresar de nuevo con su contraseña.',
+        ],
+      },
     ],
     preguntas: [
       {
         pregunta: '¿Qué tipos de registros llegan a la papelera?',
-        respuesta: 'Usuarios, productos, fotos y variantes de productos, documentos de empresas y feriados.',
+        respuesta: 'Compradores y fabricantes que eliminaron su cuenta, usuarios, productos, fotos y variantes de productos, documentos de empresas y feriados.',
       },
       {
         pregunta: '¿Por qué no se restaura un registro?',
-        respuesta: 'Puede faltar restaurar primero el registro principal, o ya existir uno vigente igual: el mismo feriado, la misma variante, el mismo tipo de documento o el máximo de fotos del producto.',
+        respuesta: 'Puede faltar restaurar primero el registro principal (por ejemplo, la empresa de un usuario), o ya existir uno vigente igual: el mismo feriado, la misma variante, el mismo tipo de documento o el máximo de fotos del producto.',
       },
       {
         pregunta: '¿Se puede borrar algo de forma definitiva desde aquí?',

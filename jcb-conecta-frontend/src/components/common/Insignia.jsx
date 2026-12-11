@@ -31,6 +31,8 @@ const TONO_POR_ESTADO = {
   Solicitado: 'aviso', 'Por pagar': 'neutro', Fabricante: 'neutro', JCB: 'info',
   // Kardex (F2-3)
   Ajuste: 'info', Reverso: 'neutro', 'Por aprobar': 'aviso', Revertido: 'neutro',
+  // Exportación (F2-4)
+  'En preparación': 'info', Entregado: 'exito', 'Por consolidar': 'neutro', Cargado: 'exito',
 }
 
 export default function Insignia({ children, tono }) {

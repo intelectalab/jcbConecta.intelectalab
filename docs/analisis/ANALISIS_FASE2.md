@@ -1,6 +1,6 @@
 # JCB CONECTA · Análisis de la Fase 2
 
-Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) y F2-3 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md`); siguen F2-4 a F2-6.
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) F2-3 y F2-4 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md` y `CAMBIOS_F2_4.md`); siguen F2-5 y F2-6.
 
 ## Decisiones aprobadas
 
@@ -270,6 +270,25 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 | **F2-4 Exportación** | Consolidados, documentos de exportación, tracking por tramos configurables, "Seguimiento de exportación" del comprador | F2-3, P-55, P-56 |
 | **F2-5 Membresías y publicidad** | Cobros por transferencia con voucher, cupones y espacios de publicidad pagados. La tarjeta y la renovación automática se agregan cuando JCB contrate la pasarela (P-43) | P-44 a P-46, P-48 |
 | **F2-6 Atención y comunicación** | Chatbot con base de conocimiento y derivación a ticket; WhatsApp por evento con opt-in e historial, en modo de prueba hasta tener la cuenta de Meta (P-50); indicadores de Fase 2 en Reportes y Centro de control | P-49, P-59, P-62 |
+
+### Diseño de F2-4 (decidido el 11/12/2026, con autorización del cliente para decidir)
+- **D-1 Consolidado:** código C-0001, vía, destino (ciudad), bultos, peso, volumen, transportista y guía. Lleva órdenes **recibidas en JCB** (etapa 5), no canceladas, sin otro consolidado y sin envío propio en tránsito, de compradores con ese mismo destino (P-55). Las órdenes se agregan o quitan solo mientras está «En preparación».
+- **D-2 Tramos por vía (P-56):** se configuran en Configuración. Vienen cargados:
+  - Aérea: Preparación en Lima · Salida del aeropuerto de Lima · Tránsito por tercer país (Panamá) · Llegada a Venezuela.
+  - Marítima: Preparación en Lima · Embarque en el Callao · Tránsito internacional · Arribo a La Guaira.
+  - Terrestre: Preparación en Lima · Salida de Lima · Paso de frontera (Tumbes, Cúcuta) · Llegada a Venezuela.
+  - El último tramo, «Entregado al comprador», es fijo. Cada consolidado guarda su lista de tramos al crearse, para que un cambio en Configuración no altere los que ya viajan.
+- **D-3 Avance:** el tracking solo avanza (uno o más tramos), con fecha y nota, y queda en el historial.
+  - **Primer avance (salida):** el consolidado pasa a «En tránsito». Por cada orden, el sistema completa la ficha de envío (consignatario, destino, vía, transportista, guía y fecha de salida) y registra la salida a despacho de todo su saldo en el Kardex. Exige bultos, peso, transportista y guía.
+  - **«Entregado al comprador»:** el consolidado pasa a «Entregado» y cada orden pasa al hito 6 con la fecha de entrega (P-20).
+  - Cada avance avisa a los compradores de sus órdenes.
+- **D-4 Documentos (P-56):** el packing list consolidado lo genera CONECTA en PDF. La factura de exportación, la guía nacional, la guía aérea o el conocimiento de embarque y el certificado de origen se suben como archivos privados, con número y fecha.
+  - Los documentos son internos: el consolidado puede mezclar compradores.
+  - El comprador ve el tramo de cada una de sus órdenes, nunca las de otros.
+- **D-5 Pantallas:**
+  - JCB: «Consolidación y exportación» (Administrador y Gerencia con «Aprobar»; Exportaciones con «Editar»; Almacén con «Ver»).
+  - Comprador: «Seguimiento de exportación» en la web y en la app (Android).
+  - En «Embalaje y envío», las órdenes de un consolidado muestran su código, y la salida y la entrega se registran desde el consolidado.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

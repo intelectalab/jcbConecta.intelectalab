@@ -129,4 +129,22 @@ class EliminarCuentaTest extends TestCase
             ->assertJsonPath('errors.password.0', 'La cuenta del personal de JCB la da de baja el administrador.');
         $this->assertNotSoftDeleted($admin);
     }
+
+    public function test_la_cuenta_eliminada_se_restaura_desde_la_papelera(): void
+    {
+        $this->como($this->userFab);
+        $this->deleteJson('/api/cuenta', ['password' => 'Clave-Segura-1', 'confirmacion' => 'ELIMINAR'])->assertOk();
+
+        $this->actuarComo(\App\Models\Rol::ADMINISTRADOR);
+        // El usuario solo no vuelve: primero la empresa.
+        $this->postJson("/api/papelera/usuarios/{$this->userFab->id}/restaurar")->assertStatus(422)
+            ->assertJsonPath('errors.id.0', 'Su empresa está eliminada: restaura el fabricante en «Fabricantes» y vuelve con sus usuarios.');
+        $this->getJson('/api/papelera/fabricantes')->assertOk()->assertJsonPath('data.0.titulo', 'Textiles Uno');
+        $this->postJson("/api/papelera/fabricantes/{$this->fab->id}/restaurar")->assertOk();
+
+        $this->assertNotSoftDeleted($this->fab);
+        $this->assertNotSoftDeleted($this->userFab);
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/auth/login', ['correo' => $this->userFab->email, 'password' => 'Clave-Segura-1'])->assertOk();
+    }
 }

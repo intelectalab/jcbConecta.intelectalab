@@ -58,6 +58,9 @@ return [
     'puntos-control.index' => ['configuracion'],
     'puntos-control.store' => ['configuracion'],
     'puntos-control.update' => ['configuracion'],
+    'tramos-exportacion.index' => ['configuracion'],
+    'tramos-exportacion.store' => ['configuracion'],
+    'tramos-exportacion.update' => ['configuracion'],
 
     // Papelera
     'papelera.entidades' => ['papelera'],
@@ -219,6 +222,16 @@ return [
     'almacen.revertir' => ['almacen'],
     'almacen.aprobar' => ['almacen'],
     'almacen.rechazar' => ['almacen'],
+
+    // F2-4 Consolidación y exportación (JCB) y seguimiento del comprador
+    'exportacion.index' => ['exportacion'],
+    'exportacion.store' => ['exportacion'],
+    'exportacion.update' => ['exportacion'],
+    'exportacion.destroy' => ['exportacion'],
+    'exportacion.avanzar' => ['exportacion'],
+    'exportacion.documento.subir' => ['exportacion'],
+    'exportacion.documento' => ['exportacion'],
+    'seguimiento.index' => ['seguimiento'],
 
     // Embalaje y envío
     'envios.index' => ['envios'],

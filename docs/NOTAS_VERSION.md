@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## F2-4 Exportación (11/12/2026)
+
+### Qué incluye
+- **Consolidación y exportación (JCB):** consolidados con órdenes recibidas en JCB del mismo destino y vía, de varios fabricantes y compradores. Packing list consolidado en PDF, documentos de exportación subidos y tracking por tramos que solo avanza. La salida completa las fichas de envío y despacha el almacén; «Entregado al comprador» registra la entrega de cada orden.
+- **Seguimiento de exportación (comprador, web y app Android):** cada orden, tramo por tramo, sin ver las órdenes de otros compradores.
+- **Tramos por vía** configurables en Configuración (Aérea, Marítima y Terrestre).
+- La Papelera recupera compradores y fabricantes que eliminaron su cuenta.
+- La app trae la tipografía de la marca dentro: ya no la descarga.
+- Base de datos: 5 tablas nuevas, 2 módulos y 5 permisos (SQL sección 23 / cambio 015).
+
+Detalle: `docs/cambios/CAMBIOS_F2_4.md`.
+
 ## F2-3 Almacén: inspección, Kardex, ajustes y reversos (11/12/2026) - sin publicar
 
 ### Qué incluye

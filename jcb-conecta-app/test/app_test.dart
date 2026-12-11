@@ -1270,4 +1270,64 @@ void main() {
       expect(r.pedidos.where((p) => p.path == '/notificaciones').length, greaterThan(antes));
     });
   });
+
+  group('F2-4 Seguimiento de exportación', () {
+    Map<String, (int, Object?)> api() => {
+          ...apiCuenta(),
+          'GET /menu': (200, {
+            ...menuComprador,
+            'secciones': [
+              ...(menuComprador['secciones'] as List),
+              {
+                'seccion': 'Exportación',
+                'items': [
+                  {'clave': 'seguimiento', 'titulo': 'Seguimiento de exportación', 'ruta': '/seguimiento-exportacion', 'icono': 'MapPinned'},
+                ],
+              },
+            ],
+          }),
+          'GET /seguimiento-exportacion': (200, {
+            'ordenes': [
+              {
+                'id': 1, 'codigo': 'OC-2612-001', 'producto': 'Polo piqué', 'cantidad': 600, 'etapa': 'Recibido en JCB', 'bultos': 10, 'estado': 'En tránsito',
+                'consolidado': {
+                  'codigo': 'C-0001', 'via': 'Aérea', 'destino': 'Caracas', 'estado': 'En tránsito', 'tramo_actual': 1,
+                  'tramos': [
+                    {'nombre': 'Preparación en Lima', 'fecha': '2026-12-10', 'nota': 'Consolidado creado'},
+                    {'nombre': 'Salida del aeropuerto de Lima', 'fecha': '2026-12-11', 'nota': 'Vuelo CM-201'},
+                    {'nombre': 'Tránsito por tercer país (Panamá)', 'fecha': null, 'nota': null},
+                    {'nombre': 'Llegada a Venezuela', 'fecha': null, 'nota': null},
+                    {'nombre': 'Entregado al comprador', 'fecha': null, 'nota': null},
+                  ],
+                },
+              },
+              {'id': 2, 'codigo': 'OC-2612-002', 'producto': 'Camisa', 'cantidad': 300, 'etapa': 'Despachado desde Gamarra', 'bultos': null, 'estado': 'Por consolidar', 'consolidado': null},
+              {
+                'id': 3, 'codigo': 'OC-2611-009', 'producto': 'Jean', 'cantidad': 200, 'etapa': 'Entregado al comprador', 'bultos': 4, 'estado': 'Entregado', 'consolidado': null,
+                'envio_propio': {'via': 'Terrestre', 'transportista': 'Transportes Andes', 'guia': 'T-1', 'salida': '2026-11-20', 'entrega': '2026-11-28'},
+              },
+            ],
+          }),
+        };
+
+    testWidgets('muestra el tramo de cada orden y filtra con las tarjetas', (tester) async {
+      await abrirApp(tester, api(), token: 't-1');
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Seguimiento de exportación'));
+      await tester.tap(find.text('Seguimiento de exportación'));
+      await tester.pumpAndSettle();
+      expect(find.text('Consolidado C-0001 · Aérea a Caracas · 10 bultos'), findsOneWidget);
+      // El tramo actual va resaltado; los siguientes, atenuados.
+      expect(tester.widget<Text>(find.text('Salida del aeropuerto de Lima')).style?.fontWeight, FontWeight.w700);
+      expect(tester.widget<Text>(find.text('Llegada a Venezuela')).style?.fontWeight, FontWeight.w400);
+      expect(find.textContaining('Vuelo CM-201'), findsOneWidget);
+      expect(find.text('Despachado desde Gamarra. Se consolidará cuando llegue a JCB.'), findsOneWidget);
+      await bajarHasta(tester, find.textContaining('Envío directo'));
+      expect(find.textContaining('Envío directo · Terrestre · Transportes Andes'), findsOneWidget);
+      await tester.tap(find.text('En tránsito').first);
+      await tester.pumpAndSettle();
+      expect(find.text('OC-2612-002'), findsNothing);
+    });
+  });
 }

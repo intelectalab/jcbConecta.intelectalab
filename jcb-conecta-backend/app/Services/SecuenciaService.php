@@ -43,6 +43,12 @@ class SecuenciaService
         return 'AJ-'.str_pad((string) $this->siguiente('AJ'), 4, '0', STR_PAD_LEFT);
     }
 
+    /** C-0001: consolidado de exportación (F2-4). */
+    public function consolidado(): string
+    {
+        return 'C-'.str_pad((string) $this->siguiente('C'), 4, '0', STR_PAD_LEFT);
+    }
+
     /** ON-0001: orden de compra nacional de JCB al fabricante (modalidad B, F2-2). */
     public function ordenNacional(): string
     {
