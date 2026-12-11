@@ -1,5 +1,18 @@
 # JCB CONECTA - Notas de versión
 
+## App móvil · APP-2 Parte comercial del comprador (10/12/2026) - sin publicar en tiendas
+
+### Qué incluye
+- **Catálogo** en su pestaña, con búsqueda, filtros y tarjetas como en la web; **recomendados**, **favoritos** y **fabricantes verificados** con su perfil público.
+- **Ficha del producto** con fotos, video dentro de la app, stock por color y talla, precios por volumen y productos similares.
+- **Cotizaciones:** solicitud simple o por tallas y colores, Mis cotizaciones, y aceptar (eligiendo la modalidad), rechazar o enviar contraoferta.
+- **Muestras:** el comprador confirma la recepción y aprueba o rechaza; el fabricante marca el envío con la guía.
+- **Chat protegido** para comprador y fabricante, con aviso y apelación de los mensajes retenidos.
+- **Búsqueda global** desde cualquier pantalla.
+- Sin cambios en el backend ni en la web.
+
+Detalle: `docs/cambios/CAMBIOS_APP_2.md`.
+
 ## App móvil · APP-1 Base en Flutter (10/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

@@ -13,12 +13,14 @@ import 'comunes.dart';
 
 /// Marco de cada pantalla: barra superior con el título, «Ayuda» de la pantalla y la campana.
 class Pantalla extends ConsumerWidget {
-  const Pantalla({super.key, required this.titulo, required this.clave, required this.cuerpo, this.alActualizar});
+  const Pantalla({super.key, required this.titulo, required this.clave, required this.cuerpo, this.alActualizar, this.accionesExtra = const [], this.boton});
 
   final String titulo;
   final String clave; // módulo de la pantalla, para su ayuda
   final Widget cuerpo;
   final Future<void> Function()? alActualizar;
+  final List<Widget> accionesExtra; // antes de «Ayuda» y la campana
+  final Widget? boton; // botón flotante
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,6 +29,8 @@ class Pantalla extends ConsumerWidget {
       appBar: AppBar(
         title: Text(titulo),
         actions: [
+          ...accionesExtra,
+          IconButton(tooltip: 'Buscar', icon: const Icon(Icons.search), onPressed: () => context.push(Rutas.buscar)),
           IconButton(
             tooltip: 'Ayuda de esta pantalla',
             icon: const Icon(Icons.help_outline),
@@ -36,6 +40,7 @@ class Pantalla extends ConsumerWidget {
           const SizedBox(width: 4),
         ],
       ),
+      floatingActionButton: boton,
       body: alActualizar == null
           ? contenido
           : RefreshIndicator(color: Colores.dorado, onRefresh: alActualizar!, child: contenido),

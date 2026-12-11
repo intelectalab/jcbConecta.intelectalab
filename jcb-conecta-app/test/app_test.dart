@@ -25,6 +25,18 @@ Future<ApiSimulada> abrirApp(WidgetTester tester, Map<String, (int, Object?)> re
   return api;
 }
 
+/// Desplaza la lista vertical de la pantalla de arriba hasta que se vea [f] (no la de un campo de texto de varias
+/// líneas, que también es desplazable). scrollUntilVisible no vuelve a dibujar después de mostrar el elemento:
+/// sin el pumpAndSettle, el siguiente toque usaría la posición anterior.
+Future<void> bajarHasta(WidgetTester tester, Finder f) async {
+  await tester.scrollUntilVisible(f, 200,
+      scrollable: find
+          .byElementPredicate((e) =>
+              e.widget is Scrollable && (e.widget as Scrollable).axisDirection == AxisDirection.down && e.findAncestorWidgetOfExactType<EditableText>() == null)
+          .last);
+  await tester.pumpAndSettle();
+}
+
 Future<void> ingresar(WidgetTester tester, String correo, String password) async {
   await tester.enterText(find.widgetWithText(TextField, 'Correo'), correo);
   await tester.enterText(find.widgetWithText(TextField, 'Contraseña'), password);
@@ -160,10 +172,186 @@ void main() {
       await abrirApp(tester, apiComprador(), token: 't-1');
       await tester.tap(find.text('Cuenta').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Mis órdenes'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('llega a la app en la entrega APP-4'), findsOneWidget);
+      expect(find.text('Abrir en la web'), findsOneWidget);
+    });
+  });
+
+  group('APP-2 Comercial del comprador', () {
+    Future<ApiSimulada> abrirCatalogo(WidgetTester tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Catálogo').last);
+      await tester.pumpAndSettle();
+      return api;
+    }
+
+    testWidgets('catálogo: tarjetas dinámicas con conteo y búsqueda', (tester) async {
+      await abrirCatalogo(tester);
+      expect(find.text('Polo pique'), findsOneWidget);
+      expect(find.text('Casaca denim'), findsOneWidget);
+      // «Pedido mínimo bajo» cuenta solo la casaca (40 u.) y filtra al tocarla.
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Pedido mínimo bajo: 1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Polo pique'), findsNothing);
+      expect(find.text('Casaca denim'), findsOneWidget);
+      await tester.tap(find.text('Limpiar filtros'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Buscar producto o fabricante'), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Ningún producto coincide con los filtros.'), findsOneWidget);
+    });
+
+    testWidgets('el filtro de categoría lo aplica la API', (tester) async {
+      final api = await abrirCatalogo(tester);
+      await tester.tap(find.byTooltip('Filtros'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Todas las categorías').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Polos').last);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.last.path, '/catalogo');
+      expect(api.pedidos.where((p) => p.path == '/catalogo').last.queryParameters['categoria_id'], 1);
+    });
+
+    testWidgets('favorito: el corazón guarda el producto y avisa', (tester) async {
+      final api = await abrirCatalogo(tester);
+      await tester.tap(find.byTooltip('Añadir a favoritos').first);
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /favoritos/1'), isTrue);
+      expect(find.text('Guardado en favoritos.'), findsOneWidget);
+      expect(find.byTooltip('Quitar de favoritos'), findsOneWidget);
+    });
+
+    testWidgets('ficha: stock, escalas y solicitud de cotización', (tester) async {
+      final api = await abrirCatalogo(tester);
+      await tester.tap(find.text('Polo pique'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Agotado'));
+      await bajarHasta(tester, find.text('360 u. o más'));
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Solicitar cotización'));
+      expect(find.textContaining('Cotizaciones del mes: 3 / 5'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '300');
+      await tester.tap(find.widgetWithText(FilledButton, 'Solicitar cotización'));
+      await tester.pumpAndSettle();
+      final pedido = api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/cotizaciones');
+      expect(pedido.data, containsPair('cantidad', 300));
+      expect(pedido.data, containsPair('producto_id', 1));
+      expect(find.text('Mis cotizaciones'), findsWidgets);
+    });
+
+    testWidgets('por tallas y colores: exige el mínimo, envía la grilla y vuelve a la ficha', (tester) async {
+      final api = await abrirCatalogo(tester);
+      await tester.tap(find.text('Polo pique'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Cotización por tallas y colores'));
+      await tester.tap(find.text('Cotización por tallas y colores'));
+      await tester.pumpAndSettle();
+      final celdas = find.byType(TextField);
+      await tester.enterText(celdas.at(0), '100');
+      await bajarHasta(tester, find.text('Enviar solicitud'));
+      await tester.tap(find.text('Enviar solicitud'));
+      await tester.pumpAndSettle();
+      expect(find.text('El pedido mínimo es 120 unidades (tienes 100).'), findsOneWidget);
+      expect(api.recibio('POST /cotizaciones'), isFalse);
+      await tester.drag(find.byType(ListView).last, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      await tester.enterText(celdas.at(1), '20');
+      await bajarHasta(tester, find.text('Enviar solicitud'));
+      await tester.tap(find.text('Enviar solicitud'));
+      await tester.pumpAndSettle();
+      final pedido = api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/cotizaciones');
+      expect((pedido.data as Map)['variantes'], [
+        {'color': 'Negro', 'talla': 'S', 'cantidad': 100},
+        {'color': 'Negro', 'talla': 'M', 'cantidad': 20},
+      ]);
+      expect(find.text('Solicitud CT-0005 enviada al fabricante.'), findsOneWidget);
+      // Atrás desde Mis cotizaciones vuelve a la ficha, no al formulario.
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enviar solicitud'), findsNothing);
+      expect(find.text('Cotización por tallas y colores'), findsOneWidget);
+    });
+
+    testWidgets('cotización respondida: aceptar con la modalidad elegida', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mis cotizaciones'));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp(r'^Por decidir: 1')), findsOneWidget);
+      await tester.tap(find.text('CT-0004'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Aceptar'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Aceptar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('la modalidad queda bloqueada'), findsOneWidget);
+      await tester.tap(find.text('B · Trading'));
+      await tester.tap(find.text('Aceptar y crear orden'));
+      await tester.pumpAndSettle();
+      final pedido = api.pedidos.firstWhere((p) => p.path == '/cotizaciones/4/aceptar');
+      expect(pedido.data, {'modalidad': 'B'});
+      expect(find.text('Cotización aceptada: se creó la orden OC-2612-009.'), findsOneWidget);
+    });
+
+    testWidgets('contraoferta: envía el precio propuesto', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mis cotizaciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CT-0004'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Enviar contraoferta'));
+      expect(find.text('4.85'), findsOneWidget);
+      await tester.tap(find.text('Enviar contraoferta'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cotizaciones/4/contraoferta').data, {'precio': 4.85, 'comentario': null});
+    });
+
+    testWidgets('muestras: el comprador confirma la recepción', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Muestras'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('llega a la app en la entrega APP-2'), findsOneWidget);
-      expect(find.text('Abrir en la web'), findsOneWidget);
+      await tester.tap(find.text('Recibí la muestra'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/muestras/1/accion').data, {'accion': 'recibir'});
+      expect(find.text('Muestra recibida.'), findsOneWidget);
+    });
+
+    testWidgets('chat: mensaje retenido con aviso y opción de apelar', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Chat').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confecciones Prueba SAC'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Mensaje retenido por JCB'), findsOneWidget);
+      expect(find.text('Apelar'), findsOneWidget);
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe un mensaje…'), 'Llámame');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Enviar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/chat/hilos/1/mensajes').data, {'texto': 'Llámame'});
+      expect(find.text('Tu mensaje tiene datos de contacto y pasó a revisión.'), findsOneWidget);
+    });
+
+    testWidgets('búsqueda global: secciones y la cotización abre su detalle', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.byTooltip('Buscar').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Escribe al menos 2 letras.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'polo');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.last.queryParameters['q'], 'polo');
+      expect(find.text('Órdenes'), findsOneWidget);
+      expect(find.text('Productos'), findsOneWidget);
+      await tester.tap(find.text('CT-0004 · Polo pique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cotización CT-0004'), findsOneWidget);
     });
   });
 }

@@ -15,10 +15,10 @@ Análisis y plan de entregas: `docs/analisis/ANALISIS_APP_MOVIL.md`. Cambios de 
 | Carpeta | Contenido |
 |---|---|
 | `lib/core` | Configuración, cliente de la API (dio), sesión segura, errores, formatos y tema JCB. |
-| `lib/datos` | Modelos de la API. |
+| `lib/datos` | Modelos de la API: base (`modelos.dart`) y parte comercial (`comercial.dart`). |
 | `lib/estado` | Proveedores de Riverpod. Las pantallas leen estos proveedores, nunca la API directo (regla E35 de la web). |
 | `lib/pantallas` | Pantallas por módulo. |
-| `lib/widgets` | Componentes comunes: marco de pantalla, ayuda, campana, tarjetas. |
+| `lib/widgets` | Componentes comunes: marco de pantalla, ayuda, campana, tarjetas, filtros con tarjetas dinámicas (`filtros.dart`) y piezas comerciales (`comercial.dart`). |
 | `lib/rutas.dart` | Rutas (go_router): cinco pestañas y los demás módulos encima. |
 | `assets/ayuda/empresas.json` | Autoayuda de las pantallas, exportada de la web. |
 | `test` | Pruebas con una API simulada. |
@@ -58,6 +58,8 @@ flutter build apk --debug --split-per-abi --dart-define=API_URL=http://localhost
 ```
 
 4. Instala `build/app/outputs/flutter-apk/app-x86_64-debug.apk` en el emulador.
+
+Si la instalación falla por falta de espacio (`INSUFFICIENT_STORAGE`), desinstala la versión anterior (`adb uninstall pe.jcbconecta.app`) o limpia las cachés del emulador (`adb shell pm trim-caches 999G`) y vuelve a instalar.
 
 Sin `--dart-define`, la app usa el servidor de desarrollo (`https://conecta-peru.intelectalab.com`), hasta que exista el de producción (P-66).
 

@@ -3,10 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'estado/auth.dart';
+import 'pantallas/catalogo/fabricantes.dart';
+import 'pantallas/catalogo/ficha.dart';
+import 'pantallas/catalogo/productos.dart';
+import 'pantallas/chat/chat.dart';
 import 'pantallas/comunes/aviso_interno.dart';
+import 'pantallas/comunes/buscar.dart';
 import 'pantallas/comunes/cuenta.dart';
 import 'pantallas/comunes/pendiente.dart';
 import 'pantallas/comunes/pestanas.dart';
+import 'pantallas/cotizaciones/cotizaciones.dart';
+import 'pantallas/cotizaciones/muestras.dart';
 import 'pantallas/ingreso/ingresar.dart';
 import 'pantallas/inicio/inicio.dart';
 import 'widgets/comunes.dart';
@@ -22,7 +29,12 @@ class Rutas {
   static const pedidos = '/pedidos';
   static const chat = '/chat';
   static const cuenta = '/cuenta';
+  static const buscar = '/buscar';
   static String modulo(String clave) => '/modulo/$clave';
+  static String producto(int id) => '/producto/$id';
+  static String fabricante(int id) => '/fabricante/$id';
+  static String cotizacion(int id) => '/cotizacion/$id';
+  static String conversacion(int id) => '/conversacion/$id';
 }
 
 /// Módulos que viven en una pestaña.
@@ -36,6 +48,18 @@ const _pestanas = {
 
 String rutaDeModulo(String clave) => _pestanas[clave] ?? Rutas.modulo(clave);
 bool esPestana(String clave) => _pestanas.containsKey(clave);
+
+/// Pantalla de un módulo que se abre encima de las pestañas; los que aún no están en la app muestran el aviso.
+Widget pantallaDeModulo(String clave) => switch (clave) {
+      'recomendados' => const PantallaListaProductos.recomendados(),
+      'favoritos' => const PantallaListaProductos.favoritos(),
+      'fabricantes_verificados' => const PantallaFabricantes(),
+      'mis_cotizaciones' => const PantallaCotizaciones(),
+      'muestras' => const PantallaMuestras(),
+      _ => PantallaPendiente(clave: clave),
+    };
+
+int _id(GoRouterState estado) => int.tryParse(estado.pathParameters['id'] ?? '') ?? 0;
 
 /// Avisa a go_router cuando cambia la sesión, para recalcular la redirección.
 class _AvisoSesion extends ChangeNotifier {
@@ -73,11 +97,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: Rutas.inicio, builder: (_, _) => const PantallaInicio())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.segunda, builder: (_, _) => const PestanaSegunda())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.pedidos, builder: (_, _) => const PantallaPendiente(clave: 'mis_ordenes', enPestana: true))]),
-          StatefulShellBranch(routes: [GoRoute(path: Rutas.chat, builder: (_, _) => const PantallaPendiente(clave: 'chat', enPestana: true))]),
+          StatefulShellBranch(routes: [GoRoute(path: Rutas.chat, builder: (_, _) => const PantallaChat())]),
           StatefulShellBranch(routes: [GoRoute(path: Rutas.cuenta, builder: (_, _) => const PantallaCuenta())]),
         ],
       ),
-      GoRoute(path: '/modulo/:clave', builder: (_, estado) => PantallaPendiente(clave: estado.pathParameters['clave']!)),
+      GoRoute(path: '/modulo/:clave', builder: (_, estado) => pantallaDeModulo(estado.pathParameters['clave']!)),
+      GoRoute(path: Rutas.buscar, builder: (_, _) => const PantallaBuscar()),
+      GoRoute(path: '/producto/:id', builder: (_, estado) => PantallaFicha(id: _id(estado))),
+      GoRoute(path: '/fabricante/:id', builder: (_, estado) => PantallaPerfilFabricante(id: _id(estado))),
+      GoRoute(path: '/cotizacion/:id', builder: (_, estado) => PantallaCotizacion(id: _id(estado))),
+      GoRoute(path: '/conversacion/:id', builder: (_, estado) => PantallaConversacion(id: _id(estado))),
     ],
   );
 });

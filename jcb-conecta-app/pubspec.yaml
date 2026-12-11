@@ -46,6 +46,7 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_localizations:
     sdk: flutter
+  video_player: ^2.11.1
 
 dev_dependencies:
   flutter_test:
