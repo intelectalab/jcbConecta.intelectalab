@@ -2,9 +2,9 @@
 
 Fecha: 08/12/2026. Rama desplegada: `main` (desde el 08/12/2026, tras fusionar `fase-1`).
 
-Última actualización: 11/12/2026, commit `f942d45` (F2-4). Respaldo previo: `/root/respaldo-conecta-2026-12-11-2059.sql.gz`. Migraciones aplicadas: `crear_exportacion_f2_4` y `datos_iniciales_f2_4`. Verificado: `/up`, `/exportacion` y `/seguimiento-exportacion` responden 200; con tokens temporales (borrados al terminar) responden 200 `exportacion`, `tramos-exportacion`, `papelera/compradores`, `almacen` y, con un comprador, `seguimiento-exportacion`; sin errores nuevos en `storage/logs`.
+Última actualización: 12/12/2026, commit `b853911` (APP-9 y F2-5). Respaldo previo: `/root/respaldo-conecta-2026-12-12-0126.sql.gz`. Migraciones aplicadas: `crear_membresias_publicidad_f2_5` y `datos_iniciales_f2_5`. Verificado: `/`, `/ingresar` y `/publicidad` responden 200; `/.env` responde 403; `membresias:vencer` aparece en `schedule:list`; con un token temporal (borrado al terminar) responden 200 `auth/yo`, `membresias/cobros`, `membresias/cupones`, `membresias/tipos-cambio` y `publicidad`; sin errores nuevos en `storage/logs`. Pendiente: `PAGO_INSTRUCCIONES` en el `.env` del servidor.
 
-Actualización anterior: 11/12/2026, commit `279b988` (APP-5 a APP-7 y F2-3). Respaldo previo: `/root/respaldo-conecta-2026-12-11-2011.sql.gz`. Migraciones aplicadas: `crear_dispositivos`, `crear_almacen_f2_3` y `datos_iniciales_f2_3`. Verificado: `/up`, `/privacidad`, `/eliminar-cuenta` y `/api/publico/privacidad` responden 200; `/.env` responde 403; con un token temporal (borrado al terminar), `auth/yo`, `almacen`, `recepcion` y `puntos-control` responden 200; sin errores nuevos en `storage/logs`.
+Actualización anterior: 11/12/2026, commit `f942d45` (F2-4). Respaldo previo: `/root/respaldo-conecta-2026-12-11-2059.sql.gz`. Migraciones aplicadas: `crear_exportacion_f2_4` y `datos_iniciales_f2_4`. Verificado: `/up`, `/exportacion` y `/seguimiento-exportacion` responden 200; con tokens temporales (borrados al terminar) responden 200 `exportacion`, `tramos-exportacion`, `papelera/compradores`, `almacen` y, con un comprador, `seguimiento-exportacion`; sin errores nuevos en `storage/logs`.
 
 URL: https://conecta-peru.intelectalab.com
 
