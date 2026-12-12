@@ -109,6 +109,7 @@ class TarjetaProducto extends ConsumerWidget {
             aspectRatio: 4 / 3,
             child: Stack(fit: StackFit.expand, children: [
               _Imagen(p.imagen, nombre: p.nombre),
+              if (p.publicidad) const Positioned(left: 6, top: 6, child: Insignia('Publicidad', tono: Tono.aviso)),
               if (p.videoSegundos > 0)
                 Positioned(
                   left: 6,
@@ -286,6 +287,56 @@ class ListaConCarga<T> extends StatelessWidget {
             _ => [const SliverFillRemaining(hasScrollBody: false, child: Cargando())],
           },
         ],
+      ),
+    );
+  }
+}
+
+/// Marcas con publicidad vigente arriba del catálogo (F2-5, D-13): siempre con la etiqueta «Publicidad».
+class BannerPublicidad extends StatelessWidget {
+  const BannerPublicidad({super.key, required this.marcas, required this.alVer});
+  final List<MarcaPublicidad> marcas;
+  final ValueChanged<int> alVer;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final ancho = MediaQuery.sizeOf(context).width - 32;
+    return SizedBox(
+      height: 92,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+        itemCount: marcas.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final m = marcas[i];
+          return SizedBox(
+            width: marcas.length == 1 ? ancho : ancho * 0.85,
+            child: Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => alVer(m.id),
+                child: Row(children: [
+                  SizedBox(width: 80, height: double.infinity, child: _Imagen(m.imagen, nombre: m.razonSocial)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Insignia('Publicidad', tono: Tono.aviso),
+                      const SizedBox(height: 4),
+                      Text(m.razonSocial, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text([m.rubro, m.ciudad, m.productos == 1 ? '1 producto' : '${m.productos} productos'].whereType<String>().join(' · '),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, color: Colores.textoSuave),
+                  const SizedBox(width: 8),
+                ]),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

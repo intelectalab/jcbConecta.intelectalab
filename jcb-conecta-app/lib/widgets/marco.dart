@@ -29,9 +29,9 @@ class Pantalla extends ConsumerWidget {
     final interna = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
     return Scaffold(
       appBar: AppBar(
-        // Título grande en las pestañas; en las pantallas internas (con flecha atrás) va más chico, como en las apps.
-        title: Text(titulo, style: interna ? const TextStyle(fontSize: 18, letterSpacing: 0) : null),
-        titleSpacing: interna ? 0 : null,
+        // Título grande en las pestañas; en las pantallas internas (con flecha atrás) va el chico del tema, como en las apps.
+        title: Text(titulo, style: interna ? null : const TextStyle(fontSize: 24, letterSpacing: -0.3)),
+        titleSpacing: interna ? null : 20,
         bottom: abajo,
         actions: [
           ...accionesExtra,

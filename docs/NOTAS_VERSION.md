@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## F2-5 Membresías y publicidad (11/12/2026) - sin publicar
+
+### Qué incluye
+- **Membresía pagada (web y app Android):** la empresa paga o renueva su plan por transferencia con voucher, en dólares o en soles, por 1, 3, 6 o 12 meses, con cupón. JCB lo aprueba y el plan rige hasta una fecha. Se avisa antes del vencimiento y, al vencer, la empresa vuelve al plan gratis sin perder datos.
+- **Membresías (JCB):** pestañas Cobros (aprobar con nivel «Aprobar»), Planes, Cupones y Tipo de cambio. Finanzas pasa a «Aprobar» en Membresías.
+- **Publicidad:** banner del catálogo, destacado por categoría y primeros resultados de búsqueda. El fabricante los contrata por 7, 15 o 30 días en «Mi publicidad» (web y app); JCB aprueba, fija el orden y vencen solos. El comprador los ve con la etiqueta «Publicidad».
+- Tarea diaria nueva `membresias:vencer` y variable `PAGO_INSTRUCCIONES` (datos de la cuenta de JCB).
+- Base de datos: 5 tablas, 2 columnas, 2 módulos y 5 permisos (SQL sección 24 / cambio 016).
+- **Pendiente:** los datos de la cuenta de JCB, los precios reales de los espacios y la pasarela de pago (tarjeta y renovación automática).
+
+Detalle: `docs/cambios/CAMBIOS_F2_5.md`.
+
 ## App móvil · APP-9 Aspecto de aplicación nativa (11/12/2026) - sin publicar en tiendas
 
 ### Qué incluye

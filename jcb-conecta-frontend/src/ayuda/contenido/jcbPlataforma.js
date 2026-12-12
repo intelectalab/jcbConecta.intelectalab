@@ -161,55 +161,117 @@ export default {
   },
 
   membresias: {
-    proposito: 'Aquí defines el precio y los límites de cada plan de comprador y de fabricante, y atiendes las solicitudes de cambio de plan que envían las empresas.',
+    proposito: 'Aquí verificas los pagos de membresía que registran las empresas, defines el precio y los límites de cada plan, creas cupones de descuento y registras el tipo de cambio para los pagos en soles.',
     tareas: [
+      {
+        titulo: 'Aprobar un pago de membresía',
+        pasos: [
+          'En la pestaña «Cobros», pulsa la tarjeta «Por verificar».',
+          'Pulsa «Voucher» para ver el comprobante y confirma que el dinero llegó a la cuenta de JCB.',
+          'Pulsa «Aprobar» y luego «Aprobar y aplicar el plan».',
+          'La empresa recibe el aviso con la fecha hasta la que rige su plan.',
+        ],
+      },
+      {
+        titulo: 'Rechazar un pago',
+        pasos: ['Pulsa «Rechazar» en la fila del cobro.', 'Escribe el motivo: la empresa lo verá en su historial.', 'Pulsa «Rechazar».'],
+      },
+      {
+        titulo: 'Crear un cupón',
+        pasos: [
+          'En la pestaña «Cupones», pulsa «Nuevo cupón».',
+          'Escribe el código, el descuento y la descripción.',
+          'Si quieres, indica la vigencia, los usos máximos y a quién aplica.',
+          'Marca «Todos los cobros» si la misma empresa lo puede usar en cada pago.',
+          'Pulsa «Guardar».',
+        ],
+      },
+      {
+        titulo: 'Registrar el tipo de cambio',
+        pasos: ['En la pestaña «Tipo de cambio», revisa la fecha.', 'Escribe cuántos soles vale 1 US$.', 'Pulsa «Registrar».'],
+      },
       {
         titulo: 'Editar un plan',
         pasos: [
-          'Haz clic en el ícono del lápiz junto al plan.',
+          'En la pestaña «Planes», haz clic en el ícono del lápiz junto al plan.',
           'Cambia el precio mensual, los límites o la descripción.',
           'Indica si el precio ingresado incluye impuesto o no.',
           'Haz clic en «Guardar».',
         ],
       },
-      {
-        titulo: 'Aplicar una solicitud de cambio de plan',
-        pasos: [
-          'Busca la solicitud en «Solicitudes de cambio de plan».',
-          'Verifica que el pago haya llegado.',
-          'Haz clic en «Aplicar».',
-          'Escribe la «Referencia del pago» y haz clic en «Aplicar plan».',
-        ],
-      },
-      {
-        titulo: 'Rechazar una solicitud',
-        pasos: [
-          'Haz clic en «Rechazar» en la fila de la solicitud.',
-          'Escribe el motivo si quieres que la empresa lo vea.',
-          'Haz clic en «Rechazar».',
-        ],
-      },
     ],
     preguntas: [
       {
-        pregunta: '¿Por qué no puedo aplicar un plan sin referencia de pago?',
-        respuesta: 'Porque el plan se aplica cuando JCB registra el pago. La referencia, como el número de transferencia o de pago móvil, queda guardada en la solicitud.',
+        pregunta: '¿Quién puede aprobar un pago?',
+        respuesta: 'Quien tiene el nivel «Aprobar» en Membresías. Al inicio son Administración, Gerencia y Finanzas; se cambia en Equipo y permisos.',
       },
       {
-        pregunta: '¿Qué significa dejar vacío un límite?',
-        respuesta: 'En «Límite de productos» o «Cotizaciones al mes», vacío significa sin límite.',
+        pregunta: '¿Desde cuándo rige el plan aprobado?',
+        respuesta: 'Si la empresa renueva el mismo plan, se suma desde la fecha en que vencía. Si paga otro plan, rige desde el día en que lo apruebas.',
       },
       {
-        pregunta: '¿Dónde cambio el plan de una empresa sin solicitud?',
-        respuesta: 'En la columna «Plan» de las pantallas Fabricantes o Compradores.',
+        pregunta: '¿Qué pasa cuando vence un plan pagado?',
+        respuesta: 'La empresa recibe avisos 7 días y 1 día antes. Al vencer, vuelve al plan gratis sin perder sus datos. Si tenía un premio de referidos vigente, el premio sigue y al terminar vuelve al plan gratis.',
+      },
+      {
+        pregunta: '¿Cómo funciona un cupón?',
+        respuesta: 'Descuenta un porcentaje del total del pago. Cada empresa lo usa una vez, salvo que marque «Todos los cobros». «Usos máximos» cuenta empresas distintas. Un pago rechazado o anulado libera el uso.',
+      },
+      {
+        pregunta: '¿Por qué no puedo eliminar un cupón?',
+        respuesta: 'Porque ya se usó en algún pago. Desactívalo: deja de aceptarse y el historial queda intacto.',
+      },
+      {
+        pregunta: '¿Cómo se calcula un pago en soles?',
+        respuesta: 'Con el último tipo de cambio registrado. El cobro guarda el tipo de cambio y el monto en soles. Si no registraste ninguno, las empresas solo pueden pagar en dólares.',
+      },
+      {
+        pregunta: '¿Dónde asigno un plan sin cobro?',
+        respuesta: 'En la columna «Plan» de las pantallas Fabricantes o Compradores. Ese plan no tiene fecha de vencimiento.',
       },
       {
         pregunta: '¿Para qué sirve el nivel de recomendación?',
         respuesta: 'Va de 1 a 3 y pesa en el orden de los productos recomendados a los compradores. Un nivel más alto da más visibilidad a los productos del fabricante.',
       },
+    ],
+  },
+
+  publicidad: {
+    proposito: 'Aquí apruebas los espacios de publicidad que contratan los fabricantes, fijas el precio por día y los cupos de cada espacio, y decides el orden en que se muestran.',
+    tareas: [
       {
-        pregunta: '¿Cuándo se valida la duración máxima del video?',
-        respuesta: 'Cada vez que el fabricante sube un video a un producto. Si el video dura más de lo que permite su plan, no se acepta.',
+        titulo: 'Aprobar una contratación',
+        pasos: [
+          'Pulsa la tarjeta «Por aprobar».',
+          'Pulsa «Voucher» y confirma que el pago llegó.',
+          'Pulsa «Aprobar». Si la fecha de inicio ya pasó, empieza hoy con los mismos días.',
+        ],
+      },
+      {
+        titulo: 'Cambiar el precio o los cupos de un espacio',
+        pasos: ['Pulsa el lápiz en la tarjeta del espacio.', 'Cambia el precio por día, los cupos o la descripción.', 'Pulsa «Guardar».'],
+      },
+      {
+        titulo: 'Fijar el orden de exposición',
+        pasos: ['En una contratación activa o programada, pulsa el valor de la columna «Orden».', 'Escribe 1 para que se muestre primero, o déjalo vacío para que rote.', 'Pulsa «Guardar».'],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Dónde ve el comprador la publicidad?',
+        respuesta: 'Banner del catálogo: arriba del catálogo, hasta 3 marcas. Destacado por categoría: arriba, cuando el comprador filtra esa categoría. Primeros resultados: los productos de la marca van primero cuando el comprador busca un texto. Siempre con la etiqueta «Publicidad».',
+      },
+      {
+        pregunta: '¿Cambia la publicidad «Recomendados para mí»?',
+        respuesta: 'No. Las recomendaciones se calculan igual que siempre; la publicidad va aparte y rotulada.',
+      },
+      {
+        pregunta: '¿Qué pasa si un espacio está lleno?',
+        respuesta: 'El fabricante no puede pedirlo en esas fechas, y no se puede aprobar una contratación que lo supere. Recházala o espera a que termine otra.',
+      },
+      {
+        pregunta: '¿Cuándo vence?',
+        respuesta: 'Sola, al terminar sus días. El fabricante recibe un aviso cuando empieza y cuando termina.',
       },
     ],
   },

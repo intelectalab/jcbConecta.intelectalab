@@ -22,6 +22,14 @@ return [
         'detalle' => 'ruc',
         'modulo' => 'fabricantes',
     ],
+    // F2-5: un cupón sin usos se puede eliminar; con usos se desactiva (D-9).
+    'cupones' => [
+        'modelo' => App\Models\Cupon::class,
+        'etiqueta' => 'Cupones',
+        'titulo' => 'codigo',
+        'detalle' => 'descripcion',
+        'modulo' => 'membresias',
+    ],
     'usuarios' => [
         'modelo' => App\Models\User::class,
         'etiqueta' => 'Usuarios',

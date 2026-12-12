@@ -30,6 +30,7 @@ IconData iconoDe(String nombre) => const {
       'Store': Icons.storefront_outlined,
       'Shirt': Icons.checkroom_outlined,
       'MapPinned': Icons.share_location_outlined,
+      'Megaphone': Icons.campaign_outlined,
     }[nombre] ??
     Icons.circle_outlined;
 

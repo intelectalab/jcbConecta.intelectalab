@@ -10,6 +10,7 @@ export default function TarjetaProducto({ producto: p, alAbrir, alFavorito }) {
           {p.imagen ? <img src={p.imagen} alt={p.nombre} className="size-full object-cover" loading="lazy" />
             : <span className="flex size-full items-center justify-center text-texto-suave"><ImageOff className="size-8" aria-hidden /></span>}
         </button>
+        {p.publicidad && <span className="absolute left-2 top-2 rounded bg-aviso-fondo px-1.5 py-0.5 text-xs font-medium text-aviso">Publicidad</span>}
         {p.video_segundos > 0 && (
           <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">
             <Play className="size-3" aria-hidden />{duracion(p.video_segundos).replace(' min', '')}

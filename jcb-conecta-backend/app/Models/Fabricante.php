@@ -40,13 +40,13 @@ class Fabricante extends Model
     protected $table = 'fabricantes';
 
     protected $fillable = ['razon_social', 'ruc', 'rubro', 'punto_produccion', 'ciudad', 'contacto', 'correo', 'telefono',
-        'plan_id', 'plan_base_id', 'premio_hasta', 'estado', 'fecha_alta'];
+        'plan_id', 'plan_base_id', 'premio_hasta', 'plan_hasta', 'estado', 'fecha_alta'];
 
     protected array $relacionesEnCascada = ['documentos', 'usuarios', 'evaluaciones'];
 
     protected function casts(): array
     {
-        return ['fecha_alta' => 'date', 'premio_hasta' => 'date'];
+        return ['fecha_alta' => 'date', 'premio_hasta' => 'date', 'plan_hasta' => 'date'];
     }
 
     public function evaluaciones(): HasMany

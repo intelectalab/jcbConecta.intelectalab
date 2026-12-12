@@ -18,14 +18,10 @@ import '../../widgets/filtros.dart';
 import '../../widgets/marco.dart';
 import '../ordenes/formularios.dart';
 import 'mi_cuenta.dart';
+import 'pagos.dart';
 
 /// Membresía, Recomienda y gana, Mi verificación y Ayuda y soporte (MiMembresia.jsx, RecomiendaGana.jsx,
 /// MiVerificacion.jsx y Ayuda.jsx).
-
-Widget _descripcion(BuildContext context, String texto) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(texto, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colores.textoSuave)),
-    );
 
 Widget _aviso(String texto, {Color color = Colores.info, Color fondo = Colores.infoFondo}) => Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -55,14 +51,23 @@ class PantallaMembresia extends ConsumerWidget {
       clave: 'membresia',
       alActualizar: () => ref.refresh(membresiaProvider.future),
       cuerpo: _cuerpo(ref, datos, membresiaProvider, (m) {
+        final pagado = m.pagado;
         return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-          _descripcion(context, fabricante ? 'El plan define tu límite de productos, la duración del video y tu nivel de recomendación.' : 'Tu plan actual y sus beneficios.'),
           if (m.premioHasta != null)
             _aviso('Tienes este plan como premio por tus recomendaciones hasta el ${fecha(m.premioHasta)}. Después volverás a tu plan ${m.planBase ?? ''}.',
                 color: Colores.exito, fondo: Colores.exitoFondo),
-          if (m.solicitudPendiente case final s?)
-            _aviso('Solicitaste el plan ${s.plan} el ${fecha(s.fecha)}. JCB lo activará al confirmar el pago.', color: Colores.aviso, fondo: Colores.avisoFondo),
-          for (final p in m.planes) _TarjetaPlan(p: p, actual: p.id == m.planActualId, fabricante: fabricante, bloqueado: m.solicitudPendiente != null),
+          if (m.planHasta != null)
+            _aviso('Tu plan ${pagado?.nombre ?? ''} rige hasta el ${fecha(m.planHasta)}. Si no lo renuevas, vuelves al plan ${m.planInicial ?? 'gratis'} sin perder tus datos.',
+                color: Colores.texto, fondo: Colores.superficieAlt),
+          if (m.cobroPendiente case final s?)
+            _aviso('Registraste el pago ${s.codigo} del plan ${s.plan} el ${fecha(s.fecha)}. JCB lo activará al verificarlo.', color: Colores.aviso, fondo: Colores.avisoFondo),
+          for (final p in m.planes) _TarjetaPlan(p: p, m: m, fabricante: fabricante),
+          if (m.cobros.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text('Mis pagos de membresía', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (final c in m.cobros) FilaCobro(c),
+          ],
         ]);
       }),
     );
@@ -70,14 +75,16 @@ class PantallaMembresia extends ConsumerWidget {
 }
 
 class _TarjetaPlan extends ConsumerWidget {
-  const _TarjetaPlan({required this.p, required this.actual, required this.fabricante, required this.bloqueado});
+  const _TarjetaPlan({required this.p, required this.m, required this.fabricante});
   final Plan p;
-  final bool actual;
+  final Membresia m;
   final bool fabricante;
-  final bool bloqueado;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final actual = p.id == m.planActualId;
+    final gratis = (p.precioSinImpuesto ?? 0) == 0;
+    final renovar = p.id == m.planPagadoId;
     final t = Theme.of(context).textTheme;
     final beneficios = fabricante
         ? [
@@ -92,7 +99,7 @@ class _TarjetaPlan extends ConsumerWidget {
           ];
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: actual ? Colores.dorado : Colores.borde, width: actual ? 2 : 1)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: actual ? const BorderSide(color: Colores.dorado, width: 2) : BorderSide.none),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -112,11 +119,14 @@ class _TarjetaPlan extends ConsumerWidget {
                 Expanded(child: Text(b)),
               ]),
             ),
-          if (!actual) ...[
+          if (gratis && !actual) ...[
+            const SizedBox(height: 8),
+            Text('Es el plan al que vuelves cuando vence tu plan pagado.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+          ] else if (!gratis) ...[
             const SizedBox(height: 10),
-            OutlinedButton(
-              onPressed: bloqueado ? null : () => ejecutar(context, () => ref.read(cuentaProvider).solicitarPlan(p.id)),
-              child: Text('Solicitar cambio a ${p.nombre}'),
+            (renovar ? FilledButton.new : OutlinedButton.new)(
+              onPressed: m.cobroPendiente != null ? null : () => abrirFormulario(context, FormularioPagoPlan(plan: p, membresia: m)),
+              child: Text(renovar ? 'Renovar' : 'Pagar el plan ${p.nombre}'),
             ),
           ],
         ]),

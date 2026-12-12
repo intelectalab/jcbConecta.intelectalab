@@ -208,22 +208,25 @@ class EmpresasTest extends TestCase
         $this->getJson('/api/mi-empresa/direcciones')->assertStatus(403);
     }
 
-    public function test_solicitud_de_plan_y_aplicacion_por_jcb(): void
+    /** F2-5 reemplazó la solicitud de la Fase 1 por el pago con voucher: el plan cambia cuando JCB aprueba el cobro. */
+    public function test_pago_de_plan_y_aprobacion_por_jcb(): void
     {
         $plan = Plan::inicial('comprador');
         $business = Plan::deTipo('comprador')->where('nombre', 'Business')->first();
         $c = Comprador::create(['razon_social' => 'C', 'rif' => 'J-C', 'pais' => 'Venezuela', 'ciudad' => 'X', 'contacto' => 'c', 'plan_id' => $plan->id, 'estado' => 'Activo', 'fecha_alta' => today()]);
         Sanctum::actingAs($this->crearUsuario('comprador', ['comprador_id' => $c->id]), ['acceso']);
+        $pagar = fn (int $planId) => $this->post('/api/mi-membresia/pagos', ['plan_id' => $planId, 'meses' => 1, 'moneda' => 'USD', 'referencia' => 'Transf. 123',
+            'comprobante' => UploadedFile::fake()->create('voucher.pdf', 50, 'application/pdf')], ['Accept' => 'application/json']);
 
-        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => Plan::inicial('fabricante')->id])->assertStatus(422);
-        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => $business->id])->assertCreated();
-        $this->postJson('/api/mi-membresia/solicitud', ['plan_id' => $business->id])->assertStatus(422);
-        $this->assertSame('Starter', $c->fresh()->plan->nombre, 'El plan no cambia hasta que JCB lo aplique.');
+        $pagar(Plan::inicial('fabricante')->id)->assertStatus(422);
+        $pagar($business->id)->assertCreated();
+        $pagar($business->id)->assertStatus(422);
+        $this->assertSame('Starter', $c->fresh()->plan->nombre, 'El plan no cambia hasta que JCB apruebe el pago.');
 
         $this->actuarComo('finanzas');
-        $id = $this->getJson('/api/membresias/solicitudes')->assertOk()->json('0.id');
-        $this->postJson("/api/membresias/solicitudes/{$id}/aplicar", [])->assertStatus(422);
-        $this->postJson("/api/membresias/solicitudes/{$id}/aplicar", ['referencia_pago' => 'Transf. 123'])->assertOk();
+        $id = collect($this->getJson('/api/membresias/cobros')->assertOk()->json('cobros'))->firstWhere('empresa', 'C')['id'];
+        $this->postJson("/api/membresias/cobros/{$id}/rechazar", [])->assertStatus(422);
+        $this->postJson("/api/membresias/cobros/{$id}/aprobar")->assertOk();
         $this->assertSame('Business', $c->fresh()->plan->nombre);
     }
 

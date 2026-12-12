@@ -31,13 +31,13 @@ class Comprador extends Model
     protected $table = 'compradores';
 
     protected $fillable = ['razon_social', 'rif', 'pais', 'ciudad', 'contacto', 'correo', 'telefono', 'plan_id',
-        'plan_base_id', 'premio_hasta', 'estado', 'fecha_alta'];
+        'plan_base_id', 'premio_hasta', 'plan_hasta', 'estado', 'fecha_alta'];
 
     protected array $relacionesEnCascada = ['documentos', 'usuarios', 'direcciones'];
 
     protected function casts(): array
     {
-        return ['fecha_alta' => 'date', 'premio_hasta' => 'date'];
+        return ['fecha_alta' => 'date', 'premio_hasta' => 'date', 'plan_hasta' => 'date'];
     }
 
     public function favoritos(): BelongsToMany

@@ -9,6 +9,7 @@ import 'pantallas/catalogo/productos.dart';
 import 'pantallas/chat/chat.dart';
 import 'pantallas/comunes/aviso_interno.dart';
 import 'pantallas/cuenta/mi_cuenta.dart';
+import 'pantallas/cuenta/pagos.dart';
 import 'pantallas/cuenta/red.dart';
 import 'pantallas/comunes/buscar.dart';
 import 'pantallas/comunes/cuenta.dart';
@@ -85,6 +86,7 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'mis_clientes' => const PantallaClientes(),
       'cuenta' => const PantallaMiCuenta(),
       'membresia' => const PantallaMembresia(),
+      'mi_publicidad' => const PantallaMiPublicidad(),
       'recomienda' => const PantallaRecomienda(),
       'verificacion' => const PantallaVerificacion(),
       'ayuda' => const PantallaAyudaSoporte(),

@@ -5,13 +5,14 @@ namespace App\Services;
 use App\Models\Anticipo;
 use App\Models\ChatApelacion;
 use App\Models\ChatMensaje;
+use App\Models\Cobro;
 use App\Models\Comprador;
+use App\Models\ContratacionPublicidad;
 use App\Models\Cotizacion;
 use App\Models\Fabricante;
 use App\Models\Orden;
 use App\Models\Producto;
 use App\Models\Referido;
-use App\Models\SolicitudPlan;
 use App\Models\Ticket;
 use App\Models\User;
 
@@ -37,7 +38,8 @@ class ContadoresService
             'chat_revision' => fn () => ChatMensaje::where('estado', ChatMensaje::PENDIENTE)->count() + ChatApelacion::where('estado', ChatApelacion::PENDIENTE)->count(),
             'catalogo_moderacion' => fn () => Producto::where('estado', Producto::EN_REVISION)->count(),
             'evaluacion' => fn () => Fabricante::where('estado', Fabricante::EN_REVISION)->count(),
-            'membresias' => fn () => SolicitudPlan::where('estado', SolicitudPlan::PENDIENTE)->count(),
+            'membresias' => fn () => Cobro::where('concepto', Cobro::MEMBRESIA)->where('estado', Cobro::PENDIENTE)->count(),
+            'publicidad' => fn () => ContratacionPublicidad::where('estado', ContratacionPublicidad::SOLICITADO)->count(),
             'referidos' => fn () => Referido::whereIn('estado', [Referido::REGISTRADO, Referido::EN_EVALUACION])->count(),
             'ayuda' => fn () => Ticket::where('estado', Ticket::ABIERTO)->count(),
         ]);

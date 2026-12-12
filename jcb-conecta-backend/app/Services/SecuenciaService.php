@@ -49,6 +49,18 @@ class SecuenciaService
         return 'C-'.str_pad((string) $this->siguiente('C'), 4, '0', STR_PAD_LEFT);
     }
 
+    /** CB-0001: cobro de membresía o de publicidad (F2-5). */
+    public function cobro(): string
+    {
+        return 'CB-'.str_pad((string) $this->siguiente('CB'), 4, '0', STR_PAD_LEFT);
+    }
+
+    /** PB-0001: contratación de un espacio de publicidad (F2-5). */
+    public function publicidad(): string
+    {
+        return 'PB-'.str_pad((string) $this->siguiente('PB'), 4, '0', STR_PAD_LEFT);
+    }
+
     /** ON-0001: orden de compra nacional de JCB al fabricante (modalidad B, F2-2). */
     public function ordenNacional(): string
     {

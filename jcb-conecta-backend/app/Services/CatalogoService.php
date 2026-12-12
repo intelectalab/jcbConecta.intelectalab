@@ -18,6 +18,7 @@ class CatalogoService
         private readonly ConfiguracionService $config,
         private readonly RecomendacionService $recomendaciones,
         private readonly CalificacionService $calificaciones,
+        private readonly PublicidadService $publicidad,
     ) {}
 
     public function tasa(): float
@@ -56,7 +57,19 @@ class CatalogoService
             default => $productos->sortByDesc(fn ($p) => $puntajes[$p->id]),
         };
 
-        return $productos->values()->map(fn ($p) => $this->tarjeta($p, $favoritos, $puntajes[$p->id] ?? null));
+        // D-13: al buscar un texto con el orden «Recomendados», los productos de las marcas con
+        // «Primeros resultados de búsqueda» van primero, en el orden de exposición, rotulados «Publicidad».
+        $patrocinados = [];
+        if (! empty($f['q']) && ($f['orden'] ?? 'recomendados') === 'recomendados') {
+            $patrocinados = array_flip($this->publicidad->fabricantesBusqueda());
+            if ($patrocinados) {
+                [$primeros, $resto] = $productos->partition(fn ($p) => isset($patrocinados[$p->fabricante_id]));
+                $productos = $primeros->sortBy(fn ($p) => $patrocinados[$p->fabricante_id])->concat($resto);
+            }
+        }
+
+        return $productos->values()->map(fn ($p) => $this->tarjeta($p, $favoritos, $puntajes[$p->id] ?? null)
+            + ['publicidad' => isset($patrocinados[$p->fabricante_id])]);
     }
 
     /** Opciones de filtro: categorías y fabricantes que tienen productos visibles. */

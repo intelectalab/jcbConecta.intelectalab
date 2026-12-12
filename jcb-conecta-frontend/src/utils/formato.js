@@ -41,3 +41,17 @@ export const serieMensual = (serie) => serie.map((x) => ({ etiqueta: mes(x.mes, 
 
 /** Color de la barra de uso de capacidad según el nivel que calcula el backend con los umbrales configurados (E22). */
 export const COLOR_NIVEL = { alto: 'bg-peligro', medio: 'bg-aviso' }
+
+/** Soles (solo para pagos por transferencia en soles, P-44): "S/ 183.75". */
+export function soles(valor) {
+  if (valor === null || valor === undefined || valor === '') return '—'
+  return 'S/ ' + Number(valor).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+/** Monto de un cobro en su moneda de pago: "US$ 49.00" o "S/ 183.75 (US$ 49.00)". */
+export function montoCobro(c) {
+  return c.moneda === 'PEN' ? `${soles(c.monto_moneda)} (${monto(c.monto)})` : monto(c.monto)
+}
+
+/** Fecha de hoy en Lima como AAAA-MM-DD (para los campos de fecha). */
+export const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })

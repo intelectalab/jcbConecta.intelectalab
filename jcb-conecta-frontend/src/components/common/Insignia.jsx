@@ -33,6 +33,8 @@ const TONO_POR_ESTADO = {
   Ajuste: 'info', Reverso: 'neutro', 'Por aprobar': 'aviso', Revertido: 'neutro',
   // Exportación (F2-4)
   'En preparación': 'info', Entregado: 'exito', 'Por consolidar': 'neutro', Cargado: 'exito',
+  // Membresías y publicidad (F2-5)
+  Anulado: 'neutro', Vencido: 'neutro', Cancelado: 'neutro', Publicidad: 'aviso',
 }
 
 export default function Insignia({ children, tono }) {

@@ -96,9 +96,25 @@ return [
     // Membresías (JCB). Configuración muestra los límites de video de los planes.
     'membresias.planes' => ['membresias', 'configuracion'],
     'membresias.planes.update' => ['membresias'],
-    'membresias.solicitudes' => ['membresias'],
-    'membresias.solicitudes.aplicar' => ['membresias'],
-    'membresias.solicitudes.rechazar' => ['membresias'],
+    'membresias.cobros' => ['membresias'],
+    'membresias.cobros.aprobar' => ['membresias'],
+    'membresias.cobros.rechazar' => ['membresias'],
+    'membresias.cupones' => ['membresias'],
+    'membresias.cupones.store' => ['membresias'],
+    'membresias.cupones.update' => ['membresias'],
+    'membresias.cupones.destroy' => ['membresias'],
+    'membresias.tipos-cambio' => ['membresias'],
+    'membresias.tipos-cambio.store' => ['membresias'],
+
+    // Publicidad (JCB, F2-5)
+    'publicidad.index' => ['publicidad'],
+    'publicidad.espacios.update' => ['publicidad'],
+    'publicidad.aprobar' => ['publicidad'],
+    'publicidad.rechazar' => ['publicidad'],
+    'publicidad.orden' => ['publicidad'],
+
+    // Voucher de un cobro: el permiso se verifica sobre cada cobro (CobroService::puedeVer).
+    'cobros.comprobante' => 'autenticado',
 
     // Portal de la empresa
     'mi-empresa.show' => ['cuenta', 'perfil_fabricante'],
@@ -109,7 +125,13 @@ return [
     'mi-empresa.direcciones.store' => ['cuenta'],
     'mi-empresa.direcciones.principal' => ['cuenta'],
     'mi-membresia.show' => ['membresia'],
-    'mi-membresia.solicitar' => ['membresia'],
+    'mi-membresia.calcular' => ['membresia'],
+    'mi-membresia.pagar' => ['membresia'],
+    'mi-membresia.anular' => ['membresia'],
+    'mi-publicidad.index' => ['mi_publicidad'],
+    'mi-publicidad.calcular' => ['mi_publicidad'],
+    'mi-publicidad.store' => ['mi_publicidad'],
+    'mi-publicidad.cancelar' => ['mi_publicidad'],
 
     // Archivos privados: el permiso se verifica sobre cada archivo (DocumentoService::puedeVer).
     'archivos.documento' => 'autenticado',

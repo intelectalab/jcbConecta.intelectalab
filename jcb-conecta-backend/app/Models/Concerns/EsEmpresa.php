@@ -74,6 +74,12 @@ trait EsEmpresa
         return $this->morphMany(SolicitudPlan::class, 'empresa');
     }
 
+    /** Cobros de membresía y de publicidad (F2-5). */
+    public function cobros(): MorphMany
+    {
+        return $this->morphMany(\App\Models\Cobro::class, 'empresa');
+    }
+
     public function usuarios(): HasMany
     {
         return $this->hasMany(User::class, $this->llaveUsuario());

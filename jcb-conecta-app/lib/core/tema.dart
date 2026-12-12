@@ -52,9 +52,10 @@ ThemeData temaJcb({bool fuenteArchivo = true}) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleSpacing: 20,
+      // Título chico junto a la flecha atrás (formularios y pantallas internas). Las pestañas principales
+      // usan el grande desde Pantalla.
       toolbarHeight: 64,
-      titleTextStyle: textos.headlineSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 24, letterSpacing: -0.3),
+      titleTextStyle: textos.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 18, letterSpacing: 0, color: Colores.texto),
     ),
     cardTheme: CardThemeData(
       color: Colores.superficie,

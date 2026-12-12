@@ -40,8 +40,9 @@ export default {
       { titulo: 'Guardar un favorito', pasos: ['Toca el corazón en la tarjeta del producto.', 'O pulsa «Guardar» dentro de la ficha.'] },
     ],
     preguntas: [
+      { pregunta: '¿Qué significa la etiqueta «Publicidad»?', respuesta: 'Son marcas que pagaron un espacio para destacarse: arriba del catálogo, en una categoría o primero en una búsqueda. Están verificadas por JCB como las demás, pero no son recomendaciones para ti.' },
       { pregunta: '¿Puedo hablar directamente con el fabricante?', respuesta: 'Sí, por el chat protegido con «Consultar por chat». Su dirección, teléfono y correo no se muestran, y los mensajes con datos de contacto se retienen para revisión.' },
-      { pregunta: '¿Por qué no puedo solicitar más cotizaciones?', respuesta: 'Alcanzaste el límite mensual de tu plan. Puedes esperar al mes siguiente o solicitar un plan superior en «Mi membresía».' },
+      { pregunta: '¿Por qué no puedo solicitar más cotizaciones?', respuesta: 'Alcanzaste el límite mensual de tu plan. Puedes esperar al mes siguiente o pagar un plan superior en «Mi membresía».' },
       { pregunta: '¿El precio de la ficha es el final?', respuesta: 'No. Es el precio por unidad sin impuesto y las escalas por volumen son referenciales. El fabricante confirma el precio en su cotización.' },
       { pregunta: '¿Puedo pedir menos del pedido mínimo?', respuesta: 'No. La cantidad total debe ser igual o mayor al pedido mínimo que indica la ficha.' },
       { pregunta: '¿Qué significa el porcentaje con estrella?', respuesta: 'Es el puntaje de recomendación del producto. Considera tus compras previas, la calificación del fabricante y el nivel de su plan.' },
@@ -388,29 +389,49 @@ export default {
 
   membresia: {
     comprador: {
-      proposito: 'Muestra tu plan actual y los demás planes, con su precio y beneficios. Desde aquí solicitas un cambio de plan.',
+      proposito: 'Muestra tu plan actual, hasta cuándo rige y los demás planes. Desde aquí pagas o renuevas tu plan por transferencia y ves tus pagos.',
       tareas: [
-        { titulo: 'Cambiar de plan', pasos: ['Compara los planes disponibles.', 'Pulsa «Solicitar cambio a» en el plan que quieres.', 'Espera a que JCB confirme el pago y lo active.'] },
-        { titulo: 'Ver tu plan desde tu cuenta', pasos: ['Ve a «Mi cuenta y seguridad».', 'Abre la pestaña «Plan».', 'Pulsa «Ver y cambiar plan» para volver aquí.'] },
+        { titulo: 'Pagar un plan', pasos: ['Pulsa «Pagar el plan» en el plan que quieres.', 'Elige los meses y la moneda. Si tienes un cupón, escríbelo y pulsa «Aplicar».', 'Transfiere el total a la cuenta de JCB.', 'Escribe la referencia, la fecha y sube el voucher.', 'Pulsa «Registrar pago». JCB lo verifica y activa tu plan.'] },
+        { titulo: 'Renovar tu plan', pasos: ['Pulsa «Renovar» en tu plan actual.', 'Los meses que pagas se suman desde la fecha en que vence.'] },
+        { titulo: 'Anular un pago por verificar', pasos: ['En «Mis pagos de membresía», pulsa «Anular» en el pago.', 'Confirma. Si usaste un cupón, queda libre.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué cambia entre los planes?', respuesta: 'Principalmente el número de cotizaciones al mes y el nivel de recomendaciones. Todos incluyen chat protegido y TRADE PROTECT.' },
-        { pregunta: '¿Cuándo se activa el nuevo plan?', respuesta: 'Cuando JCB confirma el pago. Mientras tanto verás un aviso con la solicitud pendiente.' },
-        { pregunta: '¿Por qué no puedo pedir otro plan?', respuesta: 'Ya tienes una solicitud pendiente. Espera a que JCB la resuelva para pedir otra.' },
+        { pregunta: '¿Cuándo se activa el plan?', respuesta: 'Cuando JCB verifica tu pago. Mientras tanto verás un aviso con el pago por verificar. Te avisamos cuando se aprueba.' },
+        { pregunta: '¿Qué pasa cuando vence?', respuesta: 'Te avisamos 7 días y 1 día antes. Si no renuevas, vuelves al plan gratis sin perder tus datos.' },
+        { pregunta: '¿Puedo pagar en soles?', respuesta: 'Sí, cuando JCB tiene registrado el tipo de cambio. El monto en soles se calcula con ese valor y queda guardado en tu pago.' },
+        { pregunta: '¿Cómo uso un cupón?', respuesta: 'Escríbelo en «Cupón» y pulsa «Aplicar». El descuento se aplica al total. Normalmente cada empresa lo usa una vez.' },
       ],
     },
     fabricante: {
-      proposito: 'Muestra tu plan actual y los demás planes. El plan define tu límite de productos, la duración del video y tu nivel de recomendación.',
+      proposito: 'Muestra tu plan actual, hasta cuándo rige y los demás planes. El plan define tu límite de productos, la duración del video y tu nivel de recomendación.',
       tareas: [
-        { titulo: 'Cambiar de plan', pasos: ['Compara los planes disponibles.', 'Pulsa «Solicitar cambio a» en el plan que quieres.', 'Espera a que JCB confirme el pago y lo active.'] },
-        { titulo: 'Ver tu plan desde tu cuenta', pasos: ['Ve a «Mi cuenta y seguridad».', 'Abre la pestaña «Plan».', 'Pulsa «Ver y cambiar plan» para volver aquí.'] },
+        { titulo: 'Pagar un plan', pasos: ['Pulsa «Pagar el plan» en el plan que quieres.', 'Elige los meses y la moneda. Si tienes un cupón, escríbelo y pulsa «Aplicar».', 'Transfiere el total a la cuenta de JCB.', 'Escribe la referencia, la fecha y sube el voucher.', 'Pulsa «Registrar pago». JCB lo verifica y activa tu plan.'] },
+        { titulo: 'Renovar tu plan', pasos: ['Pulsa «Renovar» en tu plan actual.', 'Los meses que pagas se suman desde la fecha en que vence.'] },
+        { titulo: 'Anular un pago por verificar', pasos: ['En «Mis pagos de membresía», pulsa «Anular» en el pago.', 'Confirma. Si usaste un cupón, queda libre.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué gano con un plan superior?', respuesta: 'Puedes publicar más productos, subir videos más largos y tener un nivel de recomendación más alto en el catálogo.' },
-        { pregunta: '¿Cuándo se activa el nuevo plan?', respuesta: 'Cuando JCB confirma el pago. Mientras tanto verás un aviso con la solicitud pendiente.' },
-        { pregunta: '¿Qué pasa con mis productos si bajo de plan?', respuesta: 'No podrás subir productos nuevos mientras superes el límite del plan. Todos los productos que no eliminaste cuentan para ese límite.' },
+        { pregunta: '¿Cuándo se activa el plan?', respuesta: 'Cuando JCB verifica tu pago. Mientras tanto verás un aviso con el pago por verificar. Te avisamos cuando se aprueba.' },
+        { pregunta: '¿Qué pasa cuando vence?', respuesta: 'Te avisamos 7 días y 1 día antes. Si no renuevas, vuelves al plan gratis sin perder tus datos.' },
+        { pregunta: '¿Puedo pagar en soles?', respuesta: 'Sí, cuando JCB tiene registrado el tipo de cambio. El monto en soles se calcula con ese valor y queda guardado en tu pago.' },
+        { pregunta: '¿Cómo uso un cupón?', respuesta: 'Escríbelo en «Cupón» y pulsa «Aplicar». El descuento se aplica al total. Normalmente cada empresa lo usa una vez.' },
+        { pregunta: '¿Qué pasa con mis productos si vuelvo al plan gratis?', respuesta: 'Se mantienen. No podrás subir productos nuevos mientras superes el límite del plan.' },
       ],
     },
+  },
+
+  mi_publicidad: {
+    proposito: 'Aquí contratas espacios de publicidad para destacar tu marca ante los compradores: el banner del catálogo, el destacado de una categoría o los primeros resultados de búsqueda.',
+    tareas: [
+      { titulo: 'Contratar un espacio', pasos: ['Pulsa «Contratar» en el espacio que quieres.', 'Elige la categoría (si es por categoría), la fecha de inicio y los días.', 'Transfiere el total a la cuenta de JCB y sube el voucher.', 'Pulsa «Enviar solicitud». JCB la activa al verificar el pago.'] },
+      { titulo: 'Cancelar una solicitud', pasos: ['En «Mis contrataciones», pulsa «Cancelar» en la solicitud por verificar.', 'Confirma. El pago queda anulado.'] },
+    ],
+    preguntas: [
+      { pregunta: '¿Qué ve el comprador?', respuesta: 'Tu marca o tus productos con la etiqueta «Publicidad». No cambia «Recomendados para mí».' },
+      { pregunta: '¿Por qué no puedo contratar?', respuesta: 'Tu empresa debe estar aprobada por JCB y tener al menos un producto publicado (en esa categoría, si el espacio es por categoría). También puede que el espacio no tenga cupo en esas fechas: prueba con otra fecha de inicio.' },
+      { pregunta: '¿Cuándo empieza y cuándo termina?', respuesta: 'Empieza en la fecha que elegiste, cuando JCB aprueba el pago (si la aprobación llega después, empieza ese día con los mismos días). Termina sola al cumplir los días. Te avisamos en ambos casos.' },
+    ],
   },
 
   perfil_fabricante: {
@@ -451,7 +472,7 @@ export default {
     ],
     preguntas: [
       { pregunta: '¿Editar un producto publicado lo saca del catálogo?', respuesta: 'Si cambias precio, pedido mínimo u otros datos, se actualiza de inmediato. Si cambias fotos o video, vuelve a revisión de JCB.' },
-      { pregunta: '¿Por qué no puedo subir más productos?', respuesta: 'Llegaste al límite de tu plan. Todos tus productos cuentan, también los pausados. Puedes eliminar alguno o solicitar un plan superior.' },
+      { pregunta: '¿Por qué no puedo subir más productos?', respuesta: 'Llegaste al límite de tu plan. Todos tus productos cuentan, también los pausados. Puedes eliminar alguno o pagar un plan superior en «Mi membresía».' },
       { pregunta: '¿Cuánto puede durar el video?', respuesta: 'Depende de tu plan; el límite aparece arriba de la tabla. Si no se puede leer la duración, expórtalo como MP4.' },
       { pregunta: '¿Cuántas fotos puedo subir?', respuesta: 'Hasta 4 fotos por producto.' },
       { pregunta: '¿Puedo poner mi teléfono en la descripción?', respuesta: 'No. Los textos de la ficha no pueden incluir datos de contacto; el sistema los rechaza.' },

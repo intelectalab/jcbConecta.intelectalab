@@ -60,6 +60,7 @@ class Producto {
     this.videoSegundos = 0,
     this.favorito = false,
     this.puntaje,
+    this.publicidad = false,
   });
 
   factory Producto.desdeJson(Map<String, dynamic> j) {
@@ -76,6 +77,7 @@ class Producto {
       videoSegundos: _int(j['video_segundos']),
       favorito: j['favorito'] == true,
       puntaje: _num(j['puntaje'])?.toInt(),
+      publicidad: j['publicidad'] == true,
     );
   }
 
@@ -92,10 +94,11 @@ class Producto {
   final int videoSegundos;
   final bool favorito;
   final int? puntaje; // afinidad de la recomendación, 0 a 100
+  final bool publicidad; // F2-5: marca con «Primeros resultados de búsqueda»
 
   Producto conFavorito(bool valor) => Producto(
         id: id, nombre: nombre, categoria: categoria, fabricanteId: fabricanteId, fabricante: fabricante, precio: precio,
-        pedidoMinimo: pedidoMinimo, imagen: imagen, videoSegundos: videoSegundos, favorito: valor, puntaje: puntaje,
+        pedidoMinimo: pedidoMinimo, imagen: imagen, videoSegundos: videoSegundos, favorito: valor, puntaje: puntaje, publicidad: publicidad,
       );
 }
 
@@ -107,17 +110,45 @@ class Opcion {
 
 /// Respuesta de GET /catalogo: productos y opciones de los filtros.
 class Catalogo {
-  const Catalogo({this.productos = const [], this.categorias = const [], this.fabricantes = const []});
+  const Catalogo({this.productos = const [], this.categorias = const [], this.fabricantes = const [], this.publicidad = const []});
 
-  factory Catalogo.desdeJson(Map<String, dynamic> j) => Catalogo(
-        productos: Producto.lista(j['productos']),
-        categorias: _lista(j['categorias']).map((c) => Opcion(_int(c['id']), c['nombre'] as String? ?? '')).toList(),
-        fabricantes: _lista(j['fabricantes']).map((c) => Opcion(_int(c['id']), c['razon_social'] as String? ?? '')).toList(),
-      );
+  factory Catalogo.desdeJson(Map<String, dynamic> j) {
+    final p = j['publicidad'] as Map<String, dynamic>? ?? const {};
+    final categoria = p['categoria'];
+    return Catalogo(
+      productos: Producto.lista(j['productos']),
+      categorias: _lista(j['categorias']).map((c) => Opcion(_int(c['id']), c['nombre'] as String? ?? '')).toList(),
+      fabricantes: _lista(j['fabricantes']).map((c) => Opcion(_int(c['id']), c['razon_social'] as String? ?? '')).toList(),
+      // F2-5 (D-13): la marca destacada de la categoría filtrada reemplaza al banner.
+      publicidad: categoria is Map<String, dynamic> ? [MarcaPublicidad.desdeJson(categoria)] : _lista(p['banner']).map(MarcaPublicidad.desdeJson).toList(),
+    );
+  }
 
   final List<Producto> productos;
   final List<Opcion> categorias;
   final List<Opcion> fabricantes;
+  final List<MarcaPublicidad> publicidad;
+}
+
+/// Marca con publicidad vigente en el catálogo (F2-5): siempre con la etiqueta «Publicidad».
+class MarcaPublicidad {
+  const MarcaPublicidad({required this.id, required this.razonSocial, this.rubro, this.ciudad, this.imagen, this.productos = 0});
+
+  factory MarcaPublicidad.desdeJson(Map<String, dynamic> j) => MarcaPublicidad(
+        id: _int(j['id']),
+        razonSocial: j['razon_social'] as String? ?? '',
+        rubro: j['rubro'] as String?,
+        ciudad: j['ciudad'] as String?,
+        imagen: j['imagen'] as String?,
+        productos: _int(j['productos']),
+      );
+
+  final int id;
+  final String razonSocial;
+  final String? rubro;
+  final String? ciudad;
+  final String? imagen;
+  final int productos;
 }
 
 class Escala {

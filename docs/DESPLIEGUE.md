@@ -27,10 +27,11 @@ URL: https://conecta-peru.intelectalab.com
   - `APP_URL` y `FRONTEND_URL` con el dominio. CORS solo acepta ese origen; se comprobó que un origen ajeno no recibe la cabecera.
   - `LOG_STACK=daily`, `LOG_LEVEL=warning`, `SESSION_ENCRYPT=true`.
   - `MAIL_MAILER=log`: **no se envían correos** hasta configurar SMTP.
+  - `PAGO_INSTRUCCIONES` (F2-5): banco, cuenta y titular de JCB para pagar la membresía y la publicidad por transferencia. Se muestran a la empresa al pagar. Si está vacío, la pantalla dice «Transfiere a la cuenta de JCB que te indicó tu asesor». Después: `php artisan config:cache`.
   - `FCM_MODO` y `FCM_CREDENCIALES` (APP-7, notificaciones push de la app): con `FCM_MODO=log` (valor por defecto) no se envía nada, solo se escribe en el log. Para enviar: `FCM_MODO=firebase` y `FCM_CREDENCIALES` con la ruta absoluta del JSON de la cuenta de servicio de Firebase, fuera de `public/`, dueño `conecta` y permiso 600. Después: `php artisan config:cache`.
   - Los datos legales de JCB (`JCB_RAZON_SOCIAL`, `JCB_RUC`, `JCB_DIRECCION`, `JCB_ALMACEN`) siguen pendientes (Q3). Mientras tanto los PDF salen con la razón social "JCB CONECTA", sin RUC ni dirección.
 - **Frontend `.env.production`:** `VITE_API_URL=https://conecta-peru.intelectalab.com/api`, `VITE_APP_NAME="JCB CONECTA"` y, temporalmente, `VITE_CONTROLES_DISENO=true` (panel de diseño).
-- **Cron** del usuario `conecta`: `schedule:run` cada minuto, con dos tareas: `cotizaciones:vencer` cada hora y `premios:vencer` cada día a las 00:10.
+- **Cron** del usuario `conecta`: `schedule:run` cada minuto, con tres tareas: `cotizaciones:vencer` cada hora, `premios:vencer` cada día a las 00:10 y `membresias:vencer` cada día a las 00:20 (F2-5: vence los planes pagados y la publicidad, y avisa antes del vencimiento).
 - **Cola:** no hace falta un worker, porque ninguna notificación ni trabajo va a la cola. Las notificaciones push se envían justo después de responder al usuario (`defer`), sin cola.
 
 ## Datos cargados

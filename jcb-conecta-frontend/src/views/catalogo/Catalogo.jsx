@@ -5,6 +5,7 @@ import Cargando from '../../components/common/Cargando'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import MensajeError from '../../components/common/MensajeError'
 import { tarjetasProducto } from '../../components/catalogo/filtrosProductos'
+import BannerPublicidad from '../../components/catalogo/BannerPublicidad'
 import GrillaProductos from '../../components/catalogo/GrillaProductos'
 import ModalesExploracion from '../../components/catalogo/ModalesExploracion'
 import TarjetasProductos from '../../components/catalogo/TarjetasProductos'
@@ -55,6 +56,7 @@ export default function Catalogo() {
         acciones={<BotonActualizar alActualizar={c.recargar} cargando={c.cargando} />} />
       {c.error ? <MensajeError mensaje={c.error} alReintentar={c.recargar} /> : (
         <>
+          <BannerPublicidad titulo="Publicidad" marcas={c.datos?.publicidad?.categoria ? [c.datos.publicidad.categoria] : c.datos?.publicidad?.banner} alVer={exp.verFabricante} />
           <TarjetasProductos tarjetas={TARJETAS} f={f} cargado={Boolean(c.datos)} />
           <BarraFiltros f={f} conBusqueda={false} extra={controles} servidor={{ activos: c.activos, limpiar: c.limpiar }} />
           {!c.datos ? <Cargando /> : (

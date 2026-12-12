@@ -53,6 +53,13 @@ final membresiaProvider = FutureProvider.autoDispose<Membresia>((ref) async {
   return Membresia.desdeJson(r.data!);
 });
 
+/// Mi publicidad (fabricante, F2-5): espacios, categorías con productos y contrataciones.
+final miPublicidadProvider = FutureProvider.autoDispose<MiPublicidad>((ref) async {
+  ref.watch(usuarioIdProvider);
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/mi-publicidad');
+  return MiPublicidad.desdeJson(r.data!);
+});
+
 final recomiendaProvider = FutureProvider.autoDispose<Recomienda>((ref) async {
   ref.watch(usuarioIdProvider);
   final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/recomienda');
@@ -171,10 +178,54 @@ class AccionesCuenta {
     return _m(r, 'Dirección principal actualizada.');
   }
 
-  Future<String> solicitarPlan(int planId) async {
-    final r = await _dio.post<Map<String, dynamic>>('/mi-membresia/solicitud', data: {'plan_id': planId});
+  // ---------- Membresía pagada y publicidad (F2-5) ----------
+
+  /// Montos del pago antes de pagar: precio × meses, descuento del cupón y monto en la moneda elegida.
+  Future<CalculoPago> calcularMembresia({required int planId, required int meses, required String moneda, String? cupon}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/mi-membresia/calcular',
+        data: {'plan_id': planId, 'meses': meses, 'moneda': moneda, 'cupon': ?cupon});
+    return CalculoPago.desdeJson(r.data!);
+  }
+
+  /// Registra la transferencia con su voucher: el cobro queda por verificar y JCB activa el plan al aprobarlo.
+  Future<String> pagarMembresia({required int planId, required int meses, required String moneda, String? cupon,
+      required String referencia, required String fechaPago, required ArchivoElegido comprobante}) async {
+    final datos = FormData.fromMap({
+      'plan_id': '$planId', 'meses': '$meses', 'moneda': moneda, 'cupon': ?cupon, 'referencia': referencia, 'fecha_pago': fechaPago,
+      'comprobante': await MultipartFile.fromFile(comprobante.ruta, filename: comprobante.nombre),
+    });
+    final r = await _dio.post<Map<String, dynamic>>('/mi-membresia/pagos', data: datos);
     _ref.invalidate(membresiaProvider);
-    return _m(r, 'Solicitud enviada.');
+    return _m(r, 'Pago registrado. JCB lo verificará.');
+  }
+
+  Future<String> anularPago(int cobroId) async {
+    final r = await _dio.post<Map<String, dynamic>>('/mi-membresia/pagos/$cobroId/anular');
+    _ref.invalidate(membresiaProvider);
+    return _m(r, 'Pago anulado.');
+  }
+
+  Future<CalculoPago> calcularPublicidad({required int espacioId, required int dias, required String moneda}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/mi-publicidad/calcular', data: {'espacio_id': espacioId, 'dias': dias, 'moneda': moneda});
+    return CalculoPago.desdeJson(r.data!);
+  }
+
+  Future<String> solicitarPublicidad({required int espacioId, int? categoriaId, required String desde, required int dias, required String moneda,
+      required String referencia, required String fechaPago, required ArchivoElegido comprobante}) async {
+    final datos = FormData.fromMap({
+      'espacio_id': '$espacioId', 'categoria_id': ?categoriaId?.toString(), 'desde': desde, 'dias': '$dias', 'moneda': moneda,
+      'referencia': referencia, 'fecha_pago': fechaPago,
+      'comprobante': await MultipartFile.fromFile(comprobante.ruta, filename: comprobante.nombre),
+    });
+    final r = await _dio.post<Map<String, dynamic>>('/mi-publicidad', data: datos);
+    _ref.invalidate(miPublicidadProvider);
+    return _m(r, 'Solicitud enviada. JCB la activará al verificar el pago.');
+  }
+
+  Future<String> cancelarPublicidad(int id) async {
+    final r = await _dio.post<Map<String, dynamic>>('/mi-publicidad/$id/cancelar');
+    _ref.invalidate(miPublicidadProvider);
+    return _m(r, 'Publicidad cancelada.');
   }
 
   Future<String> recomendar({required String nombre, required String tipo, String? contacto}) async {

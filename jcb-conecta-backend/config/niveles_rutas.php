@@ -20,5 +20,10 @@ return [
         // F2-3: ajustes y reversos del Kardex (3.4).
         'almacen.aprobar',
         'almacen.rechazar',
+        // F2-5: cobros de membresía y publicidad (D-10).
+        'membresias.cobros.aprobar',
+        'membresias.cobros.rechazar',
+        'publicidad.aprobar',
+        'publicidad.rechazar',
     ],
 ];

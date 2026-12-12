@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/tema.dart';
 import '../../datos/comercial.dart';
 import '../../estado/comercial.dart';
 import '../../estado/datos.dart';
+import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/filtros.dart';
@@ -88,6 +90,7 @@ class _PantallaCatalogoState extends ConsumerState<PantallaCatalogo> {
                 ],
               ),
             ),
+          if (opciones?.publicidad.isNotEmpty ?? false) BannerPublicidad(marcas: opciones!.publicidad, alVer: (id) => context.push(Rutas.fabricante(id))),
           BarraFiltros<Producto>(
             control: _control,
             datos: productos,

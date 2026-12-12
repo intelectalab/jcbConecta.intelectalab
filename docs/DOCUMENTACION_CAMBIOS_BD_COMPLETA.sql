@@ -2648,3 +2648,249 @@ SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM m
 -- DROP TABLE documentos_exportacion; DROP TABLE consolidado_tramos; DROP TABLE consolidado_orden; DROP TABLE consolidados; DROP TABLE tramos_exportacion;
 -- DELETE FROM secuencias WHERE clave = 'C';
 
+-- =====================================================================================
+-- 24. F2-5 Membresías y publicidad: cobros, cupones, tipo de cambio y espacios (P-43 a P-46, P-48; flujo 3.1) (11/12/2026)
+--     Migraciones: 2026_12_21_100000_crear_membresias_publicidad_f2_5 y 2026_12_21_100100_datos_iniciales_f2_5.
+--     - cobros: pago por transferencia con voucher, de membresía o de publicidad (CB-0001). Montos en US$ sin
+--       impuesto; si se paga en soles guarda el tipo de cambio y el monto en soles. Reemplaza a solicitudes_plan:
+--       las solicitudes de la Fase 1 se copian (solicitud_plan_id) y la tabla queda como respaldo.
+--     - cupones: descuento de membresía con vigencia, usos máximos (empresas distintas), a quién aplica y «todos los cobros».
+--     - tipos_cambio: soles por 1 US$ que registra Finanzas; el pago en soles usa el último.
+--     - compradores.plan_hasta y fabricantes.plan_hasta: vencimiento del plan pagado (nulo = no vence). La tarea diaria
+--       membresias:vencer devuelve al plan inicial y avisa 7 días y 1 día antes.
+--     - espacios_publicidad (banner, categoría, búsqueda) y contrataciones_publicidad (PB-0001): el fabricante contrata
+--       7, 15 o 30 días; JCB aprueba y vence sola.
+--     - Módulos: «Publicidad» (JCB) y «Mi publicidad» (fabricante). Finanzas pasa a «Aprobar» en Membresías (una vez).
+--     La tarjeta y la renovación automática (tabla suscripciones) se agregan cuando JCB contrate la pasarela.
+-- =====================================================================================
+
+-- 24.1 Cambio
+CREATE TABLE IF NOT EXISTS `tipos_cambio` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `fecha` date NOT NULL,
+  `valor` decimal(8,4) NOT NULL COMMENT 'Soles por 1 US$',
+  `registrado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tipos_cambio_fecha_unique` (`fecha`),
+  KEY `tipos_cambio_registrado_por_foreign` (`registrado_por`),
+  CONSTRAINT `tipos_cambio_registrado_por_foreign` FOREIGN KEY (`registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cupones` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(30) NOT NULL COMMENT 'En mayúsculas',
+  `descripcion` varchar(160) NOT NULL,
+  `porcentaje` decimal(5,2) NOT NULL,
+  `desde` date DEFAULT NULL,
+  `hasta` date DEFAULT NULL,
+  `usos_maximos` int unsigned DEFAULT NULL COMMENT 'Empresas distintas; nulo = sin límite',
+  `aplica_a` enum('comprador','fabricante','ambos') NOT NULL DEFAULT 'ambos',
+  `todos_los_cobros` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'La misma empresa lo puede usar en cada pago',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cupones_codigo_unique` (`codigo`),
+  KEY `cupones_created_by_foreign` (`created_by`),
+  KEY `cupones_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `cupones_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cupones_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cobros` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'CB-0001',
+  `empresa_type` varchar(255) NOT NULL,
+  `empresa_id` bigint unsigned NOT NULL,
+  `concepto` enum('membresia','publicidad') NOT NULL,
+  `plan_id` bigint unsigned DEFAULT NULL COMMENT 'Plan pagado (membresía)',
+  `plan_actual_id` bigint unsigned DEFAULT NULL COMMENT 'Plan que tenía al pedirlo',
+  `meses` tinyint unsigned DEFAULT NULL,
+  `precio` decimal(10,2) NOT NULL COMMENT 'US$ sin impuesto: precio × meses o precio por día × días',
+  `cupon_id` bigint unsigned DEFAULT NULL,
+  `descuento` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `monto` decimal(10,2) NOT NULL COMMENT 'US$ a pagar',
+  `moneda` char(3) NOT NULL DEFAULT 'USD' COMMENT 'USD o PEN',
+  `tipo_cambio` decimal(8,4) DEFAULT NULL COMMENT 'Usado si se paga en soles',
+  `monto_moneda` decimal(12,2) NOT NULL COMMENT 'Monto en la moneda de pago',
+  `medio` enum('transferencia','tarjeta') NOT NULL DEFAULT 'transferencia',
+  `estado` enum('Pendiente','Aprobado','Rechazado','Anulado') NOT NULL DEFAULT 'Pendiente',
+  `referencia` varchar(120) DEFAULT NULL,
+  `fecha_pago` date DEFAULT NULL,
+  `comprobante_ruta` varchar(255) DEFAULT NULL COMMENT 'Disco privado',
+  `comprobante_mime` varchar(100) DEFAULT NULL,
+  `comprobante_nombre` varchar(200) DEFAULT NULL,
+  `pasarela_id` varchar(120) DEFAULT NULL COMMENT 'Reservado para la pasarela (P-43)',
+  `nota` varchar(255) DEFAULT NULL COMMENT 'Motivo del rechazo',
+  `vigente_desde` date DEFAULT NULL COMMENT 'Membresía: periodo que cubrió al aprobarse',
+  `vigente_hasta` date DEFAULT NULL,
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `resuelto_por` bigint unsigned DEFAULT NULL,
+  `resuelto_at` timestamp NULL DEFAULT NULL,
+  `solicitud_plan_id` bigint unsigned DEFAULT NULL COMMENT 'Copia de una solicitud de la Fase 1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cobros_codigo_unique` (`codigo`),
+  UNIQUE KEY `cobros_solicitud_plan_id_unique` (`solicitud_plan_id`),
+  KEY `cobros_empresa_type_empresa_id_index` (`empresa_type`,`empresa_id`),
+  KEY `cobros_plan_id_foreign` (`plan_id`),
+  KEY `cobros_plan_actual_id_foreign` (`plan_actual_id`),
+  KEY `cobros_cupon_id_foreign` (`cupon_id`),
+  KEY `cobros_solicitado_por_foreign` (`solicitado_por`),
+  KEY `cobros_resuelto_por_foreign` (`resuelto_por`),
+  KEY `cobros_estado_index` (`estado`),
+  CONSTRAINT `cobros_cupon_id_foreign` FOREIGN KEY (`cupon_id`) REFERENCES `cupones` (`id`),
+  CONSTRAINT `cobros_plan_actual_id_foreign` FOREIGN KEY (`plan_actual_id`) REFERENCES `planes` (`id`),
+  CONSTRAINT `cobros_plan_id_foreign` FOREIGN KEY (`plan_id`) REFERENCES `planes` (`id`),
+  CONSTRAINT `cobros_resuelto_por_foreign` FOREIGN KEY (`resuelto_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cobros_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cobros_solicitud_plan_id_foreign` FOREIGN KEY (`solicitud_plan_id`) REFERENCES `solicitudes_plan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `espacios_publicidad` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ubicacion` enum('banner','categoria','busqueda') NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `cupos` smallint unsigned NOT NULL COMMENT 'Marcas a la vez (por categoría, si es por categoría)',
+  `precio_dia` decimal(10,2) NOT NULL COMMENT 'US$ sin impuesto',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `espacios_publicidad_ubicacion_unique` (`ubicacion`),
+  KEY `espacios_publicidad_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `espacios_publicidad_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `contrataciones_publicidad` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'PB-0001',
+  `espacio_id` bigint unsigned NOT NULL,
+  `fabricante_id` bigint unsigned NOT NULL,
+  `categoria_id` bigint unsigned DEFAULT NULL COMMENT 'Solo en el destacado por categoría',
+  `desde` date NOT NULL,
+  `hasta` date NOT NULL,
+  `dias` smallint unsigned NOT NULL,
+  `precio_dia` decimal(10,2) NOT NULL,
+  `cobro_id` bigint unsigned DEFAULT NULL,
+  `estado` enum('Solicitado','Aprobado','Activo','Vencido','Rechazado','Cancelado') NOT NULL DEFAULT 'Solicitado',
+  `orden` smallint unsigned DEFAULT NULL COMMENT 'Lo fija JCB; nulo = rota',
+  `nota` varchar(255) DEFAULT NULL,
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `resuelto_por` bigint unsigned DEFAULT NULL,
+  `resuelto_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `contrataciones_publicidad_codigo_unique` (`codigo`),
+  KEY `contrataciones_publicidad_fabricante_id_foreign` (`fabricante_id`),
+  KEY `contrataciones_publicidad_categoria_id_foreign` (`categoria_id`),
+  KEY `contrataciones_publicidad_cobro_id_foreign` (`cobro_id`),
+  KEY `contrataciones_publicidad_solicitado_por_foreign` (`solicitado_por`),
+  KEY `contrataciones_publicidad_resuelto_por_foreign` (`resuelto_por`),
+  KEY `contrataciones_publicidad_espacio_id_desde_hasta_index` (`espacio_id`,`desde`,`hasta`),
+  KEY `contrataciones_publicidad_estado_index` (`estado`),
+  CONSTRAINT `contrataciones_publicidad_categoria_id_foreign` FOREIGN KEY (`categoria_id`) REFERENCES `categorias` (`id`),
+  CONSTRAINT `contrataciones_publicidad_cobro_id_foreign` FOREIGN KEY (`cobro_id`) REFERENCES `cobros` (`id`),
+  CONSTRAINT `contrataciones_publicidad_espacio_id_foreign` FOREIGN KEY (`espacio_id`) REFERENCES `espacios_publicidad` (`id`),
+  CONSTRAINT `contrataciones_publicidad_fabricante_id_foreign` FOREIGN KEY (`fabricante_id`) REFERENCES `fabricantes` (`id`),
+  CONSTRAINT `contrataciones_publicidad_resuelto_por_foreign` FOREIGN KEY (`resuelto_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `contrataciones_publicidad_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `compradores` ADD COLUMN `plan_hasta` date DEFAULT NULL COMMENT 'Vence el plan pagado; nulo = no vence' AFTER `plan_base_id`;
+ALTER TABLE `fabricantes` ADD COLUMN `plan_hasta` date DEFAULT NULL COMMENT 'Vence el plan pagado; nulo = no vence' AFTER `plan_base_id`;
+
+-- Espacios de publicidad (solo los que falten; despues los cambia JCB en Publicidad).
+-- Precios de referencia: JCB los fija antes de usarlos.
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'banner', 'Banner del catálogo', 'Arriba del catálogo del comprador, rotativo.', 3, 10, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'banner');
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'categoria', 'Destacado por categoría', 'Primera marca al filtrar por una categoría.', 1, 8, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'categoria');
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'busqueda', 'Primeros resultados de búsqueda', 'Tus productos primero cuando coinciden con lo que busca el comprador.', 5, 5, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'busqueda');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'publicidad', 'Publicidad', '/publicidad', 'Megaphone', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'publicidad');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'mi_publicidad', 'Mi publicidad', '/mi-publicidad', 'Megaphone', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'mi_publicidad');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'finanzas'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Cuenta', 2, 22, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'mi_publicidad' WHERE r.`clave` = 'fabricante'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Finanzas aprueba los cobros de membresia (flujo 3.1). Solo la primera vez:
+-- despues lo cambia JCB en Equipo y permisos.
+SET @jc_niveles_f25 = NOT EXISTS (SELECT 1 FROM `secuencias` WHERE `clave` = 'F2-5-niveles');
+UPDATE `rol_modulo` rm JOIN `roles` r ON r.`id` = rm.`rol_id` JOIN `modulos` m ON m.`id` = rm.`modulo_id`
+SET rm.`nivel` = 'aprobar' WHERE @jc_niveles_f25 AND r.`clave` = 'finanzas' AND m.`clave` = 'membresias';
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`)
+SELECT 'F2-5-niveles', 1, NOW(), NOW() FROM DUAL WHERE @jc_niveles_f25;
+-- Copia de las solicitudes de cambio de plan a cobros (un mes, sin voucher). Solo las que falten.
+SET @jc_tasa = COALESCE((SELECT CAST(`valor` AS DECIMAL(6,2)) FROM `configuracion` WHERE `clave` = 'impuesto_tasa'), 0);
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`) SELECT 'CB', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `secuencias` WHERE `clave` = 'CB');
+SET @jc_cb = (SELECT `ultimo` FROM `secuencias` WHERE `clave` = 'CB');
+INSERT INTO `cobros` (`codigo`, `empresa_type`, `empresa_id`, `concepto`, `plan_id`, `plan_actual_id`, `meses`, `precio`, `descuento`,
+    `monto`, `moneda`, `monto_moneda`, `medio`, `estado`, `referencia`, `fecha_pago`, `nota`, `solicitado_por`, `resuelto_por`,
+    `resuelto_at`, `solicitud_plan_id`, `created_at`, `updated_at`)
+SELECT CONCAT('CB-', LPAD(@jc_cb + x.`n`, 4, '0')), s.`empresa_type`, s.`empresa_id`, 'membresia', s.`plan_id`, s.`plan_actual_id`, 1,
+    x.`precio`, 0, x.`precio`, 'USD', x.`precio`, 'transferencia',
+    CASE s.`estado` WHEN 'Aplicada' THEN 'Aprobado' WHEN 'Rechazada' THEN 'Rechazado' ELSE 'Pendiente' END,
+    s.`referencia_pago`, DATE(s.`resuelto_at`), s.`nota`, s.`solicitado_por`, s.`resuelto_por`, s.`resuelto_at`, s.`id`,
+    s.`created_at`, s.`updated_at`
+FROM `solicitudes_plan` s
+JOIN (SELECT sp.`id`, ROW_NUMBER() OVER (ORDER BY sp.`id`) AS `n`,
+             IF(p.`precio_incluye_impuesto`, ROUND(p.`precio_mensual` / (1 + @jc_tasa / 100), 2), ROUND(p.`precio_mensual`, 2)) AS `precio`
+      FROM `solicitudes_plan` sp JOIN `planes` p ON p.`id` = sp.`plan_id`
+      WHERE NOT EXISTS (SELECT 1 FROM `cobros` c WHERE c.`solicitud_plan_id` = sp.`id`)) x ON x.`id` = s.`id`;
+UPDATE `secuencias` SET `ultimo` = GREATEST(`ultimo`, COALESCE((SELECT MAX(CAST(SUBSTRING(`codigo`, 4) AS UNSIGNED)) FROM `cobros`), 0)),
+    `updated_at` = NOW() WHERE `clave` = 'CB';
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 24.2 Verificación (esperado: 5 tablas, 2 columnas, 3 espacios, 2 módulos, 5 permisos, tantos cobros copiados como solicitudes)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('cobros','cupones','tipos_cambio','espacios_publicidad','contrataciones_publicidad');
+SELECT COUNT(*) AS columnas FROM information_schema.columns WHERE table_schema = DATABASE()
+  AND table_name IN ('compradores','fabricantes') AND column_name = 'plan_hasta';
+SELECT COUNT(*) AS espacios FROM espacios_publicidad;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('publicidad','mi_publicidad');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('publicidad','mi_publicidad'));
+SELECT (SELECT COUNT(*) FROM solicitudes_plan) AS solicitudes, (SELECT COUNT(*) FROM cobros WHERE solicitud_plan_id IS NOT NULL) AS copiadas;
+
+-- 24.3 Reversión (los cobros, cupones, tipos de cambio y contrataciones se pierden: respaldar antes; los planes
+--      ya aplicados se conservan y dejan de vencer)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('publicidad','mi_publicidad'));
+-- DELETE FROM modulos WHERE clave IN ('publicidad','mi_publicidad');
+-- UPDATE rol_modulo rm JOIN roles r ON r.id = rm.rol_id JOIN modulos m ON m.id = rm.modulo_id SET rm.nivel = 'editar'
+--   WHERE r.clave = 'finanzas' AND m.clave = 'membresias';
+-- ALTER TABLE compradores DROP COLUMN plan_hasta; ALTER TABLE fabricantes DROP COLUMN plan_hasta;
+-- DROP TABLE contrataciones_publicidad; DROP TABLE espacios_publicidad; DROP TABLE cobros; DROP TABLE cupones; DROP TABLE tipos_cambio;
+-- DELETE FROM secuencias WHERE clave IN ('CB','PB','F2-5-niveles');

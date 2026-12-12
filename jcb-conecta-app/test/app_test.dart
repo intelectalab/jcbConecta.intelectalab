@@ -291,6 +291,25 @@ void main() {
       expect(find.text('Ningún producto coincide con los filtros.'), findsOneWidget);
     });
 
+    testWidgets('catálogo (F2-5): banner de marcas y productos con la etiqueta «Publicidad»', (tester) async {
+      final productos = [{...(catalogo['productos'] as List).first as Map<String, dynamic>, 'publicidad': true}, (catalogo['productos'] as List).last];
+      await abrirApp(tester, {
+        ...apiComercial(),
+        'GET /catalogo': (200, {
+          ...catalogo,
+          'productos': productos,
+          'publicidad': {
+            'banner': [{'id': 1, 'razon_social': 'Confecciones Prueba SAC', 'rubro': 'Polos', 'ciudad': 'Lima', 'imagen': null, 'productos': 2}],
+            'categoria': null,
+          },
+        }),
+      }, token: 't-1');
+      await tester.tap(find.text('Catálogo').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Publicidad'), findsNWidgets(2));
+      expect(find.text('Polos · Lima · 2 productos'), findsOneWidget);
+    });
+
     testWidgets('el filtro de categoría lo aplica la API', (tester) async {
       final api = await abrirCatalogo(tester);
       await tester.tap(find.byTooltip('Filtros'));
@@ -338,7 +357,10 @@ void main() {
       await tester.pumpAndSettle();
       final celdas = find.byType(TextField);
       await tester.enterText(celdas.at(0), '100');
-      await bajarHasta(tester, find.text('Enviar solicitud'));
+      // El botón queda en la zona de precarga de la lista: se baja hasta construirlo y luego se trae a la vista.
+      await tester.dragUntilVisible(find.text('Enviar solicitud', skipOffstage: false), find.byType(ListView).last, const Offset(0, -300));
+      await tester.ensureVisible(find.text('Enviar solicitud', skipOffstage: false));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Enviar solicitud'));
       await tester.pumpAndSettle();
       expect(find.text('El pedido mínimo es 120 unidades (tienes 100).'), findsOneWidget);
@@ -346,7 +368,10 @@ void main() {
       await tester.drag(find.byType(ListView).last, const Offset(0, 600));
       await tester.pumpAndSettle();
       await tester.enterText(celdas.at(1), '20');
-      await bajarHasta(tester, find.text('Enviar solicitud'));
+      // El botón queda en la zona de precarga de la lista: se baja hasta construirlo y luego se trae a la vista.
+      await tester.dragUntilVisible(find.text('Enviar solicitud', skipOffstage: false), find.byType(ListView).last, const Offset(0, -300));
+      await tester.ensureVisible(find.text('Enviar solicitud', skipOffstage: false));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Enviar solicitud'));
       await tester.pumpAndSettle();
       final pedido = api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/cotizaciones');
@@ -1010,16 +1035,78 @@ void main() {
       expect(api.recibio('POST /cuenta/privacidad'), isTrue);
     });
 
-    testWidgets('membresía: solicita el cambio a otro plan', (tester) async {
+    testWidgets('membresía (F2-5): vencimiento, historial y pago con cupón y voucher', (tester) async {
       final api = await abrir(tester);
       await irAModulo(tester, 'Mi membresía');
       expect(find.text('Plan actual'), findsOneWidget);
-      expect(find.text('Gratis'), findsOneWidget);
-      await bajarHasta(tester, find.text('Solicitar cambio a Premium'));
-      await tester.tap(find.text('Solicitar cambio a Premium'));
+      expect(find.textContaining('rige hasta el 10 ene 2027'), findsOneWidget);
+      await bajarHasta(tester, find.text('CB-0007 · Business'));
+      expect(find.text('1 mes · S/ 183.75 (US\$ 49.00)'), findsOneWidget);
+      await bajarHasta(tester, find.text('Pagar el plan Premium'));
+      await tester.tap(find.text('Pagar el plan Premium'));
       await tester.pumpAndSettle();
-      expect(api.pedidos.firstWhere((p) => p.path == '/mi-membresia/solicitud').data, {'plan_id': 3});
-      expect(find.text('Solicitud enviada. JCB activará el plan Premium al confirmar el pago.'), findsOneWidget);
+      expect(api.pedidos.firstWhere((p) => p.path == '/mi-membresia/calcular').data, {'plan_id': 3, 'meses': 1, 'moneda': 'USD'});
+      expect(find.text('Total a transferir'), findsOneWidget);
+      expect(find.textContaining('BCP US\$ 191-0000000-1-00'), findsOneWidget);
+
+      // Un cupón no válido se quita y muestra el motivo.
+      api.respuestas['POST /mi-membresia/calcular'] = (422, {'message': 'Ya usaste este cupón.', 'errors': {'cupon': ['Ya usaste este cupón.']}});
+      await tester.enterText(find.widgetWithText(TextField, 'Cupón (opcional)'), 'gamarra10');
+      await tester.tap(find.text('Aplicar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.where((p) => p.path == '/mi-membresia/calcular').last.data, {'plan_id': 3, 'meses': 1, 'moneda': 'USD'});
+      expect(api.pedidos.where((p) => p.path == '/mi-membresia/calcular').any((p) => (p.data as Map)['cupon'] == 'GAMARRA10'), isTrue);
+      expect(find.text('Ya usaste este cupón.'), findsWidgets);
+
+      // Sin voucher no se envía.
+      api.respuestas['POST /mi-membresia/calcular'] = (200, {'precio': 99, 'descuento': 0, 'monto': 99, 'moneda': 'USD', 'monto_moneda': 99});
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3 meses').last);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.where((p) => p.path == '/mi-membresia/calcular').last.data, {'plan_id': 3, 'meses': 3, 'moneda': 'USD'});
+      // El botón está habilitado (ya hay montos): se pulsa con su acción, sin depender de dónde quedó en la lista.
+      await tester.dragUntilVisible(find.text('Registrar pago', skipOffstage: false), find.byType(ListView).last, const Offset(0, -300));
+      final boton = tester.widget<FilledButton>(find.ancestor(of: find.text('Registrar pago', skipOffstage: false), matching: find.byType(FilledButton, skipOffstage: false)));
+      expect(boton.onPressed, isNotNull);
+      boton.onPressed!();
+      await tester.pumpAndSettle();
+      expect(find.text('Sube el voucher de la transferencia.'), findsOneWidget);
+      expect(api.recibio('POST /mi-membresia/pagos'), isFalse);
+    });
+
+    testWidgets('Mi publicidad (F2-5): contrataciones, formulario y cancelar una solicitud', (tester) async {
+      final api = await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Mi publicidad');
+      expect(find.text('Banner del catálogo'), findsWidgets);
+      expect(find.textContaining('US\$ 10.00', findRichText: true), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Activas: 1')), findsOneWidget);
+
+      // Contratar el destacado por categoría: pide los montos y exige el voucher.
+      await tester.drag(find.text('Banner del catálogo').first, const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Contratar').last);
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/mi-publicidad/calcular').data, {'espacio_id': 2, 'dias': 7, 'moneda': 'USD'});
+      expect(find.text('Polos'), findsOneWidget);
+      expect(find.text('US\$ 56.00'), findsWidgets);
+      // El botón queda en la zona de precarga de la lista: se baja hasta construirlo y luego se trae a la vista.
+      await tester.dragUntilVisible(find.text('Enviar solicitud', skipOffstage: false), find.byType(ListView).last, const Offset(0, -300));
+      await tester.ensureVisible(find.text('Enviar solicitud', skipOffstage: false));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enviar solicitud'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sube el voucher de la transferencia.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+
+      await bajarHasta(tester, find.text('Cancelar'));
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar solicitud'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /mi-publicidad/2/cancelar'), isTrue);
+      expect(find.text('Publicidad PB-0002 cancelada.'), findsOneWidget);
     });
 
     testWidgets('Recomienda y gana: recomienda una empresa y canjea un premio', (tester) async {

@@ -31,7 +31,8 @@ class CatalogoController extends Controller
             'orden' => ['nullable', Rule::in(['recomendados', 'precio_asc', 'precio_desc'])],
         ]);
 
-        return response()->json(['productos' => $this->catalogo->buscar($this->comprador($request), $filtros)] + $this->catalogo->opcionesFiltro());
+        return response()->json(['productos' => $this->catalogo->buscar($this->comprador($request), $filtros)] + $this->catalogo->opcionesFiltro()
+            + ['publicidad' => app(\App\Services\PublicidadService::class)->catalogo(isset($filtros['categoria_id']) ? (int) $filtros['categoria_id'] : null)]);
     }
 
     /** Ficha del producto. Disponible para quien puede ver el producto (comprador, fabricante dueño o JCB). */

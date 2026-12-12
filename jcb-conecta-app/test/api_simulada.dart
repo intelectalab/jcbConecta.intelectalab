@@ -684,6 +684,7 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
               {'clave': 'cuenta', 'titulo': 'Mi cuenta y seguridad', 'ruta': '/mi-cuenta', 'icono': 'UserCog'},
               {'clave': 'membresia', 'titulo': 'Mi membresía', 'ruta': '/mi-membresia', 'icono': 'Award'},
               {'clave': 'recomienda', 'titulo': 'Recomienda y gana', 'ruta': '/recomienda', 'icono': 'Gift'},
+              if (fabricante) {'clave': 'mi_publicidad', 'titulo': 'Mi publicidad', 'ruta': '/mi-publicidad', 'icono': 'Megaphone'},
               if (fabricante) {'clave': 'verificacion', 'titulo': 'Mi verificación', 'ruta': '/mi-verificacion', 'icono': 'BadgeCheck'},
               // El comprador ya tiene «Ayuda y soporte» en su menú.
               if (fabricante) {'clave': 'ayuda', 'titulo': 'Ayuda y soporte', 'ruta': '/ayuda', 'icono': 'LifeBuoy'},
@@ -718,6 +719,9 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
       'POST /mi-empresa/direcciones': (201, {'message': 'Dirección agregada.'}),
       'GET /mi-membresia': (200, {
         'plan_actual_id': 2,
+        'plan_pagado_id': 2,
+        'plan_hasta': '2027-01-10',
+        'plan_inicial': 'Básico',
         'premio_hasta': null,
         'plan_base': null,
         'planes': [
@@ -725,9 +729,39 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
           {'id': 2, 'nombre': 'Business', 'precio_sin_impuesto': 49, 'descripcion': 'Para importadores frecuentes', 'recomendaciones': 'Avanzadas'},
           {'id': 3, 'nombre': 'Premium', 'precio_sin_impuesto': 99, 'descripcion': 'Sin límites', 'recomendaciones': 'Prioritarias'},
         ],
-        'solicitud_pendiente': null,
+        'cobro_pendiente': null,
+        'cobros': [
+          {'id': 7, 'codigo': 'CB-0007', 'concepto': 'membresia', 'plan': 'Business', 'meses': 1, 'precio': 49, 'descuento': 0, 'monto': 49, 'moneda': 'PEN',
+            'tipo_cambio': 3.75, 'monto_moneda': 183.75, 'estado': 'Aprobado', 'referencia': 'BCP-1', 'comprobante': true,
+            'vigente_desde': '2026-12-11', 'vigente_hasta': '2027-01-10', 'fecha': '2026-12-11T10:00:00Z'},
+        ],
+        'meses': [1, 3, 6, 12],
+        'tipo_cambio': {'valor': 3.75, 'fecha': '2026-12-11'},
+        'pago': 'BCP US\$ 191-0000000-1-00 · JCB SAC.',
       }),
-      'POST /mi-membresia/solicitud': (201, {'message': 'Solicitud enviada. JCB activará el plan Premium al confirmar el pago.'}),
+      'POST /mi-membresia/calcular': (200, {
+        'precio': 99, 'descuento': 0, 'monto': 99, 'moneda': 'USD', 'tipo_cambio': null, 'monto_moneda': 99, 'cupon': null, 'periodo': {'desde': '2026-12-11', 'hasta': '2027-01-10'},
+      }),
+      'GET /mi-publicidad': (200, {
+        'contrataciones': [
+          {'id': 1, 'codigo': 'PB-0001', 'espacio': 'Banner del catálogo', 'ubicacion': 'banner', 'categoria': null, 'desde': '2026-12-11', 'hasta': '2026-12-17',
+            'dias': 7, 'estado': 'Activo', 'cobro': {'id': 9, 'codigo': 'CB-0009', 'monto': 70, 'moneda': 'USD', 'monto_moneda': 70, 'estado': 'Aprobado', 'comprobante': true}},
+          {'id': 2, 'codigo': 'PB-0002', 'espacio': 'Primeros resultados de búsqueda', 'ubicacion': 'busqueda', 'categoria': null, 'desde': '2026-12-20', 'hasta': '2026-12-26',
+            'dias': 7, 'estado': 'Solicitado', 'cobro': {'id': 10, 'codigo': 'CB-0010', 'monto': 35, 'moneda': 'USD', 'monto_moneda': 35, 'estado': 'Pendiente', 'comprobante': true}},
+        ],
+        'espacios': [
+          {'id': 1, 'ubicacion': 'banner', 'nombre': 'Banner del catálogo', 'descripcion': 'Arriba del catálogo.', 'cupos': 3, 'precio_dia': 10, 'ocupados_hoy': 1},
+          {'id': 2, 'ubicacion': 'categoria', 'nombre': 'Destacado por categoría', 'descripcion': 'Primera marca de la categoría.', 'cupos': 1, 'precio_dia': 8, 'ocupados_hoy': 0},
+        ],
+        'categorias': [{'id': 1, 'nombre': 'Polos'}],
+        'dias': [7, 15, 30],
+        'dias_adelante': 60,
+        'aprobado': true,
+        'tipo_cambio': null,
+        'pago': null,
+      }),
+      'POST /mi-publicidad/calcular': (200, {'precio': 56, 'descuento': 0, 'monto': 56, 'moneda': 'USD', 'tipo_cambio': null, 'monto_moneda': 56, 'cupon': null}),
+      'POST /mi-publicidad/2/cancelar': (200, {'message': 'Publicidad PB-0002 cancelada.'}),
       'GET /recomienda': (200, {
         'codigo': 'JCB7K2',
         'enlace': 'https://jcbconecta.test/registro?ref=JCB7K2',

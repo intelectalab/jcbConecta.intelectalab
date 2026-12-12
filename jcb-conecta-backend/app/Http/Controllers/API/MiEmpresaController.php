@@ -28,6 +28,7 @@ class MiEmpresaController extends Controller
         private readonly DocumentoService $documentos,
         private readonly BitacoraService $bitacora,
         private readonly MembresiaService $membresias,
+        private readonly \App\Services\CobroService $cobrosSvc,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -119,27 +120,71 @@ class MiEmpresaController extends Controller
     }
 
     /** Mi membresía: planes de su tipo, plan actual y solicitud pendiente. */
+    /** Mi membresía (D-14): plan actual y su vencimiento, planes, cobro por verificar, historial y opciones de pago. */
     public function membresia(Request $request): JsonResponse
     {
         $e = $this->empresa($request);
-        $pendiente = $this->membresias->solicitudPendiente($e);
+        $pendiente = $this->membresias->cobroPendiente($e);
+        $tc = \App\Models\TipoCambio::vigente();
 
         return response()->json([
             'plan_actual_id' => $e->plan_id,
+            'plan_pagado_id' => $this->membresias->planPagado($e),
+            'plan_hasta' => $e->plan_hasta?->toDateString(),
+            'plan_inicial' => Plan::inicial($e->tipoEmpresa())->nombre,
             'premio_hasta' => $e->premio_hasta?->toDateString(),
             'plan_base' => $e->planBase?->nombre,
             'planes' => Plan::deTipo($e->tipoEmpresa())->get()->map(fn ($p) => MembresiaController::plan($p)),
-            'solicitud_pendiente' => $pendiente ? ['plan' => $pendiente->plan->nombre, 'fecha' => $pendiente->created_at] : null,
+            'cobro_pendiente' => $pendiente ? ['codigo' => $pendiente->codigo, 'plan' => $pendiente->plan->nombre, 'fecha' => $pendiente->created_at] : null,
+            'cobros' => $e->cobros()->where('concepto', \App\Models\Cobro::MEMBRESIA)->with(['plan:id,nombre', 'planActual:id,nombre', 'cupon'])
+                ->latest('id')->limit(50)->get()->map(fn ($c) => $this->cobrosSvc->presentar($c)),
+            'meses' => MembresiaService::MESES,
+            'tipo_cambio' => $tc ? ['valor' => (float) $tc->valor, 'fecha' => $tc->fecha->toDateString()] : null,
+            'pago' => config('membresias.datos_pago'),
         ]);
     }
 
-    public function solicitarPlan(Request $request): JsonResponse
+    /** Montos antes de pagar: precio × meses, descuento del cupón y monto en la moneda elegida. */
+    public function calcularMembresia(Request $request): JsonResponse
     {
         $e = $this->empresa($request);
-        $datos = $request->validate(['plan_id' => ['required', 'exists:planes,id']]);
-        $s = $this->membresias->solicitar($e, Plan::findOrFail($datos['plan_id']), $request->user());
+        $d = $this->validarPago($request, false);
 
-        return response()->json(['message' => "Solicitud enviada. JCB activará el plan {$s->plan->nombre} al confirmar el pago."], 201);
+        return response()->json($this->membresias->calcular($e, Plan::findOrFail($d['plan_id']), (int) $d['meses'], $d['moneda'], $d['cupon'] ?? null));
+    }
+
+    public function pagarMembresia(Request $request): JsonResponse
+    {
+        $e = $this->empresa($request);
+        $d = $this->validarPago($request, true);
+        $c = $this->membresias->pagar($e, $d, $request->file('comprobante'), $request->user());
+
+        return response()->json(['message' => "Pago {$c->codigo} registrado. JCB activará el plan {$c->plan->nombre} al verificarlo."], 201);
+    }
+
+    public function anularCobro(Request $request, \App\Models\Cobro $cobro): JsonResponse
+    {
+        $e = $this->empresa($request);
+        if ($cobro->empresa_type !== $e->getMorphClass() || $cobro->empresa_id !== $e->id || $cobro->concepto !== \App\Models\Cobro::MEMBRESIA) {
+            throw new AccessDeniedHttpException('Ese cobro no es de tu empresa.');
+        }
+        $this->cobrosSvc->anular($cobro, $request->user());
+
+        return response()->json(['message' => "Pago {$cobro->codigo} anulado."]);
+    }
+
+    private function validarPago(Request $request, bool $conPago): array
+    {
+        return $request->validate([
+            'plan_id' => ['required', 'integer', 'exists:planes,id'],
+            'meses' => ['required', 'integer', Rule::in(MembresiaService::MESES)],
+            'moneda' => ['required', Rule::in(['USD', 'PEN'])],
+            'cupon' => ['nullable', 'string', 'max:30'],
+        ] + ($conPago ? [
+            'referencia' => ['required', 'string', 'max:120'],
+            'fecha_pago' => ['nullable', 'date', 'before_or_equal:today'],
+            'comprobante' => ['required', ...DocumentoService::reglasArchivo()],
+        ] : []), [], ['plan_id' => 'plan', 'referencia' => 'referencia del pago', 'fecha_pago' => 'fecha del pago', 'comprobante' => 'voucher']);
     }
 
     private function empresa(Request $request): Comprador|Fabricante

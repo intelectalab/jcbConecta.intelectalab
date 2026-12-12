@@ -155,10 +155,29 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::prefix('membresias')->name('membresias.')->group(function () {
         Route::get('planes', [MembresiaController::class, 'planes'])->name('planes');
         Route::put('planes/{plan}', [MembresiaController::class, 'actualizarPlan'])->whereNumber('plan')->name('planes.update');
-        Route::get('solicitudes', [MembresiaController::class, 'solicitudes'])->name('solicitudes');
-        Route::post('solicitudes/{solicitud}/aplicar', [MembresiaController::class, 'aplicar'])->whereNumber('solicitud')->name('solicitudes.aplicar');
-        Route::post('solicitudes/{solicitud}/rechazar', [MembresiaController::class, 'rechazar'])->whereNumber('solicitud')->name('solicitudes.rechazar');
+        // F2-5: cobros por transferencia, cupones y tipo de cambio (D-6 a D-10).
+        Route::get('cobros', [MembresiaController::class, 'cobros'])->name('cobros');
+        Route::post('cobros/{cobro}/aprobar', [MembresiaController::class, 'aprobarCobro'])->whereNumber('cobro')->name('cobros.aprobar');
+        Route::post('cobros/{cobro}/rechazar', [MembresiaController::class, 'rechazarCobro'])->whereNumber('cobro')->name('cobros.rechazar');
+        Route::get('cupones', [MembresiaController::class, 'cupones'])->name('cupones');
+        Route::post('cupones', [MembresiaController::class, 'crearCupon'])->name('cupones.store');
+        Route::put('cupones/{cupon}', [MembresiaController::class, 'actualizarCupon'])->whereNumber('cupon')->name('cupones.update');
+        Route::delete('cupones/{cupon}', [MembresiaController::class, 'eliminarCupon'])->whereNumber('cupon')->name('cupones.destroy');
+        Route::get('tipos-cambio', [MembresiaController::class, 'tiposCambio'])->name('tipos-cambio');
+        Route::post('tipos-cambio', [MembresiaController::class, 'registrarTipoCambio'])->name('tipos-cambio.store');
     });
+
+    // Publicidad (JCB, F2-5, P-48)
+    Route::prefix('publicidad')->name('publicidad.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\API\PublicidadController::class, 'index'])->name('index');
+        Route::put('espacios/{espacio}', [\App\Http\Controllers\API\PublicidadController::class, 'actualizarEspacio'])->whereNumber('espacio')->name('espacios.update');
+        Route::post('{contratacion}/aprobar', [\App\Http\Controllers\API\PublicidadController::class, 'aprobar'])->whereNumber('contratacion')->name('aprobar');
+        Route::post('{contratacion}/rechazar', [\App\Http\Controllers\API\PublicidadController::class, 'rechazar'])->whereNumber('contratacion')->name('rechazar');
+        Route::patch('{contratacion}/orden', [\App\Http\Controllers\API\PublicidadController::class, 'ordenar'])->whereNumber('contratacion')->name('orden');
+    });
+
+    // Voucher de un cobro (el controlador verifica que sea de la empresa o que el usuario de JCB tenga el módulo).
+    Route::get('cobros/{cobro}/comprobante', [\App\Http\Controllers\API\CobroController::class, 'comprobante'])->whereNumber('cobro')->name('cobros.comprobante');
 
     // Portal de la empresa (comprador o fabricante)
     Route::get('mi-empresa', [MiEmpresaController::class, 'show'])->name('mi-empresa.show');
@@ -169,7 +188,15 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
     Route::post('mi-empresa/direcciones', [MiEmpresaController::class, 'agregarDireccion'])->name('mi-empresa.direcciones.store');
     Route::patch('mi-empresa/direcciones/{id}/principal', [MiEmpresaController::class, 'hacerPrincipal'])->whereNumber('id')->name('mi-empresa.direcciones.principal');
     Route::get('mi-membresia', [MiEmpresaController::class, 'membresia'])->name('mi-membresia.show');
-    Route::post('mi-membresia/solicitud', [MiEmpresaController::class, 'solicitarPlan'])->name('mi-membresia.solicitar');
+    Route::post('mi-membresia/calcular', [MiEmpresaController::class, 'calcularMembresia'])->name('mi-membresia.calcular');
+    Route::post('mi-membresia/pagos', [MiEmpresaController::class, 'pagarMembresia'])->name('mi-membresia.pagar');
+    Route::post('mi-membresia/pagos/{cobro}/anular', [MiEmpresaController::class, 'anularCobro'])->whereNumber('cobro')->name('mi-membresia.anular');
+
+    // Mi publicidad (fabricante, F2-5)
+    Route::get('mi-publicidad', [\App\Http\Controllers\API\MiPublicidadController::class, 'index'])->name('mi-publicidad.index');
+    Route::post('mi-publicidad/calcular', [\App\Http\Controllers\API\MiPublicidadController::class, 'calcular'])->name('mi-publicidad.calcular');
+    Route::post('mi-publicidad', [\App\Http\Controllers\API\MiPublicidadController::class, 'solicitar'])->name('mi-publicidad.store');
+    Route::post('mi-publicidad/{contratacion}/cancelar', [\App\Http\Controllers\API\MiPublicidadController::class, 'cancelar'])->whereNumber('contratacion')->name('mi-publicidad.cancelar');
 
     // Archivos privados (el controlador verifica el permiso sobre cada archivo)
     Route::get('archivos/documentos/{documento}', [ArchivoController::class, 'documento'])->whereNumber('documento')->name('archivos.documento');

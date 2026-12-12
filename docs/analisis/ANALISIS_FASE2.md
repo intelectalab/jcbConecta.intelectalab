@@ -1,6 +1,6 @@
 # JCB CONECTA · Análisis de la Fase 2
 
-Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) F2-3 y F2-4 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md` y `CAMBIOS_F2_4.md`); siguen F2-5 y F2-6.
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) F2-3 y F2-4 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md` y `CAMBIOS_F2_4.md`), F2-5 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_5.md`); sigue F2-6.
 
 ## Decisiones aprobadas
 
@@ -289,6 +289,51 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
   - JCB: «Consolidación y exportación» (Administrador y Gerencia con «Aprobar»; Exportaciones con «Editar»; Almacén con «Ver»).
   - Comprador: «Seguimiento de exportación» en la web y en la app (Android).
   - En «Embalaje y envío», las órdenes de un consolidado muestran su código, y la salida y la entrega se registran desde el consolidado.
+
+### Diseño de F2-5 (decidido el 11/12/2026, con autorización del cliente para decidir)
+- **D-6 Cobro:** código CB-0001. Sirve para la membresía y para la publicidad.
+  - Medio: transferencia, con voucher (imagen o PDF de hasta 5 MB), referencia y fecha de pago. «Tarjeta» queda reservado para cuando exista la pasarela (P-43).
+  - Estados: Pendiente, Aprobado, Rechazado y Anulado (la empresa lo anula mientras está Pendiente).
+  - El monto es en US$ sin impuesto, igual al precio que muestran los planes y los espacios (regla 7).
+  - Las solicitudes de cambio de plan de la Fase 1 se copian a `cobros`. La tabla `solicitudes_plan` queda como respaldo.
+- **D-7 Membresía pagada:** la empresa elige un plan con precio y los meses (1, 3, 6 o 12).
+  - Si paga el **mismo plan**, es una renovación: se suma desde la fecha en que vence.
+  - Si paga **otro plan**, el cambio se hace al aprobar el cobro y rige desde ese día.
+  - Nuevo dato `plan_hasta` en compradores y fabricantes. Al vencer, la empresa vuelve al plan inicial sin perder datos (tarea diaria `membresias:vencer`). Avisa 7 días antes y 1 día antes.
+  - Un plan asignado por JCB a mano (desde Compradores o Fabricantes, o antes de F2-5) no tiene fecha y no vence.
+  - El plan gratis no se paga: es al que se vuelve al vencer.
+  - Una empresa tiene como máximo un cobro de membresía Pendiente a la vez.
+  - Con un premio de referidos vigente: si paga un plan igual o menor que el del premio, el premio sigue y el plan pagado queda como su plan base (al terminar el premio vuelve a él). Si paga uno mayor, el premio termina y rige el plan pagado.
+- **D-8 Moneda (P-44):** la empresa paga en US$ o en soles. En soles se usa el último tipo de cambio que registró Finanzas (en Membresías). Si no hay ninguno, solo se ofrece US$. El cobro guarda el tipo de cambio y el monto en soles.
+- **D-9 Cupones (P-46):**
+  - Datos: código, descripción, %, vigencia desde y hasta, usos máximos, a quién aplica (comprador, fabricante o ambos), «todos los cobros» y activo.
+  - «Usos máximos» cuenta empresas distintas. Cada empresa lo usa una vez, salvo que el cupón diga «todos los cobros»: entonces lo puede usar en cada pago.
+  - Un cobro Pendiente o Aprobado cuenta como uso; si se rechaza o se anula, el uso se libera.
+  - El descuento se aplica al total del pago (precio × meses). Los cupones son solo para la membresía.
+  - Un cupón usado no se borra: se desactiva.
+- **D-10 Aprobación (P-47):** aprobar o rechazar un cobro pide el nivel «Aprobar». Al aprobar se aplica el plan o se activa la publicidad.
+  - Membresías: Administrador, Gerencia y Finanzas (Finanzas sube de «Editar» a «Aprobar», como dice el flujo 3.1).
+  - Publicidad: Administrador y Gerencia. Comercial tiene «Editar» (ordena la exposición) y Finanzas «Ver».
+- **D-11 Espacios de publicidad (P-48):** tres, con precio por día y cupos configurables en Publicidad.
+  - Banner del catálogo: 3 marcas a la vez.
+  - Destacado por categoría: 1 marca por categoría.
+  - Primeros resultados de búsqueda: hasta 5 marcas.
+  - Duración: 7, 15 o 30 días. Los precios iniciales (US$ 10, 8 y 5 por día) son de referencia: JCB los fija antes de usarlo.
+- **D-12 Contratación:** el fabricante aprobado, con al menos un producto publicado (en esa categoría, si el espacio es por categoría), elige el espacio, la categoría, la fecha de inicio (hasta 60 días adelante) y los días. Paga con el mismo cobro.
+  - Al pedirlo y al aprobarlo se revisa el cupo: las contrataciones aprobadas que se cruzan en fechas no pueden llenar el espacio.
+  - Estados: Solicitado, Aprobado (empieza después), Activo, Vencido, Rechazado y Cancelado (el fabricante lo cancela mientras está Solicitado).
+  - El estado vigente se calcula con las fechas. La tarea diaria `publicidad:vencer` lo guarda y avisa al fabricante.
+- **D-13 Exposición:** siempre con la etiqueta «Publicidad» y separada de «Recomendados para mí», que no cambia.
+  - Banner: hasta 3 marcas arriba del catálogo del comprador (web y app), con foto de un producto y enlace a su perfil.
+  - Categoría: al filtrar por una categoría, su marca destacada aparece arriba.
+  - Búsqueda: al buscar un texto con el orden «Recomendados», los productos que coinciden de las marcas contratadas van primero.
+  - Orden: lo fija JCB. Las que no tienen orden rotan al azar en cada carga.
+- **D-14 Pantallas:**
+  - JCB: «Membresías» con Cobros, Planes, Cupones y Tipo de cambio. Nuevo módulo «Publicidad» con contrataciones, espacios y orden.
+  - Comprador y fabricante: «Mi membresía» con el pago (plan, meses, moneda, cupón y voucher) y el historial de cobros.
+  - Fabricante: nuevo módulo «Mi publicidad».
+  - App (Android): Mi membresía con pago e historial, Mi publicidad del fabricante y el banner en el catálogo.
+- Sin pasarela no se construyen la tarjeta, la renovación automática ni la tabla `suscripciones` (P-43, P-45). Se agregan cuando JCB la contrate.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

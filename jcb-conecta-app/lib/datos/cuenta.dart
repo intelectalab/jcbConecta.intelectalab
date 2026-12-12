@@ -160,26 +160,243 @@ class Plan {
 }
 
 class Membresia {
-  const Membresia({required this.planActualId, this.premioHasta, this.planBase, this.planes = const [], this.solicitudPendiente});
+  const Membresia({
+    required this.planActualId,
+    int? planPagadoId,
+    this.planHasta,
+    this.planInicial,
+    this.premioHasta,
+    this.planBase,
+    this.planes = const [],
+    this.cobroPendiente,
+    this.cobros = const [],
+    this.meses = const [1, 3, 6, 12],
+    this.tipoCambio,
+    this.datosPago,
+  }) : planPagadoId = planPagadoId ?? planActualId;
 
   factory Membresia.desdeJson(Map<String, dynamic> j) {
-    final s = j['solicitud_pendiente'];
+    final s = j['cobro_pendiente'];
+    final tc = j['tipo_cambio'];
     return Membresia(
       planActualId: _int(j['plan_actual_id']),
+      planPagadoId: _num(j['plan_pagado_id'])?.toInt(),
+      planHasta: j['plan_hasta'] as String?,
+      planInicial: j['plan_inicial'] as String?,
       premioHasta: j['premio_hasta'] as String?,
       planBase: j['plan_base'] as String?,
       planes: _lista(j['planes']).map(Plan.desdeJson).toList(),
-      solicitudPendiente: s is Map ? (plan: _texto(s['plan']) ?? '', fecha: _texto(s['fecha'])) : null,
+      cobroPendiente: s is Map ? (codigo: _texto(s['codigo']) ?? '', plan: _texto(s['plan']) ?? '', fecha: _texto(s['fecha'])) : null,
+      cobros: _lista(j['cobros']).map(Cobro.desdeJson).toList(),
+      meses: j['meses'] is List ? (j['meses'] as List).map((m) => _int(m)).toList() : const [1, 3, 6, 12],
+      tipoCambio: tc is Map ? TipoCambio(valor: _num(tc['valor']) ?? 0, fecha: _texto(tc['fecha']) ?? '') : null,
+      datosPago: j['pago'] as String?,
     );
   }
 
   final int planActualId;
+  /// Plan que la empresa paga: el base si tiene un premio de referidos vigente (F2-5, D-7).
+  final int planPagadoId;
+  final String? planHasta; // vencimiento del plan pagado; null = no vence
+  final String? planInicial;
   final String? premioHasta; // plan superior por un premio de Recomienda y gana
   final String? planBase;
   final List<Plan> planes;
-  final ({String plan, String? fecha})? solicitudPendiente;
+  final ({String codigo, String plan, String? fecha})? cobroPendiente;
+  final List<Cobro> cobros;
+  final List<int> meses;
+  final TipoCambio? tipoCambio;
+  final String? datosPago; // instrucciones de la transferencia (cuenta de JCB)
 
   Plan? get actual => planes.where((p) => p.id == planActualId).firstOrNull;
+  Plan? get pagado => planes.where((p) => p.id == planPagadoId).firstOrNull;
+}
+
+/// Tipo de cambio US\$ → S/ que registra Finanzas (P-44): sin él, solo se paga en dólares.
+class TipoCambio {
+  const TipoCambio({required this.valor, required this.fecha});
+  final num valor;
+  final String fecha;
+}
+
+/// Cobro por transferencia con voucher (F2-5): de membresía o de publicidad.
+class Cobro {
+  const Cobro({
+    required this.id,
+    required this.codigo,
+    this.plan,
+    this.meses,
+    this.precio = 0,
+    this.descuento = 0,
+    this.monto = 0,
+    this.cupon,
+    this.moneda = 'USD',
+    this.montoMoneda = 0,
+    required this.estado,
+    this.referencia,
+    this.comprobante = false,
+    this.nota,
+    this.vigenteDesde,
+    this.vigenteHasta,
+    this.fecha,
+  });
+
+  factory Cobro.desdeJson(Map<String, dynamic> j) => Cobro(
+        id: _int(j['id']),
+        codigo: j['codigo'] as String? ?? '',
+        plan: j['plan'] as String?,
+        meses: _num(j['meses'])?.toInt(),
+        precio: _num(j['precio']) ?? 0,
+        descuento: _num(j['descuento']) ?? 0,
+        monto: _num(j['monto']) ?? 0,
+        cupon: j['cupon'] as String?,
+        moneda: j['moneda'] as String? ?? 'USD',
+        montoMoneda: _num(j['monto_moneda']) ?? 0,
+        estado: j['estado'] as String? ?? '',
+        referencia: j['referencia'] as String?,
+        comprobante: j['comprobante'] == true,
+        nota: j['nota'] as String?,
+        vigenteDesde: j['vigente_desde'] as String?,
+        vigenteHasta: j['vigente_hasta'] as String?,
+        fecha: _texto(j['fecha']),
+      );
+
+  final int id;
+  final String codigo;
+  final String? plan;
+  final int? meses;
+  final num precio;
+  final num descuento;
+  final num monto; // US\$
+  final String? cupon;
+  final String moneda; // USD o PEN
+  final num montoMoneda;
+  final String estado; // Pendiente, Aprobado, Rechazado, Anulado
+  final String? referencia;
+  final bool comprobante;
+  final String? nota;
+  final String? vigenteDesde;
+  final String? vigenteHasta;
+  final String? fecha;
+
+  bool get enSoles => moneda == 'PEN';
+}
+
+/// Montos de un pago calculados por la API antes de pagar.
+class CalculoPago {
+  const CalculoPago({required this.precio, this.descuento = 0, required this.monto, this.moneda = 'USD', this.tipoCambio, required this.montoMoneda, this.cupon, this.desde, this.hasta});
+
+  factory CalculoPago.desdeJson(Map<String, dynamic> j) {
+    final c = j['cupon'];
+    final p = j['periodo'];
+    return CalculoPago(
+      precio: _num(j['precio']) ?? 0,
+      descuento: _num(j['descuento']) ?? 0,
+      monto: _num(j['monto']) ?? 0,
+      moneda: j['moneda'] as String? ?? 'USD',
+      tipoCambio: _num(j['tipo_cambio']),
+      montoMoneda: _num(j['monto_moneda']) ?? 0,
+      cupon: c is Map ? (codigo: _texto(c['codigo']) ?? '', porcentaje: _num(c['porcentaje']) ?? 0) : null,
+      desde: p is Map ? _texto(p['desde']) : null,
+      hasta: p is Map ? _texto(p['hasta']) : null,
+    );
+  }
+
+  final num precio;
+  final num descuento;
+  final num monto;
+  final String moneda;
+  final num? tipoCambio;
+  final num montoMoneda;
+  final ({String codigo, num porcentaje})? cupon;
+  final String? desde; // periodo de la membresía (si es renovación)
+  final String? hasta;
+}
+
+// ---------- Publicidad (fabricante, F2-5) ----------
+
+class EspacioPublicidad {
+  const EspacioPublicidad({required this.id, required this.ubicacion, required this.nombre, this.descripcion, this.cupos = 1, this.precioDia = 0, this.ocupadosHoy = 0});
+
+  factory EspacioPublicidad.desdeJson(Map<String, dynamic> j) => EspacioPublicidad(
+        id: _int(j['id']),
+        ubicacion: j['ubicacion'] as String? ?? '',
+        nombre: j['nombre'] as String? ?? '',
+        descripcion: j['descripcion'] as String?,
+        cupos: _int(j['cupos'], 1),
+        precioDia: _num(j['precio_dia']) ?? 0,
+        ocupadosHoy: _int(j['ocupados_hoy']),
+      );
+
+  final int id;
+  final String ubicacion; // banner, categoria o busqueda
+  final String nombre;
+  final String? descripcion;
+  final int cupos;
+  final num precioDia;
+  final int ocupadosHoy;
+
+  bool get porCategoria => ubicacion == 'categoria';
+}
+
+class ContratacionPublicidad {
+  const ContratacionPublicidad({required this.id, required this.codigo, required this.espacio, this.categoria, required this.desde, required this.hasta, this.dias = 0, required this.estado, this.nota, this.cobro, this.fecha});
+
+  factory ContratacionPublicidad.desdeJson(Map<String, dynamic> j) {
+    final c = j['cobro'];
+    return ContratacionPublicidad(
+      id: _int(j['id']),
+      codigo: j['codigo'] as String? ?? '',
+      espacio: j['espacio'] as String? ?? '',
+      categoria: j['categoria'] as String?,
+      desde: j['desde'] as String? ?? '',
+      hasta: j['hasta'] as String? ?? '',
+      dias: _int(j['dias']),
+      estado: j['estado'] as String? ?? '',
+      nota: j['nota'] as String?,
+      cobro: c is Map<String, dynamic> ? Cobro.desdeJson(c) : null,
+      fecha: _texto(j['fecha']),
+    );
+  }
+
+  final int id;
+  final String codigo;
+  final String espacio;
+  final String? categoria;
+  final String desde;
+  final String hasta;
+  final int dias;
+  final String estado; // Solicitado, Aprobado, Activo, Vencido, Rechazado, Cancelado
+  final String? nota;
+  final Cobro? cobro;
+  final String? fecha;
+}
+
+class MiPublicidad {
+  const MiPublicidad({this.contrataciones = const [], this.espacios = const [], this.categorias = const [], this.dias = const [7, 15, 30], this.diasAdelante = 60, this.aprobado = false, this.tipoCambio, this.datosPago});
+
+  factory MiPublicidad.desdeJson(Map<String, dynamic> j) {
+    final tc = j['tipo_cambio'];
+    return MiPublicidad(
+      contrataciones: _lista(j['contrataciones']).map(ContratacionPublicidad.desdeJson).toList(),
+      espacios: _lista(j['espacios']).map(EspacioPublicidad.desdeJson).toList(),
+      categorias: _lista(j['categorias']).map((c) => (id: _int(c['id']), nombre: c['nombre'] as String? ?? '')).toList(),
+      dias: j['dias'] is List ? (j['dias'] as List).map((d) => _int(d)).toList() : const [7, 15, 30],
+      diasAdelante: _int(j['dias_adelante'], 60),
+      aprobado: j['aprobado'] == true,
+      tipoCambio: tc is Map ? TipoCambio(valor: _num(tc['valor']) ?? 0, fecha: _texto(tc['fecha']) ?? '') : null,
+      datosPago: j['pago'] as String?,
+    );
+  }
+
+  final List<ContratacionPublicidad> contrataciones;
+  final List<EspacioPublicidad> espacios;
+  final List<({int id, String nombre})> categorias; // donde el fabricante tiene productos publicados
+  final List<int> dias;
+  final int diasAdelante;
+  final bool aprobado;
+  final TipoCambio? tipoCambio;
+  final String? datosPago;
 }
 
 // ---------- Recomienda y gana ----------
