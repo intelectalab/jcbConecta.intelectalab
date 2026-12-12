@@ -1,6 +1,6 @@
 # JCB CONECTA · Análisis de la Fase 2
 
-Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) F2-3 y F2-4 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md` y `CAMBIOS_F2_4.md`), F2-5 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_5.md`); sigue F2-6.
+Fecha: 08/12/2026. Estado: **aprobado (08/12/2026)**. Las 20 preguntas (P-43 a P-62) están respondidas, todas con la propuesta recomendada. F2-1 construida el 08/12/2026 (`docs/cambios/CAMBIOS_F2_1.md`), F2-2 el 08/12/2026 (`docs/cambios/CAMBIOS_F2_2.md`) F2-3 y F2-4 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_3.md` y `CAMBIOS_F2_4.md`), F2-5 el 11/12/2026 (`docs/cambios/CAMBIOS_F2_5.md`) y F2-6 el 12/12/2026 (`docs/cambios/CAMBIOS_F2_6.md`): la Fase 2 está construida.
 
 ## Decisiones aprobadas
 
@@ -334,6 +334,45 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
   - Fabricante: nuevo módulo «Mi publicidad».
   - App (Android): Mi membresía con pago e historial, Mi publicidad del fabricante y el banner en el catálogo.
 - Sin pasarela no se construyen la tarjeta, la renovación automática ni la tabla `suscripciones` (P-43, P-45). Se agregan cuando JCB la contrate.
+
+### Diseño de F2-6 (decidido el 12/12/2026, con autorización del cliente para decidir)
+- **D-15 Base de conocimiento (P-49):** cada entrada tiene:
+  - pregunta, palabras clave, respuesta y a quién aplica (comprador, fabricante o ambos);
+  - activo y orden.
+  - Vienen cargadas las preguntas frecuentes de Ayuda y las del prototipo, corregidas:
+    - el plan se paga y JCB lo activa al verificar el pago (F2-5);
+    - los límites de video se leen de los planes con `{videos}`, no van escritos a mano.
+- **D-16 Asistente:**
+  - **Búsqueda:** compara las palabras de la pregunta con las palabras clave, sin tildes ni mayúsculas, y responde con la entrada de más coincidencias. Sin servicios externos ni costo por consulta.
+  - **Sin respuesta:** si nada coincide, lo dice y ofrece «Hablar con un asesor».
+  - **Registro:** cada consulta queda guardada con la pregunta, la respuesta dada y si le sirvió (sí o no).
+- **D-17 Derivación (P-49):** «Hablar con un asesor» crea un ticket de soporte con la pregunta. La consulta queda enlazada al ticket, y JCB lo responde en Ayuda y soporte, como cualquier ticket.
+- **D-18 Pantallas del asistente:**
+  - Comprador y fabricante: el asistente va dentro de «Ayuda y soporte» (web y app), no es un módulo aparte.
+  - JCB: nuevo módulo «Asistente de ayuda», con dos pestañas:
+    - Base de conocimiento: crear, editar, desactivar y probar.
+    - Consultas: sin respuesta, derivadas y no útiles, para mejorar la base.
+- **D-19 WhatsApp (P-50):** un mensaje por evento de aviso, los mismos de la campana. Cada evento tiene:
+  - **Plantilla:** nombre de la plantilla en Meta, idioma, texto con `{nombre}` y `{aviso}`, y activo.
+  - **Eventos activos al inicio:** cotización respondida, anticipo y avance de la orden, como en el prototipo.
+  - **Modos:** `prueba` (por defecto: registra el mensaje como «Simulado» y no envía), `meta` (envía por la Cloud API de Meta con la plantilla aprobada) y `apagado`.
+  - **Cambios de texto:** un texto nuevo debe aprobarlo Meta antes de usarlo en modo `meta`.
+- **D-20 Opt-in:**
+  - El usuario registra su número de WhatsApp (formato internacional) en «Mi cuenta» y acepta recibir mensajes. La aceptación se guarda con fecha e IP (consentimientos).
+  - Elige qué eventos le llegan por WhatsApp, en la misma tabla de notificaciones (columna nueva). Todos empiezan apagados.
+  - Sin número aceptado no se envía nada. Puede retirar la aceptación cuando quiera.
+- **D-21 Historial:** cada mensaje queda registrado con usuario, número, evento, texto, estado (Simulado, Enviado o Fallido), error y fecha.
+  - JCB ve el historial con filtros y puede «Enviar mensaje de prueba» a un número, que también queda registrado.
+  - Nuevo módulo «WhatsApp Business» (JCB): Administración y Gerencia con «Aprobar», Comercial con «Ver».
+- **D-22 Indicadores de la Fase 2 (P-59, P-62):** se suman a Reportes (con su rango de fechas y su exportación) y al Centro de control.
+  - **Cumplimiento de plazos:** órdenes entregadas hasta su fecha comprometida (creación + plazo en días) sobre las entregadas.
+  - **Reclamos:** abiertos y vencidos.
+  - **Consolidados en curso.**
+  - **Modalidad A frente a B:** en cantidad y en valor.
+  - **Cobros de membresía y publicidad:** aprobados, con su monto.
+  - **Publicidad activa.**
+  - **Consultas del asistente:** sin respuesta y derivadas.
+  - El Centro de control suma alertas de cobros por verificar y publicidad por aprobar.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

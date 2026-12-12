@@ -30,6 +30,13 @@ return [
         'detalle' => 'descripcion',
         'modulo' => 'membresias',
     ],
+    // F2-6: respuestas del asistente de ayuda.
+    'conocimiento' => [
+        'modelo' => App\Models\Conocimiento::class,
+        'etiqueta' => 'Respuestas del asistente',
+        'titulo' => 'pregunta',
+        'modulo' => 'asistente',
+    ],
     'usuarios' => [
         'modelo' => App\Models\User::class,
         'etiqueta' => 'Usuarios',

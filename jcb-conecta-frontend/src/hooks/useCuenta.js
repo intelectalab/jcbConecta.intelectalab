@@ -13,11 +13,21 @@ export function usePreferencias() {
     const anteriores = r.datos
     const nuevas = r.datos.map((p) => (p.evento === evento ? { ...p, [canal]: valor } : p))
     r.setDatos(nuevas)
-    try { await cuentaApi.guardarPreferencias(nuevas.map(({ evento: e, app, correo }) => ({ evento: e, app, correo }))) } catch (e) {
+    try { await cuentaApi.guardarPreferencias(nuevas.map(({ evento: e, app, correo, whatsapp }) => ({ evento: e, app, correo, whatsapp }))) } catch (e) {
       r.setDatos(anteriores); toast.error(mensajeError(e))
     }
   }, [r])
   return { ...r, cambiar }
+}
+
+/** WhatsApp (F2-6, D-20): número del usuario y su aceptación. aceptar lanza el error para mostrarlo en el campo. */
+export function useWhatsapp() {
+  const r = useRecurso(cuentaApi.obtenerWhatsapp)
+  return {
+    ...r,
+    aceptar: async (numero) => { const x = await cuentaApi.aceptarWhatsapp(numero); toast.success(x.message); r.recargar() },
+    retirar: async () => { try { toast.success((await cuentaApi.retirarWhatsapp()).message); r.recargar() } catch (e) { toast.error(mensajeError(e)) } },
+  }
 }
 
 export function useSesiones() {

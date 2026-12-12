@@ -700,6 +700,8 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
         {'evento': 'hito', 'etiqueta': 'Avance de una orden', 'app': true, 'correo': false},
       ]),
       'PUT /cuenta/preferencias': (200, {'message': 'Preferencias guardadas.'}),
+      'GET /cuenta/whatsapp': (200, {'numero': null, 'aceptado_at': null, 'activo': true, 'prueba': true}),
+      'PUT /cuenta/whatsapp': (200, {'message': 'Listo: recibirás por WhatsApp los avisos que elijas.'}),
       'PUT /cuenta/password': (200, {'message': 'Contraseña actualizada. Se cerraron tus otras sesiones.'}),
       'GET /cuenta/sesiones': (200, [
         {'id': 1, 'dispositivo': 'Android · app', 'ip': '10.0.0.2', 'actividad_at': '2026-12-11T10:00:00Z', 'actual': true},
@@ -825,6 +827,11 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
         ],
       }),
       'POST /ayuda/pasos/2': (200, {'message': 'Primeros pasos actualizados.'}),
+      'GET /asistente/temas': (200, {'temas': [{'id': 1, 'pregunta': '¿Cómo funciona el anticipo?'}, {'id': 7, 'pregunta': '¿Cómo pago o renuevo mi plan?'}]}),
+      'POST /asistente/preguntar': (200, {'consulta_id': 40, 'encontrada': false, 'pregunta': null,
+        'respuesta': 'No encontré una respuesta para eso. Prueba con otras palabras o habla con un asesor de JCB.'}),
+      'POST /asistente/consultas/40/derivar': (201, {'message': 'Listo: abrimos el ticket TK-0009. Un asesor de JCB te responderá en «Ayuda y soporte».', 'ticket_id': 9}),
+      'POST /asistente/consultas/41/valorar': (200, {'message': 'Gracias por tu respuesta.'}),
       'POST /ayuda/tickets/3/mensajes': (200, {'message': 'Respuesta enviada.'}),
     };
 

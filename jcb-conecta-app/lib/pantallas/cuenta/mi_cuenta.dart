@@ -268,9 +268,9 @@ class _NotificacionesState extends ConsumerState<_Notificaciones> {
   List<PreferenciaAviso>? _local;
 
   /// Cambio optimista: se ve de inmediato y vuelve atrás si la API falla.
-  Future<void> _cambiar(List<PreferenciaAviso> lista, int i, {bool? app, bool? correo}) async {
+  Future<void> _cambiar(List<PreferenciaAviso> lista, int i, {bool? app, bool? correo, bool? whatsapp}) async {
     final anterior = lista;
-    final nueva = [...lista]..[i] = lista[i].copiar(app: app, correo: correo);
+    final nueva = [...lista]..[i] = lista[i].copiar(app: app, correo: correo, whatsapp: whatsapp);
     setState(() => _local = nueva);
     try {
       await ref.read(cuentaProvider).guardarPreferencias(nueva);
@@ -284,28 +284,47 @@ class _NotificacionesState extends ConsumerState<_Notificaciones> {
   @override
   Widget build(BuildContext context) {
     final datos = ref.watch(preferenciasProvider);
+    final wa = ref.watch(whatsappCuentaProvider).value;
+    final conWhatsapp = wa?.activo ?? false;
+    final aceptado = wa?.aceptado ?? false;
+    final ancho = conWhatsapp ? 56.0 : 64.0;
     final t = Theme.of(context).textTheme;
     return switch (datos) {
       AsyncData(:final value) => Builder(builder: (context) {
           final lista = _local ?? value;
-          return TarjetaSeccion(titulo: 'Preferencias de notificación', nota: 'Elige por dónde quieres recibir cada aviso.', hijos: [
-            Row(children: [
-              const Expanded(child: SizedBox()),
-              SizedBox(width: 64, child: Text('En la app', textAlign: TextAlign.center, style: t.labelSmall)),
-              SizedBox(width: 64, child: Text('Correo', textAlign: TextAlign.center, style: t.labelSmall)),
-            ]),
-            for (final (i, p) in lista.indexed)
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (conWhatsapp) _WhatsappCuenta(wa: wa!),
+            TarjetaSeccion(titulo: 'Preferencias de notificación', nota: 'Elige por dónde quieres recibir cada aviso.', hijos: [
               Row(children: [
-                Expanded(child: Text(p.etiqueta)),
-                SizedBox(
-                  width: 64,
-                  child: Switch(value: p.app, onChanged: (v) => _cambiar(lista, i, app: v), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                ),
-                SizedBox(
-                  width: 64,
-                  child: Switch(value: p.correo, onChanged: (v) => _cambiar(lista, i, correo: v), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
-                ),
+                const Expanded(child: SizedBox()),
+                SizedBox(width: ancho, child: FittedBox(fit: BoxFit.scaleDown, child: Text('En la app', maxLines: 1, style: t.labelSmall))),
+                SizedBox(width: ancho, child: FittedBox(fit: BoxFit.scaleDown, child: Text('Correo', maxLines: 1, style: t.labelSmall))),
+                if (conWhatsapp) SizedBox(width: ancho, child: FittedBox(fit: BoxFit.scaleDown, child: Text('WhatsApp', maxLines: 1, style: t.labelSmall))),
               ]),
+              for (final (i, p) in lista.indexed)
+                Row(children: [
+                  Expanded(child: Text(p.etiqueta)),
+                  SizedBox(
+                    width: ancho,
+                    child: Switch(value: p.app, onChanged: (v) => _cambiar(lista, i, app: v), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  ),
+                  SizedBox(
+                    width: ancho,
+                    child: Switch(value: p.correo, onChanged: (v) => _cambiar(lista, i, correo: v), materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  ),
+                  if (conWhatsapp)
+                    SizedBox(
+                      width: ancho,
+                      child: Switch(
+                        value: p.whatsapp,
+                        onChanged: aceptado ? (v) => _cambiar(lista, i, whatsapp: v) : null,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                ]),
+              if (conWhatsapp && !aceptado)
+                Text('La columna WhatsApp se activa cuando registras tu número.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+            ]),
           ]);
         }),
       AsyncError(:final error) => MensajeError(mensaje: mensajeError(error), alReintentar: () => ref.invalidate(preferenciasProvider)),
@@ -786,5 +805,79 @@ class _Privacidad extends ConsumerWidget {
         ]),
       ],
     );
+  }
+}
+
+/// Número de WhatsApp y aceptación para recibir avisos (F2-6, D-20).
+class _WhatsappCuenta extends ConsumerStatefulWidget {
+  const _WhatsappCuenta({required this.wa});
+  final WhatsappCuenta wa;
+
+  @override
+  ConsumerState<_WhatsappCuenta> createState() => _WhatsappCuentaState();
+}
+
+class _WhatsappCuentaState extends ConsumerState<_WhatsappCuenta> {
+  final _numero = TextEditingController();
+  bool _acepto = false;
+  bool _enviando = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _numero.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    setState(() {
+      _enviando = true;
+      _error = null;
+    });
+    try {
+      final m = await ref.read(cuentaProvider).aceptarWhatsapp(_numero.text.trim());
+      if (mounted) avisar(context, m);
+    } catch (e) {
+      final campos = erroresCampos(e);
+      if (mounted) setState(() => _error = campos['numero'] ?? campos['acepto'] ?? mensajeError(e));
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final w = widget.wa;
+    return TarjetaSeccion(titulo: 'Avisos por WhatsApp', hijos: [
+      if (w.aceptado) ...[
+        Text('Recibes en ${w.numero} los avisos que marques en la columna WhatsApp.'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(onPressed: () => ejecutar(context, () => ref.read(cuentaProvider).retirarWhatsapp()), child: const Text('Dejar de recibir')),
+        ),
+      ] else ...[
+        Text('Registra tu número con el código de país y elige abajo qué avisos quieres recibir.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+        TextField(
+          controller: _numero,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(labelText: 'Número de WhatsApp', hintText: '+58 412 1234567', errorText: _error),
+          onChanged: (_) => setState(() {}),
+        ),
+        CheckboxListTile(
+          value: _acepto,
+          onChanged: (v) => setState(() => _acepto = v ?? false),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: const Text('Acepto recibir avisos de JCB CONECTA por WhatsApp. Puedo dejar de recibirlos cuando quiera.'),
+        ),
+        FilledButton(
+          onPressed: _enviando || !_acepto || _numero.text.trim().isEmpty ? null : _guardar,
+          child: _enviando ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Guardar'),
+        ),
+      ],
+      if (w.prueba) Text('JCB está terminando de activar WhatsApp: por ahora los mensajes se registran pero todavía no se envían.',
+          style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+    ]);
   }
 }

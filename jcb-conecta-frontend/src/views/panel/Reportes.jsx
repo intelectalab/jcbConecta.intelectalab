@@ -10,6 +10,8 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import { Calificacion } from '../../components/common/Estrellas'
 import GraficoBarras from '../../components/common/GraficoBarras'
+import IndicadoresFase2 from '../../components/panel/IndicadoresFase2'
+import { filasFase2 } from '../../utils/indicadoresFase2'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
@@ -22,7 +24,8 @@ export default function Reportes() {
   const [rango, setRango] = useState({ desde: '', hasta: '' })
   const r = useReportes(rango.desde, rango.hasta)
   const d = r.datos
-  const modalidad = d ? [{ nombre: 'A · Intermediación', valor: d.modalidad.A, color: 'var(--color-info)' }, { nombre: 'B · Trading', valor: d.modalidad.B, color: 'var(--color-aviso)' }] : []
+  const modalidad = d ? [{ nombre: 'A · Intermediación', valor: d.modalidad.A, monto: d.fase2.modalidad.A.valor, color: 'var(--color-info)' },
+    { nombre: 'B · Trading', valor: d.modalidad.B, monto: d.fase2.modalidad.B.valor, color: 'var(--color-aviso)' }] : []
 
   const exportar = () => exportarExcel('Reporte de operaciones', 'Órdenes', [
     { titulo: 'Orden', valor: (o) => o.codigo }, { titulo: 'Fecha', valor: (o) => o.fecha },
@@ -30,11 +33,16 @@ export default function Reportes() {
     { titulo: 'Modalidad', valor: (o) => o.modalidad }, { titulo: 'Valor US$', valor: (o) => o.valor },
     { titulo: 'Comisión / margen JCB US$', valor: (o) => o.monto_jcb }, { titulo: 'Total comprador US$', valor: (o) => o.total },
     { titulo: 'Etapa', valor: (o) => o.etapa, ancho: 26 },
-  ], d.detalle).catch(() => toast.error('No se pudo exportar.'))
+  ], d.detalle, [{ hoja: 'Indicadores', columnas: [{ titulo: 'Indicador', valor: (x) => x[0], ancho: 34 }, { titulo: 'Valor', valor: (x) => x[1], ancho: 16 },
+    { titulo: 'Detalle', valor: (x) => x[2], ancho: 60 }], filas: [
+    ['Periodo', rango.desde || rango.hasta ? `${rango.desde || 'inicio'} a ${rango.hasta || 'hoy'}` : 'Todo', ''],
+    ['Volumen operado', d.indicadores.volumen, `${d.indicadores.ordenes} órdenes`], ['Ingreso JCB estimado', d.indicadores.ingreso_jcb, 'Comisión + margen'],
+    ['Conversión cotización a orden', `${d.indicadores.conversion} %`, `${d.indicadores.cotizaciones} cotizaciones`], ...filasFase2(d.fase2)] }])
+    .catch(() => toast.error('No se pudo exportar.'))
 
   return (
     <div>
-      <EncabezadoPagina titulo="Reportes" descripcion="Indicadores de la operación. Filtra por la fecha de creación de las órdenes y cotizaciones."
+      <EncabezadoPagina titulo="Reportes" descripcion="Indicadores de la operación y de la Fase 2. Filtra por la fecha de creación de las órdenes y cotizaciones (los cobros y las consultas, por su fecha)."
         acciones={<><BotonActualizar alActualizar={r.recargar} cargando={r.cargando} /><Boton variante="secundario" icono={Download} disabled={!d?.detalle.length} onClick={exportar}>Exportar</Boton></>} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Campo etiqueta="Desde" type="date" value={rango.desde} onChange={(e) => setRango((x) => ({ ...x, desde: e.target.value }))} />
@@ -49,6 +57,7 @@ export default function Reportes() {
             <TarjetaIndicador etiqueta="Conversión cotización a orden" icono={FileText} valor={`${d.indicadores.conversion} %`} detalle={`${d.indicadores.cotizaciones} cotizaciones`} />
             <TarjetaIndicador etiqueta="Reclamos en curso" icono={AlertTriangle} valor={d.indicadores.reclamos_en_curso} detalle={`${d.indicadores.canceladas} órdenes canceladas en el periodo`} />
           </div>
+          <IndicadoresFase2 f={d.fase2} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Órdenes por mes"><GraficoBarras datos={serieMensual(d.ordenes_por_mes)} /></Tarjeta>
             <Tarjeta titulo="Fabricantes por plan"><GraficoBarras datos={d.fabricantes_por_plan.map((x) => ({ etiqueta: x.plan, valor: x.cantidad }))} /></Tarjeta>
@@ -66,7 +75,7 @@ export default function Reportes() {
                     </ResponsiveContainer>
                   </div>
                   <ul className="flex flex-col gap-2 text-sm">
-                    {modalidad.map((m) => <li key={m.nombre} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.nombre} ({m.valor})</li>)}
+                    {modalidad.map((m) => <li key={m.nombre} className="flex items-center gap-2"><span className="size-3 rounded-full" style={{ background: m.color }} />{m.nombre}: {m.valor} · {monto(m.monto)}</li>)}
                   </ul>
                 </div>
               )}

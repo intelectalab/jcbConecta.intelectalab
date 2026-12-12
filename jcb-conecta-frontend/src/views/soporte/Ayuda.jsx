@@ -13,6 +13,7 @@ import Modal from '../../components/common/Modal'
 import Pestanas from '../../components/common/Pestanas'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import Asistente from '../../components/soporte/Asistente'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useAyuda } from '../../hooks/useSoporte'
 import { fechaHora } from '../../utils/formato'
@@ -44,15 +45,17 @@ export default function Ayuda() {
   const tarjeta = (clave) => ({ valor: tk.conteos[clave], activa: tk.tarjeta === clave, alSeleccionar: () => tk.elegirTarjeta(clave) })
   if (lista.error) return <MensajeError mensaje={lista.error} alReintentar={lista.recargar} />
   if (!d) return <Cargando />
-  const activa = pestana ?? (d.soporte ? 'tickets' : 'faq')
+  const activa = pestana ?? (d.soporte ? 'tickets' : 'asistente')
   const hechos = d.primeros_pasos.filter((p) => p.completado).length
 
   return (
     <div>
-      <EncabezadoPagina titulo={d.soporte ? 'Soporte (tickets)' : 'Ayuda y soporte'} descripcion="Preguntas frecuentes, guía de inicio y contacto con el equipo de JCB."
+      <EncabezadoPagina titulo={d.soporte ? 'Soporte (tickets)' : 'Ayuda y soporte'} descripcion={d.soporte ? "Preguntas frecuentes, guía de inicio y tickets de las empresas." : "Pregunta al asistente, revisa las preguntas frecuentes o escribe al equipo de JCB."}
         acciones={<><BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />{!d.soporte && <Boton icono={Plus} onClick={() => setNuevo(true)}>Nuevo ticket</Boton>}</>} />
-      <Pestanas activa={activa} alCambiar={setPestana} opciones={[{ clave: 'faq', etiqueta: 'Preguntas frecuentes' }, { clave: 'pasos', etiqueta: 'Primeros pasos' },
+      <Pestanas activa={activa} alCambiar={setPestana} opciones={[...(d.soporte ? [] : [{ clave: 'asistente', etiqueta: 'Asistente' }]),
+        { clave: 'faq', etiqueta: 'Preguntas frecuentes' }, { clave: 'pasos', etiqueta: 'Primeros pasos' },
         { clave: 'tickets', etiqueta: d.soporte ? 'Tickets de soporte' : 'Mis tickets' }]} />
+      {activa === 'asistente' && <Asistente alDerivar={lista.recargar} />}
       {activa === 'faq' && (
         <Tarjeta>
           <BarraFiltros f={faq} placeholder="Buscar en las preguntas" />

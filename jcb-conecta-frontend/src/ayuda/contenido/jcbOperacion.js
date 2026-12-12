@@ -33,6 +33,10 @@ export default {
     ],
     preguntas: [
       {
+        pregunta: '¿Qué muestra la segunda fila de indicadores?',
+        respuesta: 'Los indicadores de la Fase 2: cumplimiento de plazos (entregas hasta la fecha comprometida), reclamos abiertos y vencidos, consolidados en curso, cobros aprobados de membresía y publicidad, publicidad activa y consultas al asistente. Las alertas también avisan de pagos de membresía por verificar y publicidad por aprobar.',
+      },
+      {
         pregunta: '¿Qué aparece en «Requiere atención»?',
         respuesta: 'Anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso, mensajes del chat retenidos y productos por moderar. Se ordenan por severidad y se muestran los ocho primeros.',
       },

@@ -47,10 +47,38 @@ class CuentaController extends Controller
             'preferencias.*.evento' => ['required', Rule::in(array_keys($this->notificaciones->eventos()))],
             'preferencias.*.app' => ['required', 'boolean'],
             'preferencias.*.correo' => ['required', 'boolean'],
+            'preferencias.*.whatsapp' => ['sometimes', 'boolean'],
         ]);
         $this->notificaciones->guardarPreferencias($request->user(), $datos['preferencias']);
 
         return response()->json(['message' => 'Preferencias guardadas.']);
+    }
+
+    /** WhatsApp (F2-6, D-20): número, aceptación y si el canal está activo en JCB. */
+    public function whatsapp(Request $request, \App\Services\WhatsAppService $wa): JsonResponse
+    {
+        $u = $request->user();
+
+        return response()->json(['numero' => $u->whatsapp, 'aceptado_at' => $u->whatsapp_aceptado_at, 'activo' => $wa->modo() !== 'apagado',
+            'prueba' => $wa->modo() === 'prueba']);
+    }
+
+    public function aceptarWhatsapp(Request $request, \App\Services\WhatsAppService $wa): JsonResponse
+    {
+        $datos = $request->validate(['numero' => ['required', 'string', 'max:25'], 'acepto' => ['accepted']],
+            ['acepto.accepted' => 'Debes aceptar recibir mensajes por WhatsApp.'], ['numero' => 'número de WhatsApp']);
+        $wa->aceptar($request->user(), $datos['numero'], $request->ip());
+        $this->bitacora->registrar('Aceptó recibir avisos por WhatsApp', 'Mi cuenta', $request->user());
+
+        return response()->json(['message' => 'Listo: recibirás por WhatsApp los avisos que elijas.']);
+    }
+
+    public function retirarWhatsapp(Request $request, \App\Services\WhatsAppService $wa): JsonResponse
+    {
+        $wa->retirar($request->user());
+        $this->bitacora->registrar('Dejó de recibir avisos por WhatsApp', 'Mi cuenta', $request->user());
+
+        return response()->json(['message' => 'Ya no recibirás avisos por WhatsApp.']);
     }
 
     public function cambiarPassword(Request $request): JsonResponse

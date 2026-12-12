@@ -11,6 +11,7 @@ import GraficoBarras from '../../components/common/GraficoBarras'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import IndicadoresFase2 from '../../components/panel/IndicadoresFase2'
 import { useMenu } from '../../context/MenuContext'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useCentroControl } from '../../hooks/usePaneles'
@@ -56,6 +57,7 @@ export default function CentroControl() {
             <TarjetaIndicador etiqueta="Alertas críticas" icono={AlertTriangle} valor={f.conteos.criticas} detalle={`${d.alertas.length} alertas abiertas en total`}
               activa={f.tarjeta === 'criticas'} alSeleccionar={() => f.elegirTarjeta('criticas')} />
           </div>
+          {d.fase2 && <IndicadoresFase2 f={d.fase2} />}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Requiere atención">

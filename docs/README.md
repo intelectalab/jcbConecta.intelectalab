@@ -61,6 +61,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | F2-3 Almacén: inspección, Kardex, ajustes y reversos | `cambios/CAMBIOS_F2_3.md` | `capturas/f2-3` |
 | F2-4 Exportación: consolidados, documentos y seguimiento | `cambios/CAMBIOS_F2_4.md` | `capturas/f2-4` |
 | F2-5 Membresías y publicidad: cobros con voucher, cupones y espacios | `cambios/CAMBIOS_F2_5.md` | `capturas/f2-5` |
+| F2-6 Atención y comunicación: asistente, WhatsApp e indicadores | `cambios/CAMBIOS_F2_6.md` | `capturas/f2-6` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

@@ -970,12 +970,15 @@ void main() {
       await irAModulo(tester, 'Mi cuenta y seguridad');
       await tester.tap(find.text('Notificaciones'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(Switch).at(3));
+      // Tres columnas por fila (app, correo y WhatsApp): el 5.º es el correo del segundo aviso.
+      await tester.ensureVisible(find.byType(Switch).at(4));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch).at(4));
       await tester.pumpAndSettle();
       expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/cuenta/preferencias').data, {
         'preferencias': [
-          {'evento': 'cotizacion_respondida', 'app': true, 'correo': true},
-          {'evento': 'hito', 'app': true, 'correo': true},
+          {'evento': 'cotizacion_respondida', 'app': true, 'correo': true, 'whatsapp': false},
+          {'evento': 'hito', 'app': true, 'correo': true, 'whatsapp': false},
         ],
       });
     });
@@ -1149,6 +1152,8 @@ void main() {
     testWidgets('Ayuda y soporte: preguntas, primeros pasos y respuesta a un ticket', (tester) async {
       final api = await abrir(tester);
       await irAModulo(tester, 'Ayuda y soporte');
+      await tester.tap(find.text('Preguntas frecuentes'));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'plan');
       await tester.pumpAndSettle();
       expect(find.text('¿Cómo cambio mi plan?'), findsOneWidget);
@@ -1167,6 +1172,42 @@ void main() {
       await tester.tap(find.byTooltip('Enviar'));
       await tester.pumpAndSettle();
       expect(api.pedidos.firstWhere((p) => p.path == '/ayuda/tickets/3/mensajes').data, {'mensaje': 'Gracias, ya la veo.'});
+    });
+
+    testWidgets('asistente (F2-6): temas, pregunta sin respuesta y «Hablar con un asesor»', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Ayuda y soporte');
+      expect(find.text('¿Cómo funciona el anticipo?'), findsOneWidget);
+      expect(find.byType(FloatingActionButton), findsNothing, reason: 'En el asistente no se muestra «Nuevo ticket».');
+      await tester.enterText(find.widgetWithText(TextField, 'Escribe tu pregunta'), 'factura con dos razones sociales');
+      await tester.tap(find.byTooltip('Preguntar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/asistente/preguntar').data, {'pregunta': 'factura con dos razones sociales'});
+      expect(find.textContaining('No encontré una respuesta'), findsOneWidget);
+      await tester.tap(find.text('Hablar con un asesor'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Abrir ticket'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('POST /asistente/consultas/40/derivar'), isTrue);
+      expect(find.textContaining('Abrimos un ticket'), findsOneWidget);
+    });
+
+    testWidgets('WhatsApp (F2-6): la columna se activa al registrar el número', (tester) async {
+      final api = await abrir(tester);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      await tester.tap(find.text('Notificaciones'));
+      await tester.pumpAndSettle();
+      expect(find.text('WhatsApp'), findsOneWidget);
+      expect(find.text('La columna WhatsApp se activa cuando registras tu número.'), findsOneWidget);
+      // Sin aceptar, el botón no se habilita.
+      await tester.enterText(find.widgetWithText(TextField, 'Número de WhatsApp'), '+58 412 1234567');
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Guardar')).onPressed, isNull);
+      await tester.tap(find.byType(CheckboxListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/cuenta/whatsapp').data, {'numero': '+58 412 1234567', 'acepto': true});
     });
 
     testWidgets('crear cuenta: cuatro pasos, validación y solicitud enviada', (tester) async {

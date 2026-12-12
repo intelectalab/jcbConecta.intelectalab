@@ -53,6 +53,20 @@ final membresiaProvider = FutureProvider.autoDispose<Membresia>((ref) async {
   return Membresia.desdeJson(r.data!);
 });
 
+/// WhatsApp del usuario (F2-6).
+final whatsappCuentaProvider = FutureProvider.autoDispose<WhatsappCuenta>((ref) async {
+  ref.watch(usuarioIdProvider);
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/cuenta/whatsapp');
+  return WhatsappCuenta.desdeJson(r.data!);
+});
+
+/// Temas sugeridos del asistente de ayuda (F2-6).
+final temasAsistenteProvider = FutureProvider.autoDispose<List<({int id, String pregunta})>>((ref) async {
+  ref.watch(usuarioIdProvider);
+  final r = await ref.read(dioProvider).get<Map<String, dynamic>>('/asistente/temas');
+  return ((r.data?['temas'] as List?) ?? const []).whereType<Map>().map((t) => (id: (t['id'] as num).toInt(), pregunta: '${t['pregunta']}')).toList();
+});
+
 /// Mi publicidad (fabricante, F2-5): espacios, categorías con productos y contrataciones.
 final miPublicidadProvider = FutureProvider.autoDispose<MiPublicidad>((ref) async {
   ref.watch(usuarioIdProvider);
@@ -176,6 +190,34 @@ class AccionesCuenta {
     final r = await _dio.patch<Map<String, dynamic>>('/mi-empresa/direcciones/$id/principal');
     _ref.invalidate(direccionesProvider);
     return _m(r, 'Dirección principal actualizada.');
+  }
+
+  // ---------- WhatsApp y asistente (F2-6) ----------
+
+  Future<String> aceptarWhatsapp(String numero) async {
+    final r = await _dio.put<Map<String, dynamic>>('/cuenta/whatsapp', data: {'numero': numero, 'acepto': true});
+    _ref.invalidate(whatsappCuentaProvider);
+    return _m(r, 'Listo: recibirás por WhatsApp los avisos que elijas.');
+  }
+
+  Future<String> retirarWhatsapp() async {
+    final r = await _dio.delete<Map<String, dynamic>>('/cuenta/whatsapp');
+    _ref.invalidate(whatsappCuentaProvider);
+    return _m(r, 'Ya no recibirás avisos por WhatsApp.');
+  }
+
+  Future<RespuestaAsistente> preguntarAsistente({String? pregunta, int? temaId}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/asistente/preguntar', data: {'pregunta': ?pregunta, 'conocimiento_id': ?temaId});
+    return RespuestaAsistente.desdeJson(r.data!);
+  }
+
+  Future<void> valorarAsistente(int consultaId, bool util) => _dio.post<Map<String, dynamic>>('/asistente/consultas/$consultaId/valorar', data: {'util': util});
+
+  /// «Hablar con un asesor»: abre un ticket con la pregunta.
+  Future<String> derivarAsistente(int consultaId, String? detalle) async {
+    final r = await _dio.post<Map<String, dynamic>>('/asistente/consultas/$consultaId/derivar', data: {'detalle': ?detalle});
+    _ref.invalidate(ayudaSoporteProvider);
+    return _m(r, 'Abrimos un ticket. Un asesor de JCB te responderá.');
   }
 
   // ---------- Membresía pagada y publicidad (F2-5) ----------

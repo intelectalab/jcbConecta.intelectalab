@@ -1410,7 +1410,16 @@
      "titulo": "Elegir tus notificaciones",
      "pasos": [
       "Ve a la pestaña «Notificaciones».",
-      "Activa o desactiva cada evento en la app o por correo."
+      "Activa o desactiva cada evento en la app, por correo o por WhatsApp."
+     ]
+    },
+    {
+     "titulo": "Recibir avisos por WhatsApp",
+     "pasos": [
+      "Ve a la pestaña «Notificaciones».",
+      "Escribe tu número con el código de país y marca «Acepto recibir avisos…».",
+      "Pulsa «Guardar».",
+      "Activa en la columna WhatsApp los avisos que quieres recibir."
      ]
     }
    ],
@@ -1422,6 +1431,10 @@
     {
      "pregunta": "¿Qué pasa al cambiar mi contraseña?",
      "respuesta": "Se cierran tus otras sesiones abiertas. Usa 10 caracteres o más, con números y símbolos."
+    },
+    {
+     "pregunta": "¿Puedo dejar de recibir WhatsApp?",
+     "respuesta": "Sí. En «Notificaciones» pulsa «Dejar de recibir». También puedes apagar cada aviso en la columna WhatsApp."
     },
     {
      "pregunta": "¿Para qué sirve la dirección principal?",
@@ -1455,7 +1468,16 @@
      "titulo": "Elegir tus notificaciones",
      "pasos": [
       "Ve a la pestaña «Notificaciones».",
-      "Activa o desactiva cada evento en la app o por correo."
+      "Activa o desactiva cada evento en la app, por correo o por WhatsApp."
+     ]
+    },
+    {
+     "titulo": "Recibir avisos por WhatsApp",
+     "pasos": [
+      "Ve a la pestaña «Notificaciones».",
+      "Escribe tu número con el código de país y marca «Acepto recibir avisos…».",
+      "Pulsa «Guardar».",
+      "Activa en la columna WhatsApp los avisos que quieres recibir."
      ]
     }
    ],
@@ -1471,6 +1493,10 @@
     {
      "pregunta": "¿Qué pasa al cambiar mi contraseña?",
      "respuesta": "Se cierran tus otras sesiones abiertas."
+    },
+    {
+     "pregunta": "¿Puedo dejar de recibir WhatsApp?",
+     "respuesta": "Sí. En «Notificaciones» pulsa «Dejar de recibir». También puedes apagar cada aviso en la columna WhatsApp."
     },
     {
      "pregunta": "¿Dónde cambio mi plan?",
@@ -1523,8 +1549,16 @@
  },
  "ayuda": {
   "comprador": {
-   "proposito": "Encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.",
+   "proposito": "Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.",
    "tareas": [
+    {
+     "titulo": "Preguntar al asistente",
+     "pasos": [
+      "En la pestaña «Asistente», escribe tu pregunta o elige un tema.",
+      "Lee la respuesta e indica si te sirvió.",
+      "Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta."
+     ]
+    },
     {
      "titulo": "Abrir un ticket",
      "pasos": [
@@ -1550,6 +1584,10 @@
     }
    ],
    "preguntas": [
+    {
+     "pregunta": "¿Cómo encuentra la respuesta el asistente?",
+     "respuesta": "Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor."
+    },
     {
      "pregunta": "¿Cuándo me responden?",
      "respuesta": "Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso."
@@ -1565,8 +1603,16 @@
    ]
   },
   "fabricante": {
-   "proposito": "Encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.",
+   "proposito": "Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.",
    "tareas": [
+    {
+     "titulo": "Preguntar al asistente",
+     "pasos": [
+      "En la pestaña «Asistente», escribe tu pregunta o elige un tema.",
+      "Lee la respuesta e indica si te sirvió.",
+      "Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta."
+     ]
+    },
     {
      "titulo": "Abrir un ticket",
      "pasos": [
@@ -1592,6 +1638,10 @@
     }
    ],
    "preguntas": [
+    {
+     "pregunta": "¿Cómo encuentra la respuesta el asistente?",
+     "respuesta": "Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor."
+    },
     {
      "pregunta": "¿Cuándo me responden?",
      "respuesta": "Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso."

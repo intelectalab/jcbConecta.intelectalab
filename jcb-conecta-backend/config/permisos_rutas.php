@@ -27,6 +27,9 @@ return [
     'cuenta.perfil' => ['cuenta'],
     'cuenta.preferencias' => ['cuenta'],
     'cuenta.preferencias.guardar' => ['cuenta'],
+    'cuenta.whatsapp' => ['cuenta'],
+    'cuenta.whatsapp.aceptar' => ['cuenta'],
+    'cuenta.whatsapp.retirar' => ['cuenta'],
     'cuenta.password' => ['cuenta'],
     'cuenta.sesiones' => ['cuenta'],
     'cuenta.sesiones.cerrar' => ['cuenta'],
@@ -112,6 +115,23 @@ return [
     'publicidad.aprobar' => ['publicidad'],
     'publicidad.rechazar' => ['publicidad'],
     'publicidad.orden' => ['publicidad'],
+
+    // Asistente de ayuda (F2-6): preguntan quienes usan «Ayuda y soporte»; la base y las consultas son de JCB.
+    'asistente.temas' => ['ayuda'],
+    'asistente.preguntar' => ['ayuda'],
+    'asistente.valorar' => ['ayuda'],
+    'asistente.derivar' => ['ayuda'],
+    'asistente.base' => ['asistente'],
+    'asistente.base.store' => ['asistente'],
+    'asistente.base.update' => ['asistente'],
+    'asistente.base.destroy' => ['asistente'],
+    'asistente.probar' => ['asistente'],
+    'asistente.consultas' => ['asistente'],
+
+    // WhatsApp Business (JCB, F2-6)
+    'whatsapp.index' => ['whatsapp'],
+    'whatsapp.plantillas.update' => ['whatsapp'],
+    'whatsapp.prueba' => ['whatsapp'],
 
     // Voucher de un cobro: el permiso se verifica sobre cada cobro (CobroService::puedeVer).
     'cobros.comprobante' => 'autenticado',

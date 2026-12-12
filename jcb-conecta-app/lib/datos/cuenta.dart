@@ -28,18 +28,49 @@ class SesionActiva {
 }
 
 class PreferenciaAviso {
-  const PreferenciaAviso({required this.evento, required this.etiqueta, this.app = true, this.correo = true});
+  const PreferenciaAviso({required this.evento, required this.etiqueta, this.app = true, this.correo = true, this.whatsapp = false});
 
-  factory PreferenciaAviso.desdeJson(Map<String, dynamic> j) =>
-      PreferenciaAviso(evento: j['evento'] as String? ?? '', etiqueta: j['etiqueta'] as String? ?? '', app: j['app'] != false, correo: j['correo'] != false);
+  factory PreferenciaAviso.desdeJson(Map<String, dynamic> j) => PreferenciaAviso(
+      evento: j['evento'] as String? ?? '', etiqueta: j['etiqueta'] as String? ?? '', app: j['app'] != false, correo: j['correo'] != false,
+      whatsapp: j['whatsapp'] == true);
 
   final String evento;
   final String etiqueta;
   final bool app;
   final bool correo;
+  final bool whatsapp; // F2-6: apagado por defecto; requiere el número aceptado
 
-  PreferenciaAviso copiar({bool? app, bool? correo}) => PreferenciaAviso(evento: evento, etiqueta: etiqueta, app: app ?? this.app, correo: correo ?? this.correo);
-  Map<String, dynamic> get json => {'evento': evento, 'app': app, 'correo': correo};
+  PreferenciaAviso copiar({bool? app, bool? correo, bool? whatsapp}) =>
+      PreferenciaAviso(evento: evento, etiqueta: etiqueta, app: app ?? this.app, correo: correo ?? this.correo, whatsapp: whatsapp ?? this.whatsapp);
+  Map<String, dynamic> get json => {'evento': evento, 'app': app, 'correo': correo, 'whatsapp': whatsapp};
+}
+
+/// WhatsApp del usuario (F2-6, D-20): número, aceptación y estado del canal en JCB.
+class WhatsappCuenta {
+  const WhatsappCuenta({this.numero, this.aceptadoAt, this.activo = false, this.prueba = false});
+
+  factory WhatsappCuenta.desdeJson(Map<String, dynamic> j) => WhatsappCuenta(
+      numero: j['numero'] as String?, aceptadoAt: _texto(j['aceptado_at']), activo: j['activo'] == true, prueba: j['prueba'] == true);
+
+  final String? numero;
+  final String? aceptadoAt;
+  final bool activo; // el canal está encendido en el servidor
+  final bool prueba; // modo prueba: se registra sin enviarse
+
+  bool get aceptado => aceptadoAt != null;
+}
+
+/// Respuesta del asistente de ayuda (F2-6, D-16).
+class RespuestaAsistente {
+  const RespuestaAsistente({required this.consultaId, required this.encontrada, this.pregunta, required this.respuesta});
+
+  factory RespuestaAsistente.desdeJson(Map<String, dynamic> j) => RespuestaAsistente(
+      consultaId: _int(j['consulta_id']), encontrada: j['encontrada'] == true, pregunta: j['pregunta'] as String?, respuesta: j['respuesta'] as String? ?? '');
+
+  final int consultaId;
+  final bool encontrada;
+  final String? pregunta;
+  final String respuesta;
 }
 
 class Direccion {

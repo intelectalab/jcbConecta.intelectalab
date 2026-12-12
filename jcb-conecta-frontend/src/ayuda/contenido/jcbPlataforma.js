@@ -457,7 +457,7 @@ export default {
   },
 
   reportes: {
-    proposito: 'Aquí ves los indicadores de la operación: volumen, ingreso estimado de JCB, conversión de cotizaciones y reclamos, y exportas el detalle de órdenes a Excel.',
+    proposito: 'Aquí ves los indicadores de la operación (volumen, ingreso estimado de JCB, conversión y reclamos) y los de la Fase 2 (cumplimiento de plazos, consolidados, cobros, publicidad y asistente), y exportas el detalle y los indicadores a Excel.',
     tareas: [
       {
         titulo: 'Filtrar por fechas',
@@ -492,6 +492,18 @@ export default {
       {
         pregunta: '¿Por qué «Fabricantes por plan» no cambia con el filtro?',
         respuesta: 'Ese gráfico y el top de calificaciones muestran la situación actual de los fabricantes aprobados, sin importar las fechas.',
+      },
+      {
+        pregunta: '¿Cómo se calcula el cumplimiento de plazos?',
+        respuesta: 'Son las órdenes entregadas hasta su fecha comprometida (creación de la orden + plazo en días de la cotización) sobre todas las entregadas.',
+      },
+      {
+        pregunta: '¿Qué fecha usan los cobros y las consultas del asistente?',
+        respuesta: 'Los cobros, la fecha en que se aprobaron; las consultas, la fecha en que se hicieron. «Consolidados en curso» y «Publicidad activa» muestran la situación de hoy.',
+      },
+      {
+        pregunta: '¿Qué trae el Excel?',
+        respuesta: 'Dos hojas: «Órdenes», con el detalle de cada orden, e «Indicadores», con todos los indicadores del periodo.',
       },
       {
         pregunta: '¿Por qué «Exportar» está desactivado?',
@@ -725,6 +737,35 @@ export default {
         pregunta: '¿Qué largo pueden tener el título y el mensaje?',
         respuesta: 'El título, hasta 160 caracteres, y el mensaje, hasta 2000.',
       },
+    ],
+  },
+
+  asistente: {
+    proposito: 'Aquí mantienes la base de respuestas del asistente de ayuda y revisas lo que preguntan las empresas, para mejorar las respuestas.',
+    tareas: [
+      { titulo: 'Agregar una respuesta', pasos: ['Pulsa «Nueva respuesta».', 'Escribe la pregunta, las palabras clave y la respuesta.', 'Elige a quién aplica y pulsa «Guardar».'] },
+      { titulo: 'Probar el asistente', pasos: ['En «Probar el asistente», escribe una pregunta.', 'Elige si preguntas como comprador o fabricante.', 'Pulsa «Probar» y revisa qué respuesta daría.'] },
+      { titulo: 'Mejorar con las consultas', pasos: ['Ve a la pestaña «Consultas».', 'Pulsa «Sin respuesta» o «No sirvieron».', 'Agrega palabras clave o una respuesta nueva para esas preguntas.'] },
+    ],
+    preguntas: [
+      { pregunta: '¿Cómo elige la respuesta?', respuesta: 'Compara las palabras de la pregunta con las palabras clave, sin tildes ni mayúsculas, y elige la respuesta con más coincidencias. Las palabras que aparecen en pocas respuestas pesan más.' },
+      { pregunta: '¿Qué son {videos} y {horas_reclamo}?', respuesta: 'Datos que se completan solos: los límites de video de cada plan de fabricante y las horas para reclamar que están en Configuración.' },
+      { pregunta: '¿Qué pasa cuando alguien pulsa «Hablar con un asesor»?', respuesta: 'Se abre un ticket de soporte con su pregunta. Lo respondes en «Ayuda y soporte», como cualquier ticket.' },
+      { pregunta: '¿Usa inteligencia artificial?', respuesta: 'No. Busca por palabras clave en esta base, sin servicios externos ni costo por consulta.' },
+    ],
+  },
+
+  whatsapp: {
+    proposito: 'Aquí configuras los avisos por WhatsApp: una plantilla por evento, el mensaje de prueba y el historial de envíos.',
+    tareas: [
+      { titulo: 'Editar una plantilla', pasos: ['Pulsa el lápiz del evento.', 'Escribe el nombre de la plantilla aprobada en Meta, el idioma y el texto.', 'Revisa la vista previa, activa la plantilla y pulsa «Guardar».'] },
+      { titulo: 'Enviar un mensaje de prueba', pasos: ['En «Enviar mensaje de prueba», elige el evento.', 'Escribe el número con el código de país.', 'Pulsa «Enviar prueba» y revisa el historial.'] },
+    ],
+    preguntas: [
+      { pregunta: '¿A quién le llega un WhatsApp?', respuesta: 'Solo a quien registró su número, aceptó recibir mensajes y activó ese aviso en la columna WhatsApp de sus notificaciones. Además, la plantilla del evento debe estar activa.' },
+      { pregunta: '¿Qué es el modo prueba?', respuesta: 'Mientras JCB no tenga la cuenta de Meta Business, los mensajes se registran como «Simulado» y no se envían. Al configurar la cuenta en el servidor se envían de verdad.' },
+      { pregunta: '¿Puedo cambiar el texto libremente?', respuesta: 'En modo prueba, sí. Con Meta, cada texto nuevo debe aprobarlo Meta antes de usarse, y el nombre debe ser el de la plantilla aprobada.' },
+      { pregunta: '¿Qué significan {nombre} y {aviso}?', respuesta: '{nombre} es el nombre del usuario y {aviso} el mismo texto del aviso de la campana.' },
     ],
   },
 }

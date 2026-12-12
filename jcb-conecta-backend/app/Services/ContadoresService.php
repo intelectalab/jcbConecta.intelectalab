@@ -40,6 +40,10 @@ class ContadoresService
             'evaluacion' => fn () => Fabricante::where('estado', Fabricante::EN_REVISION)->count(),
             'membresias' => fn () => Cobro::where('concepto', Cobro::MEMBRESIA)->where('estado', Cobro::PENDIENTE)->count(),
             'publicidad' => fn () => ContratacionPublicidad::where('estado', ContratacionPublicidad::SOLICITADO)->count(),
+            // F2-6: consultas de la última semana sin respuesta o que no sirvieron, y aún sin ticket.
+            'asistente' => fn () => \App\Models\ConsultaAsistente::where('created_at', '>=', now()->subDays(7))->whereNull('ticket_id')
+                ->where(fn ($q) => $q->whereNull('conocimiento_id')->orWhere('util', false))->count(),
+            'whatsapp' => fn () => \App\Models\MensajeWhatsapp::where('estado', \App\Models\MensajeWhatsapp::FALLIDO)->where('created_at', '>=', now()->subDays(7))->count(),
             'referidos' => fn () => Referido::whereIn('estado', [Referido::REGISTRADO, Referido::EN_EVALUACION])->count(),
             'ayuda' => fn () => Ticket::where('estado', Ticket::ABIERTO)->count(),
         ]);

@@ -77,6 +77,42 @@ class PanelService
             'valor_por_mes' => $this->serie($ordenes, 'valor_mercaderia'),
             'red' => $this->red($ordenes, $cotizaciones),
             'actividad' => Bitacora::orderByDesc('fecha')->orderByDesc('id')->limit(6)->get(['fecha', 'usuario', 'accion', 'modulo']),
+            'fase2' => $this->fase2($ordenes, null, null),
+        ];
+    }
+
+    /**
+     * Indicadores de la Fase 2 (D-22, P-59, P-62). Con rango, los cobros y las consultas se filtran por su fecha;
+     * las órdenes ya vienen filtradas.
+     *  - Cumplimiento de plazos: entregadas (hito 6 con fecha real) hasta su fecha comprometida (creación + plazo en días) / entregadas.
+     *  - Reclamos: abiertos (Abierto o En análisis) y vencidos (pasado su plazo).
+     *  - Consolidados en curso: En preparación o En tránsito. Publicidad activa: aprobada y dentro de sus fechas hoy.
+     *  - Modalidad A frente a B: cantidad y valor de la mercadería.
+     *  - Cobros aprobados de membresía y de publicidad, y consultas del asistente (sin respuesta, derivadas).
+     */
+    public function fase2(Collection $ordenes, ?string $desde, ?string $hasta): array
+    {
+        $rango = fn ($q, string $campo) => $q->when($desde, fn ($x) => $x->whereDate($campo, '>=', $desde))->when($hasta, fn ($x) => $x->whereDate($campo, '<=', $hasta));
+        $ordenes->loadMissing('hitos');
+        $entregadas = $ordenes->filter(fn ($o) => $o->hitos->firstWhere('numero', 6)?->fecha_real !== null);
+        $aTiempo = $entregadas->filter(fn ($o) => $o->hitos->firstWhere('numero', 6)->fecha_real->startOfDay()
+            ->lte($o->created_at->copy()->startOfDay()->addDays((int) ($o->plazo_dias ?: 0))));
+        $casos = Caso::whereIn('estado', Caso::EN_CURSO)->whereIn('orden_id', $ordenes->pluck('id'))->get();
+        $cobros = $rango(\App\Models\Cobro::where('estado', \App\Models\Cobro::APROBADO), 'resuelto_at')->get(['concepto', 'monto']);
+        $consultas = $rango(\App\Models\ConsultaAsistente::query(), 'created_at');
+
+        return [
+            'cumplimiento' => ['pct' => $entregadas->isEmpty() ? null : (int) round($aTiempo->count() / $entregadas->count() * 100),
+                'a_tiempo' => $aTiempo->count(), 'entregadas' => $entregadas->count()],
+            'reclamos' => ['abiertos' => $casos->count(), 'vencidos' => $casos->filter(fn ($c) => $c->vencido())->count()],
+            'consolidados_en_curso' => \App\Models\Consolidado::whereIn('estado', [\App\Models\Consolidado::EN_PREPARACION, \App\Models\Consolidado::EN_TRANSITO])->count(),
+            'modalidad' => collect(['A', 'B'])->mapWithKeys(fn ($m) => [$m => ['ordenes' => $ordenes->where('modalidad', $m)->count(),
+                'valor' => round((float) $ordenes->where('modalidad', $m)->sum('valor_mercaderia'), 2)]]),
+            'cobros' => collect(['membresia', 'publicidad'])->mapWithKeys(fn ($c) => [$c => ['cantidad' => $cobros->where('concepto', $c)->count(),
+                'monto' => round((float) $cobros->where('concepto', $c)->sum('monto'), 2)]]),
+            'publicidad_activa' => \App\Models\ContratacionPublicidad::vigentes()->count(),
+            'asistente' => ['consultas' => (clone $consultas)->count(), 'sin_respuesta' => (clone $consultas)->whereNull('conocimiento_id')->count(),
+                'derivadas' => (clone $consultas)->whereNotNull('ticket_id')->count()],
         ];
     }
 
@@ -99,6 +135,10 @@ class PanelService
         if ($retenidos) {
             $al->push(['severidad' => 'baja', 'titulo' => "{$retenidos} mensaje(s) retenido(s) en el chat", 'detalle' => 'Pendientes de revisión por JCB', 'ruta' => '/chat-revision', 'accion' => 'Revisar']);
         }
+        \App\Models\Cobro::with('empresa')->where('concepto', \App\Models\Cobro::MEMBRESIA)->where('estado', \App\Models\Cobro::PENDIENTE)->get()
+            ->each(fn ($c) => $al->push(['severidad' => 'media', 'titulo' => "Pago de membresía {$c->codigo} por verificar", 'detalle' => \App\Support\Formato::monto($c->monto)." · {$c->empresa?->razon_social}", 'ruta' => '/membresias', 'accion' => 'Verificar']));
+        \App\Models\ContratacionPublicidad::with(['fabricante', 'espacio'])->where('estado', \App\Models\ContratacionPublicidad::SOLICITADO)->get()
+            ->each(fn ($c) => $al->push(['severidad' => 'baja', 'titulo' => "Publicidad {$c->codigo} por aprobar", 'detalle' => "{$c->espacio->nombre} · {$c->fabricante?->razon_social}", 'ruta' => '/publicidad', 'accion' => 'Revisar']));
         Producto::with('fabricante:id,razon_social')->where('estado', Producto::EN_REVISION)->get()
             ->each(fn ($p) => $al->push(['severidad' => 'baja', 'titulo' => "Producto por moderar: {$p->nombre}", 'detalle' => $p->fabricante->razon_social, 'ruta' => '/catalogo-videos', 'accion' => 'Moderar']));
 
@@ -166,6 +206,7 @@ class PanelService
             'fabricantes_por_plan' => $aprobados->groupBy(fn ($f) => $f->plan->nombre)->map(fn ($l, $plan) => ['plan' => $plan, 'cantidad' => $l->count(), 'orden' => $l->first()->plan->orden])
                 ->sortBy('orden')->values()->map(fn ($x) => ['plan' => $x['plan'], 'cantidad' => $x['cantidad']]),
             'modalidad' => ['A' => $vigentes->where('modalidad', 'A')->count(), 'B' => $vigentes->where('modalidad', 'B')->count()],
+            'fase2' => $this->fase2($vigentes, $desde, $hasta),
             'top_fabricantes' => $aprobados->filter(fn ($f) => $cal[$f->id]['promedio'] !== null)
                 ->sortByDesc(fn ($f) => [$cal[$f->id]['promedio'], $cal[$f->id]['entregados']])->take(5)
                 ->map(fn ($f) => ['fabricante' => $f->razon_social] + $cal[$f->id])->values(),

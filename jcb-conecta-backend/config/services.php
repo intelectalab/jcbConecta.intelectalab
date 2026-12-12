@@ -8,6 +8,15 @@ return [
         'credenciales' => env('FCM_CREDENCIALES'),
     ],
 
+    // F2-6 (P-50, D-19): WhatsApp Business por la Cloud API de Meta.
+    // prueba = registra los mensajes como «Simulado» sin enviarlos; meta = envía; apagado = no registra ni envía.
+    'whatsapp' => [
+        'modo' => env('WHATSAPP_MODO', 'prueba'),
+        'token' => env('WHATSAPP_TOKEN'),
+        'numero_id' => env('WHATSAPP_NUMERO_ID'),
+        'version' => env('WHATSAPP_VERSION', 'v21.0'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

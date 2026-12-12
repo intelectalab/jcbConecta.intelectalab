@@ -486,11 +486,13 @@ export default {
         { titulo: 'Actualizar los datos de la empresa', pasos: ['En la pestaña «Perfil», edita contacto, teléfono, correo o ciudad.', 'Pulsa «Guardar cambios».'] },
         { titulo: 'Agregar una dirección de entrega', pasos: ['Ve a la pestaña «Direcciones de entrega».', 'Pulsa «Agregar».', 'Escribe el nombre y la dirección con ciudad.', 'Pulsa «Guardar».'] },
         { titulo: 'Activar la verificación en dos pasos', pasos: ['Ve a la pestaña «Seguridad».', 'Activa el interruptor «App autenticadora».', 'Agrega la clave en tu app autenticadora.', 'Escribe el código de 6 dígitos y pulsa «Activar».'] },
-        { titulo: 'Elegir tus notificaciones', pasos: ['Ve a la pestaña «Notificaciones».', 'Activa o desactiva cada evento en la app o por correo.'] },
+        { titulo: 'Elegir tus notificaciones', pasos: ['Ve a la pestaña «Notificaciones».', 'Activa o desactiva cada evento en la app, por correo o por WhatsApp.'] },
+        { titulo: 'Recibir avisos por WhatsApp', pasos: ['Ve a la pestaña «Notificaciones».', 'Escribe tu número con el código de país y marca «Acepto recibir avisos…».', 'Pulsa «Guardar».', 'Activa en la columna WhatsApp los avisos que quieres recibir.'] },
       ],
       preguntas: [
         { pregunta: '¿Cómo cambio la razón social o el RIF?', respuesta: 'No se cambian desde aquí. Comunícate con JCB por un ticket en «Ayuda y soporte».' },
         { pregunta: '¿Qué pasa al cambiar mi contraseña?', respuesta: 'Se cierran tus otras sesiones abiertas. Usa 10 caracteres o más, con números y símbolos.' },
+        { pregunta: '¿Puedo dejar de recibir WhatsApp?', respuesta: 'Sí. En «Notificaciones» pulsa «Dejar de recibir». También puedes apagar cada aviso en la columna WhatsApp.' },
         { pregunta: '¿Para qué sirve la dirección principal?', respuesta: 'Es la dirección de entrega o consignatario que se usa por defecto. Pulsa «Hacer principal» para cambiarla.' },
         { pregunta: '¿Cómo cierro una sesión en otro equipo?', respuesta: 'En «Seguridad», busca la sesión en «Sesiones activas» y pulsa «Cerrar».' },
       ],
@@ -500,12 +502,14 @@ export default {
       tareas: [
         { titulo: 'Actualizar los datos de la empresa', pasos: ['En la pestaña «Perfil», edita contacto, teléfono, correo, ciudad o punto de producción.', 'Pulsa «Guardar cambios».'] },
         { titulo: 'Cambiar la contraseña', pasos: ['Ve a la pestaña «Seguridad».', 'Escribe tu contraseña actual y la nueva dos veces.', 'Pulsa «Actualizar».'] },
-        { titulo: 'Elegir tus notificaciones', pasos: ['Ve a la pestaña «Notificaciones».', 'Activa o desactiva cada evento en la app o por correo.'] },
+        { titulo: 'Elegir tus notificaciones', pasos: ['Ve a la pestaña «Notificaciones».', 'Activa o desactiva cada evento en la app, por correo o por WhatsApp.'] },
+        { titulo: 'Recibir avisos por WhatsApp', pasos: ['Ve a la pestaña «Notificaciones».', 'Escribe tu número con el código de país y marca «Acepto recibir avisos…».', 'Pulsa «Guardar».', 'Activa en la columna WhatsApp los avisos que quieres recibir.'] },
       ],
       preguntas: [
         { pregunta: '¿Los compradores ven mi teléfono y correo?', respuesta: 'No. Estos datos solo los usa JCB. Los compradores no ven tu contacto directo.' },
         { pregunta: '¿Cómo cambio la razón social o el RUC?', respuesta: 'No se cambian desde aquí. Comunícate con JCB por un ticket en «Ayuda y soporte».' },
         { pregunta: '¿Qué pasa al cambiar mi contraseña?', respuesta: 'Se cierran tus otras sesiones abiertas.' },
+        { pregunta: '¿Puedo dejar de recibir WhatsApp?', respuesta: 'Sí. En «Notificaciones» pulsa «Dejar de recibir». También puedes apagar cada aviso en la columna WhatsApp.' },
         { pregunta: '¿Dónde cambio mi plan?', respuesta: 'En la pestaña «Plan», pulsa «Ver y cambiar plan» para ir a «Mi membresía».' },
       ],
     },
@@ -526,26 +530,30 @@ export default {
 
   ayuda: {
     comprador: {
-      proposito: 'Encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
+      proposito: 'Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
       tareas: [
+        { titulo: 'Preguntar al asistente', pasos: ['En la pestaña «Asistente», escribe tu pregunta o elige un tema.', 'Lee la respuesta e indica si te sirvió.', 'Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta.'] },
         { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
         { titulo: 'Responder un ticket', pasos: ['Ve a la pestaña «Mis tickets».', 'Escribe tu respuesta en el ticket.', 'Pulsa «Enviar».'] },
         { titulo: 'Seguir los primeros pasos', pasos: ['Ve a la pestaña «Primeros pasos».', 'Marca cada paso cuando lo completes.'] },
       ],
       preguntas: [
+        { pregunta: '¿Cómo encuentra la respuesta el asistente?', respuesta: 'Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor.' },
         { pregunta: '¿Cuándo me responden?', respuesta: 'Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso.' },
         { pregunta: '¿Puedo cerrar mi ticket?', respuesta: 'No. Lo cierra el equipo de soporte. Si respondes, el ticket vuelve a «Abierto».' },
         { pregunta: '¿Otros usuarios de mi empresa ven mis tickets?', respuesta: 'Sí. Los tickets son de la empresa, así que los ven todos sus usuarios.' },
       ],
     },
     fabricante: {
-      proposito: 'Encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
+      proposito: 'Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
       tareas: [
+        { titulo: 'Preguntar al asistente', pasos: ['En la pestaña «Asistente», escribe tu pregunta o elige un tema.', 'Lee la respuesta e indica si te sirvió.', 'Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta.'] },
         { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
         { titulo: 'Responder un ticket', pasos: ['Ve a la pestaña «Mis tickets».', 'Escribe tu respuesta en el ticket.', 'Pulsa «Enviar».'] },
         { titulo: 'Seguir los primeros pasos', pasos: ['Ve a la pestaña «Primeros pasos».', 'Marca cada paso cuando lo completes.'] },
       ],
       preguntas: [
+        { pregunta: '¿Cómo encuentra la respuesta el asistente?', respuesta: 'Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor.' },
         { pregunta: '¿Cuándo me responden?', respuesta: 'Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso.' },
         { pregunta: '¿Puedo cerrar mi ticket?', respuesta: 'No. Lo cierra el equipo de soporte. Si respondes, el ticket vuelve a «Abierto».' },
         { pregunta: '¿Cómo pido cambiar la razón social o el RUC?', respuesta: 'Abre un ticket con el cambio que necesitas. JCB lo revisa y te responde en el mismo ticket.' },

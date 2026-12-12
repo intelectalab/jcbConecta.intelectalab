@@ -693,12 +693,24 @@ class _PantallaAyudaSoporteState extends ConsumerState<PantallaAyudaSoporte> {
     final datos = ref.watch(ayudaSoporteProvider);
     final t = Theme.of(context).textTheme;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Pantalla(
         titulo: 'Ayuda y soporte',
         clave: 'ayuda',
-        abajo: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [Tab(text: 'Preguntas frecuentes'), Tab(text: 'Primeros pasos'), Tab(text: 'Mis tickets')]),
-        boton: FloatingActionButton.extended(icon: const Icon(Icons.support_agent), label: const Text('Nuevo ticket'), onPressed: () => _nuevoTicket(context)),
+        abajo: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [Tab(text: 'Asistente'), Tab(text: 'Preguntas frecuentes'), Tab(text: 'Primeros pasos'), Tab(text: 'Mis tickets')]),
+        // En la pestaña Asistente el botón taparía el campo de la pregunta: ahí se ofrece «Hablar con un asesor».
+        boton: Builder(builder: (context) {
+          final pestanas = DefaultTabController.of(context);
+          return AnimatedBuilder(
+            animation: pestanas,
+            builder: (context, _) => pestanas.index == 0
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(icon: const Icon(Icons.support_agent), label: const Text('Nuevo ticket'), onPressed: () => _nuevoTicket(context)),
+          );
+        }),
         cuerpo: _cuerpo(ref, datos, ayudaSoporteProvider, (a) {
           Widget pestana(List<Widget> hijos) => RefreshIndicator(
                 color: Colores.dorado,
@@ -709,6 +721,7 @@ class _PantallaAyudaSoporteState extends ConsumerState<PantallaAyudaSoporte> {
           final faq = a.faq.where((f) => q.isEmpty || sinTildes('${f.pregunta} ${f.respuesta}').contains(q)).toList();
           final hechos = a.primerosPasos.where((p) => p.completado).length;
           return TabBarView(children: [
+            const _Asistente(),
             pestana([
               TextField(
                 onChanged: (v) => setState(() => _busquedaFaq = v),
@@ -884,6 +897,197 @@ class _TarjetaTicketState extends ConsumerState<_TarjetaTicket> {
           ],
         ]),
       ),
+    );
+  }
+}
+
+// ---------- Asistente de ayuda (F2-6) ----------
+
+/// Mensaje de la conversación con el asistente: del usuario (texto) o del asistente (respuesta).
+class _MensajeAsistente {
+  _MensajeAsistente.usuario(this.texto) : respuesta = null;
+  _MensajeAsistente.asistente(RespuestaAsistente r, this.texto) : respuesta = r;
+  final String texto; // la pregunta del usuario (en la respuesta: la pregunta que la originó)
+  final RespuestaAsistente? respuesta;
+  bool? util;
+  bool derivada = false;
+}
+
+/// Responde por palabras clave con la base de JCB; si no sirve, «Hablar con un asesor» abre un ticket (D-16, D-17).
+class _Asistente extends ConsumerStatefulWidget {
+  const _Asistente();
+
+  @override
+  ConsumerState<_Asistente> createState() => _AsistenteState();
+}
+
+class _AsistenteState extends ConsumerState<_Asistente> {
+  final _texto = TextEditingController();
+  final _scroll = ScrollController();
+  final _mensajes = <_MensajeAsistente>[];
+  bool _enviando = false;
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _preguntar({String? pregunta, int? temaId, required String visible}) async {
+    setState(() {
+      _enviando = true;
+      _mensajes.add(_MensajeAsistente.usuario(visible));
+    });
+    try {
+      final r = await ref.read(cuentaProvider).preguntarAsistente(pregunta: pregunta, temaId: temaId);
+      if (mounted) setState(() => _mensajes.add(_MensajeAsistente.asistente(r, visible)));
+    } catch (e) {
+      if (mounted) avisar(context, mensajeError(e), error: true);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      });
+    }
+  }
+
+  Future<void> _valorar(_MensajeAsistente m, bool util) async {
+    try {
+      await ref.read(cuentaProvider).valorarAsistente(m.respuesta!.consultaId, util);
+      if (mounted) setState(() => m.util = util);
+    } catch (e) {
+      if (mounted) avisar(context, mensajeError(e), error: true);
+    }
+  }
+
+  Future<void> _derivar(_MensajeAsistente m) async {
+    final detalle = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hablar con un asesor'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Abriremos un ticket de soporte con tu pregunta: «${m.texto}». Un asesor de JCB te responderá en «Mis tickets».'),
+          const SizedBox(height: 12),
+          TextField(controller: detalle, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(labelText: 'Algo más que debamos saber (opcional)')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Abrir ticket')),
+        ],
+      ),
+    );
+    final texto = detalle.text.trim();
+    detalle.dispose();
+    if (ok != true || !mounted) return;
+    final hecho = await ejecutar(context, () => ref.read(cuentaProvider).derivarAsistente(m.respuesta!.consultaId, texto.isEmpty ? null : texto));
+    if (hecho && mounted) setState(() => m.derivada = true);
+  }
+
+  void _enviar() {
+    final t = _texto.text.trim();
+    if (t.isEmpty || _enviando) return;
+    _texto.clear();
+    _preguntar(pregunta: t, visible: t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final temas = ref.watch(temasAsistenteProvider).value ?? const [];
+    return Column(children: [
+      Expanded(
+        child: ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), children: [
+          const _Burbuja(asistente: true, child: Text('Hola, soy el asistente de JCB CONECTA. Escribe tu pregunta o elige un tema.')),
+          // Temas sugeridos en una fila que se desliza de lado, para no ocupar toda la pantalla.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(40, 4, 0, 10),
+            child: Row(children: [
+              for (final t in temas) ...[
+                ActionChip(label: Text(t.pregunta), onPressed: _enviando ? null : () => _preguntar(temaId: t.id, visible: t.pregunta)),
+                const SizedBox(width: 8),
+              ],
+            ]),
+          ),
+          for (final m in _mensajes)
+            if (m.respuesta == null)
+              _Burbuja(asistente: false, child: Text(m.texto, style: const TextStyle(color: Colors.white)))
+            else
+              _Burbuja(
+                asistente: true,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (m.respuesta!.encontrada && m.respuesta!.pregunta != null)
+                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m.respuesta!.pregunta!, style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Text(m.respuesta!.respuesta),
+                  const SizedBox(height: 6),
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, children: [
+                    if (m.respuesta!.encontrada && m.util == null) ...[
+                      const Text('¿Te sirvió?', style: TextStyle(color: Colores.textoSuave)),
+                      TextButton.icon(onPressed: () => _valorar(m, true), icon: const Icon(Icons.thumb_up_alt_outlined, size: 18), label: const Text('Sí')),
+                      TextButton.icon(onPressed: () => _valorar(m, false), icon: const Icon(Icons.thumb_down_alt_outlined, size: 18), label: const Text('No')),
+                    ],
+                    if (m.util == true) const Text('Gracias por tu respuesta.', style: TextStyle(color: Colores.exito)),
+                    if ((!m.respuesta!.encontrada || m.util == false) && !m.derivada)
+                      OutlinedButton(onPressed: () => _derivar(m), child: const Text('Hablar con un asesor')),
+                    if (m.derivada) const Text('Abrimos un ticket: lo ves en «Mis tickets».', style: TextStyle(color: Colores.textoSuave)),
+                  ]),
+                ]),
+              ),
+        ]),
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _texto,
+                maxLength: 500,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _enviar(),
+                decoration: const InputDecoration(hintText: 'Escribe tu pregunta', counterText: ''),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filled(tooltip: 'Preguntar', onPressed: _enviando ? null : _enviar, icon: const Icon(Icons.send)),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _Burbuja extends StatelessWidget {
+  const _Burbuja({required this.asistente, required this.child});
+  final bool asistente;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final burbuja = Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: asistente ? Colores.superficie : Colores.noche,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: child,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(mainAxisAlignment: asistente ? MainAxisAlignment.start : MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (asistente) ...[
+          const CircleAvatar(radius: 16, backgroundColor: Colores.superficieAlt, child: Icon(Icons.smart_toy_outlined, size: 18, color: Colores.doradoTexto)),
+          const SizedBox(width: 8),
+          burbuja,
+        ] else ...[
+          const SizedBox(width: 40),
+          burbuja,
+        ],
+      ]),
     );
   }
 }

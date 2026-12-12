@@ -31,6 +31,7 @@ class User extends Authenticatable
             'activo' => 'boolean',
             'two_factor_secret' => 'encrypted',
             'two_factor_confirmado_at' => 'datetime',
+            'whatsapp_aceptado_at' => 'datetime',
             'ultimo_acceso_at' => 'datetime',
         ];
     }

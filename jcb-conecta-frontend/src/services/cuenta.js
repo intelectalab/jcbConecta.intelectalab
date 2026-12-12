@@ -14,3 +14,8 @@ export const aceptarPrivacidad = () => api.post('/cuenta/privacidad').then((r) =
 export const estadoEliminacion = () => api.get('/cuenta/eliminar').then((r) => r.data)
 export const eliminarCuenta = (password, confirmacion) => api.delete('/cuenta', { data: { password, confirmacion } }).then((r) => r.data)
 export const obtenerPoliticaPublica = () => api.get('/publico/privacidad').then((r) => r.data)
+
+// WhatsApp (F2-6): número y aceptación para recibir avisos.
+export const obtenerWhatsapp = () => api.get('/cuenta/whatsapp').then((r) => r.data)
+export const aceptarWhatsapp = (numero) => api.put('/cuenta/whatsapp', { numero, acepto: true }).then((r) => r.data)
+export const retirarWhatsapp = () => api.delete('/cuenta/whatsapp').then((r) => r.data)

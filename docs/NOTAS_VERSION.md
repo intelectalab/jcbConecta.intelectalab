@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## F2-6 Atención y comunicación (12/12/2026) - sin publicar
+
+### Qué incluye
+- **Asistente de ayuda (web y app Android):** dentro de «Ayuda y soporte», responde por palabras clave con la base de JCB, sin servicios externos. Si no sirve, «Hablar con un asesor» abre un ticket con la pregunta.
+- **Asistente de ayuda (JCB):** módulo nuevo para editar y probar la base de conocimiento (viene con 14 respuestas) y revisar las consultas sin respuesta, no útiles y derivadas.
+- **WhatsApp Business:** el usuario registra su número, acepta y elige qué avisos recibe por WhatsApp (web y app). JCB edita la plantilla de cada evento, envía mensajes de prueba y ve el historial. **Funciona en modo prueba (registra sin enviar) hasta tener la cuenta de Meta.**
+- **Indicadores de la Fase 2** en Reportes (también en el Excel) y en el Centro de control: cumplimiento de plazos, reclamos abiertos y vencidos, consolidados en curso, modalidad A y B con valor, cobros aprobados, publicidad activa y consultas al asistente. Alertas nuevas de pagos de membresía y de publicidad por aprobar.
+- Base de datos: 4 tablas, 3 columnas, 2 módulos y 6 permisos (SQL sección 25 / cambio 017).
+- **Con esta entrega la Fase 2 está construida.**
+
+Detalle: `docs/cambios/CAMBIOS_F2_6.md`.
+
 ## F2-5 Membresías y publicidad (11/12/2026) - sin publicar
 
 ### Qué incluye

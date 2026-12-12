@@ -2894,3 +2894,195 @@ SELECT (SELECT COUNT(*) FROM solicitudes_plan) AS solicitudes, (SELECT COUNT(*) 
 -- ALTER TABLE compradores DROP COLUMN plan_hasta; ALTER TABLE fabricantes DROP COLUMN plan_hasta;
 -- DROP TABLE contrataciones_publicidad; DROP TABLE espacios_publicidad; DROP TABLE cobros; DROP TABLE cupones; DROP TABLE tipos_cambio;
 -- DELETE FROM secuencias WHERE clave IN ('CB','PB','F2-5-niveles');
+
+-- =====================================================================================
+-- 25. F2-6 Atención y comunicación: asistente de ayuda y WhatsApp Business (P-49, P-50; D-15 a D-22) (12/12/2026)
+--     Migraciones: 2026_12_22_100000_crear_atencion_whatsapp_f2_6 y 2026_12_22_100100_datos_iniciales_f2_6.
+--     - conocimiento: base del asistente (pregunta, palabras clave, respuesta, a quién aplica). Viene con 14 respuestas.
+--     - consultas_asistente: cada pregunta, la respuesta dada, si sirvió y el ticket si se derivó a un asesor.
+--     - plantillas_whatsapp: una por evento de aviso (texto con {nombre} y {aviso}, nombre de la plantilla en Meta).
+--     - mensajes_whatsapp: historial (Simulado en modo prueba, Enviado o Fallido).
+--     - users.whatsapp y users.whatsapp_aceptado_at: número y aceptación (opt-in); consentimientos admite «whatsapp».
+--     - preferencias_notificacion.whatsapp: canal por evento, apagado por defecto.
+--     - Módulos: «Asistente de ayuda» y «WhatsApp Business» (JCB). Las empresas usan el asistente dentro de «Ayuda y soporte».
+--     Los indicadores de la Fase 2 en Reportes y en el Centro de control no cambian la base.
+-- =====================================================================================
+
+-- 25.1 Cambio
+CREATE TABLE IF NOT EXISTS `conocimiento` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pregunta` varchar(200) NOT NULL COMMENT 'Título que ve el usuario',
+  `palabras_clave` varchar(500) NOT NULL COMMENT 'Separadas por espacio o coma, sin tildes',
+  `respuesta` text NOT NULL COMMENT 'Admite {videos}: límites de video de los planes',
+  `aplica_a` enum('comprador','fabricante','ambos') NOT NULL DEFAULT 'ambos',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `conocimiento_created_by_foreign` (`created_by`),
+  KEY `conocimiento_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `conocimiento_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `conocimiento_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consultas_asistente` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `empresa_type` varchar(255) DEFAULT NULL,
+  `empresa_id` bigint unsigned DEFAULT NULL,
+  `pregunta` varchar(500) NOT NULL,
+  `conocimiento_id` bigint unsigned DEFAULT NULL COMMENT 'Respuesta dada; nulo = sin respuesta',
+  `util` tinyint(1) DEFAULT NULL COMMENT '¿Te sirvió?',
+  `ticket_id` bigint unsigned DEFAULT NULL COMMENT 'Derivada a un asesor',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `consultas_asistente_user_id_foreign` (`user_id`),
+  KEY `consultas_asistente_empresa_type_empresa_id_index` (`empresa_type`,`empresa_id`),
+  KEY `consultas_asistente_conocimiento_id_foreign` (`conocimiento_id`),
+  KEY `consultas_asistente_ticket_id_foreign` (`ticket_id`),
+  KEY `consultas_asistente_created_at_index` (`created_at`),
+  CONSTRAINT `consultas_asistente_conocimiento_id_foreign` FOREIGN KEY (`conocimiento_id`) REFERENCES `conocimiento` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `consultas_asistente_ticket_id_foreign` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `consultas_asistente_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `plantillas_whatsapp` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `evento` varchar(60) NOT NULL COMMENT 'Evento de aviso (config/notificaciones.php)',
+  `nombre_meta` varchar(100) NOT NULL COMMENT 'Nombre de la plantilla aprobada en Meta',
+  `idioma` varchar(10) NOT NULL DEFAULT 'es',
+  `texto` varchar(1000) NOT NULL COMMENT 'Admite {nombre} y {aviso}',
+  `activo` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `plantillas_whatsapp_evento_unique` (`evento`),
+  KEY `plantillas_whatsapp_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `plantillas_whatsapp_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `mensajes_whatsapp` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned DEFAULT NULL COMMENT 'Nulo = mensaje de prueba de JCB',
+  `telefono` varchar(20) NOT NULL,
+  `evento` varchar(60) DEFAULT NULL,
+  `texto` varchar(1200) NOT NULL,
+  `estado` enum('Simulado','Enviado','Fallido') NOT NULL,
+  `error` varchar(500) DEFAULT NULL,
+  `id_meta` varchar(120) DEFAULT NULL,
+  `prueba` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Enviado desde «Enviar mensaje de prueba»',
+  `enviado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mensajes_whatsapp_user_id_foreign` (`user_id`),
+  KEY `mensajes_whatsapp_enviado_por_foreign` (`enviado_por`),
+  KEY `mensajes_whatsapp_created_at_index` (`created_at`),
+  KEY `mensajes_whatsapp_estado_index` (`estado`),
+  CONSTRAINT `mensajes_whatsapp_enviado_por_foreign` FOREIGN KEY (`enviado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mensajes_whatsapp_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `users` ADD COLUMN `whatsapp` varchar(20) DEFAULT NULL COMMENT 'Número en formato internacional (+58...)' AFTER `email`,
+  ADD COLUMN `whatsapp_aceptado_at` timestamp NULL DEFAULT NULL COMMENT 'Aceptó recibir WhatsApp; nulo = no recibe' AFTER `whatsapp`;
+ALTER TABLE `preferencias_notificacion` ADD COLUMN `whatsapp` tinyint(1) NOT NULL DEFAULT '0' AFTER `correo`;
+ALTER TABLE `consentimientos` MODIFY `documento` enum('terminos','privacidad','whatsapp') NOT NULL;
+
+-- Base de conocimiento inicial (solo si está vacía; después la edita JCB en «Asistente de ayuda»)
+INSERT INTO `conocimiento` (`pregunta`, `palabras_clave`, `respuesta`, `aplica_a`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT x.`pregunta`, x.`palabras_clave`, x.`respuesta`, x.`aplica_a`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT '¿Cómo funciona el anticipo?' AS `pregunta`, 'anticipo adelanto abono pago comprobante voucher' AS `palabras_clave`, 'Registras el anticipo en «Mis anticipos» con su comprobante. JCB lo verifica y lo vincula a una sola orden. Con el anticipo confirmado se inicia la producción.' AS `respuesta`, 'comprador' AS `aplica_a`, 1 AS `orden`
+    UNION ALL SELECT '¿Puedo contactar al fabricante por fuera de la plataforma?', 'contactar contacto telefono correo directo fuera whatsapp fabricante', 'No durante la operación. El chat protegido retiene teléfonos, correos y enlaces para proteger a ambas partes.', 'ambos', 2
+    UNION ALL SELECT '¿Qué es la modalidad A y B?', 'modalidad intermediacion trading comision margen', 'A: JCB intermedia y cobra una comisión. B: JCB compra al fabricante y revende, con un margen. Se elige al aceptar la cotización y no puede cambiarse.', 'ambos', 3
+    UNION ALL SELECT '¿Cómo sé qué pasa con mi pedido?', 'pedido orden estado hitos avance produccion seguimiento', 'Cada orden muestra seis hitos TRADE PROTECT con fechas y evidencias, y recibes un aviso en cada avance.', 'ambos', 4
+    UNION ALL SELECT '¿Qué hago si hay un problema con la mercadería?', 'reclamo problema devolucion defecto calidad faltante', 'Abre un reclamo desde la orden o en «Reclamos y devoluciones» dentro de las {horas_reclamo} horas de la entrega. Cada caso tiene un responsable y un plazo de respuesta en días hábiles.', 'ambos', 5
+    UNION ALL SELECT '¿Puedo cancelar una orden?', 'cancelar cancelacion anular pedido orden', 'Sí, antes del despacho: solicítalo en «Reclamos y devoluciones». Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo ya pagado al taller. Después del despacho corresponde una devolución.', 'ambos', 6
+    UNION ALL SELECT '¿Cómo pago o renuevo mi plan?', 'membresia plan pagar renovar premium business pro vencimiento', 'En «Mi membresía» eliges el plan, los meses, la moneda y un cupón si tienes. Transfieres a la cuenta de JCB y subes el voucher. JCB activa el plan al verificar el pago y te avisa antes de que venza.', 'ambos', 7
+    UNION ALL SELECT '¿Tengo un cupón de descuento, dónde lo uso?', 'cupon descuento codigo promocion', 'Al pagar tu plan en «Mi membresía», escribe el código en «Cupón» y pulsa «Aplicar». El descuento se aplica al total del pago.', 'ambos', 8
+    UNION ALL SELECT '¿Dónde veo por dónde va mi mercadería?', 'envio tracking exportacion llegada transito despacho tramo consolidado', '«Seguimiento de exportación» muestra el tramo en que va cada orden, desde la preparación en Lima hasta la entrega.', 'comprador', 9
+    UNION ALL SELECT '¿Cómo pido una cotización?', 'cotizacion cotizar precio solicitar presupuesto', 'Abre el producto en el catálogo y pulsa «Solicitar cotización». El fabricante responde con su precio y plazo, y lo ves en «Mis cotizaciones».', 'comprador', 10
+    UNION ALL SELECT '¿Cuánto puede durar el video de un producto?', 'video duracion minutos segundos', 'La duración máxima depende de tu plan: {videos}.', 'fabricante', 11
+    UNION ALL SELECT '¿Cómo destaco mi marca en el catálogo?', 'publicidad destacar anuncio banner posicionamiento visibilidad', 'En «Mi publicidad» contratas el banner del catálogo, el destacado de una categoría o los primeros resultados de búsqueda, por 7, 15 o 30 días. JCB lo activa al verificar el pago.', 'fabricante', 12
+    UNION ALL SELECT '¿Cuándo me paga JCB?', 'pago cobro saldo me pagan transferencia', '«Mis pagos y saldos» muestra lo que JCB te paga por cada orden, los ajustes y los comprobantes.', 'fabricante', 13
+    UNION ALL SELECT '¿Puedo recibir los avisos por WhatsApp?', 'whatsapp mensajes avisos notificaciones celular', 'Sí. En «Mi cuenta y seguridad», pestaña Notificaciones, registra tu número de WhatsApp, acepta recibir mensajes y elige qué avisos te llegan.', 'ambos', 14
+) x WHERE NOT EXISTS (SELECT 1 FROM `conocimiento`);
+-- Plantillas de WhatsApp por evento (solo las que falten)
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'cotizacion_respondida', 'jcb_cotizacion_respondida', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'cotizacion_respondida');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'anticipo_confirmado', 'jcb_anticipo_confirmado', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'anticipo_confirmado');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'avance_orden', 'jcb_avance_orden', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'avance_orden');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'mensaje_chat', 'jcb_mensaje_chat', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'mensaje_chat');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'caso', 'jcb_caso', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'caso');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'membresia', 'jcb_membresia', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'membresia');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'novedades', 'jcb_novedades', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'novedades');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'asistente', 'Asistente de ayuda', '/asistente', 'Bot', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'asistente');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'whatsapp', 'WhatsApp Business', '/whatsapp', 'MessageCircle', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'whatsapp');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 25.2 Verificación (esperado: 4 tablas, 3 columnas, 14 respuestas, 7 plantillas, 2 módulos, 6 permisos)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('conocimiento','consultas_asistente','plantillas_whatsapp','mensajes_whatsapp');
+SELECT COUNT(*) AS columnas FROM information_schema.columns WHERE table_schema = DATABASE()
+  AND ((table_name = 'users' AND column_name IN ('whatsapp','whatsapp_aceptado_at')) OR (table_name = 'preferencias_notificacion' AND column_name = 'whatsapp'));
+SELECT COUNT(*) AS respuestas FROM conocimiento;
+SELECT COUNT(*) AS plantillas FROM plantillas_whatsapp;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('asistente','whatsapp');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('asistente','whatsapp'));
+
+-- 25.3 Reversión (la base del asistente, las consultas, las plantillas y el historial se pierden: respaldar antes)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('asistente','whatsapp'));
+-- DELETE FROM modulos WHERE clave IN ('asistente','whatsapp');
+-- DELETE FROM consentimientos WHERE documento = 'whatsapp';
+-- ALTER TABLE consentimientos MODIFY documento enum('terminos','privacidad') NOT NULL;
+-- ALTER TABLE preferencias_notificacion DROP COLUMN whatsapp;
+-- ALTER TABLE users DROP COLUMN whatsapp_aceptado_at, DROP COLUMN whatsapp;
+-- DROP TABLE mensajes_whatsapp; DROP TABLE plantillas_whatsapp; DROP TABLE consultas_asistente; DROP TABLE conocimiento;

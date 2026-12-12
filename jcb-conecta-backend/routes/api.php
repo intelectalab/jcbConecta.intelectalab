@@ -88,6 +88,9 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::put('perfil', [CuentaController::class, 'actualizarPerfil'])->name('perfil');
         Route::get('preferencias', [CuentaController::class, 'preferencias'])->name('preferencias');
         Route::put('preferencias', [CuentaController::class, 'guardarPreferencias'])->name('preferencias.guardar');
+        Route::get('whatsapp', [CuentaController::class, 'whatsapp'])->name('whatsapp');
+        Route::put('whatsapp', [CuentaController::class, 'aceptarWhatsapp'])->name('whatsapp.aceptar');
+        Route::delete('whatsapp', [CuentaController::class, 'retirarWhatsapp'])->name('whatsapp.retirar');
         Route::put('password', [CuentaController::class, 'cambiarPassword'])->name('password');
         Route::get('sesiones', [CuentaController::class, 'sesiones'])->name('sesiones');
         Route::delete('sesiones/{id}', [CuentaController::class, 'cerrarSesion'])->whereNumber('id')->name('sesiones.cerrar');
@@ -174,6 +177,27 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::post('{contratacion}/aprobar', [\App\Http\Controllers\API\PublicidadController::class, 'aprobar'])->whereNumber('contratacion')->name('aprobar');
         Route::post('{contratacion}/rechazar', [\App\Http\Controllers\API\PublicidadController::class, 'rechazar'])->whereNumber('contratacion')->name('rechazar');
         Route::patch('{contratacion}/orden', [\App\Http\Controllers\API\PublicidadController::class, 'ordenar'])->whereNumber('contratacion')->name('orden');
+    });
+
+    // Asistente de ayuda (F2-6): las empresas preguntan desde «Ayuda y soporte»; JCB edita la base.
+    Route::prefix('asistente')->name('asistente.')->group(function () {
+        Route::get('temas', [\App\Http\Controllers\API\AsistenteController::class, 'temas'])->name('temas');
+        Route::post('preguntar', [\App\Http\Controllers\API\AsistenteController::class, 'preguntar'])->middleware('throttle:60,1')->name('preguntar');
+        Route::post('consultas/{consulta}/valorar', [\App\Http\Controllers\API\AsistenteController::class, 'valorar'])->whereNumber('consulta')->name('valorar');
+        Route::post('consultas/{consulta}/derivar', [\App\Http\Controllers\API\AsistenteController::class, 'derivar'])->whereNumber('consulta')->name('derivar');
+        Route::get('base', [\App\Http\Controllers\API\AsistenteController::class, 'base'])->name('base');
+        Route::post('base', [\App\Http\Controllers\API\AsistenteController::class, 'crear'])->name('base.store');
+        Route::put('base/{conocimiento}', [\App\Http\Controllers\API\AsistenteController::class, 'actualizar'])->whereNumber('conocimiento')->name('base.update');
+        Route::delete('base/{conocimiento}', [\App\Http\Controllers\API\AsistenteController::class, 'eliminar'])->whereNumber('conocimiento')->name('base.destroy');
+        Route::post('probar', [\App\Http\Controllers\API\AsistenteController::class, 'probar'])->name('probar');
+        Route::get('consultas', [\App\Http\Controllers\API\AsistenteController::class, 'consultas'])->name('consultas');
+    });
+
+    // WhatsApp Business (JCB, F2-6)
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\API\WhatsappController::class, 'index'])->name('index');
+        Route::put('plantillas/{plantilla}', [\App\Http\Controllers\API\WhatsappController::class, 'actualizar'])->whereNumber('plantilla')->name('plantillas.update');
+        Route::post('prueba', [\App\Http\Controllers\API\WhatsappController::class, 'prueba'])->middleware('throttle:10,1')->name('prueba');
     });
 
     // Voucher de un cobro (el controlador verifica que sea de la empresa o que el usuario de JCB tenga el módulo).

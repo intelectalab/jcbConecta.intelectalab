@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 
 class NotificacionService
 {
-    public function __construct(private readonly PushService $push) {}
+    public function __construct(private readonly PushService $push, private readonly WhatsAppService $whatsapp) {}
 
     /** Eventos configurables con sus etiquetas. */
     public function eventos(): array
@@ -29,6 +29,7 @@ class NotificacionService
             'etiqueta' => $etiqueta,
             'app' => $guardadas[$evento]->app ?? true,
             'correo' => $guardadas[$evento]->correo ?? true,
+            'whatsapp' => $guardadas[$evento]->whatsapp ?? false,
         ])->values();
     }
 
@@ -37,7 +38,7 @@ class NotificacionService
         foreach ($preferencias as $p) {
             PreferenciaNotificacion::updateOrCreate(
                 ['user_id' => $user->id, 'evento' => $p['evento']],
-                ['app' => (bool) $p['app'], 'correo' => (bool) $p['correo']]
+                ['app' => (bool) $p['app'], 'correo' => (bool) $p['correo']] + (array_key_exists('whatsapp', $p) ? ['whatsapp' => (bool) $p['whatsapp']] : [])
             );
         }
     }
@@ -60,6 +61,10 @@ class NotificacionService
             }
             if ($evento && ($pref?->correo ?? true)) {
                 $user->notify(new AvisoCorreo($texto, $enlace));
+            }
+            // F2-6 (D-19, D-20): por WhatsApp solo si el usuario lo eligió para este evento (apagado por defecto).
+            if ($evento && ($pref?->whatsapp ?? false)) {
+                $this->whatsapp->avisar($user, $evento, $texto);
             }
         }
     }
