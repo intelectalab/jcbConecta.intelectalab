@@ -177,8 +177,8 @@ class AuthController extends Controller
             'correo' => $user->email,
             'rol' => $user->rol ? ['clave' => $user->rol->clave, 'nombre' => $user->rol->nombre, 'tipo' => $user->rol->tipo] : null,
             'empresa' => ($e = $user->empresa()) ? ['tipo' => $e->tipoEmpresa(), 'id' => $e->id, 'razon_social' => $e->razon_social, 'estado' => $e->estado] : null,
-            'dos_pasos_activo' => $user->two_factor_confirmado_at !== null,
-            'dos_pasos_obligatorio' => $user->esInterno(),
+            'dos_pasos_activo' => $user->two_factor_confirmado_at !== null && ! $user->dosPasosExceptuado(),
+            'dos_pasos_obligatorio' => $user->dosPasosObligatorio(),
             'privacidad_aceptada_at' => $privacidad,
             'inactividad_minutos' => config('jcb.seguridad.inactividad_minutos'),
         ];

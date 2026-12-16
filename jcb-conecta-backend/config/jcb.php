@@ -17,6 +17,9 @@ return [
         'inactividad_minutos' => (int) env('SESION_INACTIVIDAD_MINUTOS', 30),
         'token_temporal_minutos' => 10,
         'emisor_dos_pasos' => env('APP_NAME', 'JCB CONECTA'),
+        // D-24: correos de cuentas de prueba compartidas que no usan verificación en dos pasos, separados por coma.
+        // Vacío por defecto: en producción todo el personal de JCB la usa.
+        'dos_pasos_exceptuados' => array_values(array_filter(array_map(fn ($c) => mb_strtolower(trim($c)), explode(',', (string) env('DOS_PASOS_EXCEPTUADOS', ''))))),
     ],
 
     // Datos de JCB que aparecen en los documentos PDF (proforma, orden de compra, actas).

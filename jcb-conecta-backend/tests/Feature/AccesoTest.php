@@ -58,6 +58,22 @@ class AccesoTest extends TestCase
         $this->withToken($final->json('token'))->getJson('/api/menu')->assertOk();
     }
 
+    public function test_d24_cuenta_de_prueba_exceptuada_entra_sin_dos_pasos(): void
+    {
+        config(['jcb.seguridad.dos_pasos_exceptuados' => ['prueba.compartida@prueba.local']]);
+        $this->crearUsuario(Rol::ADMINISTRADOR, ['email' => 'Prueba.Compartida@prueba.local']);
+        $r = $this->postJson('/api/auth/login', ['correo' => 'Prueba.Compartida@prueba.local', 'password' => 'Clave-Prueba-123'])
+            ->assertOk()->assertJsonMissingPath('requiere_dos_pasos')
+            ->assertJsonPath('usuario.dos_pasos_obligatorio', false)->assertJsonPath('usuario.dos_pasos_activo', false);
+        $this->withToken($r->json('token'))->getJson('/api/menu')->assertOk();
+
+        // Otro administrador sigue obligado.
+        $this->app['auth']->forgetGuards();
+        $this->crearUsuario(Rol::ADMINISTRADOR, ['email' => 'otro@prueba.local']);
+        $this->postJson('/api/auth/login', ['correo' => 'otro@prueba.local', 'password' => 'Clave-Prueba-123'])
+            ->assertOk()->assertJson(['requiere_dos_pasos' => true]);
+    }
+
     public function test_e10_limite_por_correo_desde_varias_ip_avisa_al_usuario(): void
     {
         Notification::fake();

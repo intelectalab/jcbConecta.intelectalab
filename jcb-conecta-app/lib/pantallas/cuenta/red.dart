@@ -970,7 +970,7 @@ class _AsistenteState extends ConsumerState<_Asistente> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Abriremos un ticket de soporte con tu pregunta: «${m.texto}». Un asesor de JCB te responderá en «Mis tickets».'),
           const SizedBox(height: 12),
-          TextField(controller: detalle, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(labelText: 'Algo más que debamos saber (opcional)')),
+          TextField(controller: detalle, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(labelText: 'Más detalles (opcional)', hintText: 'Algo más que debamos saber', hintMaxLines: 2)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),

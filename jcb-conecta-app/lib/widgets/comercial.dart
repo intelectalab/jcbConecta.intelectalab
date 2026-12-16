@@ -248,7 +248,7 @@ Future<bool> confirmar(BuildContext context, {required String titulo, required S
       title: Text(titulo),
       content: Text(mensaje),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(accion.toLowerCase().startsWith('cancelar') ? 'Volver' : 'Cancelar')),
         FilledButton(
           style: peligro ? FilledButton.styleFrom(backgroundColor: Colores.peligro) : null,
           onPressed: () => Navigator.of(context).pop(true),

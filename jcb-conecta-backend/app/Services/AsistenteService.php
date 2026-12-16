@@ -35,6 +35,23 @@ class AsistenteService
         return array_values(array_unique(array_filter(explode(' ', $limpio), fn ($p) => mb_strlen($p) > 1 && ! in_array($p, self::VACIAS, true))));
     }
 
+    /** Terminaciones que se quitan para comparar raíces: «cancelo», «cancelar» y «cancelación» dan «cancel». La más larga primero. */
+    private const TERMINACIONES = ['aciones', 'iciones', 'amientos', 'imientos', 'amiento', 'imiento', 'acion', 'icion', 'ando', 'iendo', 'aron',
+        'ieron', 'amos', 'emos', 'imos', 'ados', 'idos', 'adas', 'idas', 'ada', 'ado', 'ida', 'ido', 'ar', 'er', 'ir', 'as', 'es', 'os', 'an',
+        'en', 'a', 'e', 'o', 's'];
+
+    /** Raíz de una palabra: sin la terminación más larga que deje al menos 4 letras (D-23). */
+    public static function raiz(string $palabra): string
+    {
+        foreach (self::TERMINACIONES as $t) {
+            if (str_ends_with($palabra, $t) && mb_strlen($palabra) - mb_strlen($t) >= 4) {
+                return mb_substr($palabra, 0, mb_strlen($palabra) - mb_strlen($t));
+            }
+        }
+
+        return $palabra;
+    }
+
     /** Tipo de usuario para filtrar la base: comprador, fabricante o null (JCB ve todo). */
     public function tipo(User $user): ?string
     {
@@ -47,7 +64,7 @@ class AsistenteService
 
     /**
      * Mejor entrada para la pregunta. Una palabra coincide con una clave si son iguales o si una empieza por la otra
-     * (desde 4 letras: «anticipos» y «anticipo»). Cada palabra pesa menos cuantos más temas la tienen, así una palabra
+     * (desde 4 letras: «anticipos» y «anticipo») o si tienen la misma raíz (desde 5 letras: «cancelo» y «cancelar»). Cada palabra pesa menos cuantos más temas la tienen, así una palabra
      * propia de un tema («cancelar») decide más que una común a varios («pedido»).
      */
     public function buscar(string $pregunta, ?string $tipo): ?Conocimiento
@@ -56,7 +73,8 @@ class AsistenteService
         if (! $palabras) {
             return null;
         }
-        $coincide = fn (string $p, string $k) => $k === $p || (mb_strlen($p) >= 4 && mb_strlen($k) >= 4 && (str_starts_with($p, $k) || str_starts_with($k, $p)));
+        $coincide = fn (string $p, string $k) => $k === $p || (mb_strlen($p) >= 4 && mb_strlen($k) >= 4 && (str_starts_with($p, $k) || str_starts_with($k, $p)))
+            || (mb_strlen($p) >= 5 && mb_strlen($k) >= 5 && self::raiz($p) === self::raiz($k));
         $base = Conocimiento::para($tipo)->orderBy('orden')->orderBy('id')->get()->map(fn ($c) => [$c, self::palabras($c->palabras_clave)]);
         $temas = collect($palabras)->mapWithKeys(fn ($p) => [$p => $base->filter(fn ($x) => collect($x[1])->contains(fn ($k) => $coincide($p, $k)))->count()]);
         $mejor = null;

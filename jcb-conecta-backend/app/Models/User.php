@@ -100,10 +100,26 @@ class User extends Authenticatable
         return $this->rol?->clave === Rol::ADMINISTRADOR;
     }
 
-    /** Los usuarios internos siempre usan verificación en dos pasos. */
+    /** Los usuarios internos siempre usan verificación en dos pasos, salvo las cuentas de prueba exceptuadas (D-24). */
     public function requiereDosPasos(): bool
     {
+        if ($this->dosPasosExceptuado()) {
+            return false;
+        }
+
         return $this->esInterno() || $this->two_factor_confirmado_at !== null;
+    }
+
+    /** D-24: cuenta de prueba compartida, listada en DOS_PASOS_EXCEPTUADOS. */
+    public function dosPasosExceptuado(): bool
+    {
+        return in_array(mb_strtolower((string) $this->email), config('jcb.seguridad.dos_pasos_exceptuados', []), true);
+    }
+
+    /** El personal de JCB no puede desactivar la verificación, salvo las cuentas exceptuadas. */
+    public function dosPasosObligatorio(): bool
+    {
+        return $this->esInterno() && ! $this->dosPasosExceptuado();
     }
 
     public function puedeUsarModulo(string $clave): bool

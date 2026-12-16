@@ -373,6 +373,8 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
   - **Publicidad activa.**
   - **Consultas del asistente:** sin respuesta y derivadas.
   - El Centro de control suma alertas de cobros por verificar y publicidad por aprobar.
+- **D-23 Raíz de las palabras en el asistente (E37, 13/12/2026):** además de la coincidencia exacta o por inicio, dos palabras de 5 letras o más coinciden si tienen la misma raíz, quitando terminaciones comunes del español (-ar, -o, -ación, -ando, -s…). Así «cancelo», «cancelar» y «cancelación» van al mismo tema. Sigue sin servicios externos.
+- **D-24 Cuentas de prueba sin verificación en dos pasos (15/12/2026):** el personal de JCB sigue obligado a usarla, salvo los correos listados en `DOS_PASOS_EXCEPTUADOS` (configuración del servidor, no de la base). Sirve para una cuenta de prueba compartida por varias personas en el servidor de desarrollo; en producción la lista va vacía. Esa cuenta entra solo con contraseña y puede activar la verificación si quiere.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

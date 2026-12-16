@@ -3086,3 +3086,17 @@ SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM m
 -- ALTER TABLE preferencias_notificacion DROP COLUMN whatsapp;
 -- ALTER TABLE users DROP COLUMN whatsapp_aceptado_at, DROP COLUMN whatsapp;
 -- DROP TABLE mensajes_whatsapp; DROP TABLE plantillas_whatsapp; DROP TABLE consultas_asistente; DROP TABLE conocimiento;
+
+-- =====================================================================================
+-- 26. E37 Palabras clave del asistente (13/12/2026)
+--     Migración: 2026_12_23_100000_ajuste_asistente_e37.
+--     - conocimiento: el tema «¿Cómo pago o renuevo mi plan?» suma la palabra «pago», para que «¿cómo pago mi plan?»
+--       no empate con el anticipo. Solo si JCB no cambió esas palabras desde la pantalla Asistente.
+--     No cambia la estructura de la base.
+-- =====================================================================================
+
+SELECT palabras_clave FROM conocimiento WHERE pregunta = '¿Cómo pago o renuevo mi plan?';
+
+-- 26.1 Reversión
+-- UPDATE conocimiento SET palabras_clave = 'membresia plan pagar renovar premium business pro vencimiento'
+--   WHERE pregunta = '¿Cómo pago o renuevo mi plan?' AND palabras_clave = 'membresia plan pago pagar renovar premium business pro vencimiento';

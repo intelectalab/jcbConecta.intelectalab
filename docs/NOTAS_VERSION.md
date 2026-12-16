@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Correcciones E37 a E43 (13/12/2026) - sin publicar
+
+### Qué incluye
+- **Asistente:** entiende verbos conjugados («cancelo», «pagué») y ya no confunde el pago del plan con el anticipo (web y app).
+- **App:** los errores se borran al corregir el dato; los mensajes largos ya no se cortan; títulos largos visibles completos; «Volver» en lugar de «Cancelar» cuando la acción es cancelar (también en la web); interruptores apagados más claros.
+- Base de datos: una migración de datos, sin cambio de estructura (SQL cambio 018).
+- **Cuentas de prueba sin verificación en dos pasos (D-24):** variable `DOS_PASOS_EXCEPTUADOS` con los correos exceptuados; vacía en producción.
+
+Detalle: `docs/cambios/CAMBIOS_F2_6.md`, sección 5.
+
 ## F2-6 Atención y comunicación (12/12/2026) - sin publicar
 
 ### Qué incluye

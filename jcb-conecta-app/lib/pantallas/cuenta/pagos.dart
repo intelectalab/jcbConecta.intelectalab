@@ -93,6 +93,7 @@ class _DatosTransferencia extends ConsumerWidget {
     required this.errores,
     required this.alCambiarFecha,
     required this.alCambiarVoucher,
+    required this.alCorregir,
   });
   final String? instrucciones;
   final TextEditingController referencia;
@@ -101,6 +102,9 @@ class _DatosTransferencia extends ConsumerWidget {
   final Map<String, String> errores;
   final ValueChanged<DateTime> alCambiarFecha;
   final ValueChanged<ArchivoElegido?> alCambiarVoucher;
+
+  /// Al editar un dato se borra su error (E38).
+  final ValueChanged<String> alCorregir;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,6 +125,7 @@ class _DatosTransferencia extends ConsumerWidget {
       TextField(
         controller: referencia,
         maxLength: 120,
+        onChanged: (_) => alCorregir('referencia'),
         decoration: InputDecoration(labelText: 'Referencia de la transferencia', errorText: errores['referencia']),
       ),
       const SizedBox(height: 4),
@@ -224,6 +229,17 @@ class _FormularioPagoPlanState extends ConsumerState<FormularioPagoPlan> {
     }
   }
 
+  /// Aplica un cambio y borra el error de ese campo y el mensaje del último envío (E38). Si el cálculo falló, su
+  /// mensaje se queda: lo quita el siguiente cálculo correcto.
+  void _corregir(String campo, VoidCallback cambio) {
+    if (!mounted) return;
+    setState(() {
+      cambio();
+      _errores = {..._errores}..remove(campo);
+      if (_calculo != null) _mensaje = null;
+    });
+  }
+
   Future<void> _enviar() async {
     if (_voucher == null) {
       setState(() => _errores = {..._errores, 'comprobante': 'Sube el voucher de la transferencia.'});
@@ -272,7 +288,7 @@ class _FormularioPagoPlanState extends ConsumerState<FormularioPagoPlan> {
             decoration: InputDecoration(labelText: 'Meses', helperText: '${monto(p.precioSinImpuesto)} /mes', errorText: _errores['meses']),
             items: [for (final m in widget.membresia.meses) DropdownMenuItem(value: m, child: Text(m == 1 ? '1 mes' : '$m meses'))],
             onChanged: (v) {
-              setState(() => _meses = v ?? _meses);
+              _corregir('meses', () => _meses = v ?? _meses);
               _calcular();
             },
           ),
@@ -281,7 +297,7 @@ class _FormularioPagoPlanState extends ConsumerState<FormularioPagoPlan> {
             valor: _moneda,
             tipoCambio: widget.membresia.tipoCambio,
             alCambiar: (v) {
-              setState(() => _moneda = v);
+              _corregir('moneda', () => _moneda = v);
               _calcular();
             },
           ),
@@ -290,6 +306,9 @@ class _FormularioPagoPlanState extends ConsumerState<FormularioPagoPlan> {
             Expanded(
               child: TextField(
                 controller: _textoCupon,
+                onChanged: (_) {
+                  if (_errores.containsKey('cupon')) _corregir('cupon', () {});
+                },
                 textCapitalization: TextCapitalization.characters,
                 inputFormatters: [LengthLimitingTextInputFormatter(30)],
                 decoration: InputDecoration(labelText: 'Cupón (opcional)', errorText: _errores['cupon']),
@@ -330,11 +349,9 @@ class _FormularioPagoPlanState extends ConsumerState<FormularioPagoPlan> {
             fechaPago: _fecha,
             voucher: _voucher,
             errores: _errores,
-            alCambiarFecha: (f) => setState(() => _fecha = f),
-            alCambiarVoucher: (a) => setState(() {
-              _voucher = a;
-              _errores = {..._errores}..remove('comprobante');
-            }),
+            alCambiarFecha: (f) => _corregir('fecha_pago', () => _fecha = f),
+            alCambiarVoucher: (a) => _corregir('comprobante', () => _voucher = a),
+            alCorregir: (campo) => _corregir(campo, () {}),
           ),
           if (_mensaje != null) Padding(padding: const EdgeInsets.only(top: 16), child: Text(_mensaje!, style: const TextStyle(color: Colores.peligro))),
           const SizedBox(height: 20),
@@ -608,6 +625,17 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
     }
   }
 
+  /// Aplica un cambio y borra el error de ese campo y el mensaje del último envío (E38). Si el cálculo falló, su
+  /// mensaje se queda: lo quita el siguiente cálculo correcto.
+  void _corregir(String campo, VoidCallback cambio) {
+    if (!mounted) return;
+    setState(() {
+      cambio();
+      _errores = {..._errores}..remove(campo);
+      if (_calculo != null) _mensaje = null;
+    });
+  }
+
   Future<void> _enviar() async {
     if (_voucher == null) {
       setState(() => _errores = {..._errores, 'comprobante': 'Sube el voucher de la transferencia.'});
@@ -661,7 +689,7 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
               isExpanded: true,
               decoration: InputDecoration(labelText: 'Categoría', helperText: 'Solo las categorías donde tienes productos publicados.', errorText: _errores['categoria_id']),
               items: [for (final c in widget.datos.categorias) DropdownMenuItem(value: c.id, child: Text(c.nombre))],
-              onChanged: (v) => setState(() => _categoria = v),
+              onChanged: (v) => _corregir('categoria_id', () => _categoria = v),
             ),
             const SizedBox(height: 16),
           ],
@@ -669,7 +697,7 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
             onTap: () async {
               final hoy = hoyEnLima();
               final f = await showDatePicker(context: context, initialDate: _desde, firstDate: hoy, lastDate: hoy.add(Duration(days: widget.datos.diasAdelante)));
-              if (f != null) setState(() => _desde = f);
+              if (f != null) _corregir('desde', () => _desde = f);
             },
             child: InputDecorator(
               decoration: InputDecoration(labelText: 'Desde', suffixIcon: const Icon(Icons.calendar_today_outlined), errorText: _errores['desde']),
@@ -682,7 +710,7 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
             decoration: InputDecoration(labelText: 'Días', helperText: 'Hasta el ${DateFormat.yMMMd('es').format(hasta)}.', errorText: _errores['dias']),
             items: [for (final d in widget.datos.dias) DropdownMenuItem(value: d, child: Text('$d días'))],
             onChanged: (v) {
-              setState(() => _dias = v ?? _dias);
+              _corregir('dias', () => _dias = v ?? _dias);
               _calcular();
             },
           ),
@@ -691,7 +719,7 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
             valor: _moneda,
             tipoCambio: widget.datos.tipoCambio,
             alCambiar: (v) {
-              setState(() => _moneda = v);
+              _corregir('moneda', () => _moneda = v);
               _calcular();
             },
           ),
@@ -704,11 +732,9 @@ class _FormularioPublicidadState extends ConsumerState<FormularioPublicidad> {
             fechaPago: _fecha,
             voucher: _voucher,
             errores: _errores,
-            alCambiarFecha: (f) => setState(() => _fecha = f),
-            alCambiarVoucher: (a) => setState(() {
-              _voucher = a;
-              _errores = {..._errores}..remove('comprobante');
-            }),
+            alCambiarFecha: (f) => _corregir('fecha_pago', () => _fecha = f),
+            alCambiarVoucher: (a) => _corregir('comprobante', () => _voucher = a),
+            alCorregir: (campo) => _corregir(campo, () {}),
           ),
           if (_mensaje != null) Padding(padding: const EdgeInsets.only(top: 16), child: Text(_mensaje!, style: const TextStyle(color: Colores.peligro))),
           const SizedBox(height: 20),

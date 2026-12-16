@@ -99,6 +99,27 @@ ThemeData temaJcb({bool fuenteArchivo = true}) {
       errorBorder: campo.copyWith(borderSide: const BorderSide(color: Colores.peligro)),
       focusedErrorBorder: campo.copyWith(borderSide: const BorderSide(color: Colores.peligro, width: 2)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      // E39: los errores y ayudas largos bajan de línea en vez de cortarse.
+      errorMaxLines: 3,
+      helperMaxLines: 3,
+    ),
+    // E43: un interruptor apagado pero disponible se distingue de uno deshabilitado (borde y botón gris firme).
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((e) => e.contains(WidgetState.selected)
+          ? Colors.white
+          : e.contains(WidgetState.disabled)
+              ? Colores.borde
+              : Colores.textoSuave),
+      trackColor: WidgetStateProperty.resolveWith((e) => e.contains(WidgetState.selected)
+          ? (e.contains(WidgetState.disabled) ? Colores.noche.withValues(alpha: 0.3) : Colores.noche)
+          : e.contains(WidgetState.disabled)
+              ? Colores.superficieAlt
+              : Colores.superficie),
+      trackOutlineColor: WidgetStateProperty.resolveWith((e) => e.contains(WidgetState.selected)
+          ? Colors.transparent
+          : e.contains(WidgetState.disabled)
+              ? Colores.superficieAlt
+              : Colores.textoSuave),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colores.superficie,

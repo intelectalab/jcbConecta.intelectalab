@@ -4230,6 +4230,21 @@ SELECT '2026_12_22_100100_datos_iniciales_f2_6', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_22_100100_datos_iniciales_f2_6');
 
 -- =============================================================================
+-- CAMBIO 018 - E37: PALABRAS CLAVE DEL ASISTENTE
+-- «¿Como pago mi plan?» empataba con el anticipo. Se agrega «pago» al tema del
+-- plan, solo si JCB no cambio esas palabras desde la pantalla Asistente.
+-- Migracion: 2026_12_23_100000_ajuste_asistente_e37
+-- =============================================================================
+UPDATE `conocimiento`
+SET `palabras_clave` = 'membresia plan pago pagar renovar premium business pro vencimiento', `updated_at` = NOW()
+WHERE `pregunta` = '¿Cómo pago o renuevo mi plan?'
+  AND `palabras_clave` = 'membresia plan pagar renovar premium business pro vencimiento';
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_23_100000_ajuste_asistente_e37', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_23_100000_ajuste_asistente_e37');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -4270,7 +4285,7 @@ WHERE TABLE_SCHEMA = DATABASE()
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_cambio', 'tipos_documento',
     'tramos_exportacion', 'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 35 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 36 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 54 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 158 FROM `rol_modulo`

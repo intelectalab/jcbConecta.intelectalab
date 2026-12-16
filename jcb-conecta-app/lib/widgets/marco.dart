@@ -30,7 +30,12 @@ class Pantalla extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         // Título grande en las pestañas; en las pantallas internas (con flecha atrás) va el chico del tema, como en las apps.
-        title: Text(titulo, style: interna ? null : const TextStyle(fontSize: 24, letterSpacing: -0.3)),
+        // E42: un título largo se achica un poco en vez de cortarse junto a los iconos.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(titulo, maxLines: 1, style: interna ? null : const TextStyle(fontSize: 24, letterSpacing: -0.3)),
+        ),
         titleSpacing: interna ? null : 20,
         bottom: abajo,
         actions: [

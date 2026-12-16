@@ -141,7 +141,7 @@ class CuentaController extends Controller
     {
         $request->validate(['password' => ['required', 'current_password:sanctum']]);
         $user = $request->user();
-        if ($user->esInterno()) {
+        if ($user->dosPasosObligatorio()) {
             throw ValidationException::withMessages(['password' => 'La verificación en dos pasos es obligatoria para el personal de JCB.']);
         }
         $this->dosPasos->desactivar($user);

@@ -51,6 +51,10 @@ class AtencionTest extends TestCase
         $r = $this->postJson('/api/asistente/preguntar', ['pregunta' => '¿Cómo registro los anticipos?'])->assertOk();
         $this->assertSame([true, '¿Cómo funciona el anticipo?'], [$r->json('encontrada'), $r->json('pregunta')]);
         $this->postJson('/api/asistente/preguntar', ['pregunta' => 'quiero cancelar mi pedido'])->assertJsonPath('pregunta', '¿Puedo cancelar una orden?');
+        // E37: verbos conjugados y empates entre temas.
+        $this->postJson('/api/asistente/preguntar', ['pregunta' => '¿Cómo cancelo mi pedido?'])->assertJsonPath('pregunta', '¿Puedo cancelar una orden?');
+        $this->postJson('/api/asistente/preguntar', ['pregunta' => '¿cómo pago mi plan?'])->assertJsonPath('pregunta', '¿Cómo pago o renuevo mi plan?');
+        $this->postJson('/api/asistente/preguntar', ['pregunta' => '¿cómo pago el anticipo?'])->assertJsonPath('pregunta', '¿Cómo funciona el anticipo?');
         $this->postJson('/api/asistente/preguntar', ['pregunta' => 'hola, buenas tardes'])->assertJsonPath('encontrada', false);
 
         // Los límites de video se leen de los planes.
@@ -58,7 +62,7 @@ class AtencionTest extends TestCase
         $r = $this->postJson('/api/asistente/preguntar', ['pregunta' => '¿cuánto dura el video?'])->assertOk();
         $this->assertStringContainsString(Plan::where('tipo', 'fabricante')->orderBy('orden')->first()->nombre.': ', $r->json('respuesta'));
         $this->assertStringNotContainsString('{videos}', $r->json('respuesta'));
-        $this->assertSame(4, ConsultaAsistente::count());
+        $this->assertSame(7, ConsultaAsistente::count());
     }
 
     public function test_hablar_con_un_asesor_crea_un_ticket_y_jcb_ve_la_consulta(): void

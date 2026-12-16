@@ -135,6 +135,19 @@ El Centro de control suma **alertas** de pagos de membresía por verificar y de 
 - **Web:** `npm run build` correcto. `npm run lint` sin advertencias nuevas.
 - **Script de Workbench:** se corrió dos veces sobre una base vacía. Dio 86 tablas, 35 migraciones, 54 módulos, 158 permisos (64 con «Aprobar»), 14 respuestas y 7 plantillas, y el mismo esquema que dejan las migraciones (solo cambia el orden de tres índices, como antes).
 
-## 5. Pendiente para usarlo de verdad
+## 5. Correcciones tras probar en un celular (13/12/2026)
+Se probó la app en un Android 16 real contra la base local, como comprador y como fabricante. Errores encontrados y corregidos:
+
+- **E37, asistente:** no reconocía verbos conjugados. «¿Cómo cancelo mi pedido?» respondía el tema de seguimiento. Ahora compara raíces (D-23). Además, «¿cómo pago mi plan?» empataba con el anticipo: el tema del plan suma la palabra «pago» (migración `2026_12_23_100000_ajuste_asistente_e37`, SQL cambio 018). Corrige también la web.
+- **E38, formularios de pago:** un error seguía visible después de corregir el dato («Ya usaste este cupón» con el campo vacío; «Ya tienes PB-0001…» tras cambiar la fecha). Ahora se borra al editar ese dato.
+- **E39, campos:** los errores y ayudas largos se cortaban («…por ejem…» en el número de WhatsApp). Ahora bajan hasta 3 líneas, en toda la app.
+- **E40, Hablar con un asesor:** la etiqueta «Algo más que debamos sab…» se cortaba. Ahora dice «Más detalles (opcional)» y la frase completa queda como texto guía.
+- **E41, confirmaciones:** «Cancelar» junto a «Cancelar solicitud» confundía. Cuando la acción es cancelar, el otro botón dice «Volver» (app y web).
+- **E42, títulos:** «Mi cuenta y seg…» se cortaba junto a los iconos. Un título largo ahora se achica un poco.
+- **E43, interruptores:** uno apagado pero disponible parecía deshabilitado. Ahora tiene borde y botón gris firme; el deshabilitado sigue tenue.
+
+Pruebas: `AtencionTest` con 3 casos nuevos (verbos conjugados y empates), prueba de la app con el error del cupón que se borra, `flutter analyze` sin observaciones, `flutter test` 71 de 71, `npm run build` correcto y backend 135 de 135. El script de Workbench, corrido dos veces sobre una base vacía, da lo mismo: 36 migraciones y el resto de los conteos sin cambio.
+
+## 6. Pendiente para usarlo de verdad
 - **WhatsApp:** hacen falta la cuenta de Meta Business verificada, el número exclusivo y las plantillas aprobadas por Meta (una por evento, con dos parámetros: nombre y aviso). Luego, en el servidor: `WHATSAPP_MODO=meta`, `WHATSAPP_TOKEN` y `WHATSAPP_NUMERO_ID`. Meta cobra por conversación.
 - **Base del asistente:** conviene que JCB la revise y la amplíe con lo que vaya apareciendo en «Consultas».

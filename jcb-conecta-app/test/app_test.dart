@@ -1060,6 +1060,13 @@ void main() {
       expect(api.pedidos.where((p) => p.path == '/mi-membresia/calcular').last.data, {'plan_id': 3, 'meses': 1, 'moneda': 'USD'});
       expect(api.pedidos.where((p) => p.path == '/mi-membresia/calcular').any((p) => (p.data as Map)['cupon'] == 'GAMARRA10'), isTrue);
       expect(find.text('Ya usaste este cupón.'), findsWidgets);
+      // E38: al corregir el código, el error se borra.
+      await tester.enterText(find.widgetWithText(TextField, 'Cupón (opcional)'), 'otro');
+      await tester.pump();
+      expect(find.text('Ya usaste este cupón.'), findsNothing);
+      await tester.enterText(find.widgetWithText(TextField, 'Cupón (opcional)'), '');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
 
       // Sin voucher no se envía.
       api.respuestas['POST /mi-membresia/calcular'] = (200, {'precio': 99, 'descuento': 0, 'monto': 99, 'moneda': 'USD', 'monto_moneda': 99});
