@@ -45,7 +45,7 @@ export default function Solicitudes() {
             <TarjetaIndicador etiqueta="Aceptadas" icono={CheckCircle2} detalle="Ya son una orden" {...tarjeta('aceptadas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar solicitud, comprador o producto" />
-          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="fabricante" alAbrir={cot.abrir}
+          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="fabricante" alAbrir={cot.abrir} alPdf={cot.pdf}
             vacio={f.activos ? 'Ninguna solicitud coincide con los filtros.' : 'No tienes solicitudes.'} />
         </>
       )}

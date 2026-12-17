@@ -14,9 +14,10 @@ export default function Modal({ abierto, titulo, alCerrar, children, pie, ancho 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
       <div role="dialog" aria-modal="true" aria-label={titulo} className={`flex max-h-[90vh] w-full ${ancho} flex-col rounded-tarjeta bg-superficie shadow-xl`}>
-        <header className="flex items-center justify-between border-b border-borde px-4 py-3">
+        {/* E50: cabecera en el color principal, para que la ventana no se vea toda blanca. */}
+        <header className="flex items-center justify-between gap-3 rounded-t-tarjeta bg-primario px-4 py-3 text-primario-texto">
           <h2 className="text-base font-semibold">{titulo}</h2>
-          <button type="button" onClick={alCerrar} aria-label="Cerrar" className="rounded-control p-1 text-texto-suave hover:bg-superficie-alt"><X className="size-5" /></button>
+          <button type="button" onClick={alCerrar} aria-label="Cerrar" className="rounded-control p-1 text-primario-texto/75 hover:bg-white/10 hover:text-primario-texto"><X className="size-5" /></button>
         </header>
         <div className="overflow-y-auto px-4 py-4">{children}</div>
         {pie && <footer className="flex justify-end gap-2 border-t border-borde px-4 py-3">{pie}</footer>}

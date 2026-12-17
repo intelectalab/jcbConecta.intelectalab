@@ -9,7 +9,7 @@ export default {
         { titulo: 'Buscar productos nuevos', pasos: ['Pulsa «Explorar catálogo».', 'O revisa «Recomendados para ti» y pulsa «Ver todos».', 'Pulsa un producto para ver su ficha.'] },
       ],
       preguntas: [
-        { pregunta: '¿Qué significa «Cotizaciones del mes 3 / 5»?', respuesta: 'Es cuántas cotizaciones solicitaste este mes frente al límite de tu plan. Cuentan todas, también las rechazadas. El contador se reinicia el primer día de cada mes.' },
+        { pregunta: '¿Qué significa «Cotizaciones del mes 3 / 5»?', respuesta: 'Es cuántas cotizaciones solicitaste este mes frente al límite de tu plan. Cuentan todas, también las rechazadas, salvo las que anuló JCB. El contador se reinicia el primer día de cada mes.' },
         { pregunta: '¿Qué cuenta como anticipo activo?', respuesta: 'Es la suma de tus anticipos pendientes, en verificación, confirmados o comprometidos con una orden. No incluye los aplicados, reembolsados ni cerrados. El detalle está en «Mis anticipos».' },
         { pregunta: '¿Qué es el aviso de Recomienda y gana?', respuesta: 'Muestra tus puntos, tu nivel y cuánto te falta para el siguiente premio. Pulsa «Ver programa» para recomendar empresas o canjear premios.' },
         { pregunta: '¿Por qué veo un aviso de plan como premio?', respuesta: 'Canjeaste un premio que te sube de plan por un tiempo. El aviso indica hasta qué fecha lo tienes y a qué plan vuelves después.' },
@@ -95,13 +95,15 @@ export default {
       { titulo: 'Enviar una contraoferta', pasos: ['Abre una cotización «Respondida».', 'Escribe tu precio propuesto y un comentario.', 'Pulsa «Enviar contraoferta».', 'Espera la respuesta del fabricante.'] },
       { titulo: 'Rechazar una oferta', pasos: ['Abre la cotización «Respondida».', 'Pulsa «Rechazar».'] },
       { titulo: 'Pedir una cotización nueva', pasos: ['Pulsa «Nueva cotización».', 'Elige un producto en el catálogo.', 'Solicita la cotización desde su ficha.'] },
+      { titulo: 'Descargar una cotización en PDF', pasos: ['Busca una cotización con precio.', 'Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle.'] },
     ],
     preguntas: [
       { pregunta: '¿Qué diferencia hay entre la modalidad A y B?', respuesta: 'En A, JCB intermedia y cobra una comisión. En B, JCB compra al fabricante y te revende. Ves el total a pagar de cada una antes de elegir.' },
       { pregunta: '¿Puedo cambiar la modalidad después?', respuesta: 'No. Al aceptar la cotización la modalidad queda bloqueada.' },
       { pregunta: '¿Por qué no puedo pulsar «Aceptar»?', respuesta: 'La oferta venció o tienes una contraoferta pendiente. Si venció, solicita una nueva cotización; si hay contraoferta, espera la respuesta del fabricante.' },
       { pregunta: '¿Cuántas contraofertas puedo enviar?', respuesta: 'Una por cotización, mientras esté respondida y vigente. Si el fabricante la acepta, el precio cambia; si no, se mantiene el suyo.' },
-      { pregunta: '¿Cuánto tiempo es válida una oferta?', respuesta: 'Lo define el fabricante en días. La fecha límite aparece bajo las escalas de precio. Pasada esa fecha, la cotización queda «Vencida».' },
+      { pregunta: '¿Cuánto tiempo es válida una oferta?', respuesta: 'Lo define el fabricante en días. La fecha límite aparece en el encabezado de la cotización. Pasada esa fecha, la cotización queda «Vencida».' },
+      { pregunta: '¿Qué significa «Anulada»?', respuesta: 'JCB anuló la cotización antes de que fuera orden; el motivo aparece en el detalle y te llegó un aviso. No cuenta en el límite mensual de tu plan.' },
     ],
   },
 
@@ -111,12 +113,14 @@ export default {
       { titulo: 'Responder una solicitud', pasos: ['Abre una solicitud en estado «Solicitada».', 'Pulsa «Cotizar».', 'Completa los precios por escala de volumen.', 'Indica plazo, validez y condición de pago.', 'Pulsa «Enviar cotización».'] },
       { titulo: 'Responder una contraoferta', pasos: ['Abre la cotización con «Contraoferta pendiente».', 'Revisa el precio que propone el comprador.', 'Pulsa «Aceptar» o «Mantener mi precio».'] },
       { titulo: 'Consultar al comprador', pasos: ['Abre la solicitud.', 'Pulsa «Chat».', 'Escribe tu consulta en el chat protegido.'] },
+      { titulo: 'Descargar tu cotización en PDF', pasos: ['Busca una cotización que ya respondiste.', 'Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle.'] },
     ],
     preguntas: [
       { pregunta: '¿El comprador ve el precio con impuesto?', respuesta: 'No. El comprador siempre ve el precio sin impuesto. Si eliges «Incluyen impuesto», JCB lo descuenta con la tasa configurada.' },
       { pregunta: '¿Cómo deben ser las escalas?', respuesta: 'Cada escala empieza en una cantidad mayor que la anterior, y la primera debe cubrir la cantidad solicitada.' },
       { pregunta: '¿Puedo cambiar una cotización ya enviada?', respuesta: 'No. Una vez respondida no se edita. Si el comprador envía una contraoferta, puedes aceptarla o mantener tu precio.' },
       { pregunta: '¿Qué pasa si el comprador acepta?', respuesta: 'Se crea una orden y te llega un aviso. La ves en «Mis órdenes», donde debes aceptar los términos para iniciar la producción.' },
+      { pregunta: '¿Qué significa «Anulada»?', respuesta: 'JCB anuló la solicitud antes de que fuera orden; el motivo aparece en el detalle y te llegó un aviso. Ya no se puede cotizar.' },
     ],
   },
 

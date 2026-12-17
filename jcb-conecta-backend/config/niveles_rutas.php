@@ -25,5 +25,7 @@ return [
         'membresias.cobros.rechazar',
         'publicidad.aprobar',
         'publicidad.rechazar',
+        // E44 (D-25): anular una cotización.
+        'cotizaciones.anular',
     ],
 ];

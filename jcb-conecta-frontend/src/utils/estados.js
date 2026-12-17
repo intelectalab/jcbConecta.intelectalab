@@ -3,7 +3,7 @@
  * (por ejemplo, Cotizacion::RESPONDIDA). Las pantallas comparan con estas constantes, nunca con textos sueltos.
  */
 export const PRODUCTO = { EN_REVISION: 'En revisión', PUBLICADO: 'Publicado', RECHAZADO: 'Rechazado', PAUSADO: 'Pausado' }
-export const COTIZACION = { SOLICITADA: 'Solicitada', RESPONDIDA: 'Respondida', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada', VENCIDA: 'Vencida' }
+export const COTIZACION = { SOLICITADA: 'Solicitada', RESPONDIDA: 'Respondida', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada', VENCIDA: 'Vencida', ANULADA: 'Anulada' }
 export const CONTRAOFERTA = { PENDIENTE: 'Pendiente', ACEPTADA: 'Aceptada', RECHAZADA: 'Rechazada' }
 export const MUESTRA = { SOLICITADA: 'Solicitada', ENVIADA: 'Enviada', RECIBIDA: 'Recibida', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' }
 export const CHAT_MENSAJE = { PUBLICADO: 'Publicado', PENDIENTE: 'Pendiente', APROBADO: 'Aprobado', BLOQUEADO: 'Bloqueado' }

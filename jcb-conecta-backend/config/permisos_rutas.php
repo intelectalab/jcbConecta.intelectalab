@@ -193,6 +193,8 @@ return [
     // Cotizaciones: la consulta se filtra por empresa (CotizacionService::visiblesPara).
     'cotizaciones.index' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
     'cotizaciones.show' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
+    'cotizaciones.pdf' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
+    'cotizaciones.anular' => ['cotizaciones'],
     'cotizaciones.uso' => ['catalogo', 'mis_cotizaciones'],
     'cotizaciones.store' => ['catalogo'],
     'cotizaciones.responder' => ['solicitudes'],

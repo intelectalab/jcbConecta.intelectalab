@@ -4245,6 +4245,21 @@ SELECT '2026_12_23_100000_ajuste_asistente_e37', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_23_100000_ajuste_asistente_e37');
 
 -- =============================================================================
+-- CAMBIO 019 - E44: ANULAR COTIZACIONES
+-- JCB anula una cotizacion sin orden con un motivo (D-25): estado «Anulada»,
+-- motivo y usuario que la anulo. No se borra ni se edita.
+-- Migracion: 2026_12_24_100000_anular_cotizaciones
+-- =============================================================================
+ALTER TABLE `cotizaciones` MODIFY `estado` enum('Solicitada','Respondida','Aceptada','Rechazada','Vencida','Anulada') NOT NULL DEFAULT 'Solicitada';
+CALL jc_agregar_columna('cotizaciones', 'motivo_anulacion', 'varchar(500) DEFAULT NULL AFTER `resuelta_at`');
+CALL jc_agregar_columna('cotizaciones', 'anulada_por', 'bigint unsigned DEFAULT NULL AFTER `motivo_anulacion`');
+CALL jc_agregar_fk('cotizaciones', 'cotizaciones_anulada_por_foreign', 'FOREIGN KEY (`anulada_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_24_100000_anular_cotizaciones', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_24_100000_anular_cotizaciones');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -4285,7 +4300,7 @@ WHERE TABLE_SCHEMA = DATABASE()
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_cambio', 'tipos_documento',
     'tramos_exportacion', 'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 36 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 37 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 54 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 158 FROM `rol_modulo`

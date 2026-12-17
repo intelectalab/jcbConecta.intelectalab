@@ -244,7 +244,7 @@ function ModalKardex({ fila, puedeEditar, alCerrar, alRevertir, alAprobar, alRec
   ]
   return (
     <Modal abierto titulo={`Kardex · ${fila.orden} · ${fila.variante}`} alCerrar={alCerrar} ancho="max-w-4xl"
-      pie={<Boton variante="secundario" onClick={alCerrar}>Cerrar</Boton>}>
+      pie={<Boton onClick={alCerrar}>Cerrar</Boton>}>
       <p className="mb-3 text-sm text-texto-suave">
         {fila.producto} · Lote {fila.lote ?? '—'} · Saldo actual <b className="text-texto">{fila.saldo} u.</b>
         {fila.valor !== null && <> · Valor JCB {monto(fila.valor)}</>}

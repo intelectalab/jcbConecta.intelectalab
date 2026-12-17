@@ -3100,3 +3100,19 @@ SELECT palabras_clave FROM conocimiento WHERE pregunta = '¿Cómo pago o renuevo
 -- 26.1 Reversión
 -- UPDATE conocimiento SET palabras_clave = 'membresia plan pagar renovar premium business pro vencimiento'
 --   WHERE pregunta = '¿Cómo pago o renuevo mi plan?' AND palabras_clave = 'membresia plan pago pagar renovar premium business pro vencimiento';
+
+-- =====================================================================================
+-- 27. E44 Anular cotizaciones (D-25) (17/12/2026)
+--     Migración: 2026_12_24_100000_anular_cotizaciones.
+--     - cotizaciones.estado admite «Anulada»: JCB la anula, con nivel «Aprobar», solo si está Solicitada o Respondida y sin orden.
+--     - cotizaciones.motivo_anulacion y cotizaciones.anulada_por: por qué y quién. La cotización no se borra ni se edita.
+--     - Una cotización anulada no cuenta en el límite mensual del plan del comprador.
+-- =====================================================================================
+
+SELECT estado, COUNT(*) FROM cotizaciones GROUP BY estado;
+
+-- 27.1 Reversión (las anuladas vuelven a «Rechazada»)
+-- UPDATE cotizaciones SET estado = 'Rechazada' WHERE estado = 'Anulada';
+-- ALTER TABLE cotizaciones DROP FOREIGN KEY cotizaciones_anulada_por_foreign;
+-- ALTER TABLE cotizaciones DROP COLUMN anulada_por, DROP COLUMN motivo_anulacion;
+-- ALTER TABLE cotizaciones MODIFY estado enum('Solicitada','Respondida','Aceptada','Rechazada','Vencida') NOT NULL DEFAULT 'Solicitada';

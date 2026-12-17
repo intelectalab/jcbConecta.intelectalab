@@ -1,4 +1,4 @@
-import { MessageSquare, ShieldCheck } from 'lucide-react'
+import { Ban, FileDown, MessageSquare, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
@@ -11,9 +11,23 @@ import Campo from '../common/Campo'
 import Insignia from '../common/Insignia'
 import Modal from '../common/Modal'
 import ModalAceptar from './ModalAceptar'
+import ModalAnular from './ModalAnular'
 import ModalResponder from './ModalResponder'
 import { CONTRAOFERTA, COTIZACION } from '../../utils/estados'
-import Par from '../common/Par'
+
+/** Recuadro de una de las partes o de un grupo de datos, como en una cotización impresa. */
+function Bloque({ titulo, children }) {
+  return (
+    <div className="rounded-control border border-borde">
+      <div className="border-b border-borde bg-primario/5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-primario">{titulo}</div>
+      <div className="px-3 py-2 text-sm">{children}</div>
+    </div>
+  )
+}
+
+function Dato({ etiqueta, children }) {
+  return <div><dt className="text-xs text-texto-suave">{etiqueta}</dt><dd className="font-medium">{children || '—'}</dd></div>
+}
 
 function Matriz({ variantes }) {
   const colores = [...new Set(variantes.map((v) => v.color))]
@@ -61,13 +75,17 @@ function Negociacion({ q, esComprador, esFabricante, cot }) {
   )
 }
 
-/** Detalle de una cotización para el comprador, el fabricante o JCB (solo lectura). */
+/**
+ * Detalle de una cotización para el comprador, el fabricante o JCB. E45: con el formato de una cotización formal
+ * (encabezado, partes, detalle con importe, condiciones y escalas) y la opción de descargarla en PDF.
+ */
 export default function DetalleCotizacion({ cot }) {
   const q = cot.detalle
   const { usuario } = useAuth()
   const abrirChat = useAbrirChat()
   const [aceptando, setAceptando] = useState(false)
   const [respondiendo, setRespondiendo] = useState(false)
+  const [anulando, setAnulando] = useState(false)
   const navegar = useNavigate()
   // La orden se abre en el módulo que tenga el rol: Órdenes (JCB) o Mis órdenes (comprador y fabricante).
   const rutaOrdenes = useRutaModulo('ordenes', 'mis_ordenes')
@@ -78,6 +96,8 @@ export default function DetalleCotizacion({ cot }) {
 
   const pie = (
     <>
+      {q.puede_anular && <Boton variante="peligro" icono={Ban} className="mr-auto" onClick={() => setAnulando(true)}>Anular</Boton>}
+      {q.precio != null && <Boton variante="secundario" icono={FileDown} onClick={() => cot.pdf(q)}>Descargar PDF</Boton>}
       {(esComprador || esFabricante) && <Boton variante="secundario" icono={MessageSquare} onClick={() => abrirChat({ cotizacion_id: q.id })}>Chat</Boton>}
       {q.orden_id && rutaOrdenes && <Boton variante="secundario" icono={ShieldCheck} onClick={() => navegar(`${rutaOrdenes}/${q.orden_id}`)}>Ver orden</Boton>}
       {esComprador && q.estado === COTIZACION.RESPONDIDA && <>
@@ -91,32 +111,74 @@ export default function DetalleCotizacion({ cot }) {
   return (
     <Modal abierto titulo={`Cotización ${q.codigo}`} alCerrar={cot.cerrar} ancho="max-w-3xl" pie={pie}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2"><Insignia>{q.estado}</Insignia>{q.orden && <Insignia tono="exito">Orden {q.orden}</Insignia>}
-          {q.muestra && <Insignia tono="neutro">Muestra {q.muestra.codigo}: {q.muestra.estado}</Insignia>}</div>
-        <p className="text-sm"><b>{q.producto}</b> · <Par desde={q.comprador} hasta={q.fabricante} /> · {fecha(q.fecha)}</p>
-        <div className="grid grid-cols-3 gap-2 rounded-control bg-superficie-alt p-3 text-sm">
-          <div><div className="text-xs text-texto-suave">Precio unitario (sin impuesto)</div><b>{monto(q.precio)}</b></div>
-          <div><div className="text-xs text-texto-suave">Total ({q.cantidad} u.)</div><b>{monto(q.total)}</b></div>
-          <div><div className="text-xs text-texto-suave">Plazo</div><b>{q.plazo_dias ? `${q.plazo_dias} días` : '—'}</b></div>
+        {/* Encabezado del documento */}
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-primario pb-3">
+          <div>
+            <div className="text-xs font-semibold uppercase tracking-wider text-acento-fuerte">Cotización</div>
+            <div className="text-2xl font-bold text-primario">{q.codigo}</div>
+            <div className="text-xs text-texto-suave">Solicitada el {fecha(q.fecha)}{q.vence_el ? ` · válida hasta el ${fecha(q.vence_el)}` : ''}</div>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Insignia>{q.estado}</Insignia>
+            {q.orden && <Insignia tono="exito">Orden {q.orden}</Insignia>}
+            {q.muestra && <Insignia tono="neutro">Muestra {q.muestra.codigo}: {q.muestra.estado}</Insignia>}
+          </div>
         </div>
-        <p className="text-sm"><span className="text-texto-suave">Indicaciones:</span> {q.indicaciones || 'Sin indicaciones adicionales.'}</p>
-        {(q.incoterm || q.fecha_requerida) && <p className="text-sm text-texto-suave">{q.incoterm}{q.fecha_requerida ? ` · requerido para ${fecha(q.fecha_requerida)}` : ''}</p>}
-        {q.especificaciones && <p className="text-sm"><span className="text-texto-suave">Especificaciones:</span> {q.especificaciones}</p>}
-        {q.variantes.length > 0 && <section><h3 className="mb-1 text-sm font-semibold">Variantes solicitadas</h3><Matriz variantes={q.variantes} /></section>}
+
+        {q.motivo_anulacion && <p className="rounded-control bg-peligro-fondo px-3 py-2 text-sm text-peligro"><b>Anulada por JCB.</b> {q.motivo_anulacion}</p>}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Bloque titulo="Comprador"><b>{q.comprador}</b><div className="text-texto-suave">{q.ciudad}</div></Bloque>
+          <Bloque titulo="Fabricante"><b>{q.fabricante}</b><div className="text-texto-suave">Contacto a través de JCB CONECTA</div></Bloque>
+        </div>
+
+        {/* Detalle con importe */}
+        <div className="overflow-x-auto rounded-control border border-borde">
+          <table className="w-full text-sm">
+            <thead className="bg-primario text-left text-xs text-primario-texto">
+              <tr><th className="px-3 py-2 font-medium">Producto</th><th className="px-3 py-2 text-right font-medium">Cantidad</th>
+                <th className="px-3 py-2 text-right font-medium">Precio unitario</th><th className="px-3 py-2 text-right font-medium">Importe</th></tr>
+            </thead>
+            <tbody>
+              <tr><td className="px-3 py-2">{q.producto}</td><td className="px-3 py-2 text-right">{q.cantidad.toLocaleString('es-PE')} u.</td>
+                <td className="px-3 py-2 text-right">{monto(q.precio)}</td><td className="px-3 py-2 text-right">{monto(q.total)}</td></tr>
+              <tr className="border-t border-borde bg-primario/5 font-semibold"><td className="px-3 py-2" colSpan={3}>Total (sin impuestos)</td><td className="px-3 py-2 text-right text-primario">{monto(q.total)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <Bloque titulo="Condiciones">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+            <Dato etiqueta="Plazo de producción">{q.plazo_dias ? `${q.plazo_dias} días` : null}</Dato>
+            <Dato etiqueta="Validez">{q.validez_dias ? `${q.validez_dias} días` : null}</Dato>
+            <Dato etiqueta="Condición de pago">{q.condicion_pago}</Dato>
+            <Dato etiqueta="Incoterm">{q.incoterm}</Dato>
+            <Dato etiqueta="Fecha requerida">{q.fecha_requerida ? fecha(q.fecha_requerida) : null}</Dato>
+            <Dato etiqueta="Pedido mínimo">{q.pedido_minimo ? `${q.pedido_minimo} u.` : null}</Dato>
+          </dl>
+        </Bloque>
+
         {q.escalas.length > 0 && (
-          <section>
-            <h3 className="mb-1 text-sm font-semibold">Escalas de precio</h3>
-            <table className="text-sm"><thead><tr><th className="py-1 pr-6 text-left font-medium">Cantidad</th><th className="py-1 pr-6 text-left font-medium">Precio unitario</th></tr></thead>
-              <tbody>{q.escalas.map((e) => <tr key={e.desde} className={`border-t border-borde ${e === vigente ? 'font-semibold' : ''}`}><td className="py-1 pr-6">Desde {e.desde} u.</td><td className="py-1">{monto(e.precio)}{e === vigente ? ' (vigente)' : ''}</td></tr>)}</tbody>
+          <Bloque titulo="Escalas de precio">
+            <table className="w-full text-sm"><thead><tr className="text-left text-xs text-texto-suave"><th className="py-1 font-medium">Cantidad</th><th className="py-1 text-right font-medium">Precio unitario</th></tr></thead>
+              <tbody>{q.escalas.map((e) => <tr key={e.desde} className={`border-t border-borde ${e === vigente ? 'font-semibold text-primario' : ''}`}><td className="py-1">Desde {e.desde} u.{e === vigente ? ' · vigente para esta cantidad' : ''}</td><td className="py-1 text-right">{monto(e.precio)}</td></tr>)}</tbody>
             </table>
-            <p className="mt-1 text-xs text-texto-suave">Validez {q.validez_dias} días (hasta {fecha(q.vence_el)}) · {q.condicion_pago}</p>
-          </section>
+          </Bloque>
         )}
+
+        {q.variantes.length > 0 && <Bloque titulo="Tallas y colores solicitados"><Matriz variantes={q.variantes} /></Bloque>}
+
+        <Bloque titulo="Indicaciones del comprador">
+          <p>{q.indicaciones || 'Sin indicaciones adicionales.'}</p>
+          {q.especificaciones && <p className="mt-1"><span className="text-texto-suave">Especificaciones:</span> {q.especificaciones}</p>}
+        </Bloque>
+
         {q.motivo_no_aceptable && q.estado === COTIZACION.RESPONDIDA && <p className="text-sm text-aviso">{q.motivo_no_aceptable}</p>}
         <Negociacion q={q} esComprador={esComprador} esFabricante={esFabricante} cot={cot} />
       </div>
       {aceptando && <ModalAceptar cotizacion={q} alCerrar={() => setAceptando(false)} alAceptar={async (id, m) => { if (await cot.aceptar(id, m)) setAceptando(false) }} />}
       {respondiendo && <ModalResponder cotizacion={q} alCerrar={() => setRespondiendo(false)} alResponder={cot.responder} />}
+      {anulando && <ModalAnular cotizacion={q} alCerrar={() => setAnulando(false)} alAnular={cot.anular} />}
     </Modal>
   )
 }

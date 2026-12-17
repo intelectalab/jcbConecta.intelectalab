@@ -62,7 +62,7 @@ class _PantallaCotizacionesState extends ConsumerState<PantallaCotizaciones> {
           Tarjeta(clave: 'por_decidir', etiqueta: 'Por decidir', icono: Icons.mark_chat_read_outlined, detalle: 'El fabricante ya respondió: acepta o rechaza', prueba: (q) => q.porDecidir),
           Tarjeta(clave: 'esperando', etiqueta: 'Esperando al fabricante', icono: Icons.schedule, detalle: 'Sin respuesta o con tu contraoferta', prueba: (q) => q.esperandoFabricante),
           Tarjeta(clave: 'aceptadas', etiqueta: 'Aceptadas', icono: Icons.check_circle_outline, detalle: 'Ya son una orden', prueba: (q) => q.estado == EstadoCotizacion.aceptada),
-          Tarjeta(clave: 'cerradas', etiqueta: 'Rechazadas o vencidas', icono: Icons.cancel_outlined, detalle: 'Sin orden', prueba: (q) => q.cerrada),
+          Tarjeta(clave: 'cerradas', etiqueta: 'Cerradas', icono: Icons.cancel_outlined, detalle: 'Rechazadas, vencidas o anuladas', prueba: (q) => q.cerrada),
         ],
         texto: (q) => [q.codigo, q.fabricante, q.producto, q.orden],
       );
@@ -285,6 +285,11 @@ class _Detalle extends ConsumerWidget {
             ),
           Text('Validez ${q.validezDias ?? '—'} días (hasta ${fecha(q.venceEl)}) · ${q.condicionPago ?? ''}', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
         ],
+        if (q.motivoAnulacion != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('Anulada por JCB. ${q.motivoAnulacion}', style: const TextStyle(color: Colores.peligro)),
+          ),
         if (q.motivoNoAceptable != null && porDecidir)
           Padding(
             padding: const EdgeInsets.only(top: 12),

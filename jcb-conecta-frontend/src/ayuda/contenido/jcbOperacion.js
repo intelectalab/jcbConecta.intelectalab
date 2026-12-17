@@ -60,7 +60,7 @@ export default {
   },
 
   cotizaciones: {
-    proposito: 'Te permite seguir todas las cotizaciones entre compradores y fabricantes, desde la solicitud hasta la orden. Es una vista de consulta: las partes son quienes cotizan, negocian y aceptan.',
+    proposito: 'Te permite seguir todas las cotizaciones entre compradores y fabricantes, desde la solicitud hasta la orden. Las partes cotizan, negocian y aceptan; JCB revisa, descarga el PDF y, con nivel «Aprobar», anula las que aún no son orden.',
     tareas: [
       {
         titulo: 'Revisar las cotizaciones de un estado',
@@ -73,10 +73,27 @@ export default {
       {
         titulo: 'Ver el detalle de una cotización',
         pasos: [
-          'Pulsa el número de la cotización.',
+          'Pulsa la fila o el botón del ojo en «Acciones».',
           'Revisa precio, total, plazo, variantes y escalas de precio.',
           'Consulta la validez de la oferta y la condición de pago.',
           'Pulsa «Ver orden» si la cotización ya fue aceptada.',
+        ],
+      },
+      {
+        titulo: 'Descargar una cotización en PDF',
+        pasos: [
+          'Busca la cotización: debe tener precio (respondida, aceptada, rechazada o vencida).',
+          'Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle.',
+          'Abre el archivo descargado: tiene el formato de una cotización, con partes, detalle, condiciones y escalas.',
+        ],
+      },
+      {
+        titulo: 'Anular una cotización',
+        pasos: [
+          'Busca una cotización «Solicitada» o «Respondida» que aún no sea orden.',
+          'Pulsa el botón rojo en «Acciones», o «Anular» dentro del detalle.',
+          'Escribe el motivo (al menos 5 caracteres).',
+          'Pulsa «Anular cotización»: el comprador y el fabricante reciben un aviso con el motivo.',
         ],
       },
       {
@@ -91,7 +108,15 @@ export default {
     preguntas: [
       {
         pregunta: '¿Puedo responder o aceptar una cotización desde aquí?',
-        respuesta: 'No. El fabricante responde con sus precios y el comprador acepta, rechaza o envía una contraoferta. JCB solo hace el seguimiento.',
+        respuesta: 'No. El fabricante responde con sus precios y el comprador acepta, rechaza o envía una contraoferta. JCB hace el seguimiento y puede anularla.',
+      },
+      {
+        pregunta: '¿Por qué no hay «Editar» ni «Eliminar»?',
+        respuesta: 'El precio y el plazo los pone el fabricante y quedan como los ofreció. En lugar de borrar, JCB anula: la cotización queda «Anulada» en el historial con el motivo y quién la anuló, y no cuenta en el límite mensual del comprador. Una cotización que ya es orden no se anula.',
+      },
+      {
+        pregunta: '¿Por qué no veo el botón para anular?',
+        respuesta: 'Aparece solo si tu rol tiene nivel «Aprobar» en Cotizaciones y la cotización está «Solicitada» o «Respondida» sin orden.',
       },
       {
         pregunta: '¿Cuándo una cotización pasa a «Vencida»?',

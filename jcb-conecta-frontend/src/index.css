@@ -47,6 +47,8 @@
 html, body, #root { height: 100%; }
 body { background: var(--color-fondo); color: var(--color-texto); font-family: var(--font-sans); }
 :focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+/* E46: Tailwind 4 deja la flecha en los botones; todo lo que se puede pulsar muestra la mano. */
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], select:not(:disabled) { cursor: pointer; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario); }
 ::selection { background: color-mix(in srgb, var(--color-acento) 35%, transparent); }
 

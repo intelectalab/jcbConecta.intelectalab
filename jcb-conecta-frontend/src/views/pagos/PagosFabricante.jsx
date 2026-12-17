@@ -157,7 +157,7 @@ function ModalOrden({ id, p, alCerrar, alRechazar }) {
 
   return (
     <Modal abierto ancho="max-w-3xl" titulo={`Pagos al fabricante · ${d?.codigo ?? ''}`} alCerrar={alCerrar}
-      pie={<Boton variante="secundario" onClick={alCerrar}>Cerrar</Boton>}>
+      pie={<Boton onClick={alCerrar}>Cerrar</Boton>}>
       {!d ? <Cargando /> : (
         <div className="flex flex-col gap-4">
           <div className="text-sm">{d.fabricante} · {d.modalidad_nombre} · {d.etapa}</div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import * as api from '../services/cotizaciones'
+import { descargarArchivo } from '../services/archivos'
 import { erroresCampos, mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
@@ -37,6 +38,17 @@ export default function useCotizaciones() {
     rechazar: seguro((id) => accion(() => api.rechazarCotizacion(id), id, true)),
     contraofertar: (id, precio, comentario) => accion(() => api.enviarContraoferta(id, precio, comentario), id),
     resolverContraoferta: seguro((id, aceptar) => accion(() => api.resolverContraoferta(id, aceptar), id)),
+    // E45: la cotización en PDF, con el formato de una cotización formal.
+    pdf: seguro((q) => descargarArchivo(`/cotizaciones/${q.id}/pdf`, `Cotizacion ${q.codigo}.pdf`)),
+    // E44: anular (JCB). Relanza el error para que la ventana muestre el del motivo.
+    anular: async (id, motivo) => {
+      const r = await api.anularCotizacion(id, motivo)
+      toast.success(r.message)
+      await lista.recargar()
+      if (detalle?.id === id) await abrir(id)
+      return r
+    },
+    puedeAnular: Boolean(lista.datos?.puede_anular),
   }
 }
 

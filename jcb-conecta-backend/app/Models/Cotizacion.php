@@ -19,7 +19,9 @@ class Cotizacion extends Model
     public const ACEPTADA = 'Aceptada';
     public const RECHAZADA = 'Rechazada';
     public const VENCIDA = 'Vencida';
-    public const ESTADOS = [self::SOLICITADA, self::RESPONDIDA, self::ACEPTADA, self::RECHAZADA, self::VENCIDA];
+    /** E44 (D-25): anulada por JCB antes de tener orden. */
+    public const ANULADA = 'Anulada';
+    public const ESTADOS = [self::SOLICITADA, self::RESPONDIDA, self::ACEPTADA, self::RECHAZADA, self::VENCIDA, self::ANULADA];
 
     public const INCOTERMS = ['Puesto en almacén JCB Lima', 'FOB Callao', 'CIF La Guaira'];
     public const CONDICIONES_PAGO = ['50 % anticipo · 50 % contra despacho', '70 % anticipo · 30 % contra despacho', '100 % anticipo'];
@@ -28,7 +30,7 @@ class Cotizacion extends Model
 
     protected $fillable = ['codigo', 'comprador_id', 'fabricante_id', 'producto_id', 'cantidad', 'indicaciones', 'solicita_muestra',
         'incoterm', 'fecha_requerida', 'especificaciones', 'estado', 'precio_unitario', 'precio_incluye_impuesto', 'plazo_dias',
-        'validez_dias', 'vence_el', 'condicion_pago', 'respondida_at', 'resuelta_at', 'solicitada_por', 'orden_origen_id'];
+        'validez_dias', 'vence_el', 'condicion_pago', 'respondida_at', 'resuelta_at', 'solicitada_por', 'orden_origen_id', 'motivo_anulacion', 'anulada_por'];
 
     protected array $relacionesEnCascada = ['variantes', 'escalas', 'contraoferta', 'muestra'];
 

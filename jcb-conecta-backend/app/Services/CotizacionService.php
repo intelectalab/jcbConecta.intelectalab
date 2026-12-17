@@ -48,10 +48,28 @@ class CotizacionService
         };
     }
 
-    /** Cotizaciones del comprador en el mes calendario actual (todas, incluidas rechazadas: P-24). */
+    /** Cotizaciones del comprador en el mes calendario actual (todas, incluidas rechazadas: P-24; no las que anuló JCB: D-25). */
     public function usadasEnElMes(Comprador $c): int
     {
-        return $c->hasMany(Cotizacion::class)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])->count();
+        return $c->hasMany(Cotizacion::class)->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->where('estado', '!=', Cotizacion::ANULADA)->count();
+    }
+
+    /**
+     * E44 (D-25): JCB anula una cotización que aún no es orden. No se borra ni se edita: queda en el historial con el
+     * motivo, y se avisa al comprador y al fabricante.
+     */
+    public function anular(Cotizacion $q, string $motivo, User $actor): void
+    {
+        if (! in_array($q->estado, [Cotizacion::SOLICITADA, Cotizacion::RESPONDIDA], true) || $q->orden) {
+            throw ValidationException::withMessages(['estado' => 'Solo se anulan cotizaciones solicitadas o respondidas, sin orden.']);
+        }
+        $q->update(['estado' => Cotizacion::ANULADA, 'resuelta_at' => now(), 'motivo_anulacion' => $motivo, 'anulada_por' => $actor->id]);
+        $q->contraoferta?->estado === Contraoferta::PENDIENTE && $q->contraoferta->update(['estado' => Contraoferta::RECHAZADA, 'resuelta_at' => now()]);
+        $this->bitacora->registrar("Anuló la cotización {$q->codigo}: {$motivo}", 'Cotizaciones', $q);
+        $texto = "JCB anuló la cotización {$q->codigo}. Motivo: {$motivo}";
+        $this->notificaciones->enviar($q->comprador->usuarios()->get(), null, $texto, '/mis-cotizaciones');
+        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), null, $texto, '/solicitudes');
     }
 
     /**

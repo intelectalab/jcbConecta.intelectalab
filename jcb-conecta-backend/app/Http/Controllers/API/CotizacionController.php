@@ -11,6 +11,8 @@ use App\Services\CotizacionService;
 use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -27,6 +29,8 @@ class CotizacionController extends Controller
 
         return response()->json([
             'estados' => Cotizacion::ESTADOS,
+            // E44: JCB con nivel «Aprobar» en Cotizaciones puede anular las que no tienen orden.
+            'puede_anular' => ! $request->user()->empresa() && $request->user()->nivelEn('cotizaciones') === 'aprobar',
             'cotizaciones' => $this->cotizaciones->visiblesPara($request->user())
                 ->when($request->input('estado'), fn ($q, $e) => $q->where('estado', $e))
                 ->latest('id')->get()->map(fn (Cotizacion $q) => $this->fila($q, $comprador)),
@@ -55,7 +59,41 @@ class CotizacionController extends Controller
             'validez_por_defecto' => (int) \App\Support\Reglas::valor('cotizacion_validez_dias'),
             // E22: contraoferta sugerida con el descuento configurable.
             'precio_sugerido_contraoferta' => $q->precio_unitario !== null ? round($q->precioSinImpuesto() * (1 - (float) \App\Support\Reglas::valor('contraoferta_descuento_sugerido') / 100), 2) : null,
+            // E44: motivo de la anulación de JCB y si el usuario de JCB aún puede anularla.
+            'motivo_anulacion' => $q->motivo_anulacion,
+            'puede_anular' => ! $e && $request->user()->nivelEn('cotizaciones') === 'aprobar'
+                && in_array($q->estado, [Cotizacion::SOLICITADA, Cotizacion::RESPONDIDA], true) && ! $q->orden,
         ]);
+    }
+
+    /**
+     * E45: la cotización en PDF, con el formato de una cotización formal. La descarga cada parte con lo que ve en
+     * pantalla (el comprador con orden en B ve el precio de reventa). Solo si el fabricante ya puso precio.
+     */
+    public function pdf(Request $request, int $id): Response
+    {
+        $d = $this->show($request, $id)->getData(true);
+        if ($d['precio'] === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['cotizacion' => 'La cotización aún no tiene precio: se descarga cuando el fabricante la responda.']);
+        }
+        app(\App\Services\BitacoraService::class)->registrar("Descargó la cotización {$d['codigo']} en PDF", 'Cotizaciones', Cotizacion::find($id));
+
+        return Pdf::setOption(['isFontSubsettingEnabled' => true])->loadView('pdf.cotizacion', [
+            'd' => $d, 'titulo' => 'Cotización', 'subtitulo' => $d['codigo'], 'jcb' => config('jcb.empresa'), 'emitido' => now(),
+        ])->setPaper('a4')->download("Cotizacion {$d['codigo']}.pdf");
+    }
+
+    /** E44 (D-25): JCB anula una cotización sin orden, con motivo. */
+    public function anular(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->empresa()) {
+            throw new AccessDeniedHttpException('Solo JCB puede anular una cotización.');
+        }
+        $q = $this->propia($request, $id);
+        $d = $request->validate(['motivo' => ['required', 'string', 'min:5', 'max:500']], [], ['motivo' => 'motivo']);
+        $this->cotizaciones->anular($q, trim($d['motivo']), $request->user());
+
+        return response()->json(['message' => "Cotización {$q->codigo} anulada."]);
     }
 
     /** Uso del límite mensual del plan del comprador (para avisar antes de cotizar). */

@@ -13,7 +13,7 @@ Los documentos listos para enviar o subir. Se generan desde `fuentes/`; no se ed
 | Manual de uso | `MANUAL_DE_USO.pdf` | Usuarios de JCB, compradores y fabricantes, con capturas por pantalla. |
 | Guía de instalación | `GUIA_DE_INSTALACION.pdf` | Quien instala o actualiza el sistema: local, servidor, actualización, respaldos y problemas frecuentes. |
 | Script de base de datos para Workbench | `ACTUALIZACION_BD_WORKBENCH.sql` | Crea o completa la base sin Laravel. Repetible: se puede ejecutar varias veces. |
-| Detalle de cambios de base de datos | `DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql` | Cada cambio de la base, por entrega (secciones 1 a 20). |
+| Detalle de cambios de base de datos | `DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql` | Cada cambio de la base, por entrega (secciones 1 a 27). |
 
 Los dos `.sql` de `entregables/` son copias. Los originales, que son los que se mantienen, están en la raíz de `docs/`.
 
@@ -62,6 +62,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | F2-4 Exportación: consolidados, documentos y seguimiento | `cambios/CAMBIOS_F2_4.md` | `capturas/f2-4` |
 | F2-5 Membresías y publicidad: cobros con voucher, cupones y espacios | `cambios/CAMBIOS_F2_5.md` | `capturas/f2-5` |
 | F2-6 Atención y comunicación: asistente, WhatsApp e indicadores | `cambios/CAMBIOS_F2_6.md` | `capturas/f2-6` |
+| Actualización web (E44 a E50): acciones y PDF de cotizaciones, botones, ventanas, ficha del producto y visor | `cambios/CAMBIOS_ACTUALIZACION_WEB.md` | `capturas/actualizacion-web` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

@@ -186,6 +186,56 @@ class MotorComercialTest extends TestCase
         $this->postJson("/api/cotizaciones/{$q2->id}/aceptar", ['modalidad' => 'A'])->assertStatus(422);
     }
 
+    public function test_e44_jcb_anula_con_motivo_solo_sin_orden_y_no_cuenta_en_el_limite(): void
+    {
+        $q = $this->solicitar();
+        $this->assertSame(1, app(\App\Services\CotizacionService::class)->usadasEnElMes($this->comp));
+
+        // Las empresas no anulan; la comercial (nivel editar) tampoco: hace falta «Aprobar».
+        $this->comoComprador();
+        $this->postJson("/api/cotizaciones/{$q->id}/anular", ['motivo' => 'Ya no la necesito'])->assertStatus(403);
+        $this->actuarComo('comercial');
+        $this->postJson("/api/cotizaciones/{$q->id}/anular", ['motivo' => 'Duplicada por error'])->assertStatus(403);
+
+        $this->actuarComo();
+        $this->getJson("/api/cotizaciones/{$q->id}")->assertJsonPath('puede_anular', true);
+        $this->postJson("/api/cotizaciones/{$q->id}/anular", ['motivo' => 'x'])->assertStatus(422);
+        $this->postJson("/api/cotizaciones/{$q->id}/anular", ['motivo' => 'Duplicada por error'])->assertOk();
+        $q->refresh();
+        $this->assertSame(Cotizacion::ANULADA, $q->estado);
+        $this->assertSame('Duplicada por error', $q->motivo_anulacion);
+        $this->assertSame(0, app(\App\Services\CotizacionService::class)->usadasEnElMes($this->comp));
+        $this->getJson("/api/cotizaciones/{$q->id}")->assertJsonPath('puede_anular', false)->assertJsonPath('motivo_anulacion', 'Duplicada por error');
+        $this->postJson("/api/cotizaciones/{$q->id}/anular", ['motivo' => 'Otra vez'])->assertStatus(422);
+
+        // Con orden ya no se anula.
+        $q2 = $this->solicitar();
+        $this->responder($q2);
+        $this->comoComprador();
+        $this->postJson("/api/cotizaciones/{$q2->id}/aceptar", ['modalidad' => 'A'])->assertOk();
+        $this->actuarComo();
+        $this->postJson("/api/cotizaciones/{$q2->id}/anular", ['motivo' => 'Duplicada por error'])->assertStatus(422);
+    }
+
+    public function test_e45_cotizacion_en_pdf_para_cada_parte_cuando_tiene_precio(): void
+    {
+        $q = $this->solicitar();
+        $this->getJson("/api/cotizaciones/{$q->id}/pdf")->assertStatus(422);
+        $this->responder($q);
+
+        foreach (['comprador' => fn () => $this->comoComprador(), 'fabricante' => fn () => $this->comoFabricante(), 'jcb' => fn () => $this->actuarComo()] as $parte => $como) {
+            $como();
+            $r = $this->get("/api/cotizaciones/{$q->id}/pdf")->assertOk();
+            $this->assertSame('application/pdf', $r->headers->get('content-type'), $parte);
+            $this->assertStringStartsWith('%PDF', $r->getContent());
+        }
+
+        // Otro fabricante no la descarga.
+        $otro = Fabricante::create(['razon_social' => 'Otro', 'rubro' => 'x', 'plan_id' => Plan::inicial('fabricante')->id, 'estado' => Fabricante::APROBADO, 'fecha_alta' => today()]);
+        Sanctum::actingAs($this->crearUsuario('fabricante', ['fabricante_id' => $otro->id]), ['acceso']);
+        $this->getJson("/api/cotizaciones/{$q->id}/pdf")->assertStatus(404);
+    }
+
     public function test_cada_parte_solo_ve_y_actua_sobre_lo_suyo(): void
     {
         $q = $this->solicitar();

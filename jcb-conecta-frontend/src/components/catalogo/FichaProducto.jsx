@@ -49,14 +49,9 @@ export default function FichaProducto({ id, admin = false, alCerrar, esComprador
     <Modal abierto={Boolean(id)} titulo={f?.nombre ?? 'Producto'} alCerrar={alCerrar} ancho="max-w-4xl" pie={pie?.(f)}>
       {!f ? <Cargando /> : (
         <div className="flex flex-col gap-5">
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-3">
-              <Galeria imagenes={f.imagenes} nombre={f.nombre} />
-              {f.video ? (
-                <video src={f.video.url} controls preload="metadata" className="w-full rounded-tarjeta bg-black" aria-label={`Video de ${f.nombre}`} />
-              ) : <p className="text-sm text-texto-suave">Este producto no tiene video.</p>}
-              <p className="text-xs text-texto-suave">Duración máxima del video en el plan {f.plan_fabricante}: {duracion(f.video_max_plan)}</p>
-            </div>
+          {/* E48: galería e información lado a lado y alineadas arriba; el video va debajo, a todo el ancho. */}
+          <div className="grid items-start gap-5 md:grid-cols-2">
+            <Galeria imagenes={f.imagenes} nombre={f.nombre} />
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2"><Insignia tono="neutro">{f.categoria}</Insignia>{f.estado !== PRODUCTO.PUBLICADO && <Insignia>{f.estado}</Insignia>}</div>
@@ -78,6 +73,14 @@ export default function FichaProducto({ id, admin = false, alCerrar, esComprador
               </div>
             </div>
           </div>
+
+          <section>
+            <h3 className="mb-2 text-sm font-semibold">Video del producto</h3>
+            {f.video ? (
+              <video src={f.video.url} controls preload="metadata" className="aspect-video max-h-80 w-full rounded-tarjeta bg-black object-contain" aria-label={`Video de ${f.nombre}`} />
+            ) : <p className="text-sm text-texto-suave">Este producto no tiene video.</p>}
+            <p className="mt-1 text-xs text-texto-suave">Duración máxima del video en el plan {f.plan_fabricante}: {duracion(f.video_max_plan)}</p>
+          </section>
 
           {f.variantes && (
             <section>

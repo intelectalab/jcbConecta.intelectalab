@@ -18,7 +18,7 @@ const TARJETAS = [
   { clave: 'por_decidir', prueba: (q) => q.estado === COTIZACION.RESPONDIDA && !q.contraoferta_pendiente },
   { clave: 'esperando', prueba: (q) => q.estado === COTIZACION.SOLICITADA || (q.estado === COTIZACION.RESPONDIDA && q.contraoferta_pendiente) },
   { clave: 'aceptadas', prueba: (q) => q.estado === COTIZACION.ACEPTADA },
-  { clave: 'cerradas', prueba: (q) => q.estado === COTIZACION.RECHAZADA || q.estado === COTIZACION.VENCIDA },
+  { clave: 'cerradas', prueba: (q) => [COTIZACION.RECHAZADA, COTIZACION.VENCIDA, COTIZACION.ANULADA].includes(q.estado) },
 ]
 const TEXTO = (q) => [q.codigo, q.fabricante, q.producto, q.orden]
 
@@ -46,10 +46,10 @@ export default function MisCotizaciones() {
             <TarjetaIndicador etiqueta="Por decidir" icono={MessageSquareReply} detalle="El fabricante ya respondió: acepta o rechaza" {...tarjeta('por_decidir')} />
             <TarjetaIndicador etiqueta="Esperando al fabricante" icono={Clock} detalle="Sin respuesta o con tu contraoferta" {...tarjeta('esperando')} />
             <TarjetaIndicador etiqueta="Aceptadas" icono={CheckCircle2} detalle="Ya son una orden" {...tarjeta('aceptadas')} />
-            <TarjetaIndicador etiqueta="Rechazadas o vencidas" icono={XCircle} detalle="Sin orden" {...tarjeta('cerradas')} />
+            <TarjetaIndicador etiqueta="Rechazadas, vencidas o anuladas" icono={XCircle} detalle="Sin orden" {...tarjeta('cerradas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar cotización, producto u orden" />
-          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="comprador" alAbrir={cot.abrir}
+          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="comprador" alAbrir={cot.abrir} alPdf={cot.pdf}
             vacio={f.activos ? 'Ninguna cotización coincide con los filtros.' : 'Aún no solicitaste cotizaciones. Elige un producto en el catálogo.'} />
         </>
       )}

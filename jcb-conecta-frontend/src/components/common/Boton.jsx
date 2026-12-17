@@ -2,7 +2,8 @@ import { Loader2 } from 'lucide-react'
 
 const VARIANTES = {
   primario: 'bg-primario text-primario-texto hover:bg-primario-hover border-transparent',
-  secundario: 'bg-superficie text-texto border-borde hover:bg-superficie-alt',
+  // E47: el secundario lleva un tono del color principal para no verse blanco.
+  secundario: 'bg-primario/8 text-primario border-primario/15 hover:bg-primario/15 hover:border-primario/25',
   peligro: 'bg-peligro text-white border-transparent hover:opacity-90',
   fantasma: 'bg-transparent text-texto border-transparent hover:bg-superficie-alt',
 }

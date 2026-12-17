@@ -96,7 +96,7 @@ function ModalCadena({ o, puedeEditar, t, alCerrar }) {
   const editable = puedeEditar && !o.cancelada
   const hecho = (n) => o.pasos[n - 1].hecho
   return (
-    <Modal abierto ancho="max-w-2xl" titulo={`Cadena de trading · ${o.codigo}`} alCerrar={alCerrar} pie={<Boton variante="secundario" onClick={alCerrar}>Cerrar</Boton>}>
+    <Modal abierto ancho="max-w-2xl" titulo={`Cadena de trading · ${o.codigo}`} alCerrar={alCerrar} pie={<Boton onClick={alCerrar}>Cerrar</Boton>}>
       <div className="flex flex-col gap-4 text-sm">
         <p>{o.fabricante} vende a JCB por <b>{monto(o.costo)}</b>; JCB vende a {o.comprador} por <b>{monto(o.venta)}</b>. Margen {monto(o.margen)} ({o.margen_pct}%).</p>
         {o.cancelada && <p className="rounded-control bg-superficie-alt p-2">La orden está cancelada: la cadena no avanza.</p>}

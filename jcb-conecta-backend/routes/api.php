@@ -262,6 +262,8 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->grou
         Route::get('uso', [CotizacionController::class, 'uso'])->name('uso');
         Route::post('/', [CotizacionController::class, 'store'])->name('store');
         Route::get('{id}', [CotizacionController::class, 'show'])->name('show');
+        Route::get('{id}/pdf', [CotizacionController::class, 'pdf'])->name('pdf');
+        Route::post('{id}/anular', [CotizacionController::class, 'anular'])->name('anular');
         Route::post('{id}/responder', [CotizacionController::class, 'responder'])->name('responder');
         Route::post('{id}/rechazar', [CotizacionController::class, 'rechazar'])->name('rechazar');
         Route::post('{id}/contraoferta', [CotizacionController::class, 'contraoferta'])->name('contraoferta');

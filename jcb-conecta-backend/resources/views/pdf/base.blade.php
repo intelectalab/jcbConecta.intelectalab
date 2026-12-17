@@ -44,8 +44,12 @@
 @yield('contenido')
 
 <div class="pie">
-    Documento generado por la plataforma JCB CONECTA. La operación está protegida por TRADE PROTECT: el anticipo se aplica a esta orden
-    y se libera por hitos. Las comunicaciones entre las partes se realizan dentro de la plataforma.
+    @hasSection('pie')
+        @yield('pie')
+    @else
+        Documento generado por la plataforma JCB CONECTA. La operación está protegida por TRADE PROTECT: el anticipo se aplica a esta orden
+        y se libera por hitos. Las comunicaciones entre las partes se realizan dentro de la plataforma.
+    @endif
 </div>
 </body>
 </html>

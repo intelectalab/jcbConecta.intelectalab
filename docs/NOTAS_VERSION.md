@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## Actualización web E44 a E50 (17/12/2026) - sin publicar
+
+### Qué incluye
+- **Cotizaciones:** columna «Acciones» con Ver, Descargar PDF y Anular (JCB con nivel «Aprobar»); la fila entera abre el detalle. El detalle tiene formato de cotización y se descarga en PDF (JCB, comprador y fabricante). En lugar de editar o eliminar, JCB anula con motivo (D-25).
+- **En toda la web:** cursor de mano sobre lo que se puede pulsar; botones secundarios con color; ventanas con cabecera azul noche.
+- **Catálogo:** la ficha del producto ordenada (galería e información lado a lado, video debajo).
+- **Documentos:** el visor muestra el nombre del archivo. Los PDF de prueba que no eran PDF válidos se reemplazan por uno legible.
+- **App Android:** reconoce el estado «Anulada» y muestra el motivo.
+- Base de datos: estado «Anulada» y dos columnas en cotizaciones (SQL cambio 019).
+
+Detalle: `docs/cambios/CAMBIOS_ACTUALIZACION_WEB.md`.
+
 ## Correcciones E37 a E43 (13/12/2026) - sin publicar
 
 ### Qué incluye

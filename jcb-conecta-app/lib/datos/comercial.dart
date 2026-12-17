@@ -12,6 +12,7 @@ class EstadoCotizacion {
   static const aceptada = 'Aceptada';
   static const rechazada = 'Rechazada';
   static const vencida = 'Vencida';
+  static const anulada = 'Anulada'; // E44: JCB la anuló antes de ser orden.
 }
 
 class EstadoMuestra {
@@ -346,6 +347,7 @@ class Cotizacion {
     this.escalas = const [],
     this.contraoferta,
     this.motivoNoAceptable,
+    this.motivoAnulacion,
     this.modalidades = const {},
     this.precioSugeridoContraoferta,
     this.pedidoMinimo,
@@ -391,6 +393,7 @@ class Cotizacion {
           ? Contraoferta(precio: _num(c['precio']) ?? 0, estado: c['estado'] as String? ?? '', comentario: c['comentario'] as String?)
           : null,
       motivoNoAceptable: j['motivo_no_aceptable'] as String?,
+      motivoAnulacion: j['motivo_anulacion'] as String?,
       modalidades: mods is Map
           ? mods.map((k, v) => MapEntry(k.toString(), Modalidad(
                 porcentaje: _num((v as Map)['porcentaje']),
@@ -436,6 +439,9 @@ class Cotizacion {
   final List<Escala> escalas;
   final Contraoferta? contraoferta;
   final String? motivoNoAceptable;
+
+  /// E44: por qué JCB la anuló.
+  final String? motivoAnulacion;
   final Map<String, Modalidad> modalidades; // 'A' intermediación, 'B' trading
   final num? precioSugeridoContraoferta;
   final int? pedidoMinimo;
@@ -447,7 +453,7 @@ class Cotizacion {
   /// El fabricante ya respondió y la decisión es del comprador.
   bool get porDecidir => estado == EstadoCotizacion.respondida && !contraofertaPendiente;
   bool get esperandoFabricante => estado == EstadoCotizacion.solicitada || (estado == EstadoCotizacion.respondida && contraofertaPendiente);
-  bool get cerrada => estado == EstadoCotizacion.rechazada || estado == EstadoCotizacion.vencida;
+  bool get cerrada => estado == EstadoCotizacion.rechazada || estado == EstadoCotizacion.vencida || estado == EstadoCotizacion.anulada;
 
   /// Para el fabricante: el comprador propuso otro precio y falta resolverlo.
   bool get contraofertaPorResolver => estado == EstadoCotizacion.respondida && contraofertaPendiente;
