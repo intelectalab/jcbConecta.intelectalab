@@ -92,6 +92,11 @@ mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 - **Firma:** es la de desarrollo del equipo local. Con la firma definitiva para Google Play (APP-8), quien tenga esta versión deberá desinstalarla antes de instalar la nueva.
 - **Para actualizarla:** en `jcb-conecta-app`, `flutter build apk --release --target-platform android-arm,android-arm64` y copiar `build/app/outputs/flutter-apk/app-release.apk` al servidor con el mismo nombre.
 
+## Caché de la web (E51, corregido el 22/12/2026)
+- **Problema:** `index.html` se entregaba sin `Cache-Control`. El navegador podía mostrar una copia guardada: la versión anterior después de publicar, o la pantalla «La página no existe» en un enlace creado después.
+- **Corrección:** en `/etc/nginx/sites-available/conecta-peru.conf`, `location /` envía `Cache-Control: no-cache` y repite las cabeceras de seguridad, porque nginx no las hereda si el bloque agrega las suyas. Los archivos de `/assets/` siguen en caché un año: su nombre cambia en cada compilación. Copia anterior: `/root/conecta-peru.conf.2026-12-22-1612.bak`.
+- **Verificado:** las páginas responden 200 con `no-cache` y las cabeceras de seguridad; sin cambios responden 304; `/up`, `/.env` (403) y la descarga de la app siguen igual.
+
 ## Diseño de marca
 El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
 

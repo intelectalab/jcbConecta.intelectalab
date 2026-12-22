@@ -1,5 +1,9 @@
 # JCB CONECTA - Notas de versión
 
+## Corrección E51 (22/12/2026)
+
+- La web ya no muestra una versión anterior guardada en el navegador después de publicar. Es un ajuste de nginx en el servidor; detalle en `docs/DESPLIEGUE.md`.
+
 ## App Android para descargar (22/12/2026)
 
 - La app 1.0.0 se descarga desde https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk, conectada al servidor. Incluye las correcciones E37 a E43 y el estado «Anulada». Detalle en `docs/DESPLIEGUE.md`.
