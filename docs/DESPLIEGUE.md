@@ -84,6 +84,14 @@ Antes de migrar, respaldar la base:
 mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 ```
 
+## Descarga de la app Android
+- **Enlace:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk (público; para entrar hace falta una cuenta de comprador o fabricante).
+- **Archivo:** `/var/www/conecta-descargas/jcb-conecta.apk`, fuera del repositorio y de `dist`, que se rehace en cada compilación.
+- **nginx:** bloque `location ^~ /descargas/` en `/etc/nginx/sites-available/conecta-peru.conf`. Copia anterior: `/root/conecta-peru.conf.2026-12-22-1557.bak`.
+- **Publicado el 22/12/2026:** versión 1.0.0 (1), 41,9 MB, Android 7 o superior, conectada a la API del servidor. SHA-256: `fe16fa1598bd52834c7ae855aa8026d78902a033ff391709c195b42b74edb27d`.
+- **Firma:** es la de desarrollo del equipo local. Con la firma definitiva para Google Play (APP-8), quien tenga esta versión deberá desinstalarla antes de instalar la nueva.
+- **Para actualizarla:** en `jcb-conecta-app`, `flutter build apk --release --target-platform android-arm,android-arm64` y copiar `build/app/outputs/flutter-apk/app-release.apk` al servidor con el mismo nombre.
+
 ## Diseño de marca
 El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
 
