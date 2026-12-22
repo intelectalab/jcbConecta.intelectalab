@@ -433,7 +433,7 @@ Tareas programadas: agregar al cron `* * * * * cd /ruta/jcb-conecta-backend && p
 Migraciones `2026_12_09_100000` y `2026_12_09_100100`. Documentadas en `docs/DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql`, secciones 7 y 8.
 
 ### Requisito para el servidor
-Subida de archivos de hasta 100 MB (video): en nginx `client_max_body_size 120m;` y en php-fpm `upload_max_filesize = 110M`, `post_max_size = 120M`. En local, `.claude/launch.json` inicia PHP con esos valores (el `php.ini` del equipo trae 2 MB).
+Subida de archivos de hasta 100 MB (video): en nginx `client_max_body_size 120m;` y en php-fpm `upload_max_filesize = 110M`, `post_max_size = 120M`. En local, inicie PHP con esos valores: `php -d upload_max_filesize=110M -d post_max_size=120M` (el `php.ini` del equipo trae 2 MB).
 
 ## E1 · Empresas y membresías (07/12/2026) - sin desplegar
 

@@ -304,7 +304,7 @@ copy .env.example .env
 php artisan key:generate
 php artisan migrate
 php artisan db:seed</code></pre>
-<p>En el <code>.env</code> local use <code>APP_URL=http://127.0.0.1:8000</code> y <code>FRONTEND_URL=http://localhost:5173</code>. Para poder subir videos de 100 MB, inicie PHP con límites ampliados (es lo que hace la configuración <code>backend</code> de <code>.claude/launch.json</code>):</p>
+<p>En el <code>.env</code> local use <code>APP_URL=http://127.0.0.1:8000</code> y <code>FRONTEND_URL=http://localhost:5173</code>. Para poder subir videos de 100 MB, inicie PHP con límites ampliados:</p>
 <pre><code>cd jcb-conecta-backend\public
 php -d upload_max_filesize=110M -d post_max_size=120M -d memory_limit=512M ^
   -S 127.0.0.1:8000 ..\vendor\laravel\framework\src\Illuminate\Foundation\resources\server.php</code></pre>

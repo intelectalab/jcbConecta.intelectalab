@@ -538,7 +538,7 @@ vinetas(doc, [
     '(contenedor jcb-conecta-mysql, puerto 3307).',
     'En jcb-conecta-backend: composer install, copiar .env.example a .env y completar DB_* y ADMIN_INICIAL_*, '
     'php artisan key:generate, php artisan migrate y php artisan db:seed.',
-    'Iniciar la API con PHP embebido y límites de subida de 110 MB (configuración «backend» de .claude/launch.json), porque '
+    'Iniciar la API con PHP embebido y límites de subida de 110 MB (php -d upload_max_filesize=110M -d post_max_size=120M), porque '
     'el php.ini del equipo trae 2 MB y los videos llegan a 100 MB.',
     'En jcb-conecta-frontend: npm install, copiar .env.example a .env y npm run dev (VITE_API_URL apunta a la API local).',
     'El administrador inicial ingresa con los datos de ADMIN_INICIAL_* y configura su verificación en dos pasos.',
