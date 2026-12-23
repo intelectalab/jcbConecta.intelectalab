@@ -3140,3 +3140,19 @@ SELECT clave, nombre, obligatorio_registro, orden FROM tipos_documento WHERE apl
 -- ALTER TABLE fabricantes DROP COLUMN banco, DROP COLUMN cuenta_titular, DROP COLUMN cuenta_numero, DROP COLUMN cuenta_cci,
 --   DROP COLUMN cuenta_detracciones, DROP COLUMN cuenta_moneda, DROP COLUMN contacto_cargo;
 -- ALTER TABLE compradores DROP COLUMN contacto_cargo;
+
+-- =====================================================================================
+-- 29. V5: ver como otro usuario (D-29) (23/12/2026)
+--     Migración: 2026_12_27_100000_ver_como_otro_usuario_v5.
+--     - personal_access_tokens.visto_por: administrador que mira la plataforma como el dueño del token. NULL en una
+--       sesión normal. Con valor, la API solo permite consultar y el token vence en 60 minutos.
+--     - Si se borra el usuario administrador, se borran sus vistas.
+--     V6 (menú del usuario) y V8 (tarjetas con enlaces) no cambian la base.
+-- =====================================================================================
+
+SELECT id, name, tokenable_id, visto_por, expires_at FROM personal_access_tokens WHERE visto_por IS NOT NULL;
+
+-- 29.1 Reversión (borrar primero esas vistas: sin la columna serían accesos completos)
+-- DELETE FROM personal_access_tokens WHERE visto_por IS NOT NULL;
+-- ALTER TABLE personal_access_tokens DROP FOREIGN KEY personal_access_tokens_visto_por_foreign;
+-- ALTER TABLE personal_access_tokens DROP COLUMN visto_por;

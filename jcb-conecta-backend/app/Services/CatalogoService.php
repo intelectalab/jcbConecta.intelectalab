@@ -185,6 +185,10 @@ class CatalogoService
 
     public function registrarVista(Producto $p, Comprador $c): void
     {
+        // V5: el administrador que mira como un comprador no suma visitas.
+        if (VerComoService::activo(\Illuminate\Support\Facades\Auth::user())) {
+            return;
+        }
         ProductoVista::create(['producto_id' => $p->id, 'comprador_id' => $c->id, 'fecha' => now()]);
     }
 

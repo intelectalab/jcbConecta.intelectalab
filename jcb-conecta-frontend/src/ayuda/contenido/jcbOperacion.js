@@ -4,6 +4,14 @@ export default {
     proposito: 'Muestra en una sola vista lo que requiere atención hoy, los indicadores del negocio y el rendimiento de la red de fabricantes. Desde aquí saltas a la pantalla donde se resuelve cada pendiente.',
     tareas: [
       {
+        titulo: 'Abrir el detalle de un indicador',
+        pasos: [
+          'Pulsa una tarjeta con flecha en la esquina: se abre la pantalla con esos registros.',
+          'En el embudo comercial, pulsa una etapa para ver sus cotizaciones u órdenes.',
+          'Pulsa un fabricante de la red para abrirlo en «Fabricantes».',
+        ],
+      },
+      {
         titulo: 'Atender un pendiente',
         pasos: [
           'Revisa la tarjeta «Requiere atención»; los puntos rojos son los más urgentes.',

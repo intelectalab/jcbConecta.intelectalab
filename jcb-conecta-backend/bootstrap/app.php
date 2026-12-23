@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ability' => CheckForAnyAbility::class,
             'sesion' => ControlarSesion::class,
+            'ver-como' => \App\Http\Middleware\ModoVerComo::class,
             'permiso' => VerificarPermisoRuta::class,
         ]);
     })

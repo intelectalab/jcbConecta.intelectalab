@@ -52,10 +52,10 @@ export default function Reportes() {
       {r.error ? <MensajeError mensaje={r.error} alReintentar={r.recargar} /> : !d ? <Cargando /> : (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <TarjetaIndicador etiqueta="Volumen operado" icono={Wallet} valor={monto(d.indicadores.volumen)} detalle={`${d.indicadores.ordenes} órdenes`} />
+            <TarjetaIndicador etiqueta="Volumen operado" icono={Wallet} valor={monto(d.indicadores.volumen)} detalle={`${d.indicadores.ordenes} órdenes`} a="/ordenes" />
             <TarjetaIndicador etiqueta="Ingreso JCB estimado" icono={TrendingUp} valor={monto(d.indicadores.ingreso_jcb)} detalle="Comisión + margen" />
-            <TarjetaIndicador etiqueta="Conversión cotización a orden" icono={FileText} valor={`${d.indicadores.conversion} %`} detalle={`${d.indicadores.cotizaciones} cotizaciones`} />
-            <TarjetaIndicador etiqueta="Reclamos en curso" icono={AlertTriangle} valor={d.indicadores.reclamos_en_curso} detalle={`${d.indicadores.canceladas} órdenes canceladas en el periodo`} />
+            <TarjetaIndicador etiqueta="Conversión cotización a orden" icono={FileText} valor={`${d.indicadores.conversion} %`} detalle={`${d.indicadores.cotizaciones} cotizaciones`} a="/cotizaciones" />
+            <TarjetaIndicador etiqueta="Reclamos en curso" icono={AlertTriangle} valor={d.indicadores.reclamos_en_curso} detalle={`${d.indicadores.canceladas} órdenes canceladas en el periodo`} a="/casos" />
           </div>
           <IndicadoresFase2 f={d.fase2} />
           <div className="grid gap-4 lg:grid-cols-2">

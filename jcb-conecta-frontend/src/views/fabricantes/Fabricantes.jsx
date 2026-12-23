@@ -1,7 +1,9 @@
-import { Ban, CheckCircle2, ClipboardCheck, MailQuestion, Plus } from 'lucide-react'
+import { Ban, CheckCircle2, ClipboardCheck, Eye, MailQuestion, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BarraFiltros from '../../components/common/BarraFiltros'
+import ModalVerComo from '../../components/ModalVerComo'
+import { useAuth } from '../../context/AuthContext'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import ConfirmarAccion from '../../components/common/ConfirmarAccion'
@@ -40,9 +42,16 @@ export default function Fabricantes() {
   const puedeEvaluar = secciones.some((s) => s.items.some((i) => i.clave === 'evaluacion'))
   const [invitando, setInvitando] = useState(false)
   const [confirmar, setConfirmar] = useState(null)
+  const { usuario } = useAuth()
+  const [verComo, setVerComo] = useState(null)
 
   const acciones = (x) => {
-    if (x.estado === FABRICANTE.APROBADO) return <Boton variante="secundario" tamano="sm" onClick={() => setConfirmar({ x, accion: 'suspender' })}>Suspender</Boton>
+    if (x.estado === FABRICANTE.APROBADO) return (
+      <div className="flex justify-end gap-2">
+        {usuario.puede_ver_como && <Boton variante="fantasma" tamano="sm" icono={Eye} onClick={() => setVerComo(x.razon_social)}>Ver como</Boton>}
+        <Boton variante="secundario" tamano="sm" onClick={() => setConfirmar({ x, accion: 'suspender' })}>Suspender</Boton>
+      </div>
+    )
     if (x.estado === FABRICANTE.SUSPENDIDO) return <Boton variante="secundario" tamano="sm" onClick={() => setConfirmar({ x, accion: 'reactivar' })}>Reactivar</Boton>
     if (x.estado === FABRICANTE.EN_REVISION && puedeEvaluar) return <Boton tamano="sm" onClick={() => navegar('/evaluacion-fabricantes', { state: { id: x.id } })}>Evaluar</Boton>
     return null
@@ -67,6 +76,7 @@ export default function Fabricantes() {
 
   return (
     <div>
+      {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
       <EncabezadoPagina titulo="Fabricantes" descripcion="Ingreso por invitación y aprobación de JCB. El fabricante solo publica una vez aprobado."
         acciones={<><BotonActualizar alActualizar={f.recargar} cargando={f.cargando} /><Boton icono={Plus} onClick={() => setInvitando(true)}>Invitar fabricante</Boton></>} />
       {f.error ? <MensajeError mensaje={f.error} alReintentar={f.recargar} /> : (

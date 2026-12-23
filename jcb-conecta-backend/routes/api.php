@@ -76,7 +76,11 @@ Route::middleware(['auth:sanctum', 'ability:dos-pasos', 'throttle:publica', 'per
     ->post('auth/dos-pasos', [AuthController::class, 'dosPasos'])->name('auth.dos-pasos');
 
 // Autenticadas
-Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'permiso'])->group(function () {
+Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'permiso'])->group(function () {
+    // V5: ver la plataforma como otro usuario (administrador, solo de consulta)
+    Route::get('ver-como', [\App\Http\Controllers\API\VerComoController::class, 'index'])->name('ver-como.index');
+    Route::post('ver-como/terminar', [\App\Http\Controllers\API\VerComoController::class, 'terminar'])->name('ver-como.terminar');
+    Route::post('ver-como/{usuario}', [\App\Http\Controllers\API\VerComoController::class, 'iniciar'])->whereNumber('usuario')->name('ver-como.iniciar');
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('auth/yo', [AuthController::class, 'yo'])->name('auth.yo');
     Route::get('menu', [MenuController::class, 'index'])->name('menu');

@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Pedidos de la reunión del 22/12: V5, V6 y V8 (23/12/2026) - sin publicar
+
+### Qué incluye
+- **Ver como otro usuario (V5):** el administrador ve la plataforma como un comprador, un fabricante o alguien del equipo. Solo de consulta, 60 minutos como máximo y registrado en la bitácora (D-29).
+- **Menú del usuario (V6):** al pulsar el nombre, arriba a la derecha: cuenta, ver como otro usuario, soporte y cerrar sesión.
+- **Tarjetas con enlaces (V8):** los indicadores, el embudo y la red de fabricantes abren su detalle. Íconos con color y el ícono de cada módulo junto al título.
+- Base de datos: una columna nueva (SQL cambio 021).
+
+Detalle: `docs/cambios/CAMBIOS_REUNION_22_12_V5_V8.md`.
+
 ## Pedidos de la reunión del 22/12: V1 a V4 (23/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye

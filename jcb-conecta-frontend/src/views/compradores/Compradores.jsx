@@ -1,6 +1,8 @@
-import { Ban, CalendarPlus, CheckCircle2, Clock, FileText } from 'lucide-react'
+import { Ban, CalendarPlus, CheckCircle2, Clock, Eye, FileText } from 'lucide-react'
 import { useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
+import ModalVerComo from '../../components/ModalVerComo'
+import { useAuth } from '../../context/AuthContext'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import ConfirmarAccion from '../../components/common/ConfirmarAccion'
@@ -41,6 +43,8 @@ export default function Compradores() {
   const f = useFiltrosLista(c.datos?.compradores, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
   const tarjeta = (clave) => ({ valor: c.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
   const [confirmar, setConfirmar] = useState(null)
+  const { usuario } = useAuth()
+  const [verComo, setVerComo] = useState(null)
 
   const columnas = [
     { clave: 'c', titulo: 'Comprador', render: (x) => <><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">Alta {fecha(x.fecha_alta)}</div></> },
@@ -60,6 +64,7 @@ export default function Compradores() {
         const [accion, etiqueta] = ACCION[x.estado] ?? []
         return (
           <div className="flex justify-end gap-2">
+            {usuario.puede_ver_como && x.estado === COMPRADOR.ACTIVO && <Boton variante="fantasma" tamano="sm" icono={Eye} onClick={() => setVerComo(x.razon_social)}>Ver como</Boton>}
             <Boton variante="fantasma" tamano="sm" icono={FileText} onClick={() => c.verDocumentos(x.id)}>Documentos</Boton>
             {accion && <Boton variante={accion === 'aprobar' ? 'primario' : 'secundario'} tamano="sm" onClick={() => setConfirmar({ x, accion, etiqueta })}>{etiqueta}</Boton>}
           </div>
@@ -70,6 +75,7 @@ export default function Compradores() {
 
   return (
     <div>
+      {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
       <EncabezadoPagina titulo="Compradores" descripcion="Compradores venezolanos registrados. Los nuevos ingresan en estado pendiente hasta ser aprobados."
         acciones={<BotonActualizar alActualizar={c.recargar} cargando={c.cargando} />} />
       {c.error ? <MensajeError mensaje={c.error} alReintentar={c.recargar} /> : (

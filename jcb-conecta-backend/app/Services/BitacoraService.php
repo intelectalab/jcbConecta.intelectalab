@@ -15,6 +15,11 @@ class BitacoraService
     public function registrar(string $accion, string $modulo, ?Model $entidad = null, ?User $usuario = null): Bitacora
     {
         $usuario ??= Auth::user();
+        // V5 (D-29): lo que pasa al ver como otro usuario (por ejemplo, descargar un PDF) queda a nombre de quien mira.
+        if (($t = VerComoService::activo($usuario)) && ($admin = User::find($t->visto_por))) {
+            $accion .= " (viendo como {$usuario->name})";
+            $usuario = $admin;
+        }
 
         return Bitacora::create([
             'fecha' => now(),

@@ -15,14 +15,15 @@ const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
  *  - texto: (fila) => [campos donde buscar].
  *  - tarjetaInicial: clave de la tarjeta elegida al abrir la pantalla (por ejemplo, los casos en curso).
  *    Si se llega desde otra pantalla con navigate(ruta, { state: { tarjeta } }) y esa clave existe, se abre con esa tarjeta.
+ *    Con state: { buscar } se abre con ese texto ya buscado (V8).
  *
  * Los números de cada tarjeta (conteo) se calculan sobre la lista ya filtrada por los desplegables y la búsqueda,
  * así se actualizan con cada filtro.
  */
 export default function useFiltrosLista(filas, { filtros = [], tarjetas = [], texto, tarjetaInicial = null } = {}) {
   const [valores, setValores] = useState({})
-  const [busqueda, setBusqueda] = useState('')
-  const desde = useLocation().state?.tarjeta
+  const { tarjeta: desde, buscar } = useLocation().state ?? {}
+  const [busqueda, setBusqueda] = useState(typeof buscar === 'string' ? buscar : '')
   const [tarjeta, setTarjeta] = useState(() => (tarjetas.some((t) => t.clave === desde) ? desde : tarjetaInicial))
   const lista = useMemo(() => filas ?? [], [filas])
 

@@ -4,6 +4,15 @@ export default {
     proposito: 'Aquí ves todos los fabricantes de la red, invitas a nuevos talleres, cambias su plan y suspendes o reactivas su acceso. Un fabricante solo publica productos cuando JCB lo aprueba.',
     tareas: [
       {
+        titulo: 'Ver la plataforma como un fabricante',
+        pasos: [
+          'Pulsa «Ver como» en la fila del fabricante aprobado (solo administrador).',
+          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
+          'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
+        ],
+      },
+      {
         titulo: 'Invitar a un fabricante',
         pasos: [
           'Haz clic en «Invitar fabricante».',
@@ -123,6 +132,15 @@ export default {
   compradores: {
     proposito: 'Aquí ves a los compradores registrados, revisas sus documentos, apruebas su ingreso, cambias su plan y suspendes o reactivas su cuenta.',
     tareas: [
+      {
+        titulo: 'Ver la plataforma como un comprador',
+        pasos: [
+          'Pulsa «Ver como» en la fila del comprador activo (solo administrador).',
+          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
+          'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
+        ],
+      },
       {
         titulo: 'Aprobar a un comprador nuevo',
         pasos: [
@@ -523,6 +541,15 @@ export default {
   equipo: {
     proposito: 'Aquí administras a los usuarios internos de JCB, les asignas un rol y defines en la matriz qué módulos ve cada rol y con qué nivel.',
     tareas: [
+      {
+        titulo: 'Ver la plataforma como otro usuario',
+        pasos: [
+          'Pulsa tu nombre, arriba a la derecha, y elige «Ver como otro usuario» (solo administrador).',
+          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
+          'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
+        ],
+      },
       {
         titulo: 'Agregar un usuario',
         pasos: [

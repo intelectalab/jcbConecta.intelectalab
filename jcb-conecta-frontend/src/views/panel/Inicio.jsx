@@ -138,7 +138,7 @@ function InicioFabricante({ d }) {
         <TarjetaIndicador etiqueta="Órdenes activas" icono={ShieldCheck} valor={i.ordenes_activas} detalle={`${i.ordenes} en total`} {...irA('/mis-ordenes', 'en_curso')} />
         <TarjetaIndicador etiqueta="Productos" icono={Package} valor={`${i.productos}${i.limite_productos ? ` / ${i.limite_productos}` : ''}`} detalle={`Plan ${i.plan}`} {...irA('/mis-productos')} />
         <TarjetaIndicador etiqueta="Calificación" icono={Star} valor={i.calificacion.promedio ? i.calificacion.promedio.toLocaleString('es-PE', { minimumFractionDigits: 1 }) : '—'}
-          detalle={`${i.calificacion.entregados} pedidos entregados`} />
+          detalle={`${i.calificacion.entregados} pedidos entregados`} a="/perfil-fabricante" />
       </div>
       <BannerReferidos r={d.referidos} />
       <div className="grid gap-4 lg:grid-cols-2">

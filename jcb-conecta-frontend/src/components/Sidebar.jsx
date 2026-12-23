@@ -3,6 +3,7 @@ import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react
 import { NavLink, useLocation } from 'react-router-dom'
 import { useMenu } from '../context/MenuContext'
 import Logo from './common/Logo'
+import { viendoComo } from '../utils/almacenSesion'
 import { iconoPorNombre } from '../utils/iconos'
 
 // Grupos plegados: se recuerdan en este navegador.
@@ -89,7 +90,7 @@ export default function Sidebar({ contraido, alContraer, abiertoMovil, alCerrarM
         </nav>
         <div className="border-t border-lateral-borde p-2">
           <button type="button" onClick={alSalir} className="flex w-full items-center gap-3 rounded-control px-3 py-2 text-sm hover:bg-lateral-hover hover:text-white">
-            <LogOut className="size-4" aria-hidden />{!contraido && 'Cerrar sesión'}
+            <LogOut className="size-4" aria-hidden />{!contraido && (viendoComo() ? 'Volver a mi cuenta' : 'Cerrar sesión')}
           </button>
         </div>
       </aside>

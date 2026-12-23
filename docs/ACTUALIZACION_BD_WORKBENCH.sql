@@ -4304,6 +4304,18 @@ SELECT '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3');
 
 -- =============================================================================
+-- CAMBIO 021 - V5: VER COMO OTRO USUARIO
+-- El token de una vista guarda que administrador mira (D-29).
+-- Migracion: 2026_12_27_100000_ver_como_otro_usuario_v5
+-- =============================================================================
+CALL jc_agregar_columna('personal_access_tokens', 'visto_por', 'bigint unsigned DEFAULT NULL AFTER `dispositivo`');
+CALL jc_agregar_fk('personal_access_tokens', 'personal_access_tokens_visto_por_foreign', 'FOREIGN KEY (`visto_por`) REFERENCES `users` (`id`) ON DELETE CASCADE');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_27_100000_ver_como_otro_usuario_v5', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_27_100000_ver_como_otro_usuario_v5');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -4344,7 +4356,7 @@ WHERE TABLE_SCHEMA = DATABASE()
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_cambio', 'tipos_documento',
     'tramos_exportacion', 'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 38 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 39 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 54 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 158 FROM `rol_modulo`

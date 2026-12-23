@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { leerTodas, listarNotificaciones } from '../services/notificaciones'
+import { viendoComo } from '../utils/almacenSesion'
 
 const INTERVALO_MS = 60000
 
@@ -16,6 +17,7 @@ export default function useNotificaciones() {
   }, [recargar])
 
   const marcarLeidas = useCallback(async () => {
+    if (viendoComo()) return // V5: los avisos de otro usuario no se marcan como leídos
     await leerTodas()
     await recargar()
   }, [recargar])

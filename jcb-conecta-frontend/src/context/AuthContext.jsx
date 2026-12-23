@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import * as authApi from '../services/auth'
-import { borrarToken, guardarToken, leerToken } from '../utils/almacenSesion'
+import { terminarVerComo } from '../hooks/useVerComo'
+import { borrarToken, borrarTokenVerComo, guardarToken, leerToken, viendoComo } from '../utils/almacenSesion'
 
 const AuthContext = createContext(null)
 const EVENTOS_ACTIVIDAD = ['mousemove', 'keydown', 'click', 'scroll', 'touchstart']
@@ -12,6 +13,8 @@ export function AuthProvider({ children }) {
   const ultimaActividad = useRef(0)
 
   const limpiar = useCallback((mensaje) => {
+    // V5: si lo que terminó es la vista como otro usuario, se vuelve a la sesión del administrador.
+    if (viendoComo()) { borrarTokenVerComo(); window.location.assign('/'); return }
     borrarToken()
     setUsuario(null)
     if (mensaje) toast.error(mensaje, { id: 'sesion' })
@@ -20,8 +23,8 @@ export function AuthProvider({ children }) {
   // Recuperar la sesión guardada al abrir la aplicación.
   useEffect(() => {
     if (!leerToken()) return
-    authApi.yo().then(setUsuario).catch(() => borrarToken()).finally(() => setCargando(false))
-  }, [])
+    authApi.yo().then(setUsuario).catch(() => { if (viendoComo()) limpiar(); else borrarToken() }).finally(() => setCargando(false))
+  }, [limpiar])
 
   // El interceptor de axios avisa cuando la API responde 401.
   useEffect(() => {
@@ -69,6 +72,7 @@ export function AuthProvider({ children }) {
   }, [completarIngreso])
 
   const salir = useCallback(async () => {
+    if (viendoComo()) { await terminarVerComo(); return }
     try { await authApi.salir() } catch { /* la sesión puede haber vencido */ }
     limpiar()
   }, [limpiar])

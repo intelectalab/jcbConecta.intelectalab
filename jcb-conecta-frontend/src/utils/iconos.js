@@ -1,12 +1,12 @@
 import {
-  BadgeCheck, Banknote, BarChart3, Bot, Boxes, CalendarRange, Circle, ClipboardCheck, Crown, Factory, FileText, Gift, Handshake, Heart, Home,
+  ArrowRightLeft, BadgeCheck, Banknote, BarChart3, Bot, Boxes, CalendarRange, Circle, ClipboardCheck, Crown, Factory, FileText, Gift, Handshake, Heart, Home,
   LayoutDashboard, LifeBuoy, MapPinned, Megaphone, MessageCircle, MessageSquare, MessageSquareWarning, Package, PackageCheck, PackageOpen, Receipt, ScrollText,
   Settings, ShieldCheck, Ship, Star, Trash2, Truck, UserCog, Users, UsersRound, Wallet, Warehouse,
 } from 'lucide-react'
 
 /** Iconos del menú por nombre (columna modulos.icono). Cada entrega agrega los suyos. */
 const ICONOS = {
-  BadgeCheck, Banknote, BarChart3, Bot, Boxes, CalendarRange, ClipboardCheck, Crown, Factory, FileText, Gift, Handshake, Heart, Home,
+  ArrowRightLeft, BadgeCheck, Banknote, BarChart3, Bot, Boxes, CalendarRange, ClipboardCheck, Crown, Factory, FileText, Gift, Handshake, Heart, Home,
   LayoutDashboard, LifeBuoy, MapPinned, Megaphone, MessageCircle, MessageSquare, MessageSquareWarning, Package, PackageCheck, PackageOpen, Receipt, ScrollText,
   Settings, ShieldCheck, Ship, Star, Trash2, Truck, UserCog, Users, UsersRound, Wallet, Warehouse,
 }

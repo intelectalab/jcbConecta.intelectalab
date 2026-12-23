@@ -16,6 +16,9 @@ return [
     'auth.dos-pasos' => 'publica',
     'auth.logout' => 'autenticado',
     'auth.yo' => 'autenticado',
+    'ver-como.index' => ['equipo'],
+    'ver-como.iniciar' => ['equipo'],
+    'ver-como.terminar' => 'autenticado',
     'menu' => 'autenticado',
 
     // Notificaciones (campana)

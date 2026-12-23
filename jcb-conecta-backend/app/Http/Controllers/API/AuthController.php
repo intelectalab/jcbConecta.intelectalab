@@ -134,8 +134,12 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()?->delete();
+        // V5: si cierra sesión el administrador, termina también su vista como otro usuario.
+        if (! \App\Services\VerComoService::activo($request->user())) {
+            \App\Models\TokenAcceso::where('visto_por', $request->user()->id)->delete();
+        }
         $this->bitacora->registrar('Cerró sesión', 'Acceso');
+        $request->user()->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Sesión cerrada.']);
     }
@@ -181,6 +185,9 @@ class AuthController extends Controller
             'dos_pasos_obligatorio' => $user->dosPasosObligatorio(),
             'privacidad_aceptada_at' => $privacidad,
             'inactividad_minutos' => config('jcb.seguridad.inactividad_minutos'),
+            // V5: al ver como otro usuario, quién mira; la web muestra el aviso y el botón para volver.
+            'ver_como' => ($t = \App\Services\VerComoService::activo($user)) ? ['administrador' => User::find($t->visto_por)?->name, 'vence_at' => $t->expires_at] : null,
+            'puede_ver_como' => $user->esAdministrador(),
         ];
     }
 }
