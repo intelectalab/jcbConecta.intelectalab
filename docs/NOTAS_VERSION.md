@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Pedidos de la reunión del 22/12: V5, V6 y V8 (23/12/2026) - sin publicar
+## Pedidos de la reunión del 22/12: V5, V6 y V8 (23/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
 - **Ver como otro usuario (V5):** el administrador ve la plataforma como un comprador, un fabricante o alguien del equipo. Solo de consulta, 60 minutos como máximo y registrado en la bitácora (D-29).
