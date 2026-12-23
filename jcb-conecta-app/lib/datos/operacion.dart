@@ -256,6 +256,7 @@ class Expediente {
     this.cubierto = 0,
     this.pendiente = 0,
     this.documentos = const [],
+    this.historial = const [],
     this.hitoSiguiente,
     this.aceptarTerminos = false,
     this.subirEvidencia = false,
@@ -328,6 +329,9 @@ class Expediente {
       cubierto: _real(pagos['cubierto']),
       pendiente: _real(pagos['pendiente']),
       documentos: _lista(j['documentos']).map(DocumentoOrden.desdeJson).toList(),
+      historial: _lista(j['historial'])
+          .map((h) => (fecha: _texto(h['fecha']), texto: _texto(h['texto']) ?? '', quien: _texto(h['quien']) ?? '', tipo: _texto(h['tipo']) ?? ''))
+          .toList(),
       hitoSiguiente: siguiente is Map ? (numero: _int(siguiente['numero']), nombre: siguiente['nombre'] as String? ?? '') : null,
       aceptarTerminos: permisos['aceptar_terminos'] == true,
       subirEvidencia: permisos['subir_evidencia'] == true,
@@ -383,6 +387,7 @@ class Expediente {
   final double cubierto;
   final double pendiente;
   final List<DocumentoOrden> documentos;
+  final List<({String? fecha, String texto, String quien, String tipo})> historial;
   // Permisos que calcula el backend:
   final ({int numero, String nombre})? hitoSiguiente;
   final bool aceptarTerminos;
@@ -629,6 +634,8 @@ class FilaCaso {
     this.ordenCancelada = false,
     this.comprador = '',
     this.fabricante = '',
+    this.asunto,
+    this.prioridad,
     this.area,
     this.plazo,
     this.vencido = false,
@@ -647,6 +654,8 @@ class FilaCaso {
       ordenCancelada: o['cancelada'] == true,
       comprador: j['comprador'] as String? ?? '',
       fabricante: j['fabricante'] as String? ?? '',
+      asunto: j['asunto'] as String?,
+      prioridad: j['prioridad'] as String?,
       area: j['area'] as String?,
       plazo: j['plazo'] as String?,
       vencido: j['vencido'] == true,
@@ -658,6 +667,8 @@ class FilaCaso {
   final String codigo;
   final String tipo;
   final String estado;
+  final String? asunto; // sobre qué es (D-27)
+  final String? prioridad;
   final int ordenId;
   final String ordenCodigo;
   final bool ordenCancelada;
@@ -714,6 +725,7 @@ class DetalleCaso {
   const DetalleCaso({
     required this.fila,
     this.motivo = '',
+    this.cantidadAfectada,
     this.abiertoPor = '',
     this.resolucion,
     this.resueltoAt,
@@ -732,6 +744,7 @@ class DetalleCaso {
     return DetalleCaso(
       fila: FilaCaso.desdeJson(j),
       motivo: j['motivo'] as String? ?? '',
+      cantidadAfectada: _num(j['cantidad_afectada'])?.toInt(),
       abiertoPor: j['abierto_por'] as String? ?? '',
       resolucion: j['resolucion'] as String?,
       resueltoAt: j['resuelto_at'] as String?,
@@ -747,6 +760,7 @@ class DetalleCaso {
 
   final FilaCaso fila;
   final String motivo;
+  final int? cantidadAfectada;
   final String abiertoPor;
   final String? resolucion;
   final String? resueltoAt;

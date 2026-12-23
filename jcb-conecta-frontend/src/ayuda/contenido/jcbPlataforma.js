@@ -73,6 +73,14 @@ export default {
         ],
       },
       {
+        titulo: 'Confirmar el contacto y la cuenta bancaria',
+        pasos: [
+          'Selecciona al fabricante: arriba del expediente están su contacto, teléfono y cuenta.',
+          'Llama al teléfono y compara la cuenta con la constancia adjunta.',
+          'Revisa la foto del local y la carta de responsabilidad firmada antes de aprobar.',
+        ],
+      },
+      {
         titulo: 'Puntuar al fabricante',
         pasos: [
           'En «Evaluación (1 a 5)», elige un puntaje para cada criterio.',

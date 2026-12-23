@@ -32,7 +32,8 @@ class RegistroService
             'pais' => self::PAIS[$tipo],
             'identificador' => self::IDENTIFICADOR[$tipo],
             'documentos' => $this->documentos->tipos($tipo)
-                ->map(fn ($t) => ['clave' => $t->clave, 'nombre' => $t->nombre, 'obligatorio' => $t->obligatorio_registro])->values(),
+                ->map(fn ($t) => ['clave' => $t->clave, 'nombre' => $t->nombre, 'obligatorio' => $t->obligatorio_registro,
+                    'modelo' => $t->clave === 'carta_responsabilidad' ? '/registro/carta-responsabilidad' : null])->values(),
         ]])->all();
     }
 
@@ -104,7 +105,7 @@ class RegistroService
     {
         return Comprador::create([
             'razon_social' => $d['razon_social'], 'rif' => $d['identificador'], 'pais' => self::PAIS['comprador'],
-            'ciudad' => $d['ciudad'], 'contacto' => $d['contacto'], 'correo' => $d['correo'],
+            'ciudad' => $d['ciudad'], 'contacto' => $d['contacto'], 'contacto_cargo' => $d['contacto_cargo'] ?? null, 'correo' => $d['correo'], 'telefono' => $d['telefono'],
             'plan_id' => Plan::inicial('comprador')->id, 'estado' => Comprador::PENDIENTE, 'fecha_alta' => today(),
         ]);
     }
@@ -114,7 +115,8 @@ class RegistroService
         $datos = [
             'razon_social' => $d['razon_social'], 'ruc' => $d['identificador'], 'rubro' => $d['rubro'],
             'punto_produccion' => $d['punto_produccion'] ?? null,
-            'ciudad' => $d['ciudad'], 'contacto' => $d['contacto'], 'correo' => $d['correo'],
+            'ciudad' => $d['ciudad'], 'contacto' => $d['contacto'], 'contacto_cargo' => $d['contacto_cargo'] ?? null, 'correo' => $d['correo'], 'telefono' => $d['telefono'],
+            ...collect(Fabricante::CUENTA)->mapWithKeys(fn ($c) => [$c => empty($d['banco']) && $c !== 'cuenta_detracciones' ? null : ($d[$c] ?? null)])->all(),
             'estado' => Fabricante::EN_REVISION,
         ];
         if ($invitacion) {

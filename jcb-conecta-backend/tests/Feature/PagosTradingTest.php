@@ -83,7 +83,8 @@ class PagosTradingTest extends TestCase
         $propia = SolicitudPagoFabricante::where('solicitado_por', $admin->id)->firstOrFail();
         $this->postJson("/api/pagos-fabricante/solicitudes/{$propia->id}/aprobar")->assertStatus(422)
             ->assertJsonPath('errors.solicitud.0', 'No puedes aprobar ni rechazar lo que tú solicitaste.');
-        $this->getJson("/api/pagos-fabricante/{$o->id}")->assertJsonPath('comprometido', 1500)->assertJsonPath('disponible', 1500)
+        $this->fab->update(['banco' => 'BCP', 'cuenta_numero' => '191-1']);
+        $this->getJson("/api/pagos-fabricante/{$o->id}")->assertJsonPath('cuenta.cuenta_numero', '191-1')->assertJsonPath('comprometido', 1500)->assertJsonPath('disponible', 1500)
             ->assertJsonPath('solicitudes.0.puedo_decidir', false)->assertJsonPath('solicitudes.1.puedo_decidir', true);
 
         // Finanzas (Aprobar desde F2-2) rechaza la del administrador con motivo: libera lo comprometido.

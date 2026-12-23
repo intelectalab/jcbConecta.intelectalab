@@ -190,6 +190,8 @@ class MiEmpresa {
     this.puntoProduccion,
     this.ciudad,
     this.contacto,
+    this.contactoCargo,
+    this.cuenta = const {},
     this.telefono,
     this.correo,
     this.estado = '',
@@ -210,6 +212,8 @@ class MiEmpresa {
       puntoProduccion: j['punto_produccion'] as String?,
       ciudad: j['ciudad'] as String?,
       contacto: j['contacto'] as String?,
+      contactoCargo: j['contacto_cargo'] as String?,
+      cuenta: j['cuenta'] is Map ? (j['cuenta'] as Map).map((k, v) => MapEntry('$k', v as String?)) : const {},
       telefono: j['telefono'] as String?,
       correo: j['correo'] as String?,
       estado: j['estado'] as String? ?? '',
@@ -228,6 +232,10 @@ class MiEmpresa {
   final String? puntoProduccion;
   final String? ciudad;
   final String? contacto;
+  final String? contactoCargo;
+
+  /// Cuenta bancaria del fabricante (D-26), con los nombres de la API.
+  final Map<String, String?> cuenta;
   final String? telefono;
   final String? correo;
   final String estado;

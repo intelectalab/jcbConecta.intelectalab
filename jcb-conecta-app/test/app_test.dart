@@ -789,6 +789,16 @@ void main() {
       expect(abiertos.keys, ['Proforma de la cotización CT-0001.pdf']);
     });
 
+    testWidgets('historial de la orden (V4): qué pasó y quién lo hizo', (tester) async {
+      await abrir(tester);
+      await abrirOrden(tester);
+      await tester.ensureVisible(find.text('Historial'));
+      await tester.tap(find.text('Historial'));
+      await tester.pumpAndSettle();
+      expect(find.text('Orden creada al aceptar la cotización CT-0001'), findsOneWidget);
+      expect(find.textContaining('· Comprador'), findsOneWidget);
+    });
+
     testWidgets('abrir caso desde la orden: tipos disponibles y motivo mínimo', (tester) async {
       final api = await abrir(tester);
       await abrirOrden(tester);
@@ -803,10 +813,20 @@ void main() {
       expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Registrar')).onPressed, isNull);
       await tester.enterText(find.widgetWithText(TextField, 'Motivo'), 'Faltan 10 prendas en la talla M.');
       await tester.pumpAndSettle();
+      // V3: falta elegir sobre qué es.
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Registrar')).onPressed, isNull);
+      await tester.dragUntilVisible(find.text('¿Sobre qué es?'), find.byType(ListView).first, const Offset(0, 200));
+      await tester.tap(find.text('¿Sobre qué es?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cantidad incompleta').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Unidades afectadas (opcional)'), '10');
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Registrar'));
       await tester.tap(find.widgetWithText(FilledButton, 'Registrar'));
       await tester.pumpAndSettle();
       final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/ordenes/1/casos'));
-      expect(campos, {'tipo': 'Reclamo', 'motivo': 'Faltan 10 prendas en la talla M.'});
+      expect(campos, {'tipo': 'Reclamo', 'motivo': 'Faltan 10 prendas en la talla M.', 'asunto': 'Cantidad incompleta', 'prioridad': 'Media', 'cantidad_afectada': '10'});
       expect(find.textContaining('Caso CS-0009 registrado'), findsOneWidget);
     });
 
@@ -953,7 +973,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar cambios').first);
       await tester.pumpAndSettle();
       expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/mi-empresa').data,
-          {'contacto': 'Ana María Pérez', 'telefono': '0212-555', 'correo': 'compras@comercial.test', 'ciudad': 'Caracas'});
+          {'contacto': 'Ana María Pérez', 'contacto_cargo': '', 'telefono': '0212-555', 'correo': 'compras@comercial.test', 'ciudad': 'Caracas'});
       await bajarHasta(tester, find.widgetWithText(TextField, 'Nombre'));
       await bajarHasta(tester, find.widgetWithText(TextField, 'Rol'));
       final guardarNombre = find.widgetWithText(FilledButton, 'Guardar cambios').last;
@@ -1230,14 +1250,18 @@ void main() {
       await bajarHasta(tester, find.text('Continuar'));
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
-      expect(find.text('Completa todos los datos de la empresa.'), findsOneWidget);
+      expect(find.text('Revisa los datos marcados.'), findsOneWidget);
       final campos = {
         'Razón social': 'Moda Caribe C.A.',
         'RIF': 'J-98765432-1',
         'Ciudad': 'Maracaibo',
         'Persona de contacto': 'Luis Rojas',
+        'Teléfono': '+58 412 1234567',
         'Correo': 'luis@modacaribe',
       };
+      // El formulario es más largo que la pantalla: se vuelve arriba antes de llenarlo.
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       for (final e in campos.entries) {
         await bajarHasta(tester, find.widgetWithText(TextField, e.key));
         await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
@@ -1246,6 +1270,8 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       expect(find.text('Escribe un correo válido.'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
       await bajarHasta(tester, find.widgetWithText(TextField, 'Correo'));
       await tester.enterText(find.widgetWithText(TextField, 'Correo'), 'luis@modacaribe.test');
       await bajarHasta(tester, find.text('Continuar'));
@@ -1267,6 +1293,7 @@ void main() {
         'identificador': 'J-98765432-1',
         'ciudad': 'Maracaibo',
         'contacto': 'Luis Rojas',
+        'telefono': '+58 412 1234567',
         'correo': 'luis@modacaribe.test',
         'acepta': '1',
       });
@@ -1288,16 +1315,24 @@ void main() {
       expect(find.widgetWithText(TextField, 'RUC'), findsOneWidget);
       for (final e in {
         'Razón social': 'Taller Sol SAC',
-        'RUC': '20111111111',
+        'RUC': '2011',
         'Ciudad': 'Lima',
         'Rubro principal': 'Polos',
         'Punto de producción': 'Jr. Gamarra 1240',
         'Persona de contacto': 'Rosa Quispe',
+        'Teléfono': '+51 987654321',
         'Correo': 'rosa@tallersol.test',
       }.entries) {
         await bajarHasta(tester, find.widgetWithText(TextField, e.key));
         await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
       }
+      await bajarHasta(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      // V1: el RUC se valida y la cuenta es opcional, pero completa.
+      expect(find.text('Revisa los datos marcados.'), findsOneWidget);
+      await tester.dragUntilVisible(find.widgetWithText(TextField, 'RUC'), find.byType(ListView).first, const Offset(0, 300));
+      await tester.enterText(find.widgetWithText(TextField, 'RUC'), '20111111111');
       await bajarHasta(tester, find.text('Continuar'));
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();

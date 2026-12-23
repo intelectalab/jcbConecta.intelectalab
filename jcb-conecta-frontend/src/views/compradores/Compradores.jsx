@@ -45,7 +45,7 @@ export default function Compradores() {
   const columnas = [
     { clave: 'c', titulo: 'Comprador', render: (x) => <><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">Alta {fecha(x.fecha_alta)}</div></> },
     { clave: 'ciudad', titulo: 'Ciudad', render: (x) => `${x.ciudad}, ${x.pais}` },
-    { clave: 'contacto', titulo: 'Contacto' },
+    { clave: 'contacto', titulo: 'Contacto', render: (x) => <>{x.contacto}{x.contacto_cargo && ` (${x.contacto_cargo})`}{x.telefono && <div className="text-xs text-texto-suave">{x.telefono}</div>}</> },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
         <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" aria-label={`Plan de ${x.razon_social}`}

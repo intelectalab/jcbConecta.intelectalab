@@ -34,12 +34,12 @@ class MiEmpresaController extends Controller
     public function show(Request $request): JsonResponse
     {
         $e = $this->empresa($request);
-        $comun = ['tipo' => $e->tipoEmpresa(), 'razon_social' => $e->razon_social, 'contacto' => $e->contacto, 'correo' => $e->correo,
+        $comun = ['tipo' => $e->tipoEmpresa(), 'razon_social' => $e->razon_social, 'contacto' => $e->contacto, 'contacto_cargo' => $e->contacto_cargo, 'correo' => $e->correo,
             'telefono' => $e->telefono, 'ciudad' => $e->ciudad, 'estado' => $e->estado, 'fecha_alta' => $e->fecha_alta?->toDateString(),
             'plan' => MembresiaController::plan($e->plan)];
 
         $propio = $e instanceof Fabricante
-            ? ['identificador' => $e->ruc, 'etiqueta_identificador' => 'RUC', 'rubro' => $e->rubro, 'punto_produccion' => $e->punto_produccion]
+            ? ['identificador' => $e->ruc, 'etiqueta_identificador' => 'RUC', 'rubro' => $e->rubro, 'punto_produccion' => $e->punto_produccion, 'cuenta' => $e->only(Fabricante::CUENTA)]
             : ['identificador' => $e->rif, 'etiqueta_identificador' => 'RIF', 'pais' => $e->pais];
 
         return response()->json($comun + $propio + ['documentos' => $this->documentos->expediente($e)]);
@@ -50,13 +50,23 @@ class MiEmpresaController extends Controller
         $e = $this->empresa($request);
         $datos = $request->validate([
             'contacto' => ['required', 'string', 'max:120'],
-            'telefono' => ['nullable', 'string', 'max:40'],
+            'contacto_cargo' => ['nullable', 'string', 'max:80'],
+            'telefono' => RegistroController::reglasTelefono(false),
             'correo' => ['nullable', 'email', 'max:160'],
             'ciudad' => ['required', 'string', 'max:80'],
             'punto_produccion' => [$e instanceof Fabricante ? 'required' : 'prohibited', 'string', 'max:200'],
-        ], [], ['contacto' => 'persona de contacto', 'telefono' => 'teléfono', 'punto_produccion' => 'punto de producción']);
-        $e->update($datos);
+            ...($e instanceof Fabricante ? RegistroController::reglasCuenta() : []),
+        ], ['telefono.regex' => RegistroController::MENSAJE_TELEFONO] + RegistroController::MENSAJES_CUENTA, ['contacto' => 'persona de contacto', 'telefono' => 'teléfono', 'punto_produccion' => 'punto de producción', 'contacto_cargo' => 'cargo'] + RegistroController::NOMBRES_CUENTA);
+        $e->fill($datos);
+        $cambioCuenta = $e instanceof Fabricante && $e->isDirty(Fabricante::CUENTA);
+        $e->save();
         $this->bitacora->registrar("Actualizó los datos de «{$e->razon_social}»", 'Mi cuenta', $e);
+        if ($cambioCuenta) {
+            // D-26: un cambio de cuenta puede ser un fraude: queda en la bitácora y se avisa a quien paga.
+            $this->bitacora->registrar("Cambió la cuenta bancaria de «{$e->razon_social}»", 'Mi cuenta', $e);
+            app(\App\Services\NotificacionService::class)->aModulo('pagos_fabricante',
+                "{$e->razon_social} cambió su cuenta bancaria. Confírmala antes del próximo pago.", '/pagos-fabricante');
+        }
 
         return response()->json(['message' => 'Datos guardados.']);
     }

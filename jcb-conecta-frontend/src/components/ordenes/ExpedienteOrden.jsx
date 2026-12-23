@@ -13,9 +13,9 @@ import ConfirmarAccion from '../common/ConfirmarAccion'
 import MensajeError from '../common/MensajeError'
 import Pestanas from '../common/Pestanas'
 import { InsigniaRiesgo } from './Avance'
-import Auditoria from './expediente/Auditoria'
 import Costeo from './expediente/Costeo'
 import Documentos from './expediente/Documentos'
+import Historial from './expediente/Historial'
 import Pagos from './expediente/Pagos'
 import Produccion from './expediente/Produccion'
 import Resumen from './expediente/Resumen'
@@ -46,7 +46,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
     { clave: 'documentos', etiqueta: 'Documentos' },
     ...(o.pagos ? [{ clave: 'pagos', etiqueta: 'Pagos' }] : []),
     { clave: 'terminos', etiqueta: 'Términos' },
-    ...(o.auditoria ? [{ clave: 'auditoria', etiqueta: 'Auditoría' }] : []),
+    { clave: 'historial', etiqueta: 'Historial' },
   ]
   const valor = o.parte === 'fabricante' ? o.montos.valor_mercaderia : o.montos.total_comprador
   const marcar = async () => { setMarcando(true); await e.marcarHito(p.hito_siguiente.numero); setMarcando(false); cerrar() }
@@ -93,7 +93,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
       {pestana === 'documentos' && <Documentos documentos={o.documentos} alAbrir={e.abrirDocumento} alVerEvidencias={() => setPestana('produccion')} />}
       {pestana === 'pagos' && <Pagos o={o} alRegistrarAnticipo={() => setModal({ tipo: 'anticipo' })} alRegistrarSaldo={() => setModal({ tipo: 'saldo' })} />}
       {pestana === 'terminos' && <Terminos o={o} alAceptar={e.aceptarTerminos} />}
-      {pestana === 'auditoria' && <Auditoria eventos={o.auditoria} />}
+      {pestana === 'historial' && <Historial o={o} />}
 
       <ConfirmarAccion abierto={modal?.tipo === 'hito'} titulo="Marcar hito" cargando={marcando} alConfirmar={marcar} alCerrar={cerrar}
         mensaje={p.hito_siguiente ? `Se registrará «${p.hito_siguiente.nombre}» con la fecha de hoy y se avisará a las partes.` : ''} textoConfirmar="Marcar hito" />

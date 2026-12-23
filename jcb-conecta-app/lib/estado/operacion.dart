@@ -196,10 +196,13 @@ class AccionesOperacion {
   }
 
   /// Abre un reclamo, una devolución o una cancelación sobre la orden.
-  Future<String> abrirCaso(int ordenId, {required String tipo, required String motivo, ArchivoElegido? evidencia}) async {
+  Future<String> abrirCaso(int ordenId, {required String tipo, required String motivo, String? asunto, String? prioridad, int? cantidadAfectada, ArchivoElegido? evidencia}) async {
     final datos = FormData.fromMap({
       'tipo': tipo,
       'motivo': motivo,
+      'asunto': ?asunto,
+      'prioridad': ?prioridad,
+      'cantidad_afectada': ?cantidadAfectada?.toString(),
       if (evidencia != null) 'evidencia': await MultipartFile.fromFile(evidencia.ruta, filename: evidencia.nombre),
     });
     final r = await _dio.post<Map<String, dynamic>>('/ordenes/$ordenId/casos', data: datos);

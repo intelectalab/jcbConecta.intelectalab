@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAbrirCaso, useOpcionesCasos } from '../../hooks/useCasos'
-import { CASO_TIPO } from '../../utils/estados'
+import { CASO_ASUNTOS, CASO_TIPO, PRIORIDADES } from '../../utils/estados'
 import { ACEPTA_ARCHIVO, AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 import Boton from '../common/Boton'
 import Campo from '../common/Campo'
@@ -27,6 +27,9 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
   const abrir = useAbrirCaso()
   const [ordenId, setOrdenId] = useState(ordenFija ? String(ordenFija.id) : '')
   const [tipo, setTipo] = useState('')
+  const [asunto, setAsunto] = useState('')
+  const [prioridad, setPrioridad] = useState('Media')
+  const [cantidad, setCantidad] = useState('')
   const [motivo, setMotivo] = useState('')
   const [evidencia, setEvidencia] = useState(null)
   const [errores, setErrores] = useState({})
@@ -39,7 +42,7 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
-    const r = await abrir(orden.id, { tipo, motivo: motivo.trim(), evidencia })
+    const r = await abrir(orden.id, { tipo, asunto: tipo === CASO_TIPO.CANCELACION ? null : asunto, prioridad, cantidad_afectada: tipo === CASO_TIPO.CANCELACION ? null : cantidad, motivo: motivo.trim(), evidencia })
     setEnviando(false)
     setErrores(r.errores)
     if (r.ok) { alCerrar(); alCreado?.(r.id) }
@@ -48,7 +51,7 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
   return (
     <Modal abierto titulo="Nuevo caso" alCerrar={alCerrar}
       pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton>
-        <Boton type="submit" form="nuevo-caso" cargando={enviando} disabled={!orden || !tipo || motivo.trim().length < 10}>Registrar</Boton></>}>
+        <Boton type="submit" form="nuevo-caso" cargando={enviando} disabled={!orden || !tipo || (tipo !== CASO_TIPO.CANCELACION && !asunto) || motivo.trim().length < 10}>Registrar</Boton></>}>
       <form id="nuevo-caso" onSubmit={enviar} className="flex flex-col gap-4">
         {ordenFija ? <p className="text-sm">Orden <b>{ordenFija.codigo}</b></p> : (
           <Campo etiqueta="Orden" ayuda={opciones.cargando ? 'Cargando tus órdenes…' : (!ordenes.length ? 'No tienes órdenes en las que se pueda abrir un caso.' : null)}>
@@ -71,6 +74,11 @@ function Formulario({ ordenFija, alCerrar, alCreado }) {
             {errores.tipo && <p className="text-xs text-peligro">{errores.tipo}</p>}
           </fieldset>
         )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {tipo !== CASO_TIPO.CANCELACION && <Campo etiqueta="¿Sobre qué es?" opciones={[{ value: '', label: 'Elige…' }, ...CASO_ASUNTOS]} value={asunto} onChange={(e) => setAsunto(e.target.value)} error={errores.asunto} />}
+          <Campo etiqueta="Prioridad" opciones={PRIORIDADES} value={prioridad} onChange={(e) => setPrioridad(e.target.value)} error={errores.prioridad} />
+          {tipo !== CASO_TIPO.CANCELACION && <Campo etiqueta="Unidades afectadas (opcional)" type="number" min="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} error={errores.cantidad_afectada} />}
+        </div>
         <Campo como="textarea" rows={4} maxLength={2000} etiqueta="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} error={errores.motivo}
           ayuda="Describe qué pasó (al menos 10 caracteres). No incluyas datos de contacto: la conversación sigue dentro del caso." />
         <Campo type="file" accept={ACEPTA_ARCHIVO.evidencia} etiqueta="Evidencia (opcional)" ayuda={AYUDA_ARCHIVO.evidencia} error={errores.evidencia}

@@ -31,7 +31,7 @@
    "preguntas": [
     {
      "pregunta": "¿Qué significa «Cotizaciones del mes 3 / 5»?",
-     "respuesta": "Es cuántas cotizaciones solicitaste este mes frente al límite de tu plan. Cuentan todas, también las rechazadas. El contador se reinicia el primer día de cada mes."
+     "respuesta": "Es cuántas cotizaciones solicitaste este mes frente al límite de tu plan. Cuentan todas, también las rechazadas, salvo las que anuló JCB. El contador se reinicia el primer día de cada mes."
     },
     {
      "pregunta": "¿Qué cuenta como anticipo activo?",
@@ -300,6 +300,13 @@
      "Elige un producto en el catálogo.",
      "Solicita la cotización desde su ficha."
     ]
+   },
+   {
+    "titulo": "Descargar una cotización en PDF",
+    "pasos": [
+     "Busca una cotización con precio.",
+     "Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle."
+    ]
    }
   ],
   "preguntas": [
@@ -321,7 +328,11 @@
    },
    {
     "pregunta": "¿Cuánto tiempo es válida una oferta?",
-    "respuesta": "Lo define el fabricante en días. La fecha límite aparece bajo las escalas de precio. Pasada esa fecha, la cotización queda «Vencida»."
+    "respuesta": "Lo define el fabricante en días. La fecha límite aparece en el encabezado de la cotización. Pasada esa fecha, la cotización queda «Vencida»."
+   },
+   {
+    "pregunta": "¿Qué significa «Anulada»?",
+    "respuesta": "JCB anuló la cotización antes de que fuera orden; el motivo aparece en el detalle y te llegó un aviso. No cuenta en el límite mensual de tu plan."
    }
   ]
  },
@@ -353,6 +364,13 @@
      "Pulsa «Chat».",
      "Escribe tu consulta en el chat protegido."
     ]
+   },
+   {
+    "titulo": "Descargar tu cotización en PDF",
+    "pasos": [
+     "Busca una cotización que ya respondiste.",
+     "Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle."
+    ]
    }
   ],
   "preguntas": [
@@ -371,6 +389,10 @@
    {
     "pregunta": "¿Qué pasa si el comprador acepta?",
     "respuesta": "Se crea una orden y te llega un aviso. La ves en «Mis órdenes», donde debes aceptar los términos para iniciar la producción."
+   },
+   {
+    "pregunta": "¿Qué significa «Anulada»?",
+    "respuesta": "JCB anuló la solicitud antes de que fuera orden; el motivo aparece en el detalle y te llegó un aviso. Ya no se puede cotizar."
    }
   ]
  },
@@ -507,8 +529,16 @@
      "pasos": [
       "Abre la orden.",
       "En «Reclamos y casos», pulsa «Abrir caso».",
-      "Elige el tipo de caso y describe el motivo.",
+      "Elige el tipo de caso, sobre qué es y su prioridad, y describe el motivo.",
       "Pulsa «Registrar»."
+     ]
+    },
+    {
+     "titulo": "Ver el historial de la orden",
+     "pasos": [
+      "Abre la orden.",
+      "Ve a la pestaña «Historial».",
+      "Revisa qué pasó, cuándo y qué parte lo hizo."
      ]
     },
     {
@@ -537,6 +567,10 @@
     {
      "pregunta": "¿Hasta cuándo puedo reclamar?",
      "respuesta": "Puedes abrir un reclamo antes de la entrega y hasta las horas indicadas en la orden después de entregada. El plazo aparece en la tarjeta «Reclamos y casos»."
+    },
+    {
+     "pregunta": "¿Puedo eliminar una orden?",
+     "respuesta": "No. Una orden no se borra: se solicita su cancelación antes del despacho, y todo queda en la pestaña «Historial»."
     },
     {
      "pregunta": "¿Dónde están la proforma y la factura?",
@@ -570,6 +604,14 @@
       "Abre la orden y ve a «Producción».",
       "Pulsa «Cargar evidencia».",
       "Elige la foto, el video o el documento."
+     ]
+    },
+    {
+     "titulo": "Ver el historial de la orden",
+     "pasos": [
+      "Abre la orden.",
+      "Ve a la pestaña «Historial».",
+      "Revisa qué pasó, cuándo y qué parte lo hizo."
      ]
     },
     {
@@ -611,6 +653,7 @@
       "Pulsa «Nuevo caso».",
       "Elige la orden.",
       "Elige el tipo: reclamo, devolución o cancelación.",
+      "Indica sobre qué es, la prioridad y, si aplica, las unidades afectadas.",
       "Describe el motivo y adjunta evidencia si tienes.",
       "Pulsa «Registrar»."
      ]
@@ -659,8 +702,8 @@
      "pasos": [
       "Pulsa «Nuevo caso».",
       "Elige la orden.",
-      "Elige «Reclamo» y describe el motivo.",
-      "Pulsa «Registrar»."
+      "Elige «Reclamo», sobre qué es y su prioridad.",
+      "Describe el motivo y pulsa «Registrar»."
      ]
     },
     {
@@ -1563,6 +1606,7 @@
      "titulo": "Abrir un ticket",
      "pasos": [
       "Pulsa «Nuevo ticket».",
+      "Elige el área y la prioridad y, si aplica, la orden relacionada.",
       "Escribe el asunto y el mensaje.",
       "Pulsa «Crear ticket»."
      ]
@@ -1587,6 +1631,10 @@
     {
      "pregunta": "¿Cómo encuentra la respuesta el asistente?",
      "respuesta": "Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor."
+    },
+    {
+     "pregunta": "¿Cuándo uso un ticket y cuándo un reclamo?",
+     "respuesta": "El ticket es para dudas o problemas con la plataforma. Si el problema es la mercadería o una orden, abre un caso en «Reclamos y devoluciones»: ahí participan las partes y hay un plazo de respuesta."
     },
     {
      "pregunta": "¿Cuándo me responden?",
@@ -1617,6 +1665,7 @@
      "titulo": "Abrir un ticket",
      "pasos": [
       "Pulsa «Nuevo ticket».",
+      "Elige el área y la prioridad y, si aplica, la orden relacionada.",
       "Escribe el asunto y el mensaje.",
       "Pulsa «Crear ticket»."
      ]
@@ -1641,6 +1690,10 @@
     {
      "pregunta": "¿Cómo encuentra la respuesta el asistente?",
      "respuesta": "Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor."
+    },
+    {
+     "pregunta": "¿Cuándo uso un ticket y cuándo un reclamo?",
+     "respuesta": "El ticket es para dudas o problemas con la plataforma. Si el problema es la mercadería o una orden, abre un caso en «Reclamos y devoluciones»: ahí participan las partes y hay un plazo de respuesta."
     },
     {
      "pregunta": "¿Cuándo me responden?",

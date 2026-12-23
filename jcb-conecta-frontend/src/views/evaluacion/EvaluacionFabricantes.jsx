@@ -11,6 +11,7 @@ import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import CuentaBancaria from '../../components/empresas/CuentaBancaria'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
 import useEvaluacion from '../../hooks/useEvaluacion'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
@@ -84,6 +85,12 @@ export default function EvaluacionFabricantes() {
         {!ev.seleccionado ? <Tarjeta><EstadoVacio mensaje="Selecciona un fabricante para ver su expediente" /></Tarjeta> : !d ? <Tarjeta><Cargando /></Tarjeta> : (
           <Tarjeta titulo={`Expediente · ${d.fabricante.razon_social}`} acciones={<Insignia>{d.fabricante.estado}</Insignia>}>
             <p className="mb-3 text-sm text-texto-suave">RUC {d.fabricante.ruc ?? '—'} · {d.fabricante.punto_produccion ?? d.fabricante.ciudad ?? 'Sin punto de producción'}</p>
+            <dl className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+              <div><dt className="text-xs text-texto-suave">Contacto</dt><dd>{d.fabricante.contacto ?? '—'}{d.fabricante.contacto_cargo && ` (${d.fabricante.contacto_cargo})`}</dd></div>
+              <div><dt className="text-xs text-texto-suave">Teléfono</dt><dd>{d.fabricante.telefono ? <a className="text-acento-fuerte hover:underline" href={`tel:${d.fabricante.telefono.replace(/[^+\d]/g, '')}`}>{d.fabricante.telefono}</a> : '—'}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-texto-suave">Correo</dt><dd className="truncate">{d.fabricante.correo ?? '—'}</dd></div>
+            </dl>
+            <div className="mb-3"><CuentaBancaria cuenta={d.fabricante.cuenta} /></div>
             <h4 className="text-sm font-semibold">Documentos</h4>
             <ExpedienteDocumentos documentos={d.documentos} alVerificar={ev.verificar} />
             <h4 className="mt-4 text-sm font-semibold">Evaluación (1 a 5)</h4>

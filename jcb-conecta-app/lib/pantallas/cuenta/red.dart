@@ -708,7 +708,7 @@ class _PantallaAyudaSoporteState extends ConsumerState<PantallaAyudaSoporte> {
             animation: pestanas,
             builder: (context, _) => pestanas.index == 0
                 ? const SizedBox.shrink()
-                : FloatingActionButton.extended(icon: const Icon(Icons.support_agent), label: const Text('Nuevo ticket'), onPressed: () => _nuevoTicket(context)),
+                : FloatingActionButton.extended(icon: const Icon(Icons.support_agent), label: const Text('Nuevo ticket'), onPressed: () => _nuevoTicket(context, datos.value ?? const Ayuda())),
           );
         }),
         cuerpo: _cuerpo(ref, datos, ayudaSoporteProvider, (a) {
@@ -786,15 +786,43 @@ class _PantallaAyudaSoporteState extends ConsumerState<PantallaAyudaSoporte> {
     );
   }
 
-  Future<void> _nuevoTicket(BuildContext context) async {
+  Future<void> _nuevoTicket(BuildContext context, Ayuda a) async {
     final asunto = TextEditingController();
     final mensaje = TextEditingController();
+    String? area;
+    String? prioridad = a.prioridades.contains('Media') ? 'Media' : null;
+    int? ordenId;
     final si = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Nuevo ticket'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (a.areas.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: '¿A qué área va?'),
+                items: [for (final x in a.areas) DropdownMenuItem(value: x, child: Text(x))],
+                onChanged: (v) => area = v,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: prioridad,
+                decoration: const InputDecoration(labelText: 'Prioridad'),
+                items: [for (final x in a.prioridades) DropdownMenuItem(value: x, child: Text(x))],
+                onChanged: (v) => prioridad = v,
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (a.ordenes.isNotEmpty) ...[
+              DropdownButtonFormField<int>(
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Orden relacionada (opcional)'),
+                items: [for (final o in a.ordenes) DropdownMenuItem(value: o.id, child: Text(o.codigo))],
+                onChanged: (v) => ordenId = v,
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(controller: asunto, maxLength: 160, decoration: const InputDecoration(labelText: 'Asunto', counterText: '')),
             const SizedBox(height: 12),
             TextField(controller: mensaje, maxLength: 2000, minLines: 4, maxLines: 6, decoration: const InputDecoration(labelText: 'Mensaje', alignLabelWithHint: true)),
@@ -806,9 +834,11 @@ class _PantallaAyudaSoporteState extends ConsumerState<PantallaAyudaSoporte> {
         ],
       ),
     );
-    final a = asunto.text.trim();
+    final titulo = asunto.text.trim();
     final m = mensaje.text.trim();
-    if (si == true && context.mounted) await ejecutar(context, () => ref.read(cuentaProvider).abrirTicket(a, m));
+    if (si == true && context.mounted) {
+      await ejecutar(context, () => ref.read(cuentaProvider).abrirTicket(titulo, m, area: area, prioridad: prioridad, ordenId: ordenId));
+    }
   }
 }
 
@@ -849,7 +879,8 @@ class _TarjetaTicketState extends ConsumerState<_TarjetaTicket> {
             Expanded(child: Text('${x.codigo} · ${x.asunto}', style: const TextStyle(fontWeight: FontWeight.w700))),
             Insignia(x.estado, tono: switch (x.estado) { 'Abierto' => Tono.aviso, 'Respondido' => Tono.info, _ => Tono.neutro }),
           ]),
-          Text(fechaHora(x.fecha), style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+          Text([fechaHora(x.fecha), ?x.area, if (x.prioridad != null) 'Prioridad ${x.prioridad!.toLowerCase()}', if (x.orden != null) 'Orden ${x.orden}'].join(' · '),
+              style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
           const SizedBox(height: 8),
           for (final m in x.mensajes)
             Align(

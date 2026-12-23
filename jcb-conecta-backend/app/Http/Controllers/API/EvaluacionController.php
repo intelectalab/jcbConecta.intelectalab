@@ -70,7 +70,9 @@ class EvaluacionController extends Controller
 
         return [
             'fabricante' => ['id' => $f->id, 'razon_social' => $f->razon_social, 'ruc' => $f->ruc, 'rubro' => $f->rubro,
-                'punto_produccion' => $f->punto_produccion, 'ciudad' => $f->ciudad, 'estado' => $f->estado],
+                'punto_produccion' => $f->punto_produccion, 'ciudad' => $f->ciudad, 'estado' => $f->estado,
+                'contacto' => $f->contacto, 'contacto_cargo' => $f->contacto_cargo, 'telefono' => $f->telefono, 'correo' => $f->correo,
+                'cuenta' => $f->only(Fabricante::CUENTA)],
             'documentos' => $this->documentos->expediente($f),
             'criterios' => EvaluacionCriterio::orderBy('orden')->get()->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre, 'puntaje' => $puntajes[$c->id] ?? null]),
             'puntaje' => $f->puntajePromedio(),

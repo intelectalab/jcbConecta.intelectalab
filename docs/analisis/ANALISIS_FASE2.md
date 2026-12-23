@@ -377,6 +377,14 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-24 Cuentas de prueba sin verificación en dos pasos (15/12/2026):** el personal de JCB sigue obligado a usarla, salvo los correos listados en `DOS_PASOS_EXCEPTUADOS` (configuración del servidor, no de la base). Sirve para una cuenta de prueba compartida por varias personas en el servidor de desarrollo; en producción la lista va vacía. Esa cuenta entra solo con contraseña y puede activar la verificación si quiere.
 - **D-25 Anular en lugar de editar o eliminar cotizaciones (E44, 17/12/2026):** el pedido de JCB fue tener «Ver, Editar y Eliminar» en Cotizaciones. El precio y el plazo los pone el fabricante y una cotización aceptada está ligada a su orden, así que JCB no edita ni borra: con nivel «Aprobar» anula las cotizaciones «Solicitada» o «Respondida» sin orden, con un motivo obligatorio. Queda «Anulada» con el motivo y quién la anuló, se avisa a las dos partes, una contraoferta pendiente se cierra y no cuenta en el límite mensual del plan del comprador.
 
+- **D-26 Registro que da confianza (V1, 23/12/2026):** pedido de la reunión del 22/12 y de los documentos de ejemplo del cliente.
+  - El teléfono es obligatorio para todos y el RUC del fabricante se valida (11 dígitos). El cargo del contacto es opcional.
+  - El fabricante adjunta obligatoriamente la foto de su fábrica, taller o tienda y la carta de responsabilidad firmada, con un modelo para descargar. Son opcionales la constancia de cuenta, la de detracciones, el registro de marca y el logo.
+  - La cuenta bancaria es opcional al registrarse, para no frenar el alta, pero si se empieza se completa. Solo la ven el fabricante y JCB. Si cambia, queda en la bitácora y se avisa a quien paga.
+  - La aprobación sigue siendo manual: JCB verifica los documentos y puntúa.
+- **D-27 Reclamos y tickets con más datos (V3, 23/12/2026):** los casos llevan sobre qué son, prioridad y unidades afectadas; JCB también los abre desde «Reclamos y casos». Los tickets llevan área, prioridad y orden relacionada. La API los acepta sin esos datos para no romper las apps ya instaladas.
+- **D-28 Historial de la orden para las tres partes (V4, 23/12/2026):** sale de los datos de la orden y no de la bitácora, así ninguna parte ve montos ni acciones internas de otra. JCB ve además la bitácora con cada usuario. Una orden no se borra: se cancela.
+
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.
 - F2-5 y F2-6 quedan al final para dar tiempo a los contratos de la pasarela y de Meta. Se construyen sin ellos (transferencia y WhatsApp en modo de prueba) y se conectan cuando lleguen.

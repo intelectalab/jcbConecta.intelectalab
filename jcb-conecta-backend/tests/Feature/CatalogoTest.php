@@ -226,11 +226,11 @@ class CatalogoTest extends TestCase
 
     // ---- Correcciones E3 y E4 ----
 
-    public function test_e3_registro_ofrece_los_seis_documentos_del_fabricante(): void
+    public function test_e3_registro_ofrece_los_documentos_del_fabricante(): void
     {
         $r = $this->getJson('/api/registro/opciones')->assertOk();
-        $this->assertCount(6, $r->json('fabricante.documentos'));
-        $this->assertSame(2, collect($r->json('fabricante.documentos'))->where('obligatorio', true)->count());
+        $this->assertCount(11, $r->json('fabricante.documentos'));
+        $this->assertSame(4, collect($r->json('fabricante.documentos'))->where('obligatorio', true)->count());
     }
 
     public function test_e3_fabricante_en_revision_solo_accede_a_verificacion_y_cuenta(): void
@@ -255,7 +255,7 @@ class CatalogoTest extends TestCase
 
     public function test_e4_punto_de_produccion_en_registro_y_mi_cuenta(): void
     {
-        $this->post('/api/registro', ['tipo' => 'fabricante', 'razon_social' => 'Nuevo', 'identificador' => '20999', 'rubro' => 'Jeans',
+        $this->post('/api/registro', ['tipo' => 'fabricante', 'razon_social' => 'Nuevo', 'identificador' => '20999999999', 'telefono' => '+51 987654321', 'rubro' => 'Jeans',
             'ciudad' => 'Lima', 'contacto' => 'Ana', 'correo' => 'ana@n.test', 'acepta' => '1',
             'documentos' => ['ficha_ruc' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'), 'documento_representante' => UploadedFile::fake()->create('b.pdf', 10, 'application/pdf')]],
             ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('punto_produccion');

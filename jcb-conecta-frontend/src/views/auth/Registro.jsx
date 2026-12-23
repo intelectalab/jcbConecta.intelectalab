@@ -1,10 +1,15 @@
-import { CheckCircle2, Paperclip, X } from 'lucide-react'
+import { CheckCircle2, ChevronDown, FileDown, Paperclip, X } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { Link, useSearchParams } from 'react-router-dom'
 import Boton from '../../components/common/Boton'
 import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
+import { CamposCuenta } from '../../components/empresas/CuentaBancaria'
 import useRegistro from '../../hooks/useRegistro'
 import AuthLayout from '../../layouts/AuthLayout'
+import { descargarModelo } from '../../services/registro'
+import { CUENTA_VACIA } from '../../utils/cuentaBancaria'
+import { mensajeError } from '../../utils/errores'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const FORMATOS = '.pdf,.jpg,.jpeg,.png,.webp'
@@ -62,9 +67,23 @@ export default function Registro() {
             {r.datos.tipo === 'fabricante' && <Campo etiqueta="Rubro principal" placeholder="Ej.: polos, jeans, lencería…" value={r.datos.rubro} onChange={(e) => r.cambiar('rubro', e.target.value)} error={r.errores.rubro} />}
             {r.datos.tipo === 'fabricante' && <Campo etiqueta="Punto de producción" placeholder="Ej.: Jr. Gamarra 1240, La Victoria" value={r.datos.punto_produccion} onChange={(e) => r.cambiar('punto_produccion', e.target.value)} error={r.errores.punto_produccion} />}
             <Campo etiqueta="Persona de contacto" value={r.datos.contacto} onChange={(e) => r.cambiar('contacto', e.target.value)} error={r.errores.contacto} />
+            <Campo etiqueta="Cargo (opcional)" placeholder="Ej.: gerente, ventas…" maxLength={80} value={r.datos.contacto_cargo} onChange={(e) => r.cambiar('contacto_cargo', e.target.value)} error={r.errores.contacto_cargo} />
+            <Campo etiqueta="Teléfono" type="tel" placeholder={r.datos.tipo === 'fabricante' ? '+51 987 654 321' : '+58 412 123 4567'} maxLength={40} value={r.datos.telefono} onChange={(e) => r.cambiar('telefono', e.target.value)} error={r.errores.telefono} />
             <Campo etiqueta="Correo" type="email" value={r.datos.correo} onChange={(e) => r.cambiar('correo', e.target.value)} error={r.errores.correo}
               ayuda="Con este correo ingresarás a la plataforma." />
           </div>
+          {r.datos.tipo === 'fabricante' && (
+            <details className="group rounded-control border border-borde" open={Object.keys(CUENTA_VACIA).some((k) => r.errores[k]) || undefined}>
+              <summary className="flex list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium">
+                <span>Cuenta bancaria para tus pagos <span className="font-normal text-texto-suave">(opcional, puedes agregarla después)</span></span>
+                <ChevronDown className="size-4 shrink-0 transition group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="border-t border-borde p-3">
+                <CamposCuenta valores={r.datos} errores={r.errores} alCambiar={r.cambiar} />
+                <p className="mt-2 text-xs text-texto-suave">Solo la ve JCB, para pagarte. Los compradores no la ven.</p>
+              </div>
+            </details>
+          )}
         </div>
       )}
 
@@ -79,6 +98,11 @@ export default function Registro() {
                 <div className="min-w-0">
                   <div className="text-sm font-medium">{d.nombre}{!d.obligatorio && <span className="font-normal text-texto-suave"> (opcional)</span>}</div>
                   <div className="truncate text-xs text-texto-suave">{archivo ? archivo.name : 'Sin adjuntar'}</div>
+                  {d.modelo && (
+                    <button type="button" onClick={() => descargarModelo(d).catch((e) => toast.error(mensajeError(e)))} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-acento-fuerte underline-offset-2 hover:underline">
+                      <FileDown className="size-3.5" aria-hidden />Descargar el modelo para firmar
+                    </button>
+                  )}
                   {error && <div className="text-xs text-peligro">{error}</div>}
                 </div>
                 {archivo ? (
@@ -101,7 +125,8 @@ export default function Registro() {
           <div className="rounded-control border border-borde bg-superficie-alt p-3 text-sm">
             <div className="font-medium">{r.datos.razon_social}</div>
             <div className="text-texto-suave">{r.datos.tipo === 'fabricante' ? 'Fabricante' : 'Comprador'} · {etiquetaId} {r.datos.identificador} · {r.datos.ciudad}, {r.config.pais}</div>
-            <div className="text-texto-suave">{r.datos.contacto} · {r.datos.correo}</div>
+            <div className="text-texto-suave">{r.datos.contacto}{r.datos.contacto_cargo && ` (${r.datos.contacto_cargo})`} · {r.datos.telefono} · {r.datos.correo}</div>
+            {r.datos.tipo === 'fabricante' && r.datos.banco && <div className="text-texto-suave">Cuenta {r.datos.banco} {r.datos.cuenta_numero}</div>}
             <div className="text-texto-suave">{Object.values(r.archivos).filter(Boolean).length} documento(s) adjunto(s)</div>
           </div>
           <label className="flex items-start gap-2 text-sm">

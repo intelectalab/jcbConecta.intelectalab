@@ -18,9 +18,13 @@ class Ticket extends Model
     public const CERRADO = 'Cerrado';
     public const ESTADOS = [self::ABIERTO, self::RESPONDIDO, self::CERRADO];
 
+    /** D-27: a qué área va el ticket y su prioridad. */
+    public const AREAS = ['Soporte técnico', 'Órdenes y envíos', 'Pagos y membresía', 'Mi cuenta', 'Otra consulta'];
+    public const PRIORIDADES = ['Baja', 'Media', 'Alta'];
+
     protected $table = 'tickets';
 
-    protected $fillable = ['codigo', 'user_id', 'empresa_type', 'empresa_id', 'asunto', 'estado'];
+    protected $fillable = ['codigo', 'user_id', 'empresa_type', 'empresa_id', 'asunto', 'area', 'prioridad', 'orden_id', 'estado'];
 
     protected array $relacionesEnCascada = [];
 
@@ -32,6 +36,11 @@ class Ticket extends Model
     public function empresa(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function orden(): BelongsTo
+    {
+        return $this->belongsTo(Orden::class);
     }
 
     public function mensajes(): HasMany

@@ -45,6 +45,7 @@ class CasoController extends Controller
             'resumen' => array_map('intval', (array) $resumen),
             'tipos' => Caso::TIPOS,
             'estados' => Caso::ESTADOS,
+            'puede_abrir' => $request->user()->empresa() !== null || $request->user()->puede('casos', 'editar'),
         ]);
     }
 
@@ -70,7 +71,7 @@ class CasoController extends Controller
         $cancelacion = $c->tipo === Caso::CANCELACION;
 
         return response()->json($this->fila($c) + [
-            'motivo' => $c->motivo,
+            'motivo' => $c->motivo, 'cantidad_afectada' => $c->cantidad_afectada,
             'abierto_por' => $c->abierto_por,
             'autor' => $esJcb ? $c->autor?->name : null,
             'resolucion' => $c->resolucion,
@@ -96,9 +97,14 @@ class CasoController extends Controller
         $d = $request->validate([
             'tipo' => ['required', Rule::in(Caso::TIPOS)],
             'motivo' => ['required', 'string', 'min:10', 'max:2000'],
+            // D-27: opcionales para no romper la app instalada.
+            'asunto' => ['nullable', Rule::in(Caso::ASUNTOS)], 'prioridad' => ['nullable', Rule::in(Caso::PRIORIDADES)],
+            'cantidad_afectada' => ['nullable', 'integer', 'min:1', "max:{$o->cantidad}"],
             'evidencia' => ['nullable', ...array_slice(MediaService::reglasEvidencia(), 1)],
-        ], ['motivo.min' => 'Describe el motivo con al menos 10 caracteres.'], ['motivo' => 'motivo', 'evidencia' => 'evidencia']);
-        $c = $this->casos->abrir($o, $d['tipo'], $d['motivo'], $request->file('evidencia'), $request->user());
+        ], ['motivo.min' => 'Describe el motivo con al menos 10 caracteres.',
+            'cantidad_afectada.max' => "La orden es de {$o->cantidad} unidades."], ['motivo' => 'motivo', 'evidencia' => 'evidencia', 'cantidad_afectada' => 'cantidad afectada']);
+        $c = $this->casos->abrir($o, $d['tipo'], $d['motivo'], $request->file('evidencia'), $request->user(),
+            \Illuminate\Support\Arr::only($d, ['asunto', 'prioridad', 'cantidad_afectada']));
 
         return response()->json(['message' => "Caso {$c->codigo} registrado. Plazo de respuesta: {$c->plazo_at->format('d/m/Y')}.", 'id' => $c->id], 201);
     }
@@ -182,7 +188,7 @@ class CasoController extends Controller
     private function fila(Caso $c): array
     {
         return [
-            'id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado,
+            'id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado, 'asunto' => $c->asunto, 'prioridad' => $c->prioridad,
             'orden' => ['id' => $c->orden_id, 'codigo' => $c->orden->codigo, 'cancelada' => $c->orden->estaCancelada()],
             'comprador' => $c->comprador->razon_social, 'fabricante' => $c->fabricante->razon_social,
             'area' => $c->area?->nombre, 'plazo' => $c->plazo_at->toDateString(), 'vencido' => $c->vencido(),

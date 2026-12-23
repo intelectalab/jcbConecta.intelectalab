@@ -246,6 +246,9 @@ const _ayudaTipo = {
 };
 
 /// Nuevo caso: reclamo, devolución o cancelación. Con [ordenFija] (desde la orden) no se elige la orden.
+/// Sobre qué puede ser un caso (Caso::ASUNTOS en la API, D-27).
+const asuntosCaso = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro'];
+
 class FormularioCaso extends ConsumerStatefulWidget {
   const FormularioCaso({super.key, this.ordenFija});
   final ({int id, String codigo, Map<String, String?> tipos})? ordenFija;
@@ -257,6 +260,10 @@ class FormularioCaso extends ConsumerStatefulWidget {
 class _FormularioCasoState extends ConsumerState<FormularioCaso> {
   int? _ordenId;
   String? _tipo;
+  String? _asunto;
+  String _prioridad = 'Media';
+  final _cantidad = TextEditingController();
+  bool get _conAsunto => _tipo != null && _tipo != 'Cancelación';
   final _motivo = TextEditingController();
   ArchivoElegido? _evidencia;
   Map<String, String> _errores = const {};
@@ -273,6 +280,7 @@ class _FormularioCasoState extends ConsumerState<FormularioCaso> {
   @override
   void dispose() {
     _motivo.dispose();
+    _cantidad.dispose();
     super.dispose();
   }
 
@@ -283,7 +291,8 @@ class _FormularioCasoState extends ConsumerState<FormularioCaso> {
       _mensaje = null;
     });
     try {
-      final m = await ref.read(operacionProvider).abrirCaso(_ordenId!, tipo: _tipo!, motivo: _motivo.text.trim(), evidencia: _evidencia);
+      final m = await ref.read(operacionProvider).abrirCaso(_ordenId!, tipo: _tipo!, motivo: _motivo.text.trim(), evidencia: _evidencia,
+          prioridad: _prioridad, asunto: _conAsunto ? _asunto : null, cantidadAfectada: _conAsunto ? int.tryParse(_cantidad.text.trim()) : null);
       if (mounted) Navigator.of(context).pop(m);
     } catch (e) {
       if (mounted) {
@@ -302,7 +311,7 @@ class _FormularioCasoState extends ConsumerState<FormularioCaso> {
     final t = Theme.of(context).textTheme;
     final opciones = widget.ordenFija == null ? ref.watch(opcionesCasoProvider) : null;
     final tipos = widget.ordenFija?.tipos ?? opciones?.value?.where((o) => o.id == _ordenId).firstOrNull?.tipos ?? const <String, String?>{};
-    final listo = _ordenId != null && _tipo != null && _motivo.text.trim().length >= 10;
+    final listo = _ordenId != null && _tipo != null && (!_conAsunto || _asunto != null) && _motivo.text.trim().length >= 10;
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo caso')),
       body: ListView(
@@ -346,6 +355,29 @@ class _FormularioCasoState extends ConsumerState<FormularioCaso> {
           ),
           if (_errores['tipo'] != null) Text(_errores['tipo']!, style: const TextStyle(color: Colores.peligro)),
           const SizedBox(height: 8),
+          if (_conAsunto) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _asunto,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: '¿Sobre qué es?', errorText: _errores['asunto']),
+              items: [for (final a in asuntosCaso) DropdownMenuItem(value: a, child: Text(a))],
+              onChanged: (v) => setState(() => _asunto = v),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _cantidad,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: 'Unidades afectadas (opcional)', errorText: _errores['cantidad_afectada']),
+            ),
+            const SizedBox(height: 12),
+          ],
+          DropdownButtonFormField<String>(
+            initialValue: _prioridad,
+            decoration: const InputDecoration(labelText: 'Prioridad'),
+            items: [for (final p in ['Baja', 'Media', 'Alta']) DropdownMenuItem(value: p, child: Text(p))],
+            onChanged: (v) => setState(() => _prioridad = v ?? 'Media'),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _motivo,
             minLines: 3,

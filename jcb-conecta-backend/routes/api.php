@@ -58,6 +58,7 @@ Route::middleware(['permiso'])->group(function () {
         Route::post('auth/restablecer', [AuthController::class, 'restablecer'])->name('auth.restablecer');
         Route::get('registro/opciones', [RegistroController::class, 'opciones'])->name('registro.opciones');
         Route::get('registro/invitacion/{token}', [RegistroController::class, 'invitacion'])->name('registro.invitacion');
+        Route::get('registro/carta-responsabilidad', [RegistroController::class, 'carta'])->name('registro.carta');
         Route::post('registro', [RegistroController::class, 'store'])->name('registro.store');
         Route::get('publico/privacidad', [CuentaController::class, 'privacidadPublica'])->name('publico.privacidad');
     });

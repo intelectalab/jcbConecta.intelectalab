@@ -73,6 +73,7 @@ return [
     // Registro (Crear cuenta)
     'registro.opciones' => 'publica',
     'registro.invitacion' => 'publica',
+    'registro.carta' => 'publica',
     'registro.store' => 'publica',
     'publico.privacidad' => 'publica',
 

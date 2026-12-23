@@ -3116,3 +3116,27 @@ SELECT estado, COUNT(*) FROM cotizaciones GROUP BY estado;
 -- ALTER TABLE cotizaciones DROP FOREIGN KEY cotizaciones_anulada_por_foreign;
 -- ALTER TABLE cotizaciones DROP COLUMN anulada_por, DROP COLUMN motivo_anulacion;
 -- ALTER TABLE cotizaciones MODIFY estado enum('Solicitada','Respondida','Aceptada','Rechazada','Vencida') NOT NULL DEFAULT 'Solicitada';
+
+-- =====================================================================================
+-- 28. V1 y V3: registro, reclamos y tickets (D-26 y D-27) (23/12/2026)
+--     Migración: 2026_12_26_100000_registro_reclamos_y_tickets_v1_v3.
+--     - compradores.contacto_cargo y fabricantes.contacto_cargo: cargo de la persona de contacto (opcional).
+--     - fabricantes: banco, cuenta_titular, cuenta_numero, cuenta_cci, cuenta_moneda (PEN o USD) y cuenta_detracciones.
+--       Dato sensible: solo lo ven el propio fabricante y JCB; el modelo lo oculta al serializarse.
+--     - tipos_documento: la foto del local pasa a ser obligatoria al registrarse; se agregan carta de responsabilidad
+--       (obligatoria), constancia de cuenta, constancia de detracciones, registro de marca y logo (opcionales).
+--     - casos: asunto, prioridad (Baja, Media, Alta) y cantidad_afectada.
+--     - tickets: area, prioridad y orden_id.
+--     El historial de la orden (V4) sale de los datos existentes: no cambia la base.
+-- =====================================================================================
+
+SELECT clave, nombre, obligatorio_registro, orden FROM tipos_documento WHERE aplica_a = 'fabricante' ORDER BY orden;
+
+-- 28.1 Reversión (se pierden las cuentas, las prioridades y los documentos de los tipos nuevos: respaldar antes)
+-- php artisan migrate:rollback --step=1, o a mano:
+-- ALTER TABLE tickets DROP FOREIGN KEY tickets_orden_id_foreign;
+-- ALTER TABLE tickets DROP COLUMN orden_id, DROP COLUMN prioridad, DROP COLUMN area;
+-- ALTER TABLE casos DROP COLUMN asunto, DROP COLUMN prioridad, DROP COLUMN cantidad_afectada;
+-- ALTER TABLE fabricantes DROP COLUMN banco, DROP COLUMN cuenta_titular, DROP COLUMN cuenta_numero, DROP COLUMN cuenta_cci,
+--   DROP COLUMN cuenta_detracciones, DROP COLUMN cuenta_moneda, DROP COLUMN contacto_cargo;
+-- ALTER TABLE compradores DROP COLUMN contacto_cargo;

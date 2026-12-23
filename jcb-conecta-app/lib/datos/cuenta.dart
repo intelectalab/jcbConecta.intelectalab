@@ -573,13 +573,16 @@ class Verificacion {
 // ---------- Ayuda y soporte ----------
 
 class Ticket {
-  const Ticket({required this.id, required this.codigo, required this.asunto, required this.estado, this.fecha, this.mensajes = const []});
+  const Ticket({required this.id, required this.codigo, required this.asunto, required this.estado, this.area, this.prioridad, this.orden, this.fecha, this.mensajes = const []});
 
   factory Ticket.desdeJson(Map<String, dynamic> j) => Ticket(
         id: _int(j['id']),
         codigo: j['codigo'] as String? ?? '',
         asunto: j['asunto'] as String? ?? '',
         estado: j['estado'] as String? ?? '',
+        area: _texto(j['area']),
+        prioridad: _texto(j['prioridad']),
+        orden: j['orden'] is Map ? _texto((j['orden'] as Map)['codigo']) : null,
         fecha: j['fecha'] as String?,
         mensajes: _lista(j['mensajes'])
             .map((m) => (id: _int(m['id']), deJcb: m['de_jcb'] == true || m['de_jcb'] == 1, mensaje: _texto(m['mensaje']) ?? '', autor: _texto(m['autor']), fecha: _texto(m['fecha'])))
@@ -590,22 +593,33 @@ class Ticket {
   final String codigo;
   final String asunto;
   final String estado;
+  final String? area;
+  final String? prioridad;
+  final String? orden; // código de la orden relacionada
   final String? fecha;
   final List<({int id, bool deJcb, String mensaje, String? autor, String? fecha})> mensajes;
 }
 
 class Ayuda {
-  const Ayuda({this.faq = const [], this.primerosPasos = const [], this.tickets = const []});
+  const Ayuda({this.faq = const [], this.primerosPasos = const [], this.tickets = const [], this.areas = const [], this.prioridades = const [], this.ordenes = const []});
 
   factory Ayuda.desdeJson(Map<String, dynamic> j) => Ayuda(
         faq: _lista(j['faq']).map((f) => (pregunta: _texto(f['pregunta']) ?? '', respuesta: _texto(f['respuesta']) ?? '')).toList(),
         primerosPasos: _lista(j['primeros_pasos']).map((p) => (paso: _int(p['paso']), texto: _texto(p['texto']) ?? '', completado: p['completado'] == true)).toList(),
         tickets: _lista(j['tickets']).map(Ticket.desdeJson).toList(),
+        areas: (j['areas'] as List? ?? const []).map((e) => '$e').toList(),
+        prioridades: (j['prioridades'] as List? ?? const []).map((e) => '$e').toList(),
+        ordenes: _lista(j['ordenes']).map((o) => (id: _int(o['id']), codigo: _texto(o['codigo']) ?? '')).toList(),
       );
 
   final List<({String pregunta, String respuesta})> faq;
   final List<({int paso, String texto, bool completado})> primerosPasos;
   final List<Ticket> tickets;
+
+  /// Opciones del ticket nuevo (D-27).
+  final List<String> areas;
+  final List<String> prioridades;
+  final List<({int id, String codigo})> ordenes;
 }
 
 // ---------- Crear cuenta ----------
@@ -616,10 +630,10 @@ class OpcionesRegistro {
   factory OpcionesRegistro.desdeJson(Map<String, dynamic> j) => OpcionesRegistro(
         pais: _texto(j['pais']) ?? '',
         identificador: _texto(j['identificador']) ?? '',
-        documentos: _lista(j['documentos']).map((d) => (clave: _texto(d['clave']) ?? '', nombre: _texto(d['nombre']) ?? '', obligatorio: d['obligatorio'] == true)).toList(),
+        documentos: _lista(j['documentos']).map((d) => (clave: _texto(d['clave']) ?? '', nombre: _texto(d['nombre']) ?? '', obligatorio: d['obligatorio'] == true, modelo: _texto(d['modelo']))).toList(),
       );
 
   final String pais;
   final String identificador; // RUC o RIF
-  final List<({String clave, String nombre, bool obligatorio})> documentos;
+  final List<({String clave, String nombre, bool obligatorio, String? modelo})> documentos; // modelo: PDF para firmar
 }

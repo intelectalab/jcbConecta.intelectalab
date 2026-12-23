@@ -465,6 +465,9 @@ Map<String, dynamic> expediente({String parte = 'comprador', int hito = 0, bool 
               'cubierto': 0,
               'pendiente': 3243.6,
             },
+      'historial': [
+        {'fecha': '2026-12-01T10:00:00-05:00', 'texto': 'Orden creada al aceptar la cotización CT-0001', 'quien': 'Comprador', 'tipo': 'orden'},
+      ],
       'documentos': [
         {'clave': 'proforma', 'nombre': 'Proforma de la cotización CT-0001', 'disponible': true, 'tipo': 'pdf'},
         {'clave': 'guia_remision', 'nombre': 'Guía de remisión Gamarra', 'disponible': false, 'tipo': 'pdf'},

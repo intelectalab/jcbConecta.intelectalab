@@ -87,6 +87,7 @@ class ExpedienteService
             'costeo' => $esJcb ? $this->costeo($o) : null,
             'documentos' => $this->documentos($o, $parte),
             'auditoria' => $esJcb ? $this->auditoria($o) : null,
+            'historial' => $this->historial($o, $parte),
             'permisos' => $this->permisos($o, $user, $parte),
         ];
     }
@@ -174,9 +175,44 @@ class ExpedienteService
     }
 
     /** Bitácora de la orden: eventos de la orden, su cotización y su anticipo. */
+    /**
+     * V4 (D-28): historial que ven las tres partes. Sale de los datos de la orden, no de la bitácora: así ninguna
+     * parte recibe montos, pagos ni acciones internas que no le corresponden (P-34). «quien» es la parte; JCB ve además
+     * la bitácora completa con el nombre de cada usuario.
+     */
+    private function historial(Orden $o, ?string $parte): array
+    {
+        $partes = ['comprador' => 'Comprador', 'fabricante' => 'Fabricante', 'jcb' => 'JCB'];
+        $filas = collect([['fecha' => $o->created_at, 'texto' => "Orden creada al aceptar la cotización {$o->cotizacion->codigo}", 'quien' => 'Comprador', 'tipo' => 'orden']]);
+        foreach ($o->terminos as $t) {
+            $filas->push(['fecha' => $t->aceptado_at, 'texto' => 'Aceptó los términos de la orden', 'quien' => $partes[$t->parte], 'tipo' => 'terminos']);
+        }
+        foreach ($o->hitos->whereNotNull('fecha_real') as $h) {
+            $filas->push(['fecha' => $h->fecha_real, 'texto' => 'Hito «'.Orden::ETAPAS[$h->numero].'»', 'quien' => Orden::RESPONSABLE[$h->numero], 'tipo' => 'hito']);
+        }
+        foreach ($o->evidencias as $e) {
+            $filas->push(['fecha' => $e->created_at, 'texto' => "Evidencia cargada: {$e->nombre_original}", 'quien' => 'Fabricante', 'tipo' => 'evidencia']);
+        }
+        foreach ($o->casos->reject(fn ($c) => $parte === 'comprador' && $c->abierto_por === 'fabricante') as $c) {
+            $filas->push(['fecha' => $c->created_at, 'texto' => "{$c->tipo} {$c->codigo} abierto".($c->asunto ? ": {$c->asunto}" : ''), 'quien' => $partes[$c->abierto_por], 'tipo' => 'caso']);
+            if ($c->resuelto_at) {
+                $filas->push(['fecha' => $c->resuelto_at, 'texto' => "{$c->tipo} {$c->codigo}: ".mb_strtolower($c->estado), 'quien' => 'JCB', 'tipo' => 'caso']);
+            }
+        }
+        if ($o->cancelada_at) {
+            $filas->push(['fecha' => $o->cancelada_at, 'texto' => 'Orden cancelada', 'quien' => 'JCB', 'tipo' => 'cancelada']);
+        }
+        if ($o->calificacion) {
+            $filas->push(['fecha' => $o->calificacion->created_at, 'texto' => "Calificó al fabricante con {$o->calificacion->estrellas} de 5", 'quien' => 'Comprador', 'tipo' => 'calificacion']);
+        }
+
+        return $filas->sortByDesc(fn ($f) => $f['fecha']->timestamp)->values()
+            ->map(fn ($f) => ['fecha' => $f['fecha']->toIso8601String()] + $f)->all();
+    }
+
     private function auditoria(Orden $o): array
     {
-        $codigos = array_filter([$o->codigo, $o->cotizacion->codigo, $o->anticipo?->codigo]);
+        $codigos = array_filter([$o->codigo, $o->cotizacion->codigo, $o->anticipo?->codigo, ...$o->casos->pluck('codigo')]);
 
         return Bitacora::where(fn ($q) => $q->where(fn ($w) => $w->where('entidad_tipo', 'Orden')->where('entidad_id', $o->id))
             ->orWhere(fn ($w) => collect($codigos)->each(fn ($c) => $w->orWhere('accion', 'like', "%{$c}%"))))

@@ -164,6 +164,7 @@ class PantallaExpediente extends ConsumerWidget {
       'Producción',
       'Documentos',
       if (o?.pagos.isNotEmpty ?? false) 'Pagos',
+      'Historial',
       'Términos',
     ];
     return DefaultTabController(
@@ -203,6 +204,7 @@ class _Expediente extends ConsumerWidget {
       pestana([_Produccion(o: o)]),
       pestana([_Documentos(o: o)]),
       if (o.pagos.isNotEmpty) pestana([_Pagos(o: o)]),
+      pestana([_Historial(o: o)]),
       pestana([_Terminos(o: o)], enTerminos: true),
     ]);
   }
@@ -589,6 +591,44 @@ class _Pagos extends ConsumerWidget {
         ),
       ],
     );
+  }
+}
+
+/// Historial de la orden (V4, D-28): qué pasó, cuándo y qué parte lo hizo.
+class _Historial extends StatelessWidget {
+  const _Historial({required this.o});
+  final Expediente o;
+
+  static const _iconos = {
+    'orden': Icons.verified_user_outlined,
+    'terminos': Icons.gavel_outlined,
+    'hito': Icons.flag_outlined,
+    'evidencia': Icons.photo_outlined,
+    'caso': Icons.report_gmailerrorred_outlined,
+    'cancelada': Icons.block,
+    'calificacion': Icons.star_outline,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final h in o.historial)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: h.tipo == 'cancelada' ? Colores.peligroFondo : Colores.superficieAlt,
+            child: Icon(_iconos[h.tipo] ?? Icons.flag_outlined, size: 18, color: h.tipo == 'cancelada' ? Colores.peligro : Colores.noche),
+          ),
+          title: Text(h.texto),
+          subtitle: Text('${fechaHora(h.fecha)} · ${h.quien}'),
+        ),
+      if (o.historial.isEmpty) const Text('Aún no hay eventos.'),
+      const SizedBox(height: 8),
+      Text('Una orden no se borra: si ya no corresponde, se solicita su cancelación y todo queda en este historial.',
+          style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+    ]);
   }
 }
 

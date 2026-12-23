@@ -4260,6 +4260,50 @@ SELECT '2026_12_24_100000_anular_cotizaciones', @jc_lote FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_24_100000_anular_cotizaciones');
 
 -- =============================================================================
+-- CAMBIO 020 - V1 Y V3: REGISTRO, RECLAMOS Y TICKETS
+-- Pedidos de la reunion del 22/12/2026. Registro con cargo del contacto, cuenta
+-- bancaria y de detracciones del fabricante, y documentos nuevos (D-26). Casos con
+-- asunto, prioridad y cantidad; tickets con area, prioridad y orden (D-27).
+-- Migracion: 2026_12_26_100000_registro_reclamos_y_tickets_v1_v3
+-- =============================================================================
+CALL jc_agregar_columna('compradores', 'contacto_cargo', 'varchar(80) DEFAULT NULL AFTER `contacto`');
+CALL jc_agregar_columna('fabricantes', 'contacto_cargo', 'varchar(80) DEFAULT NULL AFTER `contacto`');
+CALL jc_agregar_columna('fabricantes', 'banco', 'varchar(80) DEFAULT NULL AFTER `telefono`');
+CALL jc_agregar_columna('fabricantes', 'cuenta_titular', 'varchar(160) DEFAULT NULL AFTER `banco`');
+CALL jc_agregar_columna('fabricantes', 'cuenta_numero', 'varchar(30) DEFAULT NULL AFTER `cuenta_titular`');
+CALL jc_agregar_columna('fabricantes', 'cuenta_cci', 'varchar(20) DEFAULT NULL AFTER `cuenta_numero`');
+CALL jc_agregar_columna('fabricantes', 'cuenta_detracciones', 'varchar(20) DEFAULT NULL AFTER `cuenta_cci`');
+CALL jc_agregar_columna('fabricantes', 'cuenta_moneda', 'enum(''PEN'',''USD'') DEFAULT NULL AFTER `cuenta_detracciones`');
+CALL jc_agregar_columna('casos', 'asunto', 'varchar(40) DEFAULT NULL COMMENT ''Sobre qué es el caso: calidad, cantidad, demora...'' AFTER `tipo`');
+CALL jc_agregar_columna('casos', 'prioridad', 'enum(''Baja'',''Media'',''Alta'') NOT NULL DEFAULT ''Media'' AFTER `asunto`');
+CALL jc_agregar_columna('casos', 'cantidad_afectada', 'int unsigned DEFAULT NULL AFTER `motivo`');
+CALL jc_agregar_columna('tickets', 'area', 'varchar(40) NOT NULL DEFAULT ''Otra consulta'' AFTER `asunto`');
+CALL jc_agregar_columna('tickets', 'prioridad', 'enum(''Baja'',''Media'',''Alta'') NOT NULL DEFAULT ''Media'' AFTER `area`');
+CALL jc_agregar_columna('tickets', 'orden_id', 'bigint unsigned DEFAULT NULL AFTER `prioridad`');
+CALL jc_agregar_fk('tickets', 'tickets_orden_id_foreign', 'FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`) ON DELETE SET NULL');
+
+-- Solo la primera vez: si JCB los cambia despues, el script no los pisa.
+UPDATE `tipos_documento` SET `nombre` = 'Foto de la fábrica, taller o tienda', `obligatorio_registro` = 1, `updated_at` = NOW()
+WHERE `clave` = 'fotos_taller' AND NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3');
+UPDATE `tipos_documento` SET `orden` = CASE `clave` WHEN 'muestras_producto' THEN 9 WHEN 'referencias_fabricante' THEN 10 ELSE 11 END
+WHERE `clave` IN ('muestras_producto', 'referencias_fabricante', 'declaracion_cumplimiento')
+  AND NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3');
+INSERT INTO `tipos_documento` (`clave`, `aplica_a`, `nombre`, `obligatorio_registro`, `orden`, `created_at`, `updated_at`)
+SELECT 'carta_responsabilidad', 'fabricante', 'Carta de responsabilidad de productos y marcas', 1, 4, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tipos_documento` WHERE `clave` = 'carta_responsabilidad');
+INSERT INTO `tipos_documento` (`clave`, `aplica_a`, `nombre`, `obligatorio_registro`, `orden`, `created_at`, `updated_at`)
+SELECT 'constancia_cuenta', 'fabricante', 'Constancia o estado de cuenta bancaria', 0, 5, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tipos_documento` WHERE `clave` = 'constancia_cuenta');
+INSERT INTO `tipos_documento` (`clave`, `aplica_a`, `nombre`, `obligatorio_registro`, `orden`, `created_at`, `updated_at`)
+SELECT 'constancia_detracciones', 'fabricante', 'Constancia de la cuenta de detracciones (Banco de la Nación)', 0, 6, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tipos_documento` WHERE `clave` = 'constancia_detracciones');
+INSERT INTO `tipos_documento` (`clave`, `aplica_a`, `nombre`, `obligatorio_registro`, `orden`, `created_at`, `updated_at`)
+SELECT 'registro_marca', 'fabricante', 'Registro de marca o autorización de uso (Indecopi)', 0, 7, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tipos_documento` WHERE `clave` = 'registro_marca');
+INSERT INTO `tipos_documento` (`clave`, `aplica_a`, `nombre`, `obligatorio_registro`, `orden`, `created_at`, `updated_at`)
+SELECT 'logo_marca', 'fabricante', 'Logo de la marca', 0, 8, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `tipos_documento` WHERE `clave` = 'logo_marca');
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_26_100000_registro_reclamos_y_tickets_v1_v3');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -4300,14 +4344,14 @@ WHERE TABLE_SCHEMA = DATABASE()
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_cambio', 'tipos_documento',
     'tramos_exportacion', 'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 37 FROM `migrations`
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 38 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
 UNION ALL SELECT 'modulos', COUNT(*), 54 FROM `modulos`
 UNION ALL SELECT 'permisos por rol', COUNT(*), 158 FROM `rol_modulo`
 UNION ALL SELECT 'permisos con nivel aprobar', COUNT(*), 64 FROM `rol_modulo` WHERE `nivel` = 'aprobar'
 UNION ALL SELECT 'parametros de configuracion', COUNT(*), 31 FROM `configuracion`
 UNION ALL SELECT 'planes', COUNT(*), 6 FROM `planes`
-UNION ALL SELECT 'tipos de documento', COUNT(*), 9 FROM `tipos_documento`
+UNION ALL SELECT 'tipos de documento', COUNT(*), 14 FROM `tipos_documento`
 UNION ALL SELECT 'criterios de evaluacion', COUNT(*), 4 FROM `evaluacion_criterios`
 UNION ALL SELECT 'categorias', COUNT(*), 9 FROM `categorias`
 UNION ALL SELECT 'ubicaciones', COUNT(*), 6 FROM `ubicaciones`

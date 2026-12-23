@@ -21,6 +21,10 @@ class Caso extends Model
     public const CANCELACION = 'Cancelación';
     public const TIPOS = [self::RECLAMO, self::DEVOLUCION, self::CANCELACION];
 
+    /** D-27: sobre qué es el caso y su prioridad. */
+    public const ASUNTOS = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro'];
+    public const PRIORIDADES = ['Baja', 'Media', 'Alta'];
+
     public const ABIERTO = 'Abierto';
     public const EN_ANALISIS = 'En análisis';
     public const RESUELTO = 'Resuelto';
@@ -39,7 +43,7 @@ class Caso extends Model
 
     protected array $relacionesEnCascada = ['mensajes'];
 
-    protected $fillable = ['codigo', 'tipo', 'orden_id', 'comprador_id', 'fabricante_id', 'abierto_por', 'user_id', 'motivo', 'area_rol_id',
+    protected $fillable = ['codigo', 'tipo', 'asunto', 'prioridad', 'cantidad_afectada', 'orden_id', 'comprador_id', 'fabricante_id', 'abierto_por', 'user_id', 'motivo', 'area_rol_id',
         'plazo_at', 'estado', 'fabricante_acepta', 'fabricante_respuesta_at', 'resolucion', 'resuelto_por', 'resuelto_at', 'monto_reembolso'];
 
     protected function casts(): array

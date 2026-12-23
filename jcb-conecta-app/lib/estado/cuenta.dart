@@ -293,8 +293,8 @@ class AccionesCuenta {
     return _m(r, 'Documento enviado a revisión.');
   }
 
-  Future<String> abrirTicket(String asunto, String mensaje) async {
-    final r = await _dio.post<Map<String, dynamic>>('/ayuda/tickets', data: {'asunto': asunto, 'mensaje': mensaje});
+  Future<String> abrirTicket(String asunto, String mensaje, {String? area, String? prioridad, int? ordenId}) async {
+    final r = await _dio.post<Map<String, dynamic>>('/ayuda/tickets', data: {'asunto': asunto, 'mensaje': mensaje, 'area': ?area, 'prioridad': ?prioridad, 'orden_id': ?ordenId});
     _ref.invalidate(ayudaSoporteProvider);
     return _m(r, 'Ticket creado.');
   }

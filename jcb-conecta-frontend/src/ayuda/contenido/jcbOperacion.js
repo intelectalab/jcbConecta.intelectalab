@@ -134,7 +134,7 @@ export default {
   },
 
   ordenes: {
-    proposito: 'Reúne todas las órdenes con su avance por hitos, entrega prometida y riesgo. Desde el expediente de cada orden consultas su costeo, producción, documentos, pagos, términos y auditoría.',
+    proposito: 'Reúne todas las órdenes con su avance por hitos, entrega prometida y riesgo. Desde el expediente de cada orden consultas su costeo, producción, documentos, pagos, términos e historial.',
     tareas: [
       {
         titulo: 'Encontrar una orden',
@@ -142,6 +142,14 @@ export default {
           'Escribe el código, el producto o la empresa en el buscador.',
           'Usa las pestañas «En producción», «En tránsito», «Atrasadas» u otra para filtrar.',
           'Pulsa la fila para abrir su expediente.',
+        ],
+      },
+      {
+        titulo: 'Ver quién hizo cada cosa en una orden',
+        pasos: [
+          'Abre el expediente de la orden.',
+          'Ve a la pestaña «Historial»: arriba está lo que también ven las partes.',
+          'Debajo, la bitácora muestra cada acción con el usuario que la hizo (solo la ve JCB).',
         ],
       },
       {
@@ -196,6 +204,14 @@ export default {
   casos: {
     proposito: 'Concentra los reclamos, devoluciones y cancelaciones de órdenes. Aquí JCB analiza cada caso, conversa con las partes y lo cierra dentro de su plazo en días hábiles.',
     tareas: [
+      {
+        titulo: 'Abrir un reclamo en nombre de JCB',
+        pasos: [
+          'Pulsa «Nuevo caso» y elige la orden.',
+          'Elige «Reclamo», sobre qué es, la prioridad y las unidades afectadas.',
+          'Describe el motivo, adjunta evidencia si tienes y pulsa «Registrar».',
+        ],
+      },
       {
         titulo: 'Tomar un caso nuevo',
         pasos: [

@@ -200,6 +200,36 @@ class ControlInternoPostventaTest extends TestCase
         $this->assertSame('La orden se canceló.', $pendiente->fresh()->motivo_rechazo);
     }
 
+    public function test_v3_caso_con_asunto_prioridad_y_cantidad_y_v4_historial_por_parte(): void
+    {
+        $this->como($this->userComp);
+        $base = ['tipo' => Caso::RECLAMO, 'motivo' => 'Media tonelada llegó dañada.'];
+        $this->postJson("/api/ordenes/{$this->orden->id}/casos", $base + ['asunto' => 'Inventado', 'cantidad_afectada' => $this->orden->cantidad + 1])
+            ->assertStatus(422)->assertJsonValidationErrors(['asunto', 'cantidad_afectada']);
+        $id = $this->postJson("/api/ordenes/{$this->orden->id}/casos", $base + ['asunto' => 'Producto dañado', 'prioridad' => 'Alta', 'cantidad_afectada' => 5])->assertCreated()->json('id');
+        $this->getJson("/api/casos/{$id}")->assertJsonPath('asunto', 'Producto dañado')->assertJsonPath('prioridad', 'Alta')->assertJsonPath('cantidad_afectada', 5);
+
+        // La app instalada no envía los datos nuevos: el caso se crea con prioridad Media.
+        $this->como($this->userFab);
+        $otro = $this->postJson("/api/ordenes/{$this->orden->id}/casos", ['tipo' => Caso::RECLAMO, 'motivo' => 'Falta la confirmación de tallas.'])->assertCreated()->json('id');
+        $this->assertSame('Media', Caso::find($otro)->prioridad);
+        $codigo = Caso::find($otro)->codigo;
+
+        // V4: las partes ven el historial sin montos ni la bitácora; el comprador no ve el caso que abrió el fabricante.
+        $r = $this->getJson("/api/ordenes/{$this->orden->id}")->assertOk()->assertJsonPath('auditoria', null);
+        $this->assertStringContainsString($codigo, json_encode($r->json('historial')));
+        $this->assertStringNotContainsString('US$', json_encode($r->json('historial')));
+        $this->como($this->userComp);
+        $h = json_encode($this->getJson("/api/ordenes/{$this->orden->id}")->json('historial'), JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('Orden creada', $h);
+        $this->assertStringNotContainsString($codigo, $h);
+
+        // JCB puede abrir reclamos desde su pantalla y ve en la bitácora los casos de la orden.
+        $this->actuarComo();
+        $this->getJson('/api/casos')->assertJsonPath('puede_abrir', true);
+        $this->assertStringContainsString($codigo, json_encode($this->getJson("/api/ordenes/{$this->orden->id}")->json('auditoria')));
+    }
+
     public function test_p57_reglas_de_cada_tipo_y_privacidad(): void
     {
         // Antes del despacho no hay devolución; después del despacho no hay cancelación.

@@ -23,7 +23,7 @@ class CompradorController extends Controller
         return response()->json([
             'compradores' => Comprador::with('plan:id,nombre')->orderBy('razon_social')->get()->map(fn (Comprador $c) => [
                 'id' => $c->id, 'razon_social' => $c->razon_social, 'rif' => $c->rif, 'ciudad' => $c->ciudad, 'pais' => $c->pais,
-                'contacto' => $c->contacto, 'plan' => $c->plan->only('id', 'nombre'), 'estado' => $c->estado,
+                'contacto' => $c->contacto, 'contacto_cargo' => $c->contacto_cargo, 'telefono' => $c->telefono, 'correo' => $c->correo, 'plan' => $c->plan->only('id', 'nombre'), 'estado' => $c->estado,
                 'fecha_alta' => $c->fecha_alta?->toDateString(),
             ]),
             'planes' => Plan::deTipo('comprador')->get(['id', 'nombre']),

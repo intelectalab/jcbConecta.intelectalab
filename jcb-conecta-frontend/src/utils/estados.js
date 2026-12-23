@@ -13,6 +13,10 @@ export const FABRICANTE = { INVITADO: 'Invitado', EN_REVISION: 'En revisión', A
 export const COBRO = { PENDIENTE: 'Pendiente', APROBADO: 'Aprobado', RECHAZADO: 'Rechazado', ANULADO: 'Anulado' }
 export const PUBLICIDAD = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', ACTIVO: 'Activo', VENCIDO: 'Vencido', RECHAZADO: 'Rechazado', CANCELADO: 'Cancelado' }
 export const CASO = { ABIERTO: 'Abierto', EN_ANALISIS: 'En análisis', RESUELTO: 'Resuelto', RECHAZADO: 'Rechazado' }
+/** D-27: sobre qué es el caso y su prioridad (Caso::ASUNTOS y PRIORIDADES). */
+export const CASO_ASUNTOS = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro']
+export const PRIORIDADES = ['Baja', 'Media', 'Alta']
+export const TONO_PRIORIDAD = { Baja: 'neutro', Media: 'info', Alta: 'peligro' }
 export const CASO_TIPO = { RECLAMO: 'Reclamo', DEVOLUCION: 'Devolución', CANCELACION: 'Cancelación' }
 export const RECEPCION = { CONFORME: 'Conforme', CON_OBSERVACIONES: 'Con observaciones' }
 export const REFERIDO = { INVITADO: 'Invitado', REGISTRADO: 'Registrado', EN_EVALUACION: 'En evaluación', CALIFICADO: 'Calificado', RECHAZADO: 'Rechazado' }

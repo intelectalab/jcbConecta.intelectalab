@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Comprador;
 use App\Models\Comunicado;
 use App\Models\Fabricante;
+use App\Models\Orden;
 use App\Models\PrimerPaso;
 use App\Models\Ticket;
 use App\Models\User;
@@ -47,7 +48,7 @@ class SoporteService
     /** JCB ve todos los tickets; cada usuario de empresa, los de su empresa. */
     public function ticketsPara(User $user): Builder
     {
-        $q = Ticket::query()->with(['mensajes.usuario:id,name', 'usuario:id,name', 'empresa']);
+        $q = Ticket::query()->with(['mensajes.usuario:id,name', 'usuario:id,name', 'empresa', 'orden:id,codigo']);
         if ($this->esSoporte($user)) {
             return $q;
         }
@@ -61,18 +62,32 @@ class SoporteService
         return $this->ticketsPara($user)->find($id) ?? throw new NotFoundHttpException('El ticket no existe.');
     }
 
-    public function abrir(User $user, string $asunto, string $mensaje): Ticket
+    /** Órdenes de la empresa del usuario, para relacionar un ticket (las 100 últimas). */
+    public function ordenesPara(User $user): \Illuminate\Support\Collection
     {
         $e = $user->empresa();
-        $t = DB::transaction(function () use ($user, $e, $asunto, $mensaje) {
+
+        return Orden::where($e->tipoEmpresa().'_id', $e->id)->latest('id')->limit(100)->get(['id', 'codigo']);
+    }
+
+    public function abrir(User $user, string $asunto, string $mensaje, ?string $area = null, ?string $prioridad = null, ?int $ordenId = null): Ticket
+    {
+        $e = $user->empresa();
+        // La orden se busca entre las de su empresa: el id del formulario nunca alcanza para señalar una ajena.
+        if ($ordenId && (! $e || ! Orden::where($e->tipoEmpresa().'_id', $e->id)->whereKey($ordenId)->exists())) {
+            throw ValidationException::withMessages(['orden_id' => 'Elige una de tus órdenes.']);
+        }
+        $extra = array_filter(['area' => $area, 'prioridad' => $prioridad, 'orden_id' => $ordenId]);
+        $t = DB::transaction(function () use ($user, $e, $asunto, $mensaje, $extra) {
             $t = Ticket::create(['codigo' => 'TK-'.str_pad((string) $this->secuencias->siguiente('TK'), 4, '0', STR_PAD_LEFT),
-                'user_id' => $user->id, 'empresa_type' => $e?->getMorphClass(), 'empresa_id' => $e?->id, 'asunto' => $asunto, 'estado' => Ticket::ABIERTO]);
+                'user_id' => $user->id, 'empresa_type' => $e?->getMorphClass(), 'empresa_id' => $e?->id, 'asunto' => $asunto, 'estado' => Ticket::ABIERTO] + $extra);
             $t->mensajes()->create(['user_id' => $user->id, 'de_jcb' => false, 'mensaje' => $mensaje]);
             $this->bitacora->registrar("Abrió el ticket {$t->codigo}: {$asunto}", 'Soporte', $t);
 
             return $t;
         });
-        $this->notificaciones->aModulo('ayuda', "Nuevo ticket de soporte {$t->codigo}: {$asunto}", '/ayuda');
+        $alta = $prioridad === 'Alta' ? ' (prioridad alta)' : '';
+        $this->notificaciones->aModulo('ayuda', "Nuevo ticket de soporte {$t->codigo}{$alta}: {$asunto}", '/ayuda');
 
         return $t;
     }

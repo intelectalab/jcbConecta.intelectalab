@@ -39,8 +39,14 @@ class Fabricante extends Model
 
     protected $table = 'fabricantes';
 
-    protected $fillable = ['razon_social', 'ruc', 'rubro', 'punto_produccion', 'ciudad', 'contacto', 'correo', 'telefono',
+    protected $fillable = ['razon_social', 'ruc', 'rubro', 'punto_produccion', 'ciudad', 'contacto', 'contacto_cargo', 'correo', 'telefono',
+        'banco', 'cuenta_titular', 'cuenta_numero', 'cuenta_cci', 'cuenta_moneda', 'cuenta_detracciones',
         'plan_id', 'plan_base_id', 'premio_hasta', 'plan_hasta', 'estado', 'fecha_alta'];
+
+    /** D-26: la cuenta bancaria solo la ven el propio fabricante y JCB; nunca sale al serializar el modelo. */
+    public const CUENTA = ['banco', 'cuenta_titular', 'cuenta_numero', 'cuenta_cci', 'cuenta_moneda', 'cuenta_detracciones'];
+
+    protected $hidden = self::CUENTA;
 
     protected array $relacionesEnCascada = ['documentos', 'usuarios', 'evaluaciones'];
 

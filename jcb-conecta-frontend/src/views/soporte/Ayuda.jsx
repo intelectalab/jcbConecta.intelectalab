@@ -17,19 +17,21 @@ import Asistente from '../../components/soporte/Asistente'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useAyuda } from '../../hooks/useSoporte'
 import { fechaHora } from '../../utils/formato'
-import { TICKET } from '../../utils/estados'
+import { PRIORIDADES, TICKET, TONO_PRIORIDAD } from '../../utils/estados'
 
 /* Búsqueda en preguntas frecuentes; filtros y tarjetas dinámicas de tickets (la API envía todos los tickets visibles). */
 const TEXTO_FAQ = (f) => [f.pregunta, f.respuesta]
 const FILTRO_ESTADO = { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (t) => t.estado,
   opciones: Object.values(TICKET).map((e) => ({ value: e, label: e })) }
 const FILTRO_EMPRESA = { clave: 'empresa', etiqueta: 'Empresa', todos: 'Todas las empresas', valor: (t) => t.empresa ?? t.autor }
+const FILTRO_AREA = { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', valor: (t) => t.area }
+const FILTRO_PRIORIDAD = { clave: 'prioridad', etiqueta: 'Prioridad', todos: 'Todas las prioridades', valor: (t) => t.prioridad, opciones: PRIORIDADES.map((v) => ({ value: v, label: v })) }
 const TARJETAS_TICKET = [
   { clave: 'abiertos', prueba: (t) => t.estado === TICKET.ABIERTO },
   { clave: 'respondidos', prueba: (t) => t.estado === TICKET.RESPONDIDO },
   { clave: 'cerrados', prueba: (t) => t.estado === TICKET.CERRADO },
 ]
-const TEXTO_TICKET = (t) => [t.codigo, t.asunto, t.empresa, t.autor, ...t.mensajes.map((m) => m.mensaje)]
+const TEXTO_TICKET = (t) => [t.codigo, t.asunto, t.area, t.orden?.codigo, t.empresa, t.autor, ...t.mensajes.map((m) => m.mensaje)]
 
 /** Ayuda y soporte (empresas) y Soporte (tickets) para JCB: preguntas frecuentes, primeros pasos y tickets. */
 export default function Ayuda() {
@@ -39,7 +41,7 @@ export default function Ayuda() {
   const [abierta, setAbierta] = useState(null)
   const [nuevo, setNuevo] = useState(false)
   const soporte = Boolean(d?.soporte)
-  const filtrosTicket = useMemo(() => (soporte ? [FILTRO_ESTADO, FILTRO_EMPRESA] : [FILTRO_ESTADO]), [soporte])
+  const filtrosTicket = useMemo(() => (soporte ? [FILTRO_ESTADO, FILTRO_AREA, FILTRO_PRIORIDAD, FILTRO_EMPRESA] : [FILTRO_ESTADO, FILTRO_AREA]), [soporte])
   const faq = useFiltrosLista(d?.faq, { texto: TEXTO_FAQ })
   const tk = useFiltrosLista(d?.tickets, { filtros: filtrosTicket, tarjetas: TARJETAS_TICKET, texto: TEXTO_TICKET })
   const tarjeta = (clave) => ({ valor: tk.conteos[clave], activa: tk.tarjeta === clave, alSeleccionar: () => tk.elegirTarjeta(clave) })
@@ -106,7 +108,7 @@ export default function Ayuda() {
           )}
         </>
       ))}
-      <ModalTicket abierto={nuevo} alCerrar={() => setNuevo(false)} alEnviar={abrirTicket} />
+      <ModalTicket abierto={nuevo} alCerrar={() => setNuevo(false)} alEnviar={abrirTicket} areas={d.areas} prioridades={d.prioridades} ordenes={d.ordenes} />
     </div>
   )
 }
@@ -125,8 +127,8 @@ function TicketTarjeta({ t, soporte, alResponder, alCerrarTicket }) {
   return (
     <Tarjeta>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><b>{t.codigo} · {t.asunto}</b><div className="text-xs text-texto-suave">{soporte ? `${t.empresa ?? t.autor} · ` : ''}{fechaHora(t.fecha)}</div></div>
-        <Insignia tono={t.estado === TICKET.ABIERTO ? 'aviso' : t.estado === TICKET.RESPONDIDO ? 'info' : 'neutro'}>{t.estado}</Insignia>
+        <div><b>{t.codigo} · {t.asunto}</b><div className="text-xs text-texto-suave">{soporte ? `${t.empresa ?? t.autor} · ` : ''}{fechaHora(t.fecha)} · {t.area}{t.orden ? ` · Orden ${t.orden.codigo}` : ''}</div></div>
+        <div className="flex gap-1.5"><Insignia tono={TONO_PRIORIDAD[t.prioridad]}>Prioridad {t.prioridad.toLowerCase()}</Insignia><Insignia tono={t.estado === TICKET.ABIERTO ? 'aviso' : t.estado === TICKET.RESPONDIDO ? 'info' : 'neutro'}>{t.estado}</Insignia></div>
       </div>
       <div className="mt-3 flex flex-col gap-2">
         {t.mensajes.map((m) => (
@@ -148,15 +150,15 @@ function TicketTarjeta({ t, soporte, alResponder, alCerrarTicket }) {
   )
 }
 
-function ModalTicket({ abierto, alCerrar, alEnviar }) {
+function ModalTicket({ abierto, alCerrar, alEnviar, areas, prioridades, ordenes }) {
   const [v, setV] = useState({})
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
-  useEffect(() => { if (abierto) { setV({ asunto: '', mensaje: '' }); setErrores({}) } }, [abierto])
+  useEffect(() => { if (abierto) { setV({ asunto: '', mensaje: '', area: '', prioridad: 'Media', orden_id: '' }); setErrores({}) } }, [abierto])
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
-    const r = await alEnviar(v)
+    const r = await alEnviar({ ...v, orden_id: v.orden_id || null })
     setEnviando(false)
     setErrores(r.errores)
     if (r.ok) alCerrar()
@@ -165,8 +167,16 @@ function ModalTicket({ abierto, alCerrar, alEnviar }) {
     <Modal abierto={abierto} titulo="Nuevo ticket" alCerrar={alCerrar}
       pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton type="submit" form="form-ticket" cargando={enviando}>Crear ticket</Boton></>}>
       <form id="form-ticket" onSubmit={enviar} className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Campo etiqueta="¿A qué área va?" required opciones={[{ value: '', label: 'Elige…' }, ...areas]} value={v.area ?? ''} onChange={(e) => setV((x) => ({ ...x, area: e.target.value }))} error={errores.area} />
+          <Campo etiqueta="Prioridad" opciones={prioridades} value={v.prioridad ?? 'Media'} onChange={(e) => setV((x) => ({ ...x, prioridad: e.target.value }))} error={errores.prioridad} />
+        </div>
+        {ordenes.length > 0 && (
+          <Campo etiqueta="Orden relacionada (opcional)" opciones={[{ value: '', label: 'Ninguna' }, ...ordenes.map((o) => ({ value: o.id, label: o.codigo }))]}
+            value={v.orden_id ?? ''} onChange={(e) => setV((x) => ({ ...x, orden_id: e.target.value }))} error={errores.orden_id} ayuda="Si es un reclamo por la mercadería, ábrelo en «Reclamos y devoluciones»." />
+        )}
         <Campo etiqueta="Asunto" required maxLength={160} value={v.asunto ?? ''} onChange={(e) => setV((x) => ({ ...x, asunto: e.target.value }))} error={errores.asunto} />
-        <Campo etiqueta="Mensaje" como="textarea" rows={4} required maxLength={2000} value={v.mensaje ?? ''} onChange={(e) => setV((x) => ({ ...x, mensaje: e.target.value }))} error={errores.mensaje} />
+        <Campo etiqueta="Mensaje" como="textarea" rows={4} required placeholder="Cuéntanos qué hiciste, qué esperabas y qué pasó." maxLength={2000} value={v.mensaje ?? ''} onChange={(e) => setV((x) => ({ ...x, mensaje: e.target.value }))} error={errores.mensaje} />
       </form>
     </Modal>
   )

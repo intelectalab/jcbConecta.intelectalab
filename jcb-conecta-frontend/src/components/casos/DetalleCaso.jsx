@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCaso } from '../../hooks/useCasos'
 import { useRutaModulo } from '../../hooks/useRutas'
-import { CASO, CASO_TIPO } from '../../utils/estados'
+import { CASO, CASO_TIPO, TONO_PRIORIDAD } from '../../utils/estados'
 import { fecha, fechaHora, monto } from '../../utils/formato'
 import { ACEPTA_ARCHIVO } from '../../utils/limitesArchivo'
 import Boton from '../common/Boton'
@@ -51,6 +51,9 @@ export default function DetalleCaso({ id, alVolver }) {
       </div>
 
       <dl className="grid grid-cols-2 gap-3 rounded-tarjeta border border-borde bg-superficie p-4 text-sm md:grid-cols-4">
+        <div><dt className="text-xs text-texto-suave">Sobre</dt><dd className="font-semibold">{k.asunto ?? k.tipo}</dd></div>
+        <div><dt className="text-xs text-texto-suave">Prioridad</dt><dd><Insignia tono={TONO_PRIORIDAD[k.prioridad]}>{k.prioridad}</Insignia></dd></div>
+        {k.cantidad_afectada && <div><dt className="text-xs text-texto-suave">Unidades afectadas</dt><dd className="font-semibold">{k.cantidad_afectada.toLocaleString('es-PE')}</dd></div>}
         <div><dt className="text-xs text-texto-suave">Abierto por</dt><dd className="font-semibold">{PARTE[k.abierto_por]}{k.autor ? ` · ${k.autor}` : ''}</dd></div>
         <div><dt className="text-xs text-texto-suave">Fecha</dt><dd className="font-semibold">{fecha(k.fecha)}</dd></div>
         <div><dt className="text-xs text-texto-suave">Responder hasta</dt><dd className={`font-semibold ${k.vencido ? 'text-peligro' : ''}`}>{fecha(k.plazo)}{k.vencido && ' · vencido'}</dd></div>

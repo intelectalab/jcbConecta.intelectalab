@@ -101,6 +101,7 @@ class _PantallaCasosState extends ConsumerState<PantallaCasos> {
                       ]),
                       subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Orden ${c.ordenCodigo}${c.ordenCancelada ? ' (cancelada)' : ''} · ${fabricante ? c.comprador : c.fabricante}'),
+                        if (c.asunto != null) Text('${c.asunto}${c.prioridad == 'Alta' ? ' · prioridad alta' : ''}'),
                         Text('Responder hasta ${fecha(c.plazo)}${c.vencido ? ' · vencido' : ''}',
                             style: t.bodySmall?.copyWith(color: c.vencido ? Colores.peligro : Colores.textoSuave)),
                       ]),
@@ -172,6 +173,9 @@ class _DetalleCaso extends ConsumerWidget {
             ])),
           ),
           const SizedBox(height: 8),
+          if (f.asunto != null) dato('Sobre', f.asunto!),
+          if (f.prioridad != null) dato('Prioridad', f.prioridad!, color: f.prioridad == 'Alta' ? Colores.peligro : null),
+          if (c.cantidadAfectada != null) dato('Unidades afectadas', '${c.cantidadAfectada}'),
           dato('Abierto por', partes[c.abiertoPor] ?? c.abiertoPor),
           dato('Fecha', fecha(f.fecha)),
           dato('Responder hasta', '${fecha(f.plazo)}${f.vencido ? ' · vencido' : ''}', color: f.vencido ? Colores.peligro : null),

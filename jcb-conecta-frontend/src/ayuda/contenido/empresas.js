@@ -169,7 +169,8 @@ export default {
       tareas: [
         { titulo: 'Aceptar los términos de una orden', pasos: ['Abre la orden.', 'Pulsa «Revisar términos» o la pestaña «Términos».', 'Marca «Leí y acepto los términos de esta orden».', 'Pulsa «Aceptar términos».'] },
         { titulo: 'Registrar el anticipo', pasos: ['Abre la orden y ve a la pestaña «Pagos».', 'Pulsa «Registrar anticipo».', 'Revisa el monto sugerido y escribe la referencia y la fecha del pago.', 'Adjunta el comprobante y pulsa «Registrar».'] },
-        { titulo: 'Abrir un reclamo o una cancelación', pasos: ['Abre la orden.', 'En «Reclamos y casos», pulsa «Abrir caso».', 'Elige el tipo de caso y describe el motivo.', 'Pulsa «Registrar».'] },
+        { titulo: 'Abrir un reclamo o una cancelación', pasos: ['Abre la orden.', 'En «Reclamos y casos», pulsa «Abrir caso».', 'Elige el tipo de caso, sobre qué es y su prioridad, y describe el motivo.', 'Pulsa «Registrar».'] },
+        { titulo: 'Ver el historial de la orden', pasos: ['Abre la orden.', 'Ve a la pestaña «Historial».', 'Revisa qué pasó, cuándo y qué parte lo hizo.'] },
         { titulo: 'Calificar al fabricante', pasos: ['Abre una orden entregada.', 'Pulsa «Calificar».', 'Elige las estrellas y escribe un comentario si quieres.', 'Pulsa «Enviar calificación».'] },
       ],
       preguntas: [
@@ -177,6 +178,7 @@ export default {
         { pregunta: '¿Por qué mi orden no empieza la producción?', respuesta: 'La producción se inicia cuando JCB confirma tu anticipo y tanto tú como el fabricante aceptan los términos de la orden.' },
         { pregunta: '¿Qué significa el riesgo «Atrasada»?', respuesta: 'Que el siguiente hito lleva más días de retraso que el margen configurado sobre su fecha planificada. «Riesgo» indica un retraso menor.' },
         { pregunta: '¿Hasta cuándo puedo reclamar?', respuesta: 'Puedes abrir un reclamo antes de la entrega y hasta las horas indicadas en la orden después de entregada. El plazo aparece en la tarjeta «Reclamos y casos».' },
+        { pregunta: '¿Puedo eliminar una orden?', respuesta: 'No. Una orden no se borra: se solicita su cancelación antes del despacho, y todo queda en la pestaña «Historial».' },
         { pregunta: '¿Dónde están la proforma y la factura?', respuesta: 'En la pestaña «Documentos». Se generan con los datos de la orden a medida que avanza; los que aún no aplican aparecen como «Pendiente».' },
       ],
     },
@@ -186,6 +188,7 @@ export default {
         { titulo: 'Aceptar los términos de una orden', pasos: ['Abre la orden.', 'Ve a la pestaña «Términos».', 'Marca «Leí y acepto los términos de esta orden».', 'Pulsa «Aceptar términos».'] },
         { titulo: 'Marcar un hito', pasos: ['Abre la orden.', 'Pulsa «Marcar» con el nombre del siguiente hito.', 'Confirma con «Marcar hito».'] },
         { titulo: 'Cargar evidencias de producción', pasos: ['Abre la orden y ve a «Producción».', 'Pulsa «Cargar evidencia».', 'Elige la foto, el video o el documento.'] },
+        { titulo: 'Ver el historial de la orden', pasos: ['Abre la orden.', 'Ve a la pestaña «Historial».', 'Revisa qué pasó, cuándo y qué parte lo hizo.'] },
         { titulo: 'Ver las órdenes por etapa', pasos: ['Pulsa «Tablero» arriba de la lista.', 'Revisa las columnas por hito.', 'Pulsa una tarjeta para abrir la orden.'] },
       ],
       preguntas: [
@@ -201,7 +204,7 @@ export default {
     comprador: {
       proposito: 'Gestionas tus reclamos, devoluciones y cancelaciones de órdenes. Cada caso tiene un área responsable de JCB y un plazo de respuesta en días hábiles.',
       tareas: [
-        { titulo: 'Abrir un caso', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige el tipo: reclamo, devolución o cancelación.', 'Describe el motivo y adjunta evidencia si tienes.', 'Pulsa «Registrar».'] },
+        { titulo: 'Abrir un caso', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige el tipo: reclamo, devolución o cancelación.', 'Indica sobre qué es, la prioridad y, si aplica, las unidades afectadas.', 'Describe el motivo y adjunta evidencia si tienes.', 'Pulsa «Registrar».'] },
         { titulo: 'Seguir la conversación de un caso', pasos: ['Pulsa el caso en la tabla.', 'Lee los mensajes en «Conversación».', 'Escribe tu mensaje y adjunta un archivo si hace falta.', 'Pulsa «Enviar».'] },
         { titulo: 'Ver casos fuera de plazo', pasos: ['Elige la pestaña «Plazo vencido».', 'Revisa la fecha en «Responder hasta».'] },
       ],
@@ -215,7 +218,7 @@ export default {
     fabricante: {
       proposito: 'Ves los casos de tus órdenes, abres reclamos y respondes las solicitudes de cancelación de los compradores.',
       tareas: [
-        { titulo: 'Abrir un reclamo', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige «Reclamo» y describe el motivo.', 'Pulsa «Registrar».'] },
+        { titulo: 'Abrir un reclamo', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige «Reclamo», sobre qué es y su prioridad.', 'Describe el motivo y pulsa «Registrar».'] },
         { titulo: 'Responder una cancelación', pasos: ['Abre el caso de cancelación.', 'Revisa la tarjeta «Cancelación de la orden».', 'Pulsa «Aceptar la cancelación» o «No aceptar».', 'Escribe un comentario y confirma.'] },
         { titulo: 'Escribir en un caso', pasos: ['Abre el caso.', 'Escribe en «Escribe un mensaje».', 'Pulsa «Enviar».'] },
       ],
@@ -537,12 +540,13 @@ export default {
       proposito: 'Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
       tareas: [
         { titulo: 'Preguntar al asistente', pasos: ['En la pestaña «Asistente», escribe tu pregunta o elige un tema.', 'Lee la respuesta e indica si te sirvió.', 'Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta.'] },
-        { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
+        { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Elige el área y la prioridad y, si aplica, la orden relacionada.', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
         { titulo: 'Responder un ticket', pasos: ['Ve a la pestaña «Mis tickets».', 'Escribe tu respuesta en el ticket.', 'Pulsa «Enviar».'] },
         { titulo: 'Seguir los primeros pasos', pasos: ['Ve a la pestaña «Primeros pasos».', 'Marca cada paso cuando lo completes.'] },
       ],
       preguntas: [
         { pregunta: '¿Cómo encuentra la respuesta el asistente?', respuesta: 'Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor.' },
+        { pregunta: '¿Cuándo uso un ticket y cuándo un reclamo?', respuesta: 'El ticket es para dudas o problemas con la plataforma. Si el problema es la mercadería o una orden, abre un caso en «Reclamos y devoluciones»: ahí participan las partes y hay un plazo de respuesta.' },
         { pregunta: '¿Cuándo me responden?', respuesta: 'Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso.' },
         { pregunta: '¿Puedo cerrar mi ticket?', respuesta: 'No. Lo cierra el equipo de soporte. Si respondes, el ticket vuelve a «Abierto».' },
         { pregunta: '¿Otros usuarios de mi empresa ven mis tickets?', respuesta: 'Sí. Los tickets son de la empresa, así que los ven todos sus usuarios.' },
@@ -552,12 +556,13 @@ export default {
       proposito: 'Preguntas al asistente, encuentras respuestas frecuentes, una guía de primeros pasos y tus tickets de soporte con JCB.',
       tareas: [
         { titulo: 'Preguntar al asistente', pasos: ['En la pestaña «Asistente», escribe tu pregunta o elige un tema.', 'Lee la respuesta e indica si te sirvió.', 'Si no te sirvió, pulsa «Hablar con un asesor»: se abre un ticket con tu pregunta.'] },
-        { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
+        { titulo: 'Abrir un ticket', pasos: ['Pulsa «Nuevo ticket».', 'Elige el área y la prioridad y, si aplica, la orden relacionada.', 'Escribe el asunto y el mensaje.', 'Pulsa «Crear ticket».'] },
         { titulo: 'Responder un ticket', pasos: ['Ve a la pestaña «Mis tickets».', 'Escribe tu respuesta en el ticket.', 'Pulsa «Enviar».'] },
         { titulo: 'Seguir los primeros pasos', pasos: ['Ve a la pestaña «Primeros pasos».', 'Marca cada paso cuando lo completes.'] },
       ],
       preguntas: [
         { pregunta: '¿Cómo encuentra la respuesta el asistente?', respuesta: 'Busca las palabras de tu pregunta en la base de respuestas de JCB. Si no encuentra nada, te ofrece hablar con un asesor.' },
+        { pregunta: '¿Cuándo uso un ticket y cuándo un reclamo?', respuesta: 'El ticket es para dudas o problemas con la plataforma. Si el problema es la mercadería o una orden, abre un caso en «Reclamos y devoluciones»: ahí participan las partes y hay un plazo de respuesta.' },
         { pregunta: '¿Cuándo me responden?', respuesta: 'Cuando el equipo de JCB responde, el ticket pasa a «Respondido» y recibes un aviso.' },
         { pregunta: '¿Puedo cerrar mi ticket?', respuesta: 'No. Lo cierra el equipo de soporte. Si respondes, el ticket vuelve a «Abierto».' },
         { pregunta: '¿Cómo pido cambiar la razón social o el RUC?', respuesta: 'Abre un ticket con el cambio que necesitas. JCB lo revisa y te responde en el mismo ticket.' },

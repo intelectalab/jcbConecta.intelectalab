@@ -1,13 +1,14 @@
-import { Heart, ImageOff, Lock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ClipboardList, Heart, ImageOff, Layers, Lock, Ruler, Tag, Video } from 'lucide-react'
 import { useState } from 'react'
 import useFicha from '../../hooks/useFicha'
-import { duracion, monto } from '../../utils/formato'
+import { monto } from '../../utils/formato'
 import Boton from '../common/Boton'
 import Cargando from '../common/Cargando'
 import { Calificacion } from '../common/Estrellas'
 import Insignia from '../common/Insignia'
 import Modal from '../common/Modal'
 import SolicitarCotizacion from '../cotizaciones/SolicitarCotizacion'
+import { EscalasPrecio, Seccion, TablaStock, VideoProducto } from './SeccionesFicha'
 import TarjetaProducto from './TarjetaProducto'
 import { PRODUCTO } from '../../utils/estados'
 
@@ -16,9 +17,19 @@ function Galeria({ imagenes, nombre }) {
   if (!imagenes.length) {
     return <div className="flex aspect-[4/3] items-center justify-center rounded-tarjeta bg-superficie-alt text-texto-suave"><ImageOff className="size-10" aria-hidden /></div>
   }
+  const mover = (d) => setActual((i) => (i + d + imagenes.length) % imagenes.length)
   return (
     <div className="flex flex-col gap-2">
-      <img src={imagenes[actual].url} alt={nombre} className="aspect-[4/3] w-full rounded-tarjeta object-cover" />
+      <div className="relative">
+        <img src={imagenes[actual].url} alt={`${nombre}, foto ${actual + 1} de ${imagenes.length}`} className="aspect-[4/3] w-full rounded-tarjeta object-cover" />
+        {imagenes.length > 1 && (
+          <>
+            <button type="button" onClick={() => mover(-1)} aria-label="Foto anterior" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-superficie/90 p-1.5 shadow hover:bg-superficie"><ChevronLeft className="size-5" /></button>
+            <button type="button" onClick={() => mover(1)} aria-label="Foto siguiente" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-superficie/90 p-1.5 shadow hover:bg-superficie"><ChevronRight className="size-5" /></button>
+            <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">{actual + 1} / {imagenes.length}</span>
+          </>
+        )}
+      </div>
       {imagenes.length > 1 && (
         <div className="flex gap-2">
           {imagenes.map((img, i) => (
@@ -39,6 +50,8 @@ function Galeria({ imagenes, nombre }) {
  */
 export default function FichaProducto({ id, admin = false, alCerrar, esComprador = false, alFavorito, alVerFabricante, alAbrir, pie }) {
   const { ficha: f, setFicha } = useFicha(id, admin)
+  // La cantidad que escribe el comprador resalta su escala de precio (V2). Se guarda con el producto: al abrir otro, vuelve al mínimo.
+  const [elegida, setElegida] = useState({ id: null, cantidad: null })
 
   const favorito = async () => {
     const r = await alFavorito(f.id)
@@ -74,62 +87,27 @@ export default function FichaProducto({ id, admin = false, alCerrar, esComprador
             </div>
           </div>
 
-          <section>
-            <h3 className="mb-2 text-sm font-semibold">Video del producto</h3>
-            {f.video ? (
-              <video src={f.video.url} controls preload="metadata" className="aspect-video max-h-80 w-full rounded-tarjeta bg-black object-contain" aria-label={`Video de ${f.nombre}`} />
-            ) : <p className="text-sm text-texto-suave">Este producto no tiene video.</p>}
-            <p className="mt-1 text-xs text-texto-suave">Duración máxima del video en el plan {f.plan_fabricante}: {duracion(f.video_max_plan)}</p>
-          </section>
-
           {f.variantes && (
-            <section>
-              <h3 className="mb-2 text-sm font-semibold">Variantes y disponibilidad</h3>
-              <p className="mb-2 text-xs text-texto-suave">Stock declarado por el fabricante (unidades).</p>
-              <div className="overflow-x-auto">
-                <table className="text-sm">
-                  <thead><tr><th className="px-2 py-1 text-left font-medium">Color</th>{f.variantes.tallas.map((t) => <th key={t} className="px-2 py-1 font-medium">{t}</th>)}</tr></thead>
-                  <tbody>
-                    {f.variantes.colores.map((c) => (
-                      <tr key={c} className="border-t border-borde">
-                        <td className="px-2 py-1">{c}</td>
-                        {f.variantes.tallas.map((t) => {
-                          const s = f.variantes.stock[`${c}|${t}`]
-                          return <td key={t} className="px-2 py-1 text-center">{s === undefined ? '—' : s === 0 ? <span className="text-peligro">Agotado</span> : s}</td>
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <Seccion titulo="Tallas, colores y stock" icono={Layers}><TablaStock variantes={f.variantes} minimo={f.pedido_minimo} /></Seccion>
           )}
 
-          <section>
-            <h3 className="mb-2 text-sm font-semibold">Precios por volumen</h3>
-            <table className="text-sm">
-              <tbody>
-                {f.escalas.map((e) => (
-                  <tr key={e.desde} className="border-t border-borde">
-                    <td className="py-1 pr-6">{e.hasta ? `${e.desde} a ${e.hasta} u.` : `${e.desde} u. o más`}</td>
-                    <td className="py-1 font-medium">{monto(e.precio)} / ud</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-1 text-xs text-texto-suave">Escalas referenciales; el fabricante confirma en su cotización.</p>
-          </section>
+          <Seccion titulo="Precios por volumen" icono={Tag} nota={`Pedido mínimo: ${f.pedido_minimo} u.`}>
+            <EscalasPrecio escalas={f.escalas} cantidad={elegida.id === f.id ? elegida.cantidad : f.pedido_minimo} />
+          </Seccion>
 
           {Object.keys(f.especificaciones).length > 0 && (
-            <section>
-              <h3 className="mb-2 text-sm font-semibold">Especificaciones técnicas</h3>
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-                {Object.entries(f.especificaciones).map(([k, v]) => <div key={k}><dt className="text-xs text-texto-suave">{k}</dt><dd>{v}</dd></div>)}
+            <Seccion titulo="Especificaciones técnicas" icono={Ruler}>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+                {Object.entries(f.especificaciones).map(([k, v]) => <div key={k}><dt className="text-xs text-texto-suave">{k}</dt><dd className="font-medium">{v}</dd></div>)}
               </dl>
-            </section>
+            </Seccion>
           )}
 
-          {esComprador && f.estado === PRODUCTO.PUBLICADO && <SolicitarCotizacion ficha={f} />}
+          <Seccion titulo="Video del producto" icono={Video}><VideoProducto f={f} /></Seccion>
+
+          {esComprador && f.estado === PRODUCTO.PUBLICADO && (
+            <Seccion titulo="Pide tu cotización" icono={ClipboardList}><SolicitarCotizacion ficha={f} alCambiarCantidad={(cantidad) => setElegida({ id: f.id, cantidad })} /></Seccion>
+          )}
 
           {esComprador && f.similares.length > 0 && (
             <section>

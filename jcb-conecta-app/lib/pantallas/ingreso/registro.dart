@@ -10,7 +10,9 @@ import '../../estado/cuenta.dart';
 import '../../estado/operacion.dart';
 import '../../rutas.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/cuenta_bancaria.dart';
 import '../../widgets/logo.dart';
+import '../ordenes/formularios.dart' show verArchivo;
 
 /// Crear cuenta en 4 pasos (Registro.jsx): tipo de cuenta, datos de la empresa, documentos y confirmación.
 /// La solicitud la evalúa JCB; el usuario queda inactivo hasta la aprobación.
@@ -23,12 +25,13 @@ class PantallaRegistro extends ConsumerStatefulWidget {
 }
 
 const _pasos = ['Crear cuenta', 'Datos de la empresa', 'Documentos', 'Confirmar'];
-const _camposEmpresa = ['razon_social', 'identificador', 'ciudad', 'rubro', 'punto_produccion', 'contacto', 'correo'];
+const _camposEmpresa = ['razon_social', 'identificador', 'ciudad', 'rubro', 'punto_produccion', 'contacto', 'contacto_cargo', 'telefono', 'correo'];
+const _opcionales = ['contacto_cargo'];
 
 class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
   int _paso = 0;
   String _tipo = 'comprador';
-  final _c = {for (final k in _camposEmpresa) k: TextEditingController()};
+  final _c = {for (final k in [..._camposEmpresa, ...camposCuenta]) k: TextEditingController()};
   late final _referido = TextEditingController(text: widget.codigoReferido ?? '');
   final Map<String, ArchivoElegido> _documentos = {};
   bool _acepta = false;
@@ -56,11 +59,20 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
     String? mensaje;
     if (_paso == 1) {
       for (final k in _camposDelTipo) {
-        if (_c[k]!.text.trim().isEmpty) errores[k] = 'Este dato es obligatorio.';
+        if (_c[k]!.text.trim().isEmpty && !_opcionales.contains(k)) errores[k] = 'Este dato es obligatorio.';
       }
       final correo = _c['correo']!.text.trim();
       if (correo.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(correo)) errores['correo'] = 'Escribe un correo válido.';
-      if (errores.isNotEmpty) mensaje = 'Completa todos los datos de la empresa.';
+      final telefono = _c['telefono']!.text.trim();
+      if (telefono.isNotEmpty && !RegExp(r'^\+?[0-9][0-9 ()-]{6,}$').hasMatch(telefono)) {
+        errores['telefono'] = 'Escribe el teléfono con el código de país, por ejemplo +51 987 654 321.';
+      }
+      if (_fabricante) {
+        final ruc = _c['identificador']!.text.trim();
+        if (ruc.isNotEmpty && !RegExp(r'^(10|15|16|17|20)\d{9}$').hasMatch(ruc)) errores['identificador'] = 'El RUC tiene 11 dígitos y empieza con 10, 15, 16, 17 o 20.';
+        errores.addAll(erroresCuenta({for (final k in camposCuenta) k: _c[k]!.text.trim()}));
+      }
+      if (errores.isNotEmpty) mensaje = 'Revisa los datos marcados.';
     } else if (_paso == 2 && op != null) {
       final faltan = op.documentos.where((d) => d.obligatorio && !_documentos.containsKey(d.clave)).map((d) => d.nombre).toList();
       if (faltan.isNotEmpty) mensaje = 'Falta adjuntar: ${faltan.join(', ')}.';
@@ -82,7 +94,11 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
     try {
       final m = await ref.read(cuentaProvider).registrar({
         'tipo': _tipo,
-        for (final k in _camposDelTipo) k: _c[k]!.text.trim(),
+        for (final k in _camposDelTipo)
+          if (_c[k]!.text.trim().isNotEmpty || !_opcionales.contains(k)) k: _c[k]!.text.trim(),
+        if (_fabricante)
+          for (final k in camposCuenta)
+            if (_c[k]!.text.trim().isNotEmpty) k: _c[k]!.text.trim(),
         'acepta': '1',
         if (_referido.text.trim().isNotEmpty) 'codigo_referido': _referido.text.trim(),
       }, _documentos);
@@ -94,7 +110,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
       final primero = errores.keys.firstOrNull ?? '';
       final paso = primero == 'tipo'
           ? 0
-          : _camposEmpresa.contains(primero)
+          : _camposEmpresa.contains(primero) || camposCuenta.contains(primero)
               ? 1
               : primero.startsWith('documentos')
                   ? 2
@@ -226,19 +242,44 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
           _campo('punto_produccion', 'Punto de producción', max: 200, ejemplo: 'Ej.: Jr. Gamarra 1240, La Victoria'),
         ],
         _campo('contacto', 'Persona de contacto'),
+        _campo('contacto_cargo', 'Cargo (opcional)', max: 80, ejemplo: 'Ej.: gerente, ventas…'),
+        _campo('telefono', 'Teléfono', max: 40, ejemplo: _fabricante ? '+51 987 654 321' : '+58 412 123 4567', teclado: TextInputType.phone),
         _campo('correo', 'Correo', max: 160, ayuda: 'Con este correo ingresarás a la plataforma.', teclado: TextInputType.emailAddress),
+        if (_fabricante)
+          Card(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              shape: const Border(),
+              maintainState: true,
+              initiallyExpanded: camposCuenta.any((k) => _errores[k] != null || _c[k]!.text.isNotEmpty),
+              title: const Text('Cuenta bancaria para tus pagos'),
+              subtitle: const Text('Opcional: puedes agregarla después. Solo la ve JCB.'),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              children: [CamposCuenta(controles: _c, errores: _errores, alCambiarMoneda: () => setState(() {}))],
+            ),
+          ),
       ];
 
   List<Widget> _pasoDocumentos(OpcionesRegistro? op, TextTheme t) => [
         Text('Adjunta los documentos para la verificación. PDF de hasta 10 MB o imagen (JPG, PNG o WebP) de hasta 5 MB.',
             style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
         const SizedBox(height: 12),
-        for (final d in op?.documentos ?? const <({String clave, String nombre, bool obligatorio})>[])
+        for (final d in op?.documentos ?? const <({String clave, String nombre, bool obligatorio, String? modelo})>[])
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
               title: Text('${d.nombre}${d.obligatorio ? '' : ' (opcional)'}'),
-              subtitle: Text(_documentos[d.clave]?.nombre ?? 'Sin adjuntar', maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_documentos[d.clave]?.nombre ?? 'Sin adjuntar', maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (d.modelo case final m?)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: const Text('Descargar el modelo'),
+                    onPressed: () => verArchivo(context, ref, m, '${d.nombre}.pdf'),
+                  ),
+              ]),
               trailing: _documentos.containsKey(d.clave)
                   ? TextButton(onPressed: () => setState(() => _documentos.remove(d.clave)), child: const Text('Quitar'))
                   : TextButton(
@@ -262,7 +303,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
               Text(_c['razon_social']!.text.trim(), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Text('${_fabricante ? 'Fabricante' : 'Comprador'} · ${op?.identificador ?? ''} ${_c['identificador']!.text.trim()} · ${_c['ciudad']!.text.trim()}, ${op?.pais ?? ''}'),
-              Text('${_c['contacto']!.text.trim()} · ${_c['correo']!.text.trim()}'),
+              Text('${_c['contacto']!.text.trim()} · ${_c['telefono']!.text.trim()} · ${_c['correo']!.text.trim()}'),
               Text('${_documentos.length} ${_documentos.length == 1 ? 'documento adjunto' : 'documentos adjuntos'}'),
             ]),
           ),

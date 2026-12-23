@@ -110,7 +110,8 @@ class CasoService
         };
     }
 
-    public function abrir(Orden $o, string $tipo, string $motivo, ?UploadedFile $evidencia, User $user): Caso
+    /** $extra (D-27): asunto, prioridad y cantidad afectada. */
+    public function abrir(Orden $o, string $tipo, string $motivo, ?UploadedFile $evidencia, User $user, array $extra = []): Caso
     {
         $parte = $this->ordenes->parte($user);
         if ($error = $this->motivoNoAbrir($o, $tipo, $parte, $this->puedeAbrir($user, $parte))) {
@@ -119,8 +120,8 @@ class CasoService
         $this->filtro->exigirSinContacto(['motivo' => $motivo]);
         $parte ??= 'jcb';
 
-        $caso = DB::transaction(function () use ($o, $tipo, $motivo, $evidencia, $user, $parte) {
-            $caso = Caso::create([
+        $caso = DB::transaction(function () use ($o, $tipo, $motivo, $evidencia, $user, $parte, $extra) {
+            $caso = Caso::create(array_filter($extra) + [
                 'codigo' => $this->secuencias->caso(),
                 'tipo' => $tipo, 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id, 'fabricante_id' => $o->fabricante_id,
                 'abierto_por' => $parte, 'user_id' => $user->id, 'motivo' => $motivo,
@@ -136,7 +137,7 @@ class CasoService
             return $caso;
         });
 
-        $texto = "{$tipo} {$caso->codigo} en {$o->codigo}";
+        $texto = "{$tipo} {$caso->codigo} en {$o->codigo}".(($extra['prioridad'] ?? null) === 'Alta' ? ' (prioridad alta)' : '');
         $this->notificaciones->aModulo('casos', "Nuevo caso: {$texto}", "/casos/{$caso->id}");
         $this->avisarPartes($caso, "Nuevo caso: {$texto}", $user);
 
@@ -151,7 +152,7 @@ class CasoService
     {
         $caso = Caso::create([
             'codigo' => $this->secuencias->caso(), 'tipo' => Caso::RECLAMO, 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id,
-            'fabricante_id' => $o->fabricante_id, 'abierto_por' => 'jcb', 'user_id' => $user->id, 'motivo' => $motivo,
+            'fabricante_id' => $o->fabricante_id, 'abierto_por' => 'jcb', 'user_id' => $user->id, 'motivo' => $motivo, 'asunto' => Caso::ASUNTOS[0],
             'area_rol_id' => Rol::where('clave', Caso::AREA[Caso::RECLAMO])->value('id'),
             'plazo_at' => DiasHabiles::sumar(now(), (int) Reglas::valor(Caso::PLAZO[Caso::RECLAMO]))->toDateString(),
             'estado' => Caso::ABIERTO,

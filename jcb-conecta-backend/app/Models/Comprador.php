@@ -30,7 +30,7 @@ class Comprador extends Model
 
     protected $table = 'compradores';
 
-    protected $fillable = ['razon_social', 'rif', 'pais', 'ciudad', 'contacto', 'correo', 'telefono', 'plan_id',
+    protected $fillable = ['razon_social', 'rif', 'pais', 'ciudad', 'contacto', 'contacto_cargo', 'correo', 'telefono', 'plan_id',
         'plan_base_id', 'premio_hasta', 'plan_hasta', 'estado', 'fecha_alta'];
 
     protected array $relacionesEnCascada = ['documentos', 'usuarios', 'direcciones'];

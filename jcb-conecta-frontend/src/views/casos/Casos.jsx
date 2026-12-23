@@ -13,7 +13,7 @@ import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useAuth } from '../../context/AuthContext'
 import { useCasos } from '../../hooks/useCasos'
-import { CASO, CASO_TIPO } from '../../utils/estados'
+import { CASO, CASO_TIPO, PRIORIDADES, TONO_PRIORIDAD } from '../../utils/estados'
 import { fecha } from '../../utils/formato'
 
 /* Filtros y tarjetas dinámicas: la API envía los casos visibles (los últimos 300) y se filtran en el navegador. */
@@ -21,6 +21,7 @@ const opciones = (o) => Object.values(o).map((v) => ({ value: v, label: v }))
 const FILTROS = [
   { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (c) => c.estado, opciones: opciones(CASO) },
   { clave: 'tipo', etiqueta: 'Tipo', todos: 'Todos los tipos', valor: (c) => c.tipo, opciones: opciones(CASO_TIPO) },
+  { clave: 'prioridad', etiqueta: 'Prioridad', todos: 'Todas las prioridades', valor: (c) => c.prioridad, opciones: PRIORIDADES.map((v) => ({ value: v, label: v })) },
   { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', valor: (c) => c.area },
   { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (c) => c.comprador },
   { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (c) => c.fabricante },
@@ -32,7 +33,7 @@ const TARJETAS = [
   { clave: 'resueltos', prueba: (c) => c.estado === CASO.RESUELTO },
   { clave: 'rechazados', prueba: (c) => c.estado === CASO.RECHAZADO },
 ]
-const TEXTO = (c) => [c.codigo, c.tipo, c.orden.codigo, c.comprador, c.fabricante, c.area]
+const TEXTO = (c) => [c.codigo, c.tipo, c.asunto, c.orden.codigo, c.comprador, c.fabricante, c.area]
 
 /** Reclamos y casos (JCB) y Reclamos y devoluciones (comprador y fabricante): la API filtra por empresa. */
 export default function Casos() {
@@ -67,7 +68,8 @@ function ListaCasos() {
 
   const columnas = [
     { clave: 'codigo', titulo: 'Caso', className: 'whitespace-nowrap', render: (x) => <b className="whitespace-nowrap">{x.codigo}</b> },
-    { clave: 'tipo', titulo: 'Tipo' },
+    { clave: 'tipo', titulo: 'Tipo', render: (x) => <>{x.tipo}{x.asunto && <div className="text-xs text-texto-suave">{x.asunto}</div>}</> },
+    { clave: 'prioridad', titulo: 'Prioridad', render: (x) => <Insignia tono={TONO_PRIORIDAD[x.prioridad]}>{x.prioridad}</Insignia> },
     { clave: 'orden', titulo: 'Orden', render: (x) => <span className="whitespace-nowrap">{x.orden.codigo}{x.orden.cancelada && <span className="ml-1"><Insignia>Cancelada</Insignia></span>}</span> },
     { clave: 'partes', titulo: 'Comprador → fabricante', render: (x) => <span className="text-texto-suave">{x.comprador} → {x.fabricante}</span> },
     ...(esEmpresa ? [] : [{ clave: 'area', titulo: 'Área', render: (x) => x.area ?? '—' }]),
@@ -79,7 +81,7 @@ function ListaCasos() {
     <div>
       <EncabezadoPagina titulo={esEmpresa ? 'Reclamos y devoluciones' : 'Reclamos y casos'}
         descripcion="Reclamos, devoluciones y cancelaciones de órdenes. Cada caso tiene un área responsable y un plazo de respuesta en días hábiles."
-        acciones={<><BotonActualizar alActualizar={c.lista.recargar} cargando={c.lista.cargando} />{esEmpresa && <Boton icono={Plus} onClick={() => setNuevo(true)}>Nuevo caso</Boton>}</>} />
+        acciones={<><BotonActualizar alActualizar={c.lista.recargar} cargando={c.lista.cargando} />{c.lista.datos?.puede_abrir && <Boton icono={Plus} onClick={() => setNuevo(true)}>Nuevo caso</Boton>}</>} />
       {c.lista.error ? <MensajeError mensaje={c.lista.error} alReintentar={c.lista.recargar} /> : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">

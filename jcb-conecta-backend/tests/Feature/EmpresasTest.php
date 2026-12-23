@@ -35,8 +35,8 @@ class EmpresasTest extends TestCase
     {
         return $this->post('/api/registro', $extra + [
             'tipo' => 'fabricante', 'razon_social' => 'Textiles Prueba SAC', 'identificador' => '20999999991', 'rubro' => 'Polos', 'punto_produccion' => 'Jr. Gamarra 1',
-            'ciudad' => 'Lima', 'contacto' => 'Rosa Pérez', 'correo' => 'rosa@textiles.test', 'acepta' => '1',
-            'documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf()],
+            'ciudad' => 'Lima', 'contacto' => 'Rosa Pérez', 'telefono' => '+51 987 654 321', 'correo' => 'rosa@textiles.test', 'acepta' => '1',
+            'documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf(), 'fotos_taller' => $this->pdf(), 'carta_responsabilidad' => $this->pdf()],
         ], ['Accept' => 'application/json']);
     }
 
@@ -51,7 +51,7 @@ class EmpresasTest extends TestCase
         $user = User::where('email', 'rosa@textiles.test')->firstOrFail();
         $this->assertFalse($user->activo);
         $this->assertSame($f->id, $user->fabricante_id);
-        $this->assertSame(2, $f->documentos()->count());
+        $this->assertSame(4, $f->documentos()->count());
         Storage::disk('local')->assertExists($f->documentos()->first()->ruta);
         $this->assertSame(2, $user->consentimientos()->count());
         $this->assertTrue(Notificacion::where('user_id', $admin->id)->where('texto', 'like', '%Textiles Prueba SAC%')->exists());
@@ -65,15 +65,54 @@ class EmpresasTest extends TestCase
     public function test_registro_exige_documentos_obligatorios_terminos_e_identificador_unico(): void
     {
         $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
-            'contacto' => 'Ana', 'correo' => 'ana@x.test'], ['Accept' => 'application/json'])
+            'contacto' => 'Ana', 'telefono' => '+58 412 1234567', 'correo' => 'ana@x.test'], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors(['acepta']);
 
         $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
-            'contacto' => 'Ana', 'correo' => 'ana@x.test', 'acepta' => '1', 'documentos' => ['registro_mercantil' => $this->pdf()]],
+            'contacto' => 'Ana', 'telefono' => '+58 412 1234567', 'correo' => 'ana@x.test', 'acepta' => '1', 'documentos' => ['registro_mercantil' => $this->pdf()]],
             ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['documentos']);
 
         $this->registrarFabricante()->assertCreated();
         $this->registrarFabricante(['correo' => 'otro@textiles.test'])->assertStatus(422)->assertJsonValidationErrors(['identificador']);
+    }
+
+    public function test_v1_registro_pide_telefono_ruc_valido_foto_y_carta_y_la_cuenta_es_opcional(): void
+    {
+        $this->registrarFabricante(['identificador' => '123', 'telefono' => 'llámame'])->assertStatus(422)->assertJsonValidationErrors(['identificador', 'telefono']);
+        $this->registrarFabricante(['documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf()]])
+            ->assertStatus(422)->assertJsonFragment(['message' => 'Adjunta los documentos obligatorios: Foto de la fábrica, taller o tienda, Carta de responsabilidad de productos y marcas.']);
+        // Si se escribe un dato de la cuenta, se piden los demás.
+        $this->registrarFabricante(['banco' => 'BCP', 'cuenta_cci' => '12'])->assertStatus(422)
+            ->assertJsonValidationErrors(['cuenta_titular', 'cuenta_numero', 'cuenta_moneda', 'cuenta_cci']);
+
+        $this->registrarFabricante(['contacto_cargo' => 'Gerente', 'banco' => 'BCP', 'cuenta_titular' => 'Textiles Prueba SAC', 'cuenta_numero' => '191-0000000-0-00',
+            'cuenta_cci' => '00219100000000000001', 'cuenta_moneda' => 'PEN', 'cuenta_detracciones' => '00-000-000000'])->assertCreated();
+        $f = Fabricante::firstOrFail();
+        $this->assertSame(['Gerente', '+51 987 654 321', '191-0000000-0-00'], [$f->contacto_cargo, $f->telefono, $f->cuenta_numero]);
+        $this->assertSame('00-000-000000', $f->cuenta_detracciones);
+        // La cuenta no sale al serializar el modelo (lo reciben compradores en otras pantallas).
+        $this->assertArrayNotHasKey('cuenta_numero', $f->toArray());
+
+        $r = $this->get('/api/registro/carta-responsabilidad')->assertOk();
+        $this->assertStringStartsWith('%PDF', $r->getContent());
+
+        $this->actuarComo();
+        $this->getJson("/api/evaluacion/{$f->id}")->assertOk()->assertJsonPath('fabricante.cuenta.banco', 'BCP')->assertJsonPath('fabricante.telefono', '+51 987 654 321');
+    }
+
+    public function test_v1_cambiar_la_cuenta_avisa_a_quien_paga(): void
+    {
+        $finanzas = $this->crearUsuario('finanzas');
+        $this->registrarFabricante()->assertCreated();
+        $u = User::where('email', 'rosa@textiles.test')->firstOrFail();
+        $u->update(['activo' => true]);
+        Sanctum::actingAs($u, ['acceso']);
+        $base = ['contacto' => 'Rosa Pérez', 'ciudad' => 'Lima', 'punto_produccion' => 'Jr. Gamarra 1', 'telefono' => '+51 987 654 321'];
+        $this->putJson('/api/mi-empresa', $base)->assertOk();
+        $this->assertDatabaseMissing('notificaciones', ['user_id' => $finanzas->id, 'enlace' => '/pagos-fabricante']);
+        $this->putJson('/api/mi-empresa', $base + ['banco' => 'BBVA', 'cuenta_titular' => 'Textiles', 'cuenta_numero' => '0011-0000', 'cuenta_moneda' => 'USD'])->assertOk();
+        $this->assertDatabaseHas('notificaciones', ['user_id' => $finanzas->id, 'enlace' => '/pagos-fabricante']);
+        $this->getJson('/api/mi-empresa')->assertJsonPath('cuenta.banco', 'BBVA');
     }
 
     public function test_archivo_con_tipo_no_permitido_se_rechaza(): void
@@ -153,7 +192,7 @@ class EmpresasTest extends TestCase
     public function test_comprador_aprobado_activo_suspendido(): void
     {
         $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'Distribuidora Prueba', 'identificador' => 'J-123',
-            'ciudad' => 'Caracas', 'contacto' => 'Luis', 'correo' => 'luis@dp.test', 'acepta' => '1',
+            'ciudad' => 'Caracas', 'contacto' => 'Luis', 'telefono' => '+58 412 1234567', 'correo' => 'luis@dp.test', 'acepta' => '1',
             'documentos' => ['registro_mercantil' => $this->pdf(), 'cedula_representante' => $this->pdf()]], ['Accept' => 'application/json'])->assertCreated();
         $c = Comprador::firstOrFail();
         $this->assertSame(Comprador::PENDIENTE, $c->estado);

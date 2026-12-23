@@ -16,6 +16,7 @@ import '../../estado/fabricante.dart';
 import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
+import '../../widgets/cuenta_bancaria.dart';
 import '../../widgets/marco.dart';
 import '../ordenes/formularios.dart';
 
@@ -99,7 +100,7 @@ class _DatosEmpresa extends ConsumerStatefulWidget {
 }
 
 class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
-  final _c = {for (final k in ['contacto', 'telefono', 'correo', 'ciudad', 'punto_produccion']) k: TextEditingController()};
+  final _c = {for (final k in ['contacto', 'contacto_cargo', 'telefono', 'correo', 'ciudad', 'punto_produccion', ...camposCuenta]) k: TextEditingController()};
   MiEmpresa? _cargada;
   Map<String, String> _errores = const {};
   bool _enviando = false;
@@ -116,6 +117,10 @@ class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
     if (identical(_cargada, e)) return;
     _cargada = e;
     _c['contacto']!.text = e.contacto ?? '';
+    _c['contacto_cargo']!.text = e.contactoCargo ?? '';
+    for (final k in camposCuenta) {
+      _c[k]!.text = e.cuenta[k] ?? '';
+    }
     _c['telefono']!.text = e.telefono ?? '';
     _c['correo']!.text = e.correo ?? '';
     _c['ciudad']!.text = e.ciudad ?? '';
@@ -123,14 +128,21 @@ class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
   }
 
   Future<void> _guardar(bool fabricante) async {
+    final faltan = fabricante ? erroresCuenta({for (final k in camposCuenta) k: _c[k]!.text.trim()}) : const <String, String>{};
+    if (faltan.isNotEmpty) {
+      setState(() => _errores = faltan);
+      return;
+    }
     setState(() {
       _enviando = true;
       _errores = const {};
     });
     try {
       final m = await ref.read(cuentaProvider).guardarEmpresa({
-        for (final k in ['contacto', 'telefono', 'correo', 'ciudad']) k: _c[k]!.text.trim(),
+        for (final k in ['contacto', 'contacto_cargo', 'telefono', 'correo', 'ciudad']) k: _c[k]!.text.trim(),
         if (fabricante) 'punto_produccion': _c['punto_produccion']!.text.trim(),
+        if (fabricante)
+          for (final k in camposCuenta) k: _c[k]!.text.trim().isEmpty ? null : _c[k]!.text.trim(),
       });
       if (mounted) avisar(context, m);
     } catch (e) {
@@ -173,10 +185,18 @@ class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
               ),
               const SizedBox(height: 10),
               _campo('contacto', 'Persona de contacto'),
+              _campo('contacto_cargo', 'Cargo', max: 80),
               _campo('telefono', 'Teléfono', max: 40, teclado: TextInputType.phone),
               _campo('correo', 'Correo', max: 160, teclado: TextInputType.emailAddress),
               _campo('ciudad', 'Ciudad', max: 80),
-              if (fabricante) _campo('punto_produccion', 'Punto de producción', max: 200),
+              if (fabricante) ...[
+                _campo('punto_produccion', 'Punto de producción', max: 200),
+                const SizedBox(height: 6),
+                Text('Cuenta bancaria para tus pagos', style: t.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                Text('Solo la ve JCB. Si la cambias, JCB la confirmará contigo antes del próximo pago.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+                const SizedBox(height: 10),
+                CamposCuenta(controles: _c, errores: _errores, alCambiarMoneda: () => setState(() {})),
+              ],
               _boton(enviando: _enviando, alTocar: () => _guardar(fabricante), texto: 'Guardar cambios'),
             ]),
             TarjetaSeccion(titulo: 'Documentos verificados', hijos: [

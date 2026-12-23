@@ -9,6 +9,7 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
+import CuentaBancaria from '../../components/empresas/CuentaBancaria'
 import Pestanas from '../../components/common/Pestanas'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
@@ -169,6 +170,7 @@ function ModalOrden({ id, p, alCerrar, alRechazar }) {
             <Dato titulo="Saldo" valor={monto(d.saldo)} fuerte />
             <Dato titulo="Aún se puede solicitar" valor={monto(d.disponible)} detalle={d.comprometido > 0 ? `${monto(d.comprometido)} ya solicitados` : null} />
           </dl>
+          <CuentaBancaria cuenta={d.cuenta} />
           {d.cancelada && <p className="rounded-control bg-superficie-alt p-2 text-sm">La orden está cancelada: no admite solicitudes, ajustes ni pagos nuevos.</p>}
           <Pestanas activa={pestana} alCambiar={setPestana} opciones={[
             { clave: 'pagos', etiqueta: `Solicitudes y pagos (${d.solicitudes.length})` },

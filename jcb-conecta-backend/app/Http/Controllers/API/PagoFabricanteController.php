@@ -59,6 +59,8 @@ class PagoFabricanteController extends Controller
             'documentos' => PagoFabricante::DOCUMENTOS[$o->modalidad],
             'puede_aprobar' => $user->puede('pagos_fabricante', 'aprobar'),
             'puede_editar' => $user->puede('pagos_fabricante', 'editar'),
+            // La orden trae al fabricante sin su cuenta (visiblesPara): se consulta aparte.
+            'cuenta' => \App\Models\Fabricante::find($o->fabricante_id)?->only(\App\Models\Fabricante::CUENTA),
             'conceptos' => SolicitudPagoFabricante::CONCEPTOS,
             'motivos' => AjusteFabricante::MOTIVOS,
             'casos' => $o->casos->map(fn (Caso $c) => ['id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado])->values(),

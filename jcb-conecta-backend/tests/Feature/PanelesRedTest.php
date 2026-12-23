@@ -154,6 +154,10 @@ class PanelesRedTest extends TestCase
         $this->postJson('/api/ayuda/pasos/2')->assertOk();
         $this->getJson('/api/ayuda')->assertJsonPath('primeros_pasos.1.completado', true);
         $this->postJson("/api/ayuda/tickets/{$id}/cerrar")->assertStatus(422);
+        // V3: área y prioridad; una orden ajena o inexistente se rechaza y sin datos nuevos quedan los valores por defecto.
+        $this->getJson('/api/ayuda')->assertJsonPath('tickets.0.area', 'Otra consulta')->assertJsonPath('tickets.0.prioridad', 'Media')->assertJsonCount(5, 'areas');
+        $this->postJson('/api/ayuda/tickets', ['asunto' => 'x', 'mensaje' => 'y', 'orden_id' => 999999])->assertStatus(422)->assertJsonValidationErrors('orden_id');
+        $this->postJson('/api/ayuda/tickets', ['asunto' => 'x', 'mensaje' => 'y', 'area' => 'Nada'])->assertStatus(422)->assertJsonValidationErrors('area');
 
         $this->como($this->userFab);
         $this->getJson('/api/ayuda')->assertJsonCount(0, 'tickets');
