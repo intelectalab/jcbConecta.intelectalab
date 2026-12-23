@@ -60,10 +60,9 @@ Las capturas 01 y 02 son anteriores a agregar la cuenta de detracciones, su cons
 ## 5. Pruebas
 - **Backend:** 141 de 141.
 - **Web:** `npm run build` correcto y `npm run lint` sin advertencias nuevas. En el navegador: registro completo de un fabricante, evaluación, ficha y cálculo por cantidad, reclamo de JCB, historial, ticket y cambio de cuenta. Se comprobó que la cuenta bancaria no aparece en lo que recibe un comprador. Sin errores en la consola. Los datos de prueba se borraron.
-- **App:** `flutter analyze` sin observaciones y `flutter test` 72 de 72. No se revisó en un celular ni en el emulador.
+- **App:** `flutter analyze` sin observaciones y `flutter test` 72 de 72. En el emulador se revisó el registro del fabricante hasta el paso de documentos, contra el servidor, y la instalación sobre la versión anterior. No se revisó en un celular ni las pantallas con sesión.
 - **Script de Workbench:** corrido dos veces sobre una base vacía, da lo mismo: 38 migraciones y 14 tipos de documento, con el mismo esquema que las migraciones (solo cambia el orden de un índice).
 
 ## 6. Pendiente
 - **De JCB:** validar la carta de responsabilidad y entregar sus propios términos y condiciones para fabricantes y compradores. Los de ejemplo dan 7 días para devolver; el sistema usa las horas configuradas en «Configuración».
-- **Al publicar:** compilar y subir también el APK; la app anterior no pide el teléfono y no podrá crear cuentas.
 - **Siguen de la misma reunión:** V5 (ver como otro usuario), V6 (menú del usuario), V7 (carrito), V8 (enlaces e íconos), V9 (impuestos) y V10 (pago fuera de la app).

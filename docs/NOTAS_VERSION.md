@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Pedidos de la reunión del 22/12: V1 a V4 (23/12/2026) - sin publicar
+## Pedidos de la reunión del 22/12: V1 a V4 (23/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
 - **Registro (V1):** teléfono obligatorio, RUC validado, cargo del contacto y, para el fabricante, foto del local, carta de responsabilidad con modelo descargable y cuenta bancaria. JCB ve el contacto y la cuenta en Evaluación y en Pagos.
@@ -9,7 +9,7 @@
 - **Historial de la orden (V4):** pestaña nueva para las tres partes; JCB ve además la bitácora con cada usuario.
 - **App Android:** los mismos datos en registro, casos, tickets y cuenta, y la pestaña Historial.
 - Base de datos: columnas nuevas y 5 tipos de documento (SQL cambio 020).
-- **Al publicar hay que subir también la app nueva:** la anterior no pide el teléfono y no podrá crear cuentas.
+- **App 1.0.1 para descargar:** la 1.0.0 no pide el teléfono y ya no puede crear cuentas: hay que actualizarla.
 
 Detalle: `docs/cambios/CAMBIOS_REUNION_22_12.md`.
 
