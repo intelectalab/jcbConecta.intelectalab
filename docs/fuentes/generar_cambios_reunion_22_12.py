@@ -3,6 +3,7 @@ from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 
+import pymupdf
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -12,7 +13,7 @@ from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
 DOCS = Path(__file__).resolve().parent.parent
-A, B = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8'
+A, B, P = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8', DOCS / 'capturas/plantillas-documentos'
 AZUL, DORADO, GRIS = RGBColor(0x1B, 0x24, 0x30), RGBColor(0x91, 0x6F, 0x3B), RGBColor(0x5C, 0x65, 0x70)
 ANCHO = 17.0
 
@@ -109,6 +110,8 @@ def tabla(cab, filas, anchos, junta=False):
 nfig = 0
 def recorte(ruta, caja):
     """Captura completa, o solo la zona (izquierda, arriba, derecha, abajo) en píxeles."""
+    if ruta.suffix == '.pdf':  # formato de una hoja: se inserta como imagen
+        return BytesIO(pymupdf.open(ruta)[0].get_pixmap(dpi=150).tobytes('png'))
     if not caja:
         return str(ruta)
     b = BytesIO(); Image.open(ruta).crop(caja).save(b, 'JPEG', quality=95); b.seek(0)
@@ -163,7 +166,7 @@ d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
 p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento del 23/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los diez pedidos de la reunión, **siete están terminados y publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Los otros tres esperan decisiones o datos de JCB.')
+par('De los diez pedidos de la reunión, **siete están terminados y publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Los otros tres esperan decisiones o datos de JCB. Además se agregaron plantillas para los documentos que envían las empresas.')
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
     ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
@@ -175,6 +178,7 @@ tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V8', 'Tarjetas e íconos con enlaces', 'Los indicadores abren su detalle; íconos con color', 'Publicado'],
     ['V9', 'Impuestos de Perú y Venezuela', 'Faltan las reglas y tasas que aplicará JCB', '**Pendiente**'],
     ['V10', 'Pago fuera de la aplicación', 'Faltan la pasarela de pago y el correo de envío', '**Pendiente**'],
+    ['Extra', 'Plantillas para los documentos', 'Seis formatos para llenar, y qué debe tener cada documento', 'Publicado'],
 ], [1.2, 5.0, 8.3, 2.5])
 
 d.add_heading('V1. Registro de empresas', 1)
@@ -233,20 +237,35 @@ par('El color del ícono indica su estado: **rojo**, atender ya; **ámbar**, pen
 fig(B / '02-centro-control.jpg', 'Centro de control con tarjetas que abren su detalle.', 15.5)
 fig(B / '03-cotizaciones-desde-embudo.jpg', 'Cotizaciones ya filtradas por «Aceptadas», abiertas desde el embudo.', 13)
 
+d.add_heading('Plantillas para los documentos', 1)
+par('Para que las empresas no manden su documentación de cualquier forma, los 14 documentos de verificación indican «Qué debe tener». Los que redacta la propia empresa tienen además un formato en PDF para llenar y firmar.')
+tabla(['Formato', 'Quién lo llena'], [
+    ['Carta de responsabilidad', 'Fabricante'],
+    ['Autorización de uso de marca', 'El titular de la marca, si no es del fabricante'],
+    ['Ficha de muestras de producto', 'Fabricante, hasta 5 productos'],
+    ['Declaración de cumplimiento', 'Fabricante'],
+    ['Referencias comerciales', 'Fabricante y comprador, cada uno con su formato; 3 empresas'],
+], [6.5, 10.5], junta=True)
+vin('**Solo con indicaciones:** los que emite otra entidad, como la ficha RUC, las constancias del banco o el RIF, y las fotos, el logo y el documento de identidad.',
+    '**Dónde se ven:** al crear la cuenta y, para el fabricante, en «Mi verificación». JCB los ve en «Evaluación de fabricantes» y «Compradores», para revisar con el mismo criterio o reenviar el formato.',
+    '**Límite:** el sistema no revisa el contenido del archivo. JCB sigue verificando cada documento a mano.')
+fig(P / '01-registro.jpg', 'Documentos al crear la cuenta: formato para descargar y qué debe tener.', 11, (640, 125, 1185, 690))
+par_de_figuras((P / '04-registro_marca.pdf', 'Autorización de uso de marca.', None), (P / '05-muestras_producto.pdf', 'Ficha de muestras de producto.', None))
+
 d.add_heading('Aplicación Android', 1)
-par('La versión 1.0.1 incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, y la pestaña «Historial». Los cambios V5, V6 y V8 son solo de la web.')
+par('La versión 1.0.1 incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, y la pestaña «Historial». Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
 vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
     '**Quien tenga la 1.0.0 debe actualizarla:** esa versión no pide el teléfono y ya no puede crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 144 de 144 en el servidor de la aplicación y 72 de 72 en la app Android.',
+vin('**Automáticas:** 145 de 145 en el servidor de la aplicación y 72 de 72 en la app Android.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
-    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. Antes de publicar se respaldaron la base de datos y los archivos.',
+    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos.',
     '**Sin comprobar:** estos cambios en un celular real, las pantallas de la app con sesión iniciada y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
 tabla(['Tema', 'Qué falta'], [
-    ['Carta de responsabilidad', 'Es un modelo preliminar: JCB debe validarlo con su asesor legal.'],
+    ['Carta, declaración de cumplimiento y autorización de marca', 'Son textos preliminares: JCB debe validarlos con su asesor legal.'],
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
     ['V7. Carrito', 'Definir cómo se convierte en una cotización.'],
     ['V9. Impuestos', 'Definir las reglas y tasas de Perú y Venezuela.'],

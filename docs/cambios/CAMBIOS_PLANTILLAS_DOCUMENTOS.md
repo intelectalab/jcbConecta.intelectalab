@@ -39,4 +39,5 @@ Los que emiten SUNAT, el banco, Indecopi o un registro se presentan tal como los
 ## 6. Pruebas
 - **Backend:** 145 de 145 (1 nueva: los 14 documentos tienen indicaciones, los 6 formatos se descargan y no gastan el límite del registro).
 - **Web:** compilación correcta y sin advertencias nuevas. En el navegador: descarga de los 5 formatos del fabricante, registro en escritorio y celular, Mi verificación y Evaluación, sin errores en la consola.
-- **Sin revisar en pantalla:** el registro del comprador, los documentos en «Compradores» y la app en un celular.
+- **Servidor de desarrollo:** publicado el 23/12/2026. Los 6 formatos se descargan y el registro del comprador muestra los suyos.
+- **Sin revisar en pantalla:** los documentos en «Compradores» y la app en un celular.
