@@ -1327,6 +1327,15 @@
     ]
    },
    {
+    "titulo": "Llenar un formato de JCB",
+    "pasos": [
+     "Busca el documento.",
+     "Pulsa «Descargar formato».",
+     "Llénalo con letra clara y fírmalo.",
+     "Escanéalo o tómale una foto legible y adjúntalo."
+    ]
+   },
+   {
     "titulo": "Reemplazar un documento vencido",
     "pasos": [
      "Busca el documento.",
@@ -1343,6 +1352,10 @@
    }
   ],
   "preguntas": [
+   {
+    "pregunta": "¿Cómo debe ir cada documento?",
+    "respuesta": "Pulsa «Qué debe tener», debajo del nombre del documento. Los que emiten SUNAT, el banco o Indecopi se presentan tal como los entregan; los demás tienen un formato de JCB para llenar."
+   },
    {
     "pregunta": "¿Qué pasa después de subir un documento?",
     "respuesta": "Queda «Pendiente» hasta que JCB lo revise y lo marque como «Verificado»."

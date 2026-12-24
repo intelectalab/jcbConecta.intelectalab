@@ -46,6 +46,15 @@ class DocumentoService
         return TipoDocumento::where('aplica_a', $aplicaA)->orderBy('orden')->get();
     }
 
+    /** D-30: qué debe tener el documento y el formato para llenarlo, si lo redacta la empresa. */
+    public static function guia(string $clave): array
+    {
+        $p = config("documentos_empresa.$clave", []);
+        $formato = $p['formato'] ?? null;
+
+        return ['indicaciones' => $p['indicaciones'] ?? [], 'modelo' => $formato ? "/registro/plantillas/$clave" : null, 'modelo_nombre' => $formato];
+    }
+
     /** Guarda el archivo de un tipo de documento. Si ya había uno de ese tipo, el anterior va a la papelera. */
     public function guardar(Comprador|Fabricante $empresa, TipoDocumento $tipo, UploadedFile $archivo): EmpresaDocumento
     {
@@ -103,7 +112,7 @@ class DocumentoService
                 'estado' => $docs[$t->id]->estado,
                 'subido_at' => $docs[$t->id]->created_at,
             ] : null,
-        ]);
+        ] + self::guia($t->clave));
     }
 
     /** El personal con módulo de empresas o un usuario de la misma empresa. */

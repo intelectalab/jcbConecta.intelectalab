@@ -47,12 +47,16 @@ class RegistroController extends Controller
         ];
     }
 
-    /** Modelo de la carta de responsabilidad, para imprimir, firmar y adjuntar (público: no lleva datos de nadie). */
-    public function carta(): \Illuminate\Http\Response
+    /** D-30: formato en blanco de un documento, para llenar, firmar y adjuntar (público: no lleva datos de nadie). */
+    public function plantilla(string $clave = 'carta_responsabilidad'): \Illuminate\Http\Response
     {
-        return \Barryvdh\DomPDF\Facade\Pdf::setOption(['isFontSubsettingEnabled' => true])->loadView('pdf.carta_responsabilidad', [
-            'titulo' => 'Carta de responsabilidad del fabricante', 'subtitulo' => 'Modelo para firmar', 'jcb' => config('jcb.empresa'), 'emitido' => now(),
-        ])->setPaper('a4')->download('Carta de responsabilidad.pdf');
+        $p = config("documentos_empresa.$clave");
+        abort_unless(isset($p['vista']), 404, 'Ese documento no tiene formato.');
+
+        return \Barryvdh\DomPDF\Facade\Pdf::setOption(['isFontSubsettingEnabled' => true])->loadView($p['vista'], [
+            'titulo' => $p['titulo'] ?? $p['formato'], 'subtitulo' => $p['subtitulo'], 'jcb' => config('jcb.empresa'),
+            'identificador' => $clave === 'referencias_comprador' ? 'RIF' : 'RUC',
+        ])->setPaper('a4')->download($p['formato'].'.pdf');
     }
 
     public function opciones(): JsonResponse

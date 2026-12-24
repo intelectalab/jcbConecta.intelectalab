@@ -385,6 +385,7 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-27 Reclamos y tickets con más datos (V3, 23/12/2026):** los casos llevan sobre qué son, prioridad y unidades afectadas; JCB también los abre desde «Reclamos y casos». Los tickets llevan área, prioridad y orden relacionada. La API los acepta sin esos datos para no romper las apps ya instaladas.
 - **D-28 Historial de la orden para las tres partes (V4, 23/12/2026):** sale de los datos de la orden y no de la bitácora, así ninguna parte ve montos ni acciones internas de otra. JCB ve además la bitácora con cada usuario. Una orden no se borra: se cancela.
 - **D-29 Ver como otro usuario, solo de consulta (V5, 23/12/2026):** solo el Administrador, nunca hacia otro administrador, 60 minutos como máximo y con registro en la bitácora. No se permite actuar en nombre del usuario: así una cotización, un pago o una aceptación siempre son de quien los hizo. El chat y las sesiones quedan fuera.
+- **D-30 Formatos e indicaciones por documento (23/12/2026):** cada documento de verificación dice qué debe tener. Los que redacta la empresa tienen un formato en PDF, no en Word, para que no se cambie el texto que se firma. Los que emite otra entidad solo llevan indicaciones. Se definen en `config/documentos_empresa.php`, no en la base, porque cambian junto con el formato. El sistema no valida el contenido: la verificación sigue siendo manual.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

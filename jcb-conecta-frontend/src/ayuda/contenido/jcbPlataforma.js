@@ -78,7 +78,15 @@ export default {
         pasos: [
           'Selecciona al fabricante en la tabla de la izquierda.',
           'En «Documentos», haz clic en el ícono del ojo para abrir cada archivo.',
+          'Compara el archivo con «Qué debe tener», debajo de su nombre.',
           'Activa el interruptor del documento que hayas revisado para marcarlo como verificado.',
+        ],
+      },
+      {
+        titulo: 'Enviar un formato a la empresa',
+        pasos: [
+          'En «Documentos», pulsa «Descargar formato» en el documento que falta o llegó mal.',
+          'Envíalo a la empresa para que lo llene, lo firme y lo adjunte.',
         ],
       },
       {

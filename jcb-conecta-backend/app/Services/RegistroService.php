@@ -32,8 +32,8 @@ class RegistroService
             'pais' => self::PAIS[$tipo],
             'identificador' => self::IDENTIFICADOR[$tipo],
             'documentos' => $this->documentos->tipos($tipo)
-                ->map(fn ($t) => ['clave' => $t->clave, 'nombre' => $t->nombre, 'obligatorio' => $t->obligatorio_registro,
-                    'modelo' => $t->clave === 'carta_responsabilidad' ? '/registro/carta-responsabilidad' : null])->values(),
+                ->map(fn ($t) => ['clave' => $t->clave, 'nombre' => $t->nombre, 'obligatorio' => $t->obligatorio_registro]
+                    + DocumentoService::guia($t->clave))->values(),
         ]])->all();
     }
 

@@ -66,6 +66,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Actualización web (E44 a E50): acciones y PDF de cotizaciones, botones, ventanas, ficha del producto y visor | `cambios/CAMBIOS_ACTUALIZACION_WEB.md` | `capturas/actualizacion-web` |
 | Pedidos de la reunión del 22/12 (V1 a V4): registro, ficha del producto, reclamos, tickets e historial | `cambios/CAMBIOS_REUNION_22_12.md` | `capturas/reunion-22-12` |
 | Pedidos de la reunión del 22/12 (V5, V6 y V8): ver como otro usuario, menú del usuario y tarjetas con enlaces | `cambios/CAMBIOS_REUNION_22_12_V5_V8.md` | `capturas/reunion-22-12-v5-v8` |
+| Plantillas e indicaciones para los documentos de las empresas | `cambios/CAMBIOS_PLANTILLAS_DOCUMENTOS.md` | `capturas/plantillas-documentos` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

@@ -4,11 +4,13 @@ import { fecha } from '../../utils/formato'
 import Insignia from '../common/Insignia'
 import Interruptor from '../common/Interruptor'
 import { DOCUMENTO } from '../../utils/estados'
+import GuiaDocumento from './GuiaDocumento'
 
 const FORMATOS = '.pdf,.jpg,.jpeg,.png,.webp'
 
 /**
  * Lista de documentos de una empresa.
+ * Quien adjunta o verifica ve además qué debe tener cada documento y su formato (D-30).
  * alVerificar(docId, bool): JCB marca Verificado/Pendiente. alSubir(clave, archivo): la empresa adjunta o reemplaza.
  */
 export default function ExpedienteDocumentos({ documentos, alVerificar, alSubir, subiendo }) {
@@ -16,10 +18,11 @@ export default function ExpedienteDocumentos({ documentos, alVerificar, alSubir,
   return (
     <ul className="divide-y divide-borde">
       {documentos.map((d) => (
-        <li key={d.tipo_id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-          <div className="min-w-0">
+        <li key={d.tipo_id} className="flex flex-wrap items-start justify-between gap-3 py-2">
+          <div className="min-w-0 flex-1 basis-40">
             <div className="text-sm font-medium">{d.tipo}</div>
             <div className="truncate text-xs text-texto-suave">{d.documento ? `${d.documento.nombre} · ${fecha(d.documento.subido_at)}` : 'Sin adjuntar'}</div>
+            {(alSubir || alVerificar) && <GuiaDocumento documento={d} />}
           </div>
           <div className="flex items-center gap-2">
             {d.documento && (

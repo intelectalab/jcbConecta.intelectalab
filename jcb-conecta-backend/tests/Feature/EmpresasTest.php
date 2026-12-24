@@ -100,6 +100,36 @@ class EmpresasTest extends TestCase
         $this->getJson("/api/evaluacion/{$f->id}")->assertOk()->assertJsonPath('fabricante.cuenta.banco', 'BCP')->assertJsonPath('fabricante.telefono', '+51 987 654 321');
     }
 
+    public function test_d30_cada_documento_dice_que_debe_tener_y_los_que_redacta_la_empresa_tienen_formato(): void
+    {
+        $r = $this->getJson('/api/registro/opciones')->assertOk();
+        $docs = collect($r->json('fabricante.documentos'))->concat($r->json('comprador.documentos'));
+        $this->assertCount(14, $docs);
+        $docs->each(fn ($d) => $this->assertNotEmpty($d['indicaciones'], $d['clave']));
+        $conFormato = $docs->whereNotNull('modelo');
+        $this->assertEqualsCanonicalizing(['carta_responsabilidad', 'registro_marca', 'muestras_producto', 'referencias_fabricante', 'declaracion_cumplimiento', 'referencias_comprador'],
+            $conFormato->pluck('clave')->all());
+        foreach ($conFormato as $d) {
+            $pdf = $this->get('/api'.$d['modelo'])->assertOk();
+            $this->assertStringStartsWith('%PDF', $pdf->getContent());
+            $this->assertStringContainsString('.pdf', $pdf->headers->get('content-disposition'));
+        }
+        // Los que emite otra entidad no tienen formato.
+        $this->getJson('/api/registro/plantillas/ficha_ruc')->assertNotFound();
+        $this->getJson('/api/registro/plantillas/no_existe')->assertNotFound();
+
+        // Descargar muchos formatos no gasta el límite del registro.
+        foreach (range(1, 10) as $i) {
+            $this->getJson('/api/registro/plantillas/no_existe')->assertNotFound();
+        }
+
+        // La empresa y JCB ven lo mismo en el expediente.
+        $this->registrarFabricante()->assertCreated();
+        $this->actuarComo();
+        $this->getJson('/api/evaluacion/'.Fabricante::firstOrFail()->id)->assertOk()
+            ->assertJsonPath('documentos.3.modelo', '/registro/plantillas/carta_responsabilidad')->assertJsonCount(3, 'documentos.0.indicaciones');
+    }
+
     public function test_v1_cambiar_la_cuenta_avisa_a_quien_paga(): void
     {
         $finanzas = $this->crearUsuario('finanzas');

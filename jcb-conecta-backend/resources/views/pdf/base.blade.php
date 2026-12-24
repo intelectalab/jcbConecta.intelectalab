@@ -36,7 +36,7 @@
             <strong>{{ $jcb['razon_social'] }}</strong><br>
             @if ($jcb['ruc'])RUC {{ $jcb['ruc'] }}<br>@endif
             @if ($jcb['direccion']){{ $jcb['direccion'] }}<br>@endif
-            <span class="tenue">Emitido el {{ $emitido->format('d/m/Y H:i') }}</span>
+            @isset($emitido)<span class="tenue">Emitido el {{ $emitido->format('d/m/Y H:i') }}</span>@endisset
         </td>
     </tr>
 </table>

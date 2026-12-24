@@ -1,15 +1,13 @@
-import { CheckCircle2, ChevronDown, FileDown, Paperclip, X } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { CheckCircle2, ChevronDown, Paperclip, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Boton from '../../components/common/Boton'
 import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
 import { CamposCuenta } from '../../components/empresas/CuentaBancaria'
+import GuiaDocumento from '../../components/empresas/GuiaDocumento'
 import useRegistro from '../../hooks/useRegistro'
 import AuthLayout from '../../layouts/AuthLayout'
-import { descargarModelo } from '../../services/registro'
 import { CUENTA_VACIA } from '../../utils/cuentaBancaria'
-import { mensajeError } from '../../utils/errores'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const FORMATOS = '.pdf,.jpg,.jpeg,.png,.webp'
@@ -89,7 +87,7 @@ export default function Registro() {
 
       {r.paso === 2 && (
         <div className="flex flex-col gap-3">
-          <div><h1 className="titular-marca text-2xl leading-tight">Documentos</h1><p className="text-sm text-texto-suave">Adjunta los documentos para la verificación. {AYUDA_ARCHIVO.documento}</p></div>
+          <div><h1 className="titular-marca text-2xl leading-tight">Documentos</h1><p className="text-sm text-texto-suave">Adjunta los documentos para la verificación, completos y legibles. Si hay un formato, descárgalo, llénalo y fírmalo. {AYUDA_ARCHIVO.documento}</p></div>
           {r.config.documentos.map((d) => {
             const archivo = r.archivos[d.clave]
             const error = r.errores[`documentos.${d.clave}`]
@@ -98,17 +96,13 @@ export default function Registro() {
                 <div className="min-w-0">
                   <div className="text-sm font-medium">{d.nombre}{!d.obligatorio && <span className="font-normal text-texto-suave"> (opcional)</span>}</div>
                   <div className="truncate text-xs text-texto-suave">{archivo ? archivo.name : 'Sin adjuntar'}</div>
-                  {d.modelo && (
-                    <button type="button" onClick={() => descargarModelo(d).catch((e) => toast.error(mensajeError(e)))} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-acento-fuerte underline-offset-2 hover:underline">
-                      <FileDown className="size-3.5" aria-hidden />Descargar el modelo para firmar
-                    </button>
-                  )}
+                  <GuiaDocumento documento={d} />
                   {error && <div className="text-xs text-peligro">{error}</div>}
                 </div>
                 {archivo ? (
                   <Boton variante="fantasma" tamano="sm" icono={X} onClick={() => r.setArchivos((a) => ({ ...a, [d.clave]: null }))}>Quitar</Boton>
                 ) : (
-                  <label className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-control border border-borde px-3 text-sm hover:bg-superficie-alt">
+                  <label className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-borde px-3 text-sm hover:bg-superficie-alt">
                     <Paperclip className="size-4" aria-hidden />Adjuntar
                     <input type="file" accept={FORMATOS} className="sr-only" onChange={(e) => r.setArchivos((a) => ({ ...a, [d.clave]: e.target.files[0] }))} />
                   </label>

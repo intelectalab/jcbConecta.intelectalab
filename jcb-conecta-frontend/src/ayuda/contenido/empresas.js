@@ -458,10 +458,12 @@ export default {
     proposito: 'Muestra el estado del expediente de tu empresa ante JCB: documentos adjuntos y la evaluación de JCB por criterio.',
     tareas: [
       { titulo: 'Adjuntar un documento', pasos: ['Busca el documento en la tarjeta «Documentos».', 'Pulsa «Adjuntar».', 'Elige un archivo PDF o imagen.'] },
+      { titulo: 'Llenar un formato de JCB', pasos: ['Busca el documento.', 'Pulsa «Descargar formato».', 'Llénalo con letra clara y fírmalo.', 'Escanéalo o tómale una foto legible y adjúntalo.'] },
       { titulo: 'Reemplazar un documento vencido', pasos: ['Busca el documento.', 'Pulsa «Reemplazar».', 'Elige el archivo nuevo.'] },
       { titulo: 'Revisar tu evaluación', pasos: ['Mira la tarjeta «Evaluación de JCB».', 'Revisa las estrellas de cada criterio.'] },
     ],
     preguntas: [
+      { pregunta: '¿Cómo debe ir cada documento?', respuesta: 'Pulsa «Qué debe tener», debajo del nombre del documento. Los que emiten SUNAT, el banco o Indecopi se presentan tal como los entregan; los demás tienen un formato de JCB para llenar.' },
       { pregunta: '¿Qué pasa después de subir un documento?', respuesta: 'Queda «Pendiente» hasta que JCB lo revise y lo marque como «Verificado».' },
       { pregunta: '¿Qué evalúa JCB?', respuesta: 'Capacidad productiva, calidad de acabados, cumplimiento legal y laboral, y referencias del mercado, con un puntaje de 1 a 5 estrellas.' },
       { pregunta: '¿Qué formatos acepta?', respuesta: 'PDF o imágenes JPG, PNG o WEBP.' },

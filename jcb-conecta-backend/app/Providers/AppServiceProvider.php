@@ -33,5 +33,8 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => response()->json(['message' => 'Demasiados intentos de ingreso desde esta conexión. Espera un minuto.'], 429)));
         RateLimiter::for('publica', fn (Request $request) => Limit::perMinute(10)->by($request->ip())
             ->response(fn () => response()->json(['message' => 'Demasiadas solicitudes. Espera un momento.'], 429)));
+        // D-30: los formatos van aparte, para que descargarlos no impida enviar el registro.
+        RateLimiter::for('formatos', fn (Request $request) => Limit::perMinute(30)->by($request->ip())
+            ->response(fn () => response()->json(['message' => 'Demasiadas descargas. Espera un momento.'], 429)));
     }
 }

@@ -1,5 +1,13 @@
 # JCB CONECTA - Notas de versión
 
+## Plantillas para los documentos de las empresas (23/12/2026) - sin publicar
+
+- Los 14 documentos de verificación dicen «Qué debe tener».
+- Formatos en PDF para llenar y firmar: carta de responsabilidad, autorización de uso de marca, ficha de muestras, referencias comerciales y declaración de cumplimiento.
+- Se ven al crear la cuenta, en Mi verificación, en Evaluación de fabricantes y en Compradores. Sin cambios en la base de datos.
+
+Detalle: `docs/cambios/CAMBIOS_PLANTILLAS_DOCUMENTOS.md`.
+
 ## Pedidos de la reunión del 22/12: V5, V6 y V8 (23/12/2026) - publicado en el servidor de desarrollo
 
 ### Qué incluye
