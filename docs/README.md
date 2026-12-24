@@ -9,6 +9,7 @@ Los documentos listos para enviar o subir. Se generan desde `fuentes/`; no se ed
 | Documento | Archivo | Para quién |
 |---|---|---|
 | Informe del proyecto de desarrollo de software | `Informe_Proyecto_Desarrollo_Software_JCB_Conecta.docx` / `.pdf` | Cliente y dirección: problema, requisitos, diseño, módulos con capturas, pruebas, hallazgos y estado. |
+| Cambios de la reunión del 22/12/2026 | `Cambios_JCB_Conecta_Reunion_22_12.docx` / `.pdf` | Cliente y dirección: qué se hizo de cada pedido, con capturas, y lo que falta de JCB. |
 | Documentación técnica | `documentacion-tecnica.docx` / `.pdf` | Equipo técnico: arquitectura, código, modelo de datos, API, seguridad, flujos, configuración y operación. |
 | Manual de uso | `MANUAL_DE_USO.pdf` | Usuarios de JCB, compradores y fabricantes, con capturas por pantalla. |
 | Guía de instalación | `GUIA_DE_INSTALACION.pdf` | Quien instala o actualiza el sistema: local, servidor, actualización, respaldos y problemas frecuentes. |
@@ -72,6 +73,7 @@ Requisitos: Python con `python-docx` y `markdown`, Microsoft Word (para pasar lo
 
 | Entregable | Fuente | Cómo se regenera |
 |---|---|---|
+| Cambios de la reunión del 22/12/2026 | `generar_cambios_reunion_22_12.py` | `python generar_cambios_reunion_22_12.py`, luego Word → PDF. |
 | Documentación técnica | `generar_documentacion_tecnica.py` | `python generar_documentacion_tecnica.py`, luego Word → PDF. |
 | Informe del proyecto | `generar_informe_proyecto.py` | `python generar_informe_proyecto.py`, luego Word → PDF. |
 | Manual de uso | `MANUAL_DE_USO.md` | `python md_a_html.py MANUAL_DE_USO.md MANUAL_DE_USO.html`, luego Edge → PDF. |

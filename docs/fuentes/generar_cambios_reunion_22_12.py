@@ -1,0 +1,258 @@
+"""Genera entregables/Cambios_JCB_Conecta_Reunion_22_12.docx. Uso: python docs/fuentes/generar_cambios_reunion_22_12.py"""
+from datetime import datetime
+from io import BytesIO
+from pathlib import Path
+
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+from PIL import Image
+
+DOCS = Path(__file__).resolve().parent.parent
+A, B = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8'
+AZUL, DORADO, GRIS = RGBColor(0x1B, 0x24, 0x30), RGBColor(0x91, 0x6F, 0x3B), RGBColor(0x5C, 0x65, 0x70)
+ANCHO = 17.0
+
+d = Document()
+s = d.sections[0]
+s.page_width, s.page_height = Cm(21), Cm(29.7)
+s.left_margin = s.right_margin = Cm(2)
+s.top_margin = s.bottom_margin = Cm(2)
+cp = d.core_properties
+cp.author = cp.last_modified_by = 'IntelectaLab'
+cp.title, cp.comments, cp.language = 'JCB CONECTA: cambios de la reunión del 22/12/2026', '', 'es-PE'
+cp.created = cp.modified = datetime(2026, 12, 23, 12)
+
+
+def fuente(estilo, tam, color=None, negrita=None):
+    e = d.styles[estilo]
+    e.font.name, e.font.size = 'Calibri', Pt(tam)
+    rf = e.element.get_or_add_rPr().get_or_add_rFonts()
+    for k in list(rf.attrib):
+        if 'Theme' in k:
+            del rf.attrib[k]
+    for k in ('w:ascii', 'w:hAnsi', 'w:cs', 'w:eastAsia'):
+        rf.set(qn(k), 'Calibri')
+    if color is not None:
+        e.font.color.rgb = color
+    if negrita is not None:
+        e.font.bold = negrita
+    return e.paragraph_format
+
+
+f = fuente('Normal', 11); f.space_after, f.line_spacing = Pt(6), 1.1
+f = fuente('Title', 26, AZUL, True); f.space_before, f.space_after = Pt(14), Pt(2)
+borde = d.styles['Title'].element.pPr.find(qn('w:pBdr'))
+if borde is not None:
+    d.styles['Title'].element.pPr.remove(borde)
+f = fuente('Heading 1', 17, AZUL, True); f.space_before, f.space_after, f.keep_with_next = Pt(18), Pt(6), True
+f = fuente('Heading 2', 12.5, DORADO, True); f.space_before, f.space_after, f.keep_with_next = Pt(10), Pt(3), True
+f = fuente('Caption', 9, GRIS, False); f.space_after = Pt(10)
+f = fuente('List Bullet', 11); f.space_after = Pt(3)
+lang = OxmlElement('w:lang'); lang.set(qn('w:val'), 'es-PE'); d.styles['Normal'].element.rPr.append(lang)
+
+
+def texto(p, t):
+    """Escribe el texto; lo que va entre ** queda en negrita."""
+    for i, x in enumerate(t.split('**')):
+        if x:
+            p.add_run(x).bold = True if i % 2 else None
+    return p
+
+
+def par(t): return texto(d.add_paragraph(), t)
+def vin(*ts):
+    for t in ts:
+        texto(d.add_paragraph(style='List Bullet'), t)
+
+
+def fondo(c, hexa):
+    x = OxmlElement('w:shd')
+    for k, v in (('val', 'clear'), ('color', 'auto'), ('fill', hexa)):
+        x.set(qn('w:' + k), v)
+    c._tc.get_or_add_tcPr().append(x)
+
+
+def tabla(cab, filas, anchos, junta=False):
+    t = d.add_table(rows=1, cols=len(cab)); t.style, t.alignment, t.autofit = 'Table Grid', WD_TABLE_ALIGNMENT.CENTER, False
+    for g, w in zip(t._tbl.tblGrid.findall(qn('w:gridCol')), anchos):
+        g.set(qn('w:w'), str(int(w * 567)))
+    b = OxmlElement('w:tblBorders')
+    for k in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
+        x = OxmlElement('w:' + k)
+        for a, v in (('val', 'single'), ('sz', '4'), ('space', '0'), ('color', 'D9DDE3')):
+            x.set(qn('w:' + a), v)
+        b.append(x)
+    t._tbl.tblPr.append(b)
+    for n, fila in enumerate([cab] + filas):
+        r = t.rows[0] if n == 0 else t.add_row()
+        pr = r._tr.get_or_add_trPr(); pr.append(OxmlElement('w:cantSplit'))
+        if n == 0:
+            pr.append(OxmlElement('w:tblHeader'))
+        for c, v, w in zip(r.cells, fila, anchos):
+            c.width = Cm(w)
+            p = c.paragraphs[0]; p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = junta and n < len(filas)
+            texto(p, v)
+            for run in p.runs:
+                run.font.size = Pt(10)
+                if n == 0:
+                    run.bold, run.font.color.rgb = True, RGBColor(255, 255, 255)
+            if n == 0:
+                fondo(c, '1B2430')
+    d.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+nfig = 0
+def recorte(ruta, caja):
+    """Captura completa, o solo la zona (izquierda, arriba, derecha, abajo) en píxeles."""
+    if not caja:
+        return str(ruta)
+    b = BytesIO(); Image.open(ruta).crop(caja).save(b, 'JPEG', quality=95); b.seek(0)
+    return b
+
+
+def fig(ruta, pie, ancho=14.5, caja=None):
+    global nfig
+    nfig += 1
+    p = d.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.keep_with_next, p.paragraph_format.space_before, p.paragraph_format.space_after = True, Pt(6), Pt(3)
+    p.add_run().add_picture(recorte(ruta, caja), width=Cm(ancho))
+    p._p.find('.//' + qn('wp:docPr')).set('descr', pie)
+    c = d.add_paragraph(f'Figura {nfig}. {pie}', style='Caption'); c.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def par_de_figuras(*figs):
+    global nfig
+    t = d.add_table(rows=1, cols=2); t.alignment, t.autofit = WD_TABLE_ALIGNMENT.CENTER, False
+    t.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+    for c, (ruta, pie, caja) in zip(t.rows[0].cells, figs):
+        nfig += 1
+        c.width = Cm(ANCHO / 2)
+        p = c.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.space_after = Pt(3)
+        p.add_run().add_picture(recorte(ruta, caja), width=Cm(7.2))
+        p._p.find('.//' + qn('wp:docPr')).set('descr', pie)
+        c.add_paragraph(f'Figura {nfig}. {pie}', style='Caption').alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+
+def campo(p, codigo):
+    for tipo, v in (('begin', None), (None, codigo), ('end', None)):
+        r = p.add_run(); r.font.size, r.font.color.rgb = Pt(9), GRIS
+        x = OxmlElement('w:fldChar' if tipo else 'w:instrText')
+        if tipo:
+            x.set(qn('w:fldCharType'), tipo)
+        else:
+            x.text = v
+        r._r.append(x)
+
+
+pie = s.footer.paragraphs[0]; pie.alignment = WD_ALIGN_PARAGRAPH.CENTER
+r = pie.add_run('JCB CONECTA · Cambios de la reunión del 22/12/2026 · Página '); r.font.size, r.font.color.rgb = Pt(9), GRIS
+campo(pie, 'PAGE')
+
+# Encabezado
+t = d.add_table(rows=1, cols=1); t.autofit, t.alignment = False, WD_TABLE_ALIGNMENT.CENTER
+c = t.rows[0].cells[0]; c.width = Cm(ANCHO); fondo(c, '1B2430')
+p = c.paragraphs[0]; p.paragraph_format.space_before = p.paragraph_format.space_after = Pt(8)
+p.add_run().add_picture(str(DOCS.parent / 'jcb-conecta-frontend/src/assets/marca/logo-jcb.png'), width=Cm(4))
+p._p.find('.//' + qn('wp:docPr')).set('descr', 'Logo de JCB')
+d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
+p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento del 23/12/2026, preparado por IntelectaLab.')
+p.runs[0].font.color.rgb = GRIS
+
+par('De los diez pedidos de la reunión, **siete están terminados y publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Los otros tres esperan decisiones o datos de JCB.')
+tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
+    ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
+    ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
+    ['V3', 'Reclamos y tickets con más datos', 'Tema, prioridad, unidades afectadas y orden relacionada', 'Publicado'],
+    ['V4', 'Saber quién hizo qué en una orden', 'Historial visible para JCB, el comprador y el fabricante', 'Publicado'],
+    ['V5', 'Entrar como un comprador o fabricante', '«Ver como otro usuario», solo de consulta', 'Publicado'],
+    ['V6', 'Que el nombre del usuario haga algo', 'Menú con cuenta, soporte y cierre de sesión', 'Publicado'],
+    ['V7', 'Carrito de compras', 'Falta definir cómo termina en una cotización', '**Pendiente**'],
+    ['V8', 'Tarjetas e íconos con enlaces', 'Los indicadores abren su detalle; íconos con color', 'Publicado'],
+    ['V9', 'Impuestos de Perú y Venezuela', 'Faltan las reglas y tasas que aplicará JCB', '**Pendiente**'],
+    ['V10', 'Pago fuera de la aplicación', 'Faltan la pasarela de pago y el correo de envío', '**Pendiente**'],
+], [1.2, 5.0, 8.3, 2.5])
+
+d.add_heading('V1. Registro de empresas', 1)
+par('El registro ahora pide lo necesario para que JCB valide a cada empresa a mano antes de darle acceso.')
+vin('**Obligatorio:** teléfono y, para el fabricante, RUC de 11 dígitos validado, foto de su fábrica, taller o tienda, y carta de responsabilidad firmada. El modelo de la carta se descarga en la misma pantalla.',
+    '**Opcional:** cargo del contacto, cuenta bancaria, cuenta de detracciones, constancias, registro de marca y logo.',
+    '**Para JCB:** el contacto y la cuenta bancaria se ven en «Evaluación de fabricantes», y la cuenta también en «Pagos y registro económico». El comprador nunca recibe la cuenta del fabricante.')
+par_de_figuras((A / '01-registro-datos.jpg', 'Datos de la empresa, con los errores señalados en cada campo.', (585, 30, 1112, 926)),
+               (A / '02-registro-documentos.jpg', 'Documentos y modelo de la carta. Después de esta captura se agregaron la constancia de detracciones y el logo.', (585, 30, 1112, 926)))
+fig(A / '03-evaluacion.jpg', 'Evaluación: JCB ve el contacto, la cuenta y cada documento por verificar.', 14)
+
+d.add_heading('V2. Ficha del producto', 1)
+par('La información está separada en secciones con título, para que el comprador encuentre rápido lo que busca.')
+vin('**Stock por color y talla:** verde si hay, ámbar si queda menos que el pedido mínimo y rojo si está agotado, con el total por color.',
+    '**Precios por volumen:** se resalta el precio que corresponde a la cantidad escrita.',
+    '**Total estimado:** se calcula al escribir la cantidad, antes de pedir la cotización. No incluye impuestos ni envío.',
+    '**Fotos:** la galería tiene flechas y contador.')
+fig(A / '04-ficha-producto.jpg', 'Stock por color y talla, y precios por volumen.', 12.5, (176, 46, 1010, 882))
+fig(A / '05-ficha-cotizacion.jpg', 'Total estimado para 1000 unidades.', 12.5, (176, 560, 1010, 882))
+
+d.add_heading('V3. Reclamos y tickets', 1)
+vin('**Reclamos:** indican sobre qué son, la prioridad y las unidades afectadas. JCB también puede abrirlos, desde «Reclamos y casos».',
+    '**Tickets de soporte:** indican el área, la prioridad y la orden relacionada.',
+    '**Filtros:** los reclamos se filtran por prioridad y los tickets por área.')
+fig(A / '06-nuevo-caso.jpg', 'Reclamo abierto por JCB: 25 unidades dañadas, prioridad alta.', 6.4, (357, 54, 830, 875))
+fig(A / '08-tickets.jpg', 'Tickets con área, prioridad y orden relacionada.', 12, (240, 80, 1186, 810))
+
+d.add_heading('V4. Historial de la orden', 1)
+par('La pestaña «Auditoría», que solo veía JCB, ahora es «Historial» y la ven las tres partes. Muestra cada paso con su fecha y si lo hizo JCB, el comprador o el fabricante.')
+vin('Ninguna parte ve montos ni acciones internas de otra.',
+    'JCB ve además la bitácora con el nombre de cada usuario.',
+    'Una orden no se borra: se solicita su cancelación y queda en el historial.')
+fig(A / '07-historial.jpg', 'Historial de una orden, como lo ve el comprador.', 14, (240, 60, 1160, 926))
+
+d.add_heading('V5. Ver como otro usuario', 1)
+par('El administrador puede ver la plataforma como la ve un comprador, un fabricante o alguien del equipo, para comprobar lo que le reportan.')
+d.add_heading('Cómo se usa', 2)
+for x in ('Pulsa tu nombre, arriba a la derecha, y elige «Ver como otro usuario». También está el botón «Ver como» en Compradores y Fabricantes.',
+          'Busca a la persona y pulsa «Ver».', 'Para salir, pulsa «Volver a mi cuenta» en la franja dorada.'):
+    q = d.add_paragraph(x, style='List Number'); q.paragraph_format.space_after = Pt(3)
+d.add_heading('Reglas', 2)
+vin('**Solo consulta:** el servidor rechaza cualquier cambio. Una cotización, un pago o una aceptación siempre son de quien los hizo.',
+    '**Privacidad:** no se abren el chat ni las sesiones del usuario.',
+    '**Registro:** el inicio y el fin quedan en la bitácora con el nombre del administrador. Dura 60 minutos como máximo.',
+    '**Límite:** no sirve para repetir una acción, por ejemplo subir un video. Se ven el plan, el límite de duración y los productos del fabricante, pero la subida debe probarla el fabricante o JCB con una cuenta de prueba.')
+fig(B / '04-ver-como-elegir.jpg', 'Elegir a quién ver.', 12, (323, 277, 957, 521))
+fig(B / '05-viendo-como-fabricante.jpg', 'Inicio del fabricante, con la franja que avisa a quién se está viendo.', 15.5)
+
+d.add_heading('V6. Menú del usuario', 1)
+par('Al pulsar el nombre, arriba a la derecha, se abre un menú con los datos del usuario, «Mi cuenta y seguridad», «Ver como otro usuario» (solo el administrador), soporte y «Cerrar sesión». Funciona igual en el ancho de un celular.')
+fig(B / '01-menu-usuario.jpg', 'Menú del usuario.', 6, (918, 0, 1280, 300))
+
+d.add_heading('V8. Tarjetas e íconos con enlaces', 1)
+par('Las tarjetas con una flecha en la esquina abren la pantalla de su detalle, y varias llegan ya filtradas. También se pueden pulsar las etapas del embudo comercial y los fabricantes de la red. Está en Centro de control, Reportes e Inicio.')
+par('El color del ícono indica su estado: **rojo**, atender ya; **ámbar**, pendiente; **verde**, listo; **gris**, cerrado o en cero; **dorado**, informativo.')
+fig(B / '02-centro-control.jpg', 'Centro de control con tarjetas que abren su detalle.', 15.5)
+fig(B / '03-cotizaciones-desde-embudo.jpg', 'Cotizaciones ya filtradas por «Aceptadas», abiertas desde el embudo.', 13)
+
+d.add_heading('Aplicación Android', 1)
+par('La versión 1.0.1 incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, y la pestaña «Historial». Los cambios V5, V6 y V8 son solo de la web.')
+vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
+    '**Quien tenga la 1.0.0 debe actualizarla:** esa versión no pide el teléfono y ya no puede crear cuentas. Se instala encima, sin desinstalar.')
+
+d.add_heading('Pruebas realizadas', 1)
+vin('**Automáticas:** 144 de 144 en el servidor de la aplicación y 72 de 72 en la app Android.',
+    '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
+    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. Antes de publicar se respaldaron la base de datos y los archivos.',
+    '**Sin comprobar:** estos cambios en un celular real, las pantallas de la app con sesión iniciada y el enlace de cada tarjeta de Reportes, uno por uno.')
+
+d.add_heading('Lo que se necesita de JCB', 1)
+tabla(['Tema', 'Qué falta'], [
+    ['Carta de responsabilidad', 'Es un modelo preliminar: JCB debe validarlo con su asesor legal.'],
+    ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
+    ['V7. Carrito', 'Definir cómo se convierte en una cotización.'],
+    ['V9. Impuestos', 'Definir las reglas y tasas de Perú y Venezuela.'],
+    ['V10. Pago fuera de la aplicación', 'Elegir la pasarela de pago y entregar los datos del correo de envío (SMTP).'],
+], [5.5, 11.5], junta=True)
+
+sal = DOCS / 'entregables/Cambios_JCB_Conecta_Reunion_22_12.docx'
+d.save(sal)
+print(sal)
