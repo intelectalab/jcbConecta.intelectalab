@@ -166,7 +166,7 @@ d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
 p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento del 23/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los diez pedidos de la reunión, **siete están terminados y publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Los otros tres esperan decisiones o datos de JCB. Además se agregaron plantillas para los documentos que envían las empresas.')
+par('De los once pedidos de la reunión, **siete se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Uno ya existía (V11) y los otros tres esperan decisiones o datos de JCB. Además se agregaron plantillas para los documentos que envían las empresas.')
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
     ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
@@ -177,7 +177,8 @@ tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V7', 'Carrito de compras', 'Falta definir cómo termina en una cotización', '**Pendiente**'],
     ['V8', 'Tarjetas e íconos con enlaces', 'Los indicadores abren su detalle; íconos con color', 'Publicado'],
     ['V9', 'Impuestos de Perú y Venezuela', 'Faltan las reglas y tasas que aplicará JCB', '**Pendiente**'],
-    ['V10', 'Pago fuera de la aplicación', 'Faltan la pasarela de pago y el correo de envío', '**Pendiente**'],
+    ['V10', 'Pago de la membresía fuera de la app', 'Faltan la pasarela de pago y el correo de envío', '**Pendiente**'],
+    ['V11', 'Autoayuda en cada pantalla', 'Botón «Ayuda», arriba a la derecha', 'Ya existía'],
     ['Extra', 'Plantillas para los documentos', 'Seis formatos para llenar, y qué debe tener cada documento', 'Publicado'],
 ], [1.2, 5.0, 8.3, 2.5])
 
@@ -237,6 +238,9 @@ par('El color del ícono indica su estado: **rojo**, atender ya; **ámbar**, pen
 fig(B / '02-centro-control.jpg', 'Centro de control con tarjetas que abren su detalle.', 15.5)
 fig(B / '03-cotizaciones-desde-embudo.jpg', 'Cotizaciones ya filtradas por «Aceptadas», abiertas desde el embudo.', 13)
 
+d.add_heading('V11. Autoayuda en cada pantalla', 1)
+par('Ya estaba en la plataforma antes de la reunión. El botón «Ayuda», arriba a la derecha, explica para qué sirve la pantalla, los pasos de sus tareas y las preguntas frecuentes, y permite escribir a soporte. Se actualizó con los cambios de este documento.')
+
 d.add_heading('Plantillas para los documentos', 1)
 par('Para que las empresas no manden su documentación de cualquier forma, los 14 documentos de verificación indican «Qué debe tener». Los que redacta la propia empresa tienen además un formato en PDF para llenar y firmar.')
 tabla(['Formato', 'Quién lo llena'], [
@@ -269,7 +273,7 @@ tabla(['Tema', 'Qué falta'], [
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
     ['V7. Carrito', 'Definir cómo se convierte en una cotización.'],
     ['V9. Impuestos', 'Definir las reglas y tasas de Perú y Venezuela.'],
-    ['V10. Pago fuera de la aplicación', 'Elegir la pasarela de pago y entregar los datos del correo de envío (SMTP).'],
+    ['V10. Pago de la membresía fuera de la app', 'Elegir la pasarela de pago y entregar los datos del correo de envío (SMTP).'],
 ], [5.5, 11.5], junta=True)
 
 sal = DOCS / 'entregables/Cambios_JCB_Conecta_Reunion_22_12.docx'
