@@ -1,5 +1,10 @@
 # JCB CONECTA - Notas de versión
 
+## Prueba de carga (26/12/2026) - sin cambios de código
+
+- Con los datos de hoy, 280 personas navegan a la vez sin problemas. Los registros simultáneos no se duplican.
+- Se encontraron E75 (la plataforma se congela si unas 10 o más personas ingresan a la vez), E76, E77 y E78, sin corregir. Detalle en `docs/analisis/PRUEBA_DE_CARGA.md`.
+
 ## App Android 1.0.4 (26/12/2026) - publicada en el enlace de descarga
 
 - **E74 en la app:** en «Seguimiento de exportación», una orden ya recibida dice «JCB está preparando su envío», igual que en la web.
