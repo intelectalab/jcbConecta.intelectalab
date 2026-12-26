@@ -8,6 +8,7 @@ import Interruptor from '../../components/common/Interruptor'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaFeriados from '../../components/configuracion/TarjetaFeriados'
+import TarjetaImpuestos from '../../components/configuracion/TarjetaImpuestos'
 import TarjetaPuntosControl from '../../components/configuracion/TarjetaPuntosControl'
 import TarjetaTramos from '../../components/configuracion/TarjetaTramos'
 import useConfiguracion from '../../hooks/useConfiguracion'
@@ -71,6 +72,7 @@ export default function Configuracion() {
           </Tarjeta>
         ))}
         {!filtrando && <TarjetaFeriados />}
+        {!filtrando && <TarjetaImpuestos />}
         {!filtrando && <TarjetaPuntosControl />}
         {!filtrando && <TarjetaTramos />}
         {!filtrando && planes.datos && (

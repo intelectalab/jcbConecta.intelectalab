@@ -17,6 +17,7 @@ import { useModeracion } from '../../hooks/useCatalogoAdmin'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { duracion, monto } from '../../utils/formato'
 import { PRODUCTO } from '../../utils/estados'
+import { NombreEmpresa } from '../../components/vida/Enlaces'
 
 /* Filtros y tarjetas dinámicas de «Todos los productos» (la API los envía todos). */
 const FILTROS = [
@@ -51,7 +52,7 @@ export default function CatalogoVideos() {
 
   const columnas = [
     { clave: 'p', titulo: 'Producto', render: (p) => <button type="button" onClick={() => setFicha(p.id)} className="flex items-center gap-3 text-left"><Miniatura src={p.imagen} /><span><span className="block font-medium">{p.nombre}</span><span className="text-xs text-texto-suave">{p.categoria}</span></span></button> },
-    { clave: 'fabricante', titulo: 'Fabricante' },
+    { clave: 'fabricante', titulo: 'Fabricante', render: (p) => <NombreEmpresa tipo="fabricante" id={p.fabricante_id}>{p.fabricante}</NombreEmpresa> },
     { clave: 'precio', titulo: 'Precio', render: (p) => monto(p.precio) },
     { clave: 'pedido_minimo', titulo: 'MOQ' },
     { clave: 'video', titulo: 'Video', render: (p) => duracion(p.video_segundos) },

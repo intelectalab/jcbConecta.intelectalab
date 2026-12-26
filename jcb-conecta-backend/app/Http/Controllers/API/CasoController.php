@@ -56,7 +56,7 @@ class CasoController extends Controller
         $ordenes = $this->ordenes->visiblesPara($user)->latest('id')->limit(200)->get();
 
         return response()->json($ordenes->map(fn ($o) => [
-            'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'etapa' => $o->etapa(),
+            'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'etapa' => $o->etapa(),
             'tipos' => $this->casos->tiposDisponibles($o, $user),
         ])->filter(fn ($o) => collect($o['tipos'])->contains(null))->values());
     }
@@ -190,7 +190,7 @@ class CasoController extends Controller
         return [
             'id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado, 'asunto' => $c->asunto, 'prioridad' => $c->prioridad,
             'orden' => ['id' => $c->orden_id, 'codigo' => $c->orden->codigo, 'cancelada' => $c->orden->estaCancelada()],
-            'comprador' => $c->comprador->razon_social, 'fabricante' => $c->fabricante->razon_social,
+            'comprador' => $c->comprador->razon_social, 'comprador_id' => $c->comprador_id, 'fabricante' => $c->fabricante->razon_social, 'fabricante_id' => $c->fabricante_id,
             'area' => $c->area?->nombre, 'plazo' => $c->plazo_at->toDateString(), 'vencido' => $c->vencido(),
             'fecha' => $c->created_at,
         ];

@@ -33,6 +33,7 @@ class CotizacionService
         private readonly NotificacionService $notificaciones,
         private readonly ConfiguracionService $config,
         private readonly CatalogoService $catalogo,
+        private readonly TributoService $tributos,
     ) {}
 
     /** Cotizaciones que el usuario puede ver: las de su empresa o todas si es JCB con el módulo. */
@@ -93,6 +94,19 @@ class CotizacionService
 
     public function solicitar(Comprador $c, Producto $p, array $d, User $user): Cotizacion
     {
+        $q = $this->crear($c, $p, $d, $user);
+        $this->avisarSolicitud($q);
+
+        return $q;
+    }
+
+    /**
+     * Reglas de una solicitud: cuenta activa, producto visible, pedido mínimo y sin datos de contacto. También las usa el carrito.
+     *
+     * @return array{0: int, 1: array} cantidad total y cantidades por color y talla
+     */
+    public function revisar(Comprador $c, Producto $p, array $d): array
+    {
         if (! $c->estaHabilitada()) {
             throw ValidationException::withMessages(['producto_id' => 'Tu cuenta no está activa.']);
         }
@@ -109,7 +123,15 @@ class CotizacionService
         }
         $this->filtro->exigirSinContacto(['indicaciones' => $d['indicaciones'] ?? null, 'especificaciones' => $d['especificaciones'] ?? null]);
 
-        $q = DB::transaction(function () use ($c, $p, $d, $user, $variantes, $cantidad) {
+        return [$cantidad, $variantes];
+    }
+
+    /** Guarda la solicitud sin avisar: quien la llama avisa al fabricante cuando todo quedó guardado. */
+    public function crear(Comprador $c, Producto $p, array $d, User $user): Cotizacion
+    {
+        [$cantidad, $variantes] = $this->revisar($c, $p, $d);
+
+        return DB::transaction(function () use ($c, $p, $d, $user, $variantes, $cantidad) {
             // E26: se bloquea la fila del comprador para que dos solicitudes en paralelo no superen el límite mensual.
             Comprador::whereKey($c->id)->lockForUpdate()->first();
             $limite = $c->plan->limite_cotizaciones_mes;
@@ -133,9 +155,11 @@ class CotizacionService
 
             return $q;
         });
-        $this->notificaciones->enviar($p->fabricante->usuarios()->get(), 'solicitud_cotizacion', "Nueva solicitud de cotización {$q->codigo} de {$c->razon_social}", "/solicitudes?abrir={$q->id}");
+    }
 
-        return $q;
+    public function avisarSolicitud(Cotizacion $q): void
+    {
+        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), 'solicitud_cotizacion', "Nueva solicitud de cotización {$q->codigo} de {$q->comprador->razon_social}", "/solicitudes?abrir={$q->id}");
     }
 
     /** Respuesta del fabricante: escalas de precio, plazo, validez y condición de pago. */
@@ -282,8 +306,9 @@ class CotizacionService
         $b = Orden::calcularMontos($q->cantidad, $q->precioSinImpuesto(), $this->porcentaje('B'));
 
         return [
-            'A' => ['porcentaje' => $this->porcentaje('A')] + $a,
-            'B' => ['total_comprador' => $b['total_comprador']],
+            // D-36: estimado de impuestos con las tasas de JCB (null mientras no las defina).
+            'A' => ['porcentaje' => $this->porcentaje('A'), 'impuestos' => $this->tributos->estimar($a['valor_mercaderia'], $q->cantidad)] + $a,
+            'B' => ['total_comprador' => $b['total_comprador'], 'impuestos' => $this->tributos->estimar($b['total_comprador'], $q->cantidad)],
         ];
     }
 

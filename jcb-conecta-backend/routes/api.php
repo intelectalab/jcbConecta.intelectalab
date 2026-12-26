@@ -7,6 +7,7 @@ use App\Http\Controllers\API\AsistenteController;
 use App\Http\Controllers\API\AuthController;
 use App\Http\Controllers\API\BitacoraController;
 use App\Http\Controllers\API\BusquedaController;
+use App\Http\Controllers\API\CarritoController;
 use App\Http\Controllers\API\CasoController;
 use App\Http\Controllers\API\CatalogoAdminController;
 use App\Http\Controllers\API\CatalogoController;
@@ -18,6 +19,8 @@ use App\Http\Controllers\API\ConfiguracionController;
 use App\Http\Controllers\API\CotizacionController;
 use App\Http\Controllers\API\CuentaComercialController;
 use App\Http\Controllers\API\CuentaController;
+use App\Http\Controllers\API\EmpresaController;
+use App\Http\Controllers\API\EnlacePagoController;
 use App\Http\Controllers\API\EnvioController;
 use App\Http\Controllers\API\EquipoController;
 use App\Http\Controllers\API\EvaluacionController;
@@ -47,6 +50,7 @@ use App\Http\Controllers\API\SeguimientoController;
 use App\Http\Controllers\API\SoporteController;
 use App\Http\Controllers\API\TradingController;
 use App\Http\Controllers\API\TramoExportacionController;
+use App\Http\Controllers\API\TributoController;
 use App\Http\Controllers\API\VerComoController;
 use App\Http\Controllers\API\WhatsappController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +69,9 @@ Route::middleware(['permiso'])->group(function () {
         Route::get('registro/opciones', [RegistroController::class, 'opciones'])->name('registro.opciones');
         Route::get('registro/invitacion/{token}', [RegistroController::class, 'invitacion'])->name('registro.invitacion');
         Route::post('registro', [RegistroController::class, 'store'])->name('registro.store');
+        // D-37 (V10): pagar la membresía con un enlace temporal, sin sesión.
+        Route::get('pagar/{token}', [EnlacePagoController::class, 'show'])->where('token', '[A-Za-z0-9]{48}')->name('pagar.show');
+        Route::post('pagar/{token}', [EnlacePagoController::class, 'pagar'])->where('token', '[A-Za-z0-9]{48}')->name('pagar.store');
         Route::get('publico/privacidad', [CuentaController::class, 'privacidadPublica'])->name('publico.privacidad');
     });
     Route::middleware('throttle:formatos')->group(function () {
@@ -135,6 +142,10 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
     Route::get('feriados', [FeriadoController::class, 'index'])->name('feriados.index');
     Route::post('feriados', [FeriadoController::class, 'store'])->name('feriados.store');
     Route::delete('feriados/{id}', [FeriadoController::class, 'destroy'])->whereNumber('id')->name('feriados.destroy');
+    // D-36 (V9): impuestos de Perú y Venezuela
+    Route::get('tributos', [TributoController::class, 'index'])->name('tributos.index');
+    Route::post('tributos', [TributoController::class, 'store'])->name('tributos.store');
+    Route::put('tributos/{id}', [TributoController::class, 'update'])->whereNumber('id')->name('tributos.update');
     Route::get('puntos-control', [PuntoControlController::class, 'index'])->name('puntos-control.index');
     Route::post('puntos-control', [PuntoControlController::class, 'store'])->name('puntos-control.store');
     Route::patch('puntos-control/{id}', [PuntoControlController::class, 'update'])->whereNumber('id')->name('puntos-control.update');
@@ -179,6 +190,9 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
         Route::get('cobros', [MembresiaController::class, 'cobros'])->name('cobros');
         Route::post('cobros/{cobro}/aprobar', [MembresiaController::class, 'aprobarCobro'])->whereNumber('cobro')->name('cobros.aprobar');
         Route::post('cobros/{cobro}/rechazar', [MembresiaController::class, 'rechazarCobro'])->whereNumber('cobro')->name('cobros.rechazar');
+        // D-37 (V10): enlace para pagar la membresía fuera de la plataforma.
+        Route::get('empresas', [EnlacePagoController::class, 'empresas'])->name('empresas');
+        Route::post('enlaces', [EnlacePagoController::class, 'crear'])->name('enlaces');
         Route::get('cupones', [MembresiaController::class, 'cupones'])->name('cupones');
         Route::post('cupones', [MembresiaController::class, 'crearCupon'])->name('cupones.store');
         Route::put('cupones/{cupon}', [MembresiaController::class, 'actualizarCupon'])->whereNumber('cupon')->name('cupones.update');
@@ -230,6 +244,7 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
     Route::patch('mi-empresa/direcciones/{id}/principal', [MiEmpresaController::class, 'hacerPrincipal'])->whereNumber('id')->name('mi-empresa.direcciones.principal');
     Route::get('mi-membresia', [MiEmpresaController::class, 'membresia'])->name('mi-membresia.show');
     Route::post('mi-membresia/calcular', [MiEmpresaController::class, 'calcularMembresia'])->name('mi-membresia.calcular');
+    Route::post('mi-membresia/enlace', [EnlacePagoController::class, 'propio'])->name('mi-membresia.enlace');
     Route::post('mi-membresia/pagos', [MiEmpresaController::class, 'pagarMembresia'])->name('mi-membresia.pagar');
     Route::post('mi-membresia/pagos/{cobro}/anular', [MiEmpresaController::class, 'anularCobro'])->whereNumber('cobro')->name('mi-membresia.anular');
 
@@ -241,6 +256,9 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
 
     // Archivos privados (el controlador verifica el permiso sobre cada archivo)
     Route::get('archivos/documentos/{documento}', [ArchivoController::class, 'documento'])->whereNumber('documento')->name('archivos.documento');
+
+    // Ventana de una empresa: lo que el usuario ya puede ver de ella (D-38)
+    Route::get('empresas/{tipo}/{id}', [EmpresaController::class, 'show'])->whereIn('tipo', ['comprador', 'fabricante'])->whereNumber('id')->name('empresas.show');
 
     // Búsqueda global
     Route::get('buscar', [BusquedaController::class, 'index'])->name('buscar');
@@ -268,6 +286,14 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
     Route::get('catalogo', [CatalogoController::class, 'index'])->name('catalogo.index');
     Route::get('catalogo/{producto}', [CatalogoController::class, 'show'])->whereNumber('producto')->name('catalogo.producto');
     Route::post('favoritos/{producto}', [CatalogoController::class, 'alternarFavorito'])->whereNumber('producto')->name('favoritos.alternar');
+    // Mi carrito (D-35, V7)
+    Route::prefix('carrito')->name('carrito.')->whereNumber('id')->group(function () {
+        Route::get('/', [CarritoController::class, 'index'])->name('index');
+        Route::post('/', [CarritoController::class, 'store'])->name('store');
+        Route::post('enviar', [CarritoController::class, 'enviar'])->name('enviar');
+        Route::patch('{id}', [CarritoController::class, 'update'])->name('update');
+        Route::delete('{id}', [CarritoController::class, 'destroy'])->name('destroy');
+    });
     Route::get('favoritos', [CatalogoController::class, 'favoritos'])->name('favoritos.index');
     Route::get('recomendados', [CatalogoController::class, 'recomendados'])->name('recomendados');
     Route::get('fabricantes-verificados', [CatalogoController::class, 'fabricantes'])->name('fabricantes-verificados.index');
@@ -333,6 +359,7 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
         Route::post('{id}/evidencias', [OrdenController::class, 'evidencia'])->name('evidencias');
         Route::post('{id}/calificacion', [OrdenController::class, 'calificar'])->name('calificar');
         Route::post('{id}/saldo', [OrdenController::class, 'saldo'])->name('saldo');
+        Route::post('{id}/saldo/decision', [OrdenController::class, 'resolverSaldo'])->name('saldo.decision');
         Route::get('{id}/documentos/{clave}', [OrdenController::class, 'documento'])->where('clave', '[a-z_]+')->name('documento');
     });
 

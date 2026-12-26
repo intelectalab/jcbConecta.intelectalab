@@ -188,9 +188,9 @@ class CotizacionController extends Controller
 
         return [
             'id' => $q->id, 'codigo' => $q->codigo, 'fecha' => $q->created_at, 'estado' => $q->estado,
-            'comprador' => $q->comprador->razon_social, 'ciudad' => $q->comprador->ciudad, 'fabricante' => $q->fabricante->razon_social,
+            'comprador' => $q->comprador->razon_social, 'comprador_id' => $q->comprador_id, 'ciudad' => $q->comprador->ciudad, 'fabricante' => $q->fabricante->razon_social, 'fabricante_id' => $q->fabricante_id,
             'fabricante_id' => $q->fabricante_id,
-            'producto' => $q->producto->nombre, 'imagen' => $img ? $this->media->urlImagen($img) : null,
+            'producto' => $q->producto->nombre, 'producto_id' => $q->producto_id, 'imagen' => $img ? $this->media->urlImagen($img) : null,
             'cantidad' => $q->cantidad, 'precio_incluye_impuesto' => (bool) $q->precio_incluye_impuesto,
             'precio' => $reventa ? round((float) $q->orden->total_comprador / $q->cantidad, 2) : $q->precioSinImpuesto(),
             'total' => $reventa ? (float) $q->orden->total_comprador : $q->total(), 'plazo_dias' => $q->plazo_dias, 'solicita_muestra' => $q->solicita_muestra,

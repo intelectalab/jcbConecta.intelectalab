@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, Clock, Paperclip, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -11,6 +11,7 @@ import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import BeneficiosPlan from '../../components/membresias/BeneficiosPlan'
+import ModalEnlacePago from '../../components/membresias/ModalEnlacePago'
 import ModalPagarPlan from '../../components/membresias/ModalPagarPlan'
 import { useAuth } from '../../context/AuthContext'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
@@ -33,6 +34,7 @@ export default function MiMembresia() {
   const { usuario } = useAuth()
   const r = useMiMembresia()
   const [pagando, setPagando] = useState(null)
+  const [enlace, setEnlace] = useState(null)
   const [anulando, setAnulando] = useState(null)
   const esFab = usuario.empresa?.tipo === 'fabricante'
   const f = useFiltrosLista(r.datos?.cobros, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
@@ -79,8 +81,9 @@ export default function MiMembresia() {
                   <BeneficiosPlan plan={p} />
                   {gratis
                     ? (!esActual && <p className="mt-auto text-xs text-texto-suave">Es el plan al que vuelves cuando vence tu plan pagado.</p>)
-                    : <Boton className="mt-auto" variante={p.id === d.plan_pagado_id ? 'primario' : 'secundario'} disabled={Boolean(d.cobro_pendiente)} onClick={() => setPagando(p)}>
-                      {p.id === d.plan_pagado_id ? 'Renovar' : `Pagar el plan ${p.nombre}`}</Boton>}
+                    : <div className="mt-auto flex flex-col gap-1"><Boton variante={p.id === d.plan_pagado_id ? 'primario' : 'secundario'} disabled={Boolean(d.cobro_pendiente)} onClick={() => setPagando(p)}>
+                      {p.id === d.plan_pagado_id ? 'Renovar' : `Pagar el plan ${p.nombre}`}</Boton>
+                      <Boton variante="fantasma" tamano="sm" icono={Link2} disabled={Boolean(d.cobro_pendiente)} onClick={() => setEnlace(p)}>Que pague otra persona</Boton></div>}
                 </div>
               )
             })}
@@ -97,6 +100,7 @@ export default function MiMembresia() {
           </Tarjeta>
         </>
       )}
+      {enlace && <ModalEnlacePago planes={d.planes} meses={d.meses} planInicial={enlace.id} alCrear={r.crearEnlace} alCerrar={() => setEnlace(null)} />}
       {pagando && <ModalPagarPlan plan={pagando} datos={d} alCalcular={r.calcular} alPagar={r.pagar} alCerrar={() => setPagando(null)} />}
       <ConfirmarAccion abierto={Boolean(anulando)} titulo="Anular el pago" peligro textoConfirmar="Anular"
         mensaje={`Se anula el pago ${anulando?.codigo}. Si usaste un cupón, queda libre para otro pago.`}

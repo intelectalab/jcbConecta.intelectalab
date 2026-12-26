@@ -15,6 +15,7 @@ import 'pantallas/comunes/buscar.dart';
 import 'pantallas/comunes/cuenta.dart';
 import 'pantallas/comunes/pendiente.dart';
 import 'pantallas/comunes/pestanas.dart';
+import 'pantallas/cotizaciones/carrito.dart';
 import 'pantallas/cotizaciones/cotizaciones.dart';
 import 'pantallas/cotizaciones/muestras.dart';
 import 'pantallas/fabricante/formulario_producto.dart';
@@ -73,6 +74,7 @@ Widget pantallaDeModulo(String clave) => switch (clave) {
       'favoritos' => const PantallaListaProductos.favoritos(),
       'fabricantes_verificados' => const PantallaFabricantes(),
       'mis_cotizaciones' => const PantallaCotizaciones(),
+      'carrito' => const PantallaCarrito(),
       'muestras' => const PantallaMuestras(),
       'solicitudes' => const PantallaCotizaciones.solicitudes(),
       'perfil_fabricante' => const PantallaPerfilEmpresa(),

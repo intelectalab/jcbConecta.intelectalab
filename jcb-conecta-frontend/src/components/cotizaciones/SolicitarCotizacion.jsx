@@ -1,7 +1,8 @@
-import { Grid3x3, MessageSquare, Send } from 'lucide-react'
+import { Grid3x3, MessageSquare, Send, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import useAbrirChat from '../../hooks/useAbrirChat'
 import { useSolicitarCotizacion, useUsoCotizaciones } from '../../hooks/useCotizaciones'
+import { useAgregarAlCarrito } from '../../hooks/useCarrito'
 import { escalaDe } from '../../utils/escalas'
 import { monto } from '../../utils/formato'
 import Boton from '../common/Boton'
@@ -17,12 +18,21 @@ export default function SolicitarCotizacion({ ficha, alCambiarCantidad }) {
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
   const [tallas, setTallas] = useState(false)
+  const agregar = useAgregarAlCarrito()
+  const [agregando, setAgregando] = useState(false)
 
   const simple = async () => {
     setEnviando(true); setErrores({})
     const r = await solicitarSimple({ producto_id: ficha.id, ...d, indicaciones: d.indicaciones || null })
     setErrores(r.errores)
     setEnviando(false)
+  }
+
+  const alCarrito = async () => {
+    setAgregando(true)
+    const r = await agregar({ producto_id: ficha.id, ...d, indicaciones: d.indicaciones || null })
+    setErrores(r.errores)
+    setAgregando(false)
   }
 
   const cantidad = Number(d.cantidad) || 0
@@ -45,10 +55,11 @@ export default function SolicitarCotizacion({ ficha, alCambiarCantidad }) {
       {uso && <p className="mt-2 text-xs text-texto-suave">Cotizaciones del mes: {uso.usadas}{uso.limite != null ? ` / ${uso.limite}` : ''} · plan {uso.plan}{agotado ? '. Alcanzaste el límite de tu plan.' : ''}</p>}
       <div className="mt-3 flex flex-wrap justify-end gap-2">
         <Boton variante="secundario" icono={MessageSquare} onClick={() => abrirChat({ fabricante_id: ficha.fabricante.id })}>Consultar por chat</Boton>
-        <Boton variante="secundario" icono={Grid3x3} disabled={agotado} onClick={() => setTallas(true)}>Cotización por tallas y colores</Boton>
+        <Boton variante="secundario" icono={Grid3x3} onClick={() => setTallas(true)}>Elegir tallas y colores</Boton>
+        <Boton variante="secundario" icono={ShoppingCart} cargando={agregando} onClick={alCarrito}>Agregar al carrito</Boton>
         <Boton icono={Send} cargando={enviando} disabled={agotado} onClick={simple}>Solicitar cotización</Boton>
       </div>
-      {tallas && uso && <ModalCotizacionTallas ficha={ficha} incoterms={uso.incoterms} alCerrar={() => setTallas(false)} alEnviar={solicitar} />}
+      {tallas && uso && <ModalCotizacionTallas ficha={ficha} incoterms={uso.incoterms} alCerrar={() => setTallas(false)} alEnviar={solicitar} alCarrito={agregar} />}
     </div>
   )
 }

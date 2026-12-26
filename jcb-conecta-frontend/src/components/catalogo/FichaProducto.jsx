@@ -49,7 +49,7 @@ function Galeria({ imagenes, nombre }) {
  * esComprador habilita favoritos y el perfil del fabricante.
  */
 export default function FichaProducto({ id, admin = false, alCerrar, esComprador = false, alFavorito, alVerFabricante, alAbrir, pie }) {
-  const { ficha: f, setFicha } = useFicha(id, admin)
+  const { ficha: f, setFicha } = useFicha(id, admin, alCerrar)
   // La cantidad que escribe el comprador resalta su escala de precio (V2). Se guarda con el producto: al abrir otro, vuelve al mínimo.
   const [elegida, setElegida] = useState({ id: null, cantidad: null })
 

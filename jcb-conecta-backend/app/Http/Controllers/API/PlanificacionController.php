@@ -33,13 +33,13 @@ class PlanificacionController extends Controller
             'parte' => $ordenes->parte($user),
             'etapas' => Orden::ETAPAS,
             'cronograma' => $activas->sortBy(fn ($o) => $o->hitos->firstWhere('numero', 6)?->fecha_plan)->map(fn (Orden $o) => [
-                'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad,
-                'comprador' => $e instanceof Fabricante ? null : $o->comprador->razon_social, 'fabricante' => $o->fabricante->razon_social,
+                'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'cantidad' => $o->cantidad,
+                'comprador' => $e instanceof Fabricante ? null : $o->comprador->razon_social, 'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id,
                 'hito' => $o->hito_actual, 'riesgo' => $riesgo->de($o),
                 'hitos' => $o->hitos->map(fn ($h) => ['numero' => $h->numero, 'plan' => $h->fecha_plan->toDateString(), 'real' => $h->fecha_real?->toDateString()])->values(),
             ])->values(),
             'capacidad' => $capacidad,
-            'entregas' => $activas->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre,
+            'entregas' => $activas->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id,
                 'fecha' => $riesgo->entregaPrometida($o), 'etapa' => $o->etapa(), 'riesgo' => $riesgo->de($o)])
                 ->sortBy('fecha')->values(),
         ]);

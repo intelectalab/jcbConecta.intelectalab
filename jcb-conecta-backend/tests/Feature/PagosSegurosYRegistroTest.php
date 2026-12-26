@@ -146,6 +146,7 @@ class PagosSegurosYRegistroTest extends TestCase
         $this->orden->anticipo()->update(['estado' => Anticipo::COMPROMETIDO]);
         $this->orden->update(['hito_actual' => 4]);
         $this->postJson("/api/ordenes/{$this->orden->id}/saldo", ['referencia' => 'TR-2', 'monto' => 1590])->assertOk();
+        $this->confirmarSaldo($this->orden);
         $this->solicitar(1410.01)->assertStatus(422)->assertJsonPath('errors.monto.0', 'Supera lo que queda por solicitar para esta orden (US$ 1,410.00).');
         $this->solicitar(1410)->assertCreated();
     }
@@ -176,6 +177,7 @@ class PagosSegurosYRegistroTest extends TestCase
         $this->postJson($url, ['referencia' => 'tr 1', 'monto' => 1180])->assertStatus(422)->assertJsonValidationErrors('referencia');
         $this->postJson($url, ['referencia' => 'TR-2', 'monto' => 1200])->assertOk();
         $this->postJson($url, ['referencia' => 'TR-3', 'monto' => 1200])->assertStatus(422);
+        $this->confirmarSaldo($this->orden);
         $o = $this->orden->fresh();
         $this->assertSame([1200.0, 3200.0, 0.0], [$o->montoSaldo(), $o->cobrado(), $o->pendienteComprador()]);
         $this->como($this->userComp);

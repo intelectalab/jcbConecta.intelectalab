@@ -35,7 +35,7 @@ class ChatRevisionController extends Controller
             ]),
             'conversaciones' => ChatHilo::with(['comprador:id,razon_social', 'fabricante:id,razon_social'])->withCount('mensajes')
                 ->orderByDesc('ultimo_mensaje_at')->limit(100)->get()->map(fn (ChatHilo $h) => [
-                    'id' => $h->id, 'comprador' => $h->comprador->razon_social, 'fabricante' => $h->fabricante->razon_social,
+                    'id' => $h->id, 'comprador' => $h->comprador->razon_social, 'comprador_id' => $h->comprador_id, 'fabricante' => $h->fabricante->razon_social, 'fabricante_id' => $h->fabricante_id,
                     'referencia' => $h->referencia, 'mensajes' => $h->mensajes_count,
                 ]),
         ]);
@@ -47,8 +47,8 @@ class ChatRevisionController extends Controller
         // E30: la política de privacidad limita la lectura a la revisión; cada lectura queda en la bitácora.
         $this->bitacora->registrar("Revisó la conversación {$h->comprador->razon_social} · {$h->fabricante->razon_social}".($h->referencia ? " ({$h->referencia})" : ''), 'Chat', $h, $request->user());
 
-        return response()->json(['id' => $h->id, 'referencia' => $h->referencia, 'comprador' => $h->comprador->razon_social,
-            'fabricante' => $h->fabricante->razon_social, 'mensajes' => $this->chat->mensajes($h, $request->user())]);
+        return response()->json(['id' => $h->id, 'referencia' => $h->referencia, 'comprador' => $h->comprador->razon_social, 'comprador_id' => $h->comprador_id,
+            'fabricante' => $h->fabricante->razon_social, 'fabricante_id' => $h->fabricante_id, 'mensajes' => $this->chat->mensajes($h, $request->user())]);
     }
 
     public function revisar(Request $request, int $id): JsonResponse

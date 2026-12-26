@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## Pendientes de la reunión del 22/12: V7, V9 y V10 (25/12/2026) - sin publicar en el servidor
+
+- **Mi carrito (V7):** el comprador reúne productos y pide todas las cotizaciones de una vez, una por producto.
+- **Impuestos de Perú y Venezuela (V9):** estimado al aceptar una cotización y en la orden. **JCB debe definir las tasas:** no aparece nada hasta activarlas en Configuración.
+- **Enlace de pago (V10):** otra persona paga la membresía sin ingresar a la plataforma. Se copia y se envía a mano.
+- **Saldo de la orden:** lo registra una persona y lo confirma otra.
+- **Nombres que abren su detalle** y aviso de a quién le toca el siguiente paso.
+- Base de datos: SQL cambio 023. **App 1.0.3:** carrito, impuestos y saldo por confirmar.
+
+Detalle: `docs/cambios/CAMBIOS_PENDIENTES_REUNION.md`.
+
 ## Registro de empresas y pagos seguros (25/12/2026) - publicado en el servidor de desarrollo
 
 - **Registro:** los datos y documentos que pidió JCB, carta con los datos ya escritos, términos en PDF y tres aceptaciones. Los fabricantes ingresan solo con invitación.

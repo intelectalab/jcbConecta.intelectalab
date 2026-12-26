@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { MenuContext } from '../context/MenuContext'
 import MainLayout from '../layouts/MainLayout'
 import { useCargaMenu } from '../hooks/useRutas'
+import AnfitrionVida from './vida/AnfitrionVida'
 import NoEncontrado from '../views/NoEncontrado'
 import { PANTALLAS } from '../views/registro'
 import Cargando from './common/Cargando'
@@ -20,6 +21,7 @@ export default function AreaPrivada() {
 
   return (
     <MenuContext.Provider value={menu}>
+      <AnfitrionVida>
       <Routes>
         <Route element={<MainLayout />}>
           <Route index element={menu.inicio ? <Navigate to={menu.inicio} replace /> : <NoEncontrado />} />
@@ -31,6 +33,7 @@ export default function AreaPrivada() {
           <Route path="*" element={ubicacion.state?.trasIngreso && menu.inicio ? <Navigate to={menu.inicio} replace /> : <NoEncontrado />} />
         </Route>
       </Routes>
+      </AnfitrionVida>
     </MenuContext.Provider>
   )
 }

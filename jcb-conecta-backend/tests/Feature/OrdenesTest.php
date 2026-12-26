@@ -117,6 +117,7 @@ class OrdenesTest extends TestCase
 
         $this->actuarComo('finanzas');
         $this->postJson("/api/ordenes/{$this->orden->id}/saldo", ['referencia' => 'TRF-002', 'monto' => 1680])->assertOk();
+        $this->confirmarSaldo($this->orden);
 
         $this->actuarComo();
         // La entrega solo se registra con la ficha de envío (P-20), después de despachar todo el saldo.

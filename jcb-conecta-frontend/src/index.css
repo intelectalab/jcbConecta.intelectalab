@@ -70,6 +70,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario
 }
 @media (prefers-reduced-motion: reduce) { .panel-ayuda { animation: none; } }
 
+/* Nombres que se abren (producto, empresa, orden, cotización) */
+.nombre-vivo { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.nombre-vivo:hover { text-decoration: underline solid var(--color-acento); }
+
 /* Menú lateral: barra de desplazamiento fina en el tono del menú. */
 .menu-desplazable { scrollbar-width: thin; scrollbar-color: var(--color-lateral-borde) transparent; }
 

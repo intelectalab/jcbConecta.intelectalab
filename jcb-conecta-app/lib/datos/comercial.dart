@@ -1,3 +1,5 @@
+import 'impuestos.dart';
+
 // Modelos de la parte comercial (APP-2 comprador; APP-3 agrega lo del fabricante): catálogo, ficha, fabricantes, cotizaciones,
 // muestras y chat. Los nombres de campo son los del backend.
 
@@ -399,6 +401,7 @@ class Cotizacion {
                 porcentaje: _num((v as Map)['porcentaje']),
                 montoJcb: _num(v['monto_jcb']),
                 totalComprador: _num(v['total_comprador']) ?? 0,
+                impuestos: EstimadoImpuestos.desdeJson(v['impuestos']),
               )))
           : const {},
       precioSugeridoContraoferta: _num(j['precio_sugerido_contraoferta']),
@@ -468,10 +471,11 @@ class Contraoferta {
 }
 
 class Modalidad {
-  const Modalidad({this.porcentaje, this.montoJcb, required this.totalComprador});
+  const Modalidad({this.porcentaje, this.montoJcb, required this.totalComprador, this.impuestos});
   final num? porcentaje;
   final num? montoJcb;
   final num totalComprador;
+  final EstimadoImpuestos? impuestos; // informativo (V9)
 }
 
 /// Uso de cotizaciones del mes según el plan.

@@ -88,9 +88,20 @@ class OrdenController extends Controller
         $o = $this->ordenes->propia($request->user(), $id);
         $d = $request->validate(['referencia' => ['required', 'string', 'max:120'], 'monto' => ['required', 'numeric', 'gt:0', 'max:10000000']], [],
             ['referencia' => 'número de operación', 'monto' => 'monto recibido']);
-        $this->ordenes->registrarPagoSaldo($o, $d['referencia'], (float) $d['monto']);
+        $this->ordenes->registrarPagoSaldo($o, $d['referencia'], (float) $d['monto'], $request->user());
 
-        return response()->json(['message' => 'Pago del saldo registrado.']);
+        return response()->json(['message' => 'Pago del saldo registrado. Falta que otra persona lo confirme.']);
+    }
+
+    /** D-34: confirmar o devolver el pago del saldo que registró otra persona. */
+    public function resolverSaldo(Request $request, int $id): JsonResponse
+    {
+        $o = $this->ordenes->propia($request->user(), $id);
+        $d = $request->validate(['accion' => ['required', 'in:confirmar,devolver'], 'motivo' => ['required_if:accion,devolver', 'nullable', 'string', 'max:300']],
+            ['motivo.required_if' => 'Escribe por qué se devuelve.']);
+        $this->ordenes->resolverSaldo($o, $d['accion'] === 'confirmar', $d['motivo'] ?? null, $request->user());
+
+        return response()->json(['message' => $d['accion'] === 'confirmar' ? "Saldo de {$o->codigo} confirmado." : "El pago del saldo de {$o->codigo} se devolvió para registrarlo de nuevo."]);
     }
 
     public function documento(Request $request, int $id, string $clave, DocumentoOrdenService $documentos): Response

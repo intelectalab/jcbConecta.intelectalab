@@ -30,6 +30,11 @@ export default function useMembresias() {
   }
 }
 
+/** Enlace de pago para una empresa (JCB, V10): empresas a las que se puede enviar y su creación. */
+export function useEnlacesPago() {
+  return { empresas: useRecurso(api.empresasConPlan), crear: api.crearEnlacePago }
+}
+
 /** Planes de membresía (solo lectura). */
 export function usePlanes() {
   return useRecurso(api.listarPlanes)
@@ -41,6 +46,7 @@ export function useMiMembresia() {
   return {
     ...r,
     calcular: api.calcularMembresia,
+    crearEnlace: api.miEnlacePago,
     /** Lanza el error para que el formulario muestre los errores por campo. */
     pagar: async (datos) => { const x = await api.pagarMembresia(datos); toast.success(x.message); r.recargar() },
     anularPago: (id) => accion(r.recargar)(() => api.anularPago(id)),

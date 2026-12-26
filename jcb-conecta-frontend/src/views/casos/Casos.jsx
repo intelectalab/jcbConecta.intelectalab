@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useCasos } from '../../hooks/useCasos'
 import { CASO, CASO_TIPO, PRIORIDADES, TONO_PRIORIDAD } from '../../utils/estados'
 import { fecha } from '../../utils/formato'
+import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
 
 /* Filtros y tarjetas dinámicas: la API envía los casos visibles (los últimos 300) y se filtran en el navegador. */
 const opciones = (o) => Object.values(o).map((v) => ({ value: v, label: v }))
@@ -70,8 +71,8 @@ function ListaCasos() {
     { clave: 'codigo', titulo: 'Caso', className: 'whitespace-nowrap', render: (x) => <b className="whitespace-nowrap">{x.codigo}</b> },
     { clave: 'tipo', titulo: 'Tipo', render: (x) => <>{x.tipo}{x.asunto && <div className="text-xs text-texto-suave">{x.asunto}</div>}</> },
     { clave: 'prioridad', titulo: 'Prioridad', render: (x) => <Insignia tono={TONO_PRIORIDAD[x.prioridad]}>{x.prioridad}</Insignia> },
-    { clave: 'orden', titulo: 'Orden', render: (x) => <span className="whitespace-nowrap">{x.orden.codigo}{x.orden.cancelada && <span className="ml-1"><Insignia>Cancelada</Insignia></span>}</span> },
-    { clave: 'partes', titulo: 'Comprador → fabricante', render: (x) => <span className="text-texto-suave">{x.comprador} → {x.fabricante}</span> },
+    { clave: 'orden', titulo: 'Orden', render: (x) => <span className="whitespace-nowrap"><NombreOrden id={x.orden.id}>{x.orden.codigo}</NombreOrden>{x.orden.cancelada && <span className="ml-1"><Insignia>Cancelada</Insignia></span>}</span> },
+    { clave: 'partes', titulo: 'Comprador → fabricante', render: (x) => <span className="text-texto-suave"><NombreEmpresa tipo="comprador" id={x.comprador_id}>{x.comprador}</NombreEmpresa> → <NombreEmpresa tipo="fabricante" id={x.fabricante_id}>{x.fabricante}</NombreEmpresa></span> },
     ...(esEmpresa ? [] : [{ clave: 'area', titulo: 'Área', render: (x) => x.area ?? '—' }]),
     { clave: 'plazo', titulo: 'Responder hasta', render: (x) => <span className={x.vencido ? 'font-medium text-peligro' : ''}>{fecha(x.plazo)}{x.vencido && ' · vencido'}</span> },
     { clave: 'estado', titulo: 'Estado', render: (x) => <Insignia>{x.estado}</Insignia> },

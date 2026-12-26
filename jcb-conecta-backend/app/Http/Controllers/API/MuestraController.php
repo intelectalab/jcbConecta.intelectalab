@@ -25,8 +25,8 @@ class MuestraController extends Controller
             'resumen' => collect(Muestra::ESTADOS)->mapWithKeys(fn ($e) => [$e => $lista->where('estado', $e)->count()]),
             'muestras' => $lista->map(fn (Muestra $m) => [
                 'id' => $m->id, 'codigo' => $m->codigo, 'estado' => $m->estado, 'guia' => $m->guia,
-                'cotizacion' => $m->cotizacion->codigo, 'producto' => $m->cotizacion->producto->nombre,
-                'comprador' => $m->cotizacion->comprador->razon_social, 'fabricante' => $m->cotizacion->fabricante->razon_social,
+                'cotizacion' => $m->cotizacion->codigo, 'producto' => $m->cotizacion->producto->nombre, 'producto_id' => $m->cotizacion->producto_id,
+                'comprador' => $m->cotizacion->comprador->razon_social, 'comprador_id' => $m->cotizacion->comprador_id, 'fabricante' => $m->cotizacion->fabricante->razon_social, 'fabricante_id' => $m->cotizacion->fabricante_id,
             ]),
         ]);
     }

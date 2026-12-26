@@ -47,4 +47,4 @@ Rojo: atender ya. Ámbar: pendiente. Verde: listo. Gris: cerrado, o en cero. Dor
 - **Sin revisar:** el enlace de cada tarjeta de Reportes, uno por uno, y un celular real.
 
 ## 7. Pendiente de la misma reunión
-V7 (carrito), V9 (impuestos) y V10 (pago fuera de la app): necesitan decisiones o datos de JCB.
+V7 (carrito), V9 (impuestos) y V10 (pago fuera de la app): hechos después, en `CAMBIOS_PENDIENTES_REUNION.md`.

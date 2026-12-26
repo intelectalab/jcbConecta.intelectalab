@@ -283,9 +283,9 @@ class AlmacenService
                 $primero = $grupo->first();
                 $filas[] = [
                     'clave' => "{$o->id}|".self::claveVariante($primero->color, $primero->talla),
-                    'orden_id' => $o->id, 'orden' => $o->codigo, 'modalidad' => $o->modalidad, 'producto' => $o->producto->nombre,
+                    'orden_id' => $o->id, 'orden' => $o->codigo, 'modalidad' => $o->modalidad, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id,
                     'color' => $primero->color, 'talla' => $primero->talla, 'variante' => $primero->variante(),
-                    'lote' => $o->recepcion?->lote, 'fabricante' => $o->fabricante->razon_social,
+                    'lote' => $o->recepcion?->lote, 'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id,
                     'ingresos' => (int) $grupo->where('estado', AlmacenMovimiento::APLICADO)->where('tipo', AlmacenMovimiento::INGRESO)->sum('cantidad'),
                     'salidas' => (int) $grupo->where('estado', AlmacenMovimiento::APLICADO)->where('tipo', AlmacenMovimiento::SALIDA)->sum('cantidad'),
                     'saldo' => $saldo,

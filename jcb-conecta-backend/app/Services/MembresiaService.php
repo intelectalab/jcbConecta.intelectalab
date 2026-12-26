@@ -39,6 +39,13 @@ class MembresiaService
         return $empresa->cobros()->where('concepto', Cobro::MEMBRESIA)->where('estado', Cobro::PENDIENTE)->with('plan')->first();
     }
 
+    public function exigirSinPagoPendiente(Comprador|Fabricante $empresa): void
+    {
+        if ($this->cobroPendiente($empresa)) {
+            throw ValidationException::withMessages(['plan_id' => 'Ya tienes un pago de membresía por verificar.']);
+        }
+    }
+
     /** Montos del pago (para mostrarlos antes de pagar). */
     public function calcular(Comprador|Fabricante $empresa, Plan $plan, int $meses, string $moneda, ?string $cupon): array
     {
@@ -55,9 +62,7 @@ class MembresiaService
         $plan = Plan::findOrFail($d['plan_id']);
         $meses = (int) $d['meses'];
         $this->validarPlan($empresa, $plan, $meses);
-        if ($this->cobroPendiente($empresa)) {
-            throw ValidationException::withMessages(['plan_id' => 'Ya tienes un pago de membresía por verificar.']);
-        }
+        $this->exigirSinPagoPendiente($empresa);
         $cupon = ! empty($d['cupon']) ? $this->cobros->cupon($empresa, $d['cupon']) : null;
         $montos = $this->cobros->calcular(self::precio($plan) * $meses, $cupon, $d['moneda']);
         $cobro = DB::transaction(fn () => $this->cobros->crear($empresa, [
@@ -114,7 +119,7 @@ class MembresiaService
             foreach ([7, 1] as $dias) {
                 $clase::whereDate('plan_hasta', today()->addDays($dias))->with('plan')->get()->each(function ($e) use ($dias, &$avisos) {
                     $this->notificaciones->enviar($e->usuarios()->get(), 'membresia', "Tu plan {$e->plan->nombre} vence ".($dias === 1 ? 'mañana' : "en {$dias} días")
-                        .' ('.$e->plan_hasta->format('d/m/Y').'). Renuévalo en Mi membresía para no perder sus beneficios.', '/mi-membresia');
+                        .' ('.$e->plan_hasta->format('d/m/Y').'). Renuévalo en Mi membresía para no perder sus beneficios.', '/mi-membresia', $this->enlaceRenovacion($e));
                     $avisos++;
                 });
             }
@@ -137,6 +142,17 @@ class MembresiaService
         return ['avisos' => $avisos, 'vencidos' => $vencidos];
     }
 
+    /** D-37: el correo de vencimiento lleva directo a pagar la renovación de un mes; sin nada que cobrar, a Mi membresía. */
+    private function enlaceRenovacion(Comprador|Fabricante $e): ?string
+    {
+        $plan = Plan::find($this->planPagado($e));
+        if (! $plan || self::precio($plan) <= 0 || $this->cobroPendiente($e)) {
+            return null;
+        }
+
+        return app(EnlacePagoService::class)->crear($e, $plan, 1, null)['ruta'];
+    }
+
     /** Plan que la empresa paga: el base si tiene un premio de referidos vigente; si no, el actual. */
     public function planPagado(Comprador|Fabricante $empresa): int
     {
@@ -157,7 +173,7 @@ class MembresiaService
         return ['desde' => $desde->toDateString(), 'hasta' => $desde->copy()->addMonthsNoOverflow($meses)->subDay()->toDateString()];
     }
 
-    private function validarPlan(Comprador|Fabricante $empresa, Plan $plan, int $meses): void
+    public function validarPlan(Comprador|Fabricante $empresa, Plan $plan, int $meses): void
     {
         if ($plan->tipo !== $empresa->tipoEmpresa()) {
             throw ValidationException::withMessages(['plan_id' => 'El plan no corresponde a tu tipo de cuenta.']);

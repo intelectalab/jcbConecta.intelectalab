@@ -22,7 +22,7 @@ export default function Costeo({ c, cantidad }) {
           {logistica.map(([k, v]) => <div key={k} className="flex justify-between py-2"><dt>{k}{!c.incluye_logistica && <span className="text-xs text-texto-suave"> (no incluido por el Incoterm)</span>}</dt><dd>{monto(v)}</dd></div>)}
           <div className="flex justify-between py-2"><dt className="font-semibold">Costo puesto en destino (referencial)</dt><dd className="text-lg font-semibold">{monto(c.costo_puesto)}</dd></div>
         </dl>
-        <p className="mt-2 text-xs text-texto-suave">Aranceles e impuestos de importación no incluidos. Costo unitario puesto: {monto(c.costo_unitario)} ({cantidad.toLocaleString('es-PE')} u.). Los parámetros del flete y del seguro se ajustan en Configuración.</p>
+        <p className="mt-2 text-xs text-texto-suave">Aranceles e impuestos de importación no incluidos: su estimado, si las tasas están activas, está en la pestaña Pagos. Costo unitario puesto: {monto(c.costo_unitario)} ({cantidad.toLocaleString('es-PE')} u.). Los parámetros del flete y del seguro se ajustan en Configuración.</p>
       </Tarjeta>
       <Tarjeta titulo="Distribución">
         <div className="h-56">

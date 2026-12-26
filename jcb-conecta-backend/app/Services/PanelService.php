@@ -121,6 +121,8 @@ class PanelService
         $al = collect();
         Anticipo::with('comprador:id,razon_social')->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION])->get()
             ->each(fn ($a) => $al->push(['severidad' => 'alta', 'titulo' => "Anticipo {$a->codigo} por verificar", 'detalle' => \App\Support\Formato::monto($a->monto)." · {$a->comprador->razon_social} · {$a->estado}", 'ruta' => '/advance-control', 'accion' => 'Verificar']));
+        $ordenes->filter(fn ($o) => $o->saldoPorConfirmar())
+            ->each(fn ($o) => $al->push(['severidad' => 'alta', 'titulo' => "Saldo de {$o->codigo} por confirmar", 'detalle' => \App\Support\Formato::monto($o->saldo_monto)." · {$o->comprador->razon_social}", 'ruta' => '/advance-control', 'accion' => 'Confirmar']));
         $cotizaciones->where('estado', Cotizacion::SOLICITADA)
             ->each(fn ($q) => $al->push(['severidad' => 'media', 'titulo' => "Cotización {$q->codigo} sin responder", 'detalle' => "{$q->fabricante->razon_social} · solicitada el {$q->created_at->format('d/m/Y')}", 'ruta' => '/cotizaciones', 'accion' => 'Ver']));
         $ordenes->filter(fn ($o) => in_array($this->riesgo->de($o)['tipo'], ['atrasada', 'riesgo'], true))->each(function ($o) use ($al) {
@@ -211,7 +213,7 @@ class PanelService
                 ->sortByDesc(fn ($f) => [$cal[$f->id]['promedio'], $cal[$f->id]['entregados']])->take(5)
                 ->map(fn ($f) => ['fabricante' => $f->razon_social] + $cal[$f->id])->values(),
             'detalle' => $ordenes->load(['comprador:id,razon_social', 'fabricante:id,razon_social'])->sortByDesc('id')->map(fn ($o) => [
-                'codigo' => $o->codigo, 'fecha' => $o->created_at->toDateString(), 'comprador' => $o->comprador->razon_social, 'fabricante' => $o->fabricante->razon_social,
+                'codigo' => $o->codigo, 'fecha' => $o->created_at->toDateString(), 'comprador' => $o->comprador->razon_social, 'comprador_id' => $o->comprador_id, 'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id,
                 'modalidad' => $o->modalidad, 'valor' => (float) $o->valor_mercaderia, 'monto_jcb' => (float) $o->monto_jcb, 'total' => (float) $o->total_comprador, 'etapa' => $o->etapa(),
             ])->values(),
         ];
@@ -240,9 +242,9 @@ class PanelService
             'compras_por_mes' => $this->serie($ordenes, 'total_comprador'),
             'favoritos' => $this->catalogo->visibles()->whereIn('productos.id', $favoritos)->limit(3)->get()->map(fn ($p) => $this->catalogo->tarjeta($p, $favoritos)),
             'recomendados' => $this->catalogo->recomendados($c, 4),
-            'ordenes' => $ordenes->take(4)->map(fn ($o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre,
+            'ordenes' => $ordenes->take(4)->map(fn ($o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id,
                 'logistica' => Orden::LOGISTICA[$o->hito_actual], 'hito' => $o->hito_actual])->values(),
-            'por_aceptar' => $respondidas->take(5)->map(fn ($q) => ['id' => $q->id, 'codigo' => $q->codigo, 'producto' => $q->producto->nombre,
+            'por_aceptar' => $respondidas->take(5)->map(fn ($q) => ['id' => $q->id, 'codigo' => $q->codigo, 'producto' => $q->producto->nombre, 'producto_id' => $q->producto_id,
                 'precio' => $q->precioSinImpuesto(), 'plazo_dias' => $q->plazo_dias])->values(),
             'referidos' => $this->resumenReferidos($c),
         ];
@@ -274,7 +276,7 @@ class PanelService
             'mas_vistos' => $productos->sortByDesc(fn ($p) => [$vistas[$p->id] ?? 0, $cotizadas[$p->id] ?? 0])->take(4)->map(fn ($p) => [
                 'id' => $p->id, 'nombre' => $p->nombre, 'imagen' => ($i = $p->imagenes->first()) ? $this->media->urlImagen($i) : null,
                 'vistas' => (int) ($vistas[$p->id] ?? 0), 'cotizaciones' => (int) ($cotizadas[$p->id] ?? 0)])->values(),
-            'solicitudes' => $solicitudes->take(5)->map(fn ($q) => ['id' => $q->id, 'codigo' => $q->codigo, 'producto' => $q->producto->nombre,
+            'solicitudes' => $solicitudes->take(5)->map(fn ($q) => ['id' => $q->id, 'codigo' => $q->codigo, 'producto' => $q->producto->nombre, 'producto_id' => $q->producto_id,
                 'cantidad' => $q->cantidad, 'ciudad' => $q->comprador->ciudad])->values(),
             'plan' => ['nombre' => $f->plan->nombre, 'video_max_segundos' => $f->plan->video_max_segundos, 'nivel_recomendacion' => $f->plan->nivel_recomendacion],
             'referidos' => $this->resumenReferidos($f),

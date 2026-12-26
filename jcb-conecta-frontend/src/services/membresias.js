@@ -14,9 +14,12 @@ export const eliminarCupon = (id) => api.delete(`/membresias/cupones/${id}`).the
 export const listarTiposCambio = () => api.get('/membresias/tipos-cambio').then((r) => r.data)
 export const registrarTipoCambio = (datos) => api.post('/membresias/tipos-cambio', datos).then((r) => r.data)
 export const abrirVoucher = (cobro) => abrirArchivo(`/cobros/${cobro.id}/comprobante`, `voucher-${cobro.codigo}`)
+export const empresasConPlan = () => api.get('/membresias/empresas').then((r) => r.data)
+export const crearEnlacePago = (datos) => api.post('/membresias/enlaces', datos).then((r) => r.data)
 
 // Mi membresía (comprador o fabricante).
 export const miMembresia = () => api.get('/mi-membresia').then((r) => r.data)
 export const calcularMembresia = (datos) => api.post('/mi-membresia/calcular', datos).then((r) => r.data)
 export const pagarMembresia = (datos) => api.post('/mi-membresia/pagos', aFormData(datos)).then((r) => r.data)
+export const miEnlacePago = (datos) => api.post('/mi-membresia/enlace', datos).then((r) => r.data)
 export const anularPago = (id) => api.post(`/mi-membresia/pagos/${id}/anular`).then((r) => r.data)

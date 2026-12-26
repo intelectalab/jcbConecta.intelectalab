@@ -14,6 +14,7 @@ import MensajeError from '../common/MensajeError'
 import Modal from '../common/Modal'
 import Tarjeta from '../common/Tarjeta'
 import { ModalTexto } from '../ordenes/ModalesOrden'
+import { NombreEmpresa } from '../vida/Enlaces'
 
 const PARTE = { comprador: 'Comprador', fabricante: 'Fabricante', jcb: 'JCB' }
 
@@ -37,7 +38,7 @@ export default function DetalleCaso({ id, alVolver }) {
           <h1 className="titular-pagina flex flex-wrap items-center gap-2 text-2xl leading-tight">{k.codigo} · {k.tipo} <Insignia>{k.estado}</Insignia></h1>
           <p className="mt-1 text-sm text-texto-suave">
             Orden {rutaOrdenes ? <Link className="font-medium text-acento-fuerte underline underline-offset-2" to={`${rutaOrdenes}/${k.orden.id}`}>{k.orden.codigo}</Link> : k.orden.codigo}
-            {k.orden.cancelada && ' (cancelada)'} · {k.comprador} → {k.fabricante}
+            {k.orden.cancelada && ' (cancelada)'} · <NombreEmpresa tipo="comprador" id={k.comprador_id}>{k.comprador}</NombreEmpresa> → <NombreEmpresa tipo="fabricante" id={k.fabricante_id}>{k.fabricante}</NombreEmpresa>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

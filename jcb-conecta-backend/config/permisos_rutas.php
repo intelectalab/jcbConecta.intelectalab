@@ -61,6 +61,9 @@ return [
     'feriados.index' => ['configuracion'],
     'feriados.store' => ['configuracion'],
     'feriados.destroy' => ['configuracion'],
+    'tributos.index' => ['configuracion'],
+    'tributos.store' => ['configuracion'],
+    'tributos.update' => ['configuracion'],
     'puntos-control.index' => ['configuracion'],
     'puntos-control.store' => ['configuracion'],
     'puntos-control.update' => ['configuracion'],
@@ -81,6 +84,8 @@ return [
     'registro.terminos' => 'publica',
     'registro.carta.llena' => 'publica',
     'registro.store' => 'publica',
+    'pagar.show' => 'publica',
+    'pagar.store' => 'publica',
     'publico.privacidad' => 'publica',
 
     // Fabricantes
@@ -110,6 +115,8 @@ return [
     'membresias.cobros' => ['membresias'],
     'membresias.cobros.aprobar' => ['membresias'],
     'membresias.cobros.rechazar' => ['membresias'],
+    'membresias.empresas' => ['membresias'],
+    'membresias.enlaces' => ['membresias'],
     'membresias.cupones' => ['membresias'],
     'membresias.cupones.store' => ['membresias'],
     'membresias.cupones.update' => ['membresias'],
@@ -154,6 +161,7 @@ return [
     'mi-empresa.direcciones.principal' => ['cuenta'],
     'mi-membresia.show' => ['membresia'],
     'mi-membresia.calcular' => ['membresia'],
+    'mi-membresia.enlace' => ['membresia'],
     'mi-membresia.pagar' => ['membresia'],
     'mi-membresia.anular' => ['membresia'],
     'mi-publicidad.index' => ['mi_publicidad'],
@@ -198,7 +206,15 @@ return [
     'fabricantes-verificados.index' => ['fabricantes_verificados'],
     'fabricantes-verificados.show' => ['fabricantes_verificados', 'catalogo'],
 
+    // Mi carrito (D-35)
+    'carrito.index' => ['carrito'],
+    'carrito.store' => ['carrito'],
+    'carrito.update' => ['carrito'],
+    'carrito.destroy' => ['carrito'],
+    'carrito.enviar' => ['carrito'],
+
     // Cotizaciones: la consulta se filtra por empresa (CotizacionService::visiblesPara).
+    'empresas.show' => 'autenticado', // el servicio limita lo que ve cada parte
     'cotizaciones.index' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
     'cotizaciones.show' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
     'cotizaciones.pdf' => ['cotizaciones', 'mis_cotizaciones', 'solicitudes'],
@@ -236,6 +252,7 @@ return [
     'ordenes.evidencias' => ['mis_ordenes'],
     'ordenes.calificar' => ['mis_ordenes'],
     'ordenes.saldo' => ['advance'],
+    'ordenes.saldo.decision' => ['advance'],
     'ordenes.documento' => ['ordenes', 'mis_ordenes'],
 
     // Reclamos, devoluciones y cancelaciones (P-57, P-58): la consulta se filtra por empresa (CasoService::visiblesPara)

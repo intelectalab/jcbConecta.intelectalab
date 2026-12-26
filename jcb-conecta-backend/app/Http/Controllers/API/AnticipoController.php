@@ -35,7 +35,7 @@ class AnticipoController extends Controller
             'estados' => Anticipo::ESTADOS,
             'indicadores' => $this->indicadores->anticipos($esComprador ? $c->id : null),
             'anticipos' => $lista->map(fn (Anticipo $a) => [
-                'id' => $a->id, 'codigo' => $a->codigo, 'comprador' => $a->comprador->razon_social, 'monto' => (float) $a->monto,
+                'id' => $a->id, 'codigo' => $a->codigo, 'comprador' => $a->comprador->razon_social, 'comprador_id' => $a->comprador_id, 'monto' => (float) $a->monto,
                 'moneda' => $a->moneda, 'referencia' => $a->referencia, 'fecha_pago' => $a->fecha_pago->toDateString(), 'estado' => $a->estado,
                 'orden' => $a->orden?->codigo, 'orden_id' => $a->orden_id, 'orden_sugerida' => $a->ordenSugerida?->codigo, 'orden_sugerida_id' => $a->orden_sugerida_id,
                 'comprobante' => $a->comprobante_ruta !== null, 'comprobante_nombre' => $a->comprobante_nombre,
@@ -44,12 +44,18 @@ class AnticipoController extends Controller
                 // Quién revisó el pago lo ve solo JCB.
                 'verificado_por' => $esComprador ? null : $a->verificador?->name, 'confirmado_por' => $esComprador ? null : $a->confirmador?->name,
             ]),
+            // D-34: pagos del saldo que otra persona debe confirmar.
+            'saldos_por_confirmar' => $esComprador ? null : Orden::vigentes()->whereNotNull('saldo_registrado_at')->whereNull('saldo_pagado_at')
+                ->with(['comprador:id,razon_social', 'saldoRegistradoPor:id,name'])->orderBy('saldo_registrado_at')->get()
+                ->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'comprador_id' => $o->comprador_id,
+                    'monto' => (float) $o->saldo_monto, 'referencia' => $o->saldo_referencia, 'fecha' => $o->saldo_registrado_at,
+                    'registrado_por' => $o->saldoRegistradoPor?->name, 'motivo_no_puede' => $o->motivoNoPuedeSaldo('confirmar', $request->user())]),
             // El comprador elige a qué orden corresponde el pago; el monto se sugiere según la condición de pago.
             'ordenes_pendientes' => $esComprador ? Orden::where('comprador_id', $c->id)->vigentes()->where('hito_actual', 0)->whereDoesntHave('anticipo')
                 ->whereNotIn('id', Anticipo::whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])
                     ->whereNotNull('orden_sugerida_id')->select('orden_sugerida_id'))
                 ->with('producto:id,nombre')->latest('id')->get()
-                ->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre,
+                ->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id,
                     'total' => (float) $o->total_comprador, 'sugerido' => $o->anticipoSugerido(), 'porcentaje' => $o->porcentajeAnticipo()]) : null,
         ]);
     }
@@ -91,7 +97,7 @@ class AnticipoController extends Controller
         $a = Anticipo::find($id) ?? throw new NotFoundHttpException('El anticipo no existe.');
 
         return response()->json($this->anticipos->ordenesVinculables($a)->map(fn (Orden $o) => [
-            'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'total' => (float) $o->total_comprador,
+            'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'total' => (float) $o->total_comprador,
             'sugerido' => $o->anticipoSugerido(), 'sugerida' => $o->id === $a->orden_sugerida_id,
             'cubre' => $a->cubre($o),
         ])->values());

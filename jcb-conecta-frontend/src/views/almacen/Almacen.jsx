@@ -17,6 +17,7 @@ import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useAlmacen } from '../../hooks/useLogistica'
 import { fecha, fechaHora, monto } from '../../utils/formato'
 import { MOVIMIENTO_ESTADO } from '../../utils/estados'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
 
 const select = 'w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20'
 const claveVariante = (v) => `${v.color ?? ''}|${v.talla ?? ''}`
@@ -85,8 +86,8 @@ export default function Almacen() {
     },
   ]
   const columnasKardex = [
-    { clave: 'orden', titulo: 'Pedido', render: (k) => <b className="whitespace-nowrap">{k.orden}</b> },
-    { clave: 'producto', titulo: 'Producto', render: (k) => <>{k.producto}<div className="text-xs text-texto-suave">{k.fabricante}</div></> },
+    { clave: 'orden', titulo: 'Pedido', render: (k) => <NombreOrden id={k.orden_id} className="whitespace-nowrap font-bold">{k.orden}</NombreOrden> },
+    { clave: 'producto', titulo: 'Producto', render: (k) => <><NombreProducto id={k.producto_id}>{k.producto}</NombreProducto><div className="text-xs text-texto-suave"><NombreEmpresa tipo="fabricante" id={k.fabricante_id}>{k.fabricante}</NombreEmpresa></div></> },
     { clave: 'variante', titulo: 'Talla y color' },
     { clave: 'lote', titulo: 'Lote', render: (k) => k.lote ?? '—' },
     { clave: 'ingresos', titulo: 'Ingresos', className: 'text-right' },

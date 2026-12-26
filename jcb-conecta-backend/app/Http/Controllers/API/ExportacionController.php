@@ -135,8 +135,8 @@ class ExportacionController extends Controller
 
     private function fila(Orden $o): array
     {
-        return ['id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'ciudad' => $o->comprador->ciudad,
-            'fabricante' => $o->fabricante->razon_social, 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad, 'etapa' => $o->etapa(),
+        return ['id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'comprador_id' => $o->comprador_id, 'ciudad' => $o->comprador->ciudad,
+            'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'cantidad' => $o->cantidad, 'etapa' => $o->etapa(),
             'bultos' => $o->envio?->bultos, 'peso_kg' => $o->envio?->peso_kg, 'via' => $o->envio?->via];
     }
 }

@@ -62,6 +62,7 @@ const menuComprador = {
       'items': [
         {'clave': 'mis_cotizaciones', 'titulo': 'Mis cotizaciones', 'ruta': '/mis-cotizaciones', 'icono': 'FileText'},
         {'clave': 'mis_ordenes', 'titulo': 'Mis órdenes', 'ruta': '/mis-ordenes', 'icono': 'ShieldCheck'},
+        {'clave': 'carrito', 'titulo': 'Mi carrito', 'ruta': '/carrito', 'icono': 'ShoppingCart'},
         {'clave': 'muestras', 'titulo': 'Muestras', 'ruta': '/muestras', 'icono': 'PackageCheck'},
         {'clave': 'mis_anticipos', 'titulo': 'Mis anticipos', 'ruta': '/mis-anticipos', 'icono': 'Wallet'},
         {'clave': 'estado_cuenta', 'titulo': 'Estado de cuenta', 'ruta': '/estado-cuenta', 'icono': 'Receipt'},
@@ -208,6 +209,17 @@ Map<String, (int, Object?)> apiComercial() => apiComprador()
     'POST /cotizaciones': (201, {'message': 'Solicitud CT-0005 enviada al fabricante.'}),
     'GET /cotizaciones': (200, {'estados': ['Solicitada', 'Respondida', 'Aceptada'], 'cotizaciones': [cotizacion(detalle: false)]}),
     'GET /cotizaciones/4': (200, cotizacion()),
+    'GET /carrito': (200, {
+      'plan': 'Business', 'usadas': 3, 'limite': 5, 'disponibles': 2, 'incoterms': ['FOB Callao'],
+      'items': [
+        {'id': 11, 'producto_id': 1, 'producto': 'Polo pique', 'categoria': 'Polos', 'imagen': null, 'fabricante': 'Confecciones Prueba SAC', 'pedido_minimo': 120, 'cantidad': 200, 'variantes': [], 'indicaciones': 'Azul marino', 'solicita_muestra': true, 'precio': 4.8, 'estimado': 960, 'motivo': null},
+        {'id': 12, 'producto_id': 2, 'producto': 'Casaca denim', 'categoria': 'Casacas', 'imagen': null, 'fabricante': 'Textiles Dos SAC', 'pedido_minimo': 60, 'cantidad': 40, 'variantes': [], 'indicaciones': null, 'solicita_muestra': false, 'precio': null, 'estimado': null, 'motivo': 'El pedido mínimo ahora es de 60 unidades.'},
+      ],
+    }),
+    'POST /carrito': (201, {'message': 'Producto agregado al carrito.'}),
+    'PATCH /carrito/12': (200, {'message': 'Carrito actualizado.'}),
+    'DELETE /carrito/12': (200, {'message': 'Producto quitado del carrito.'}),
+    'POST /carrito/enviar': (201, {'message': 'Cotización CT-0005 enviada al fabricante.'}),
     'POST /cotizaciones/4/aceptar': (200, {'message': 'Cotización aceptada: se creó la orden OC-2612-009.'}),
     'POST /cotizaciones/4/contraoferta': (200, {'message': 'Contraoferta enviada.'}),
     'GET /muestras': (200, {

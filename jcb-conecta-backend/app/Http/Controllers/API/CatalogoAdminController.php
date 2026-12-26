@@ -20,7 +20,7 @@ class CatalogoAdminController extends Controller
     {
         $tasa = $this->catalogo->tasa();
         $fila = fn (Producto $p) => [
-            'id' => $p->id, 'nombre' => $p->nombre, 'categoria' => $p->categoria->nombre, 'fabricante' => $p->fabricante->razon_social,
+            'id' => $p->id, 'nombre' => $p->nombre, 'categoria' => $p->categoria->nombre, 'fabricante' => $p->fabricante->razon_social, 'fabricante_id' => $p->fabricante_id,
             'precio' => $p->precioSinImpuesto($tasa), 'pedido_minimo' => $p->pedido_minimo, 'video_segundos' => $p->video_duracion_segundos,
             'estado' => $p->estado, 'imagen' => ($i = $p->imagenes->first()) ? $this->media->urlImagen($i) : null,
         ];

@@ -219,6 +219,16 @@ export default {
         pasos: ['Pulsa «Rechazar» en la fila del cobro.', 'Escribe el motivo: la empresa lo verá en su historial.', 'Pulsa «Rechazar».'],
       },
       {
+        titulo: 'Enviar un enlace de pago',
+        pasos: [
+          'Pulsa «Enlace de pago».',
+          'Elige la empresa, el plan y los meses.',
+          'Pulsa «Generar enlace» y cópialo.',
+          'Envíalo a la empresa. Quien lo abra ve el monto y sube el voucher sin ingresar a la plataforma.',
+          'El pago aparece en «Cobros» para que lo verifiques.',
+        ],
+      },
+      {
         titulo: 'Crear un cupón',
         pasos: [
           'En la pestaña «Cupones», pulsa «Nuevo cupón».',
@@ -246,6 +256,10 @@ export default {
       {
         pregunta: '¿Quién puede aprobar un pago?',
         respuesta: 'Quien tiene el nivel «Aprobar» en Membresías. Al inicio son Administración, Gerencia y Finanzas; se cambia en Equipo y permisos.',
+      },
+      {
+        pregunta: '¿Cuánto dura un enlace de pago?',
+        respuesta: 'Los días definidos en Configuración, en «Reglas de operación». Sirve para un solo pago y generar otro para la misma empresa anula el anterior.',
       },
       {
         pregunta: '¿Desde cuándo rige el plan aprobado?',
@@ -657,6 +671,15 @@ export default {
         ],
       },
       {
+        titulo: 'Definir los impuestos de Perú y Venezuela',
+        pasos: [
+          'Ubica la tarjeta «Impuestos de Perú y Venezuela».',
+          'Pulsa el lápiz del impuesto o «Agregar».',
+          'Escribe la tasa que confirmó el contador o el agente de aduana y sobre qué se calcula.',
+          'Activa el interruptor para que el comprador vea el estimado y pulsa «Guardar».',
+        ],
+      },
+      {
         titulo: 'Configurar los puntos de control de la inspección',
         pasos: [
           'Ubica la tarjeta «Puntos de control de la inspección».',
@@ -679,6 +702,10 @@ export default {
       {
         pregunta: 'Si cambio la comisión, ¿afecta a las órdenes ya creadas?',
         respuesta: 'No. La comisión y el margen se congelan en cada orden al aceptar la cotización. El cambio aplica a las órdenes nuevas.',
+      },
+      {
+        pregunta: '¿Los impuestos cambian lo que paga el comprador?',
+        respuesta: 'No. Son un estimado informativo que aparece al aceptar la cotización y en la pestaña «Pagos» de la orden. El fabricante no lo ve.',
       },
       {
         pregunta: '¿Cómo se cuentan los plazos de reclamos?',

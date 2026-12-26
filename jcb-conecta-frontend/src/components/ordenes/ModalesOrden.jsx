@@ -30,7 +30,7 @@ export function ModalTexto({ abierto, titulo, etiqueta, ayuda, textoBoton = 'Env
   )
 }
 
-/** JCB registra el pago del saldo: monto recibido y número de operación (E55). */
+/** JCB registra el pago del saldo: monto recibido y número de operación (E55). Otra persona lo confirma después (D-34). */
 export function ModalSaldo({ abierto, saldo, alEnviar, alCerrar }) {
   const [v, setV] = useState({ monto: '', referencia: '' })
   const [enviando, setEnviando] = useState(false)
@@ -46,6 +46,7 @@ export function ModalSaldo({ abierto, saldo, alEnviar, alCerrar }) {
     <Modal abierto={abierto} titulo="Registrar pago del saldo" alCerrar={alCerrar}
       pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton type="submit" form="modal-saldo" cargando={enviando}>Registrar</Boton></>}>
       <form id="modal-saldo" onSubmit={enviar} className="flex flex-col gap-3">
+        <p className="text-sm text-texto-suave">Después de registrarlo, lo confirma otra persona con nivel «Aprobar». Hasta entonces la mercadería no sale.</p>
         <Campo etiqueta="Monto recibido (US$)" type="number" min={saldo} step="0.01" required value={v.monto} onChange={(e) => setV((x) => ({ ...x, monto: e.target.value }))} ayuda={`Saldo de la orden: ${monto(saldo)}. Escribe lo que llegó al banco.`} />
         <Campo etiqueta="Número de operación" required maxLength={120} value={v.referencia} onChange={(e) => setV((x) => ({ ...x, referencia: e.target.value }))} ayuda="Cada número se usa una sola vez." />
       </form>

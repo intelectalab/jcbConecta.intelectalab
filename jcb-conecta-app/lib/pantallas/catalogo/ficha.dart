@@ -9,6 +9,7 @@ import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../datos/comercial.dart';
 import '../../estado/auth.dart';
+import '../../estado/carrito.dart';
 import '../../estado/comercial.dart';
 import '../../rutas.dart';
 import '../../widgets/comercial.dart';
@@ -328,19 +329,22 @@ class _SolicitarCotizacionState extends ConsumerState<_SolicitarCotizacion> {
     super.dispose();
   }
 
-  Future<void> _enviar() async {
+  /// Pide la cotización o, con [alCarrito], guarda el producto en el carrito (V7).
+  Future<void> _enviar({bool alCarrito = false}) async {
     setState(() {
       _enviando = true;
       _errores = const {};
     });
     try {
-      final mensaje = await ref.read(comercialProvider).solicitarCotizacion({
+      final datos = {
         'producto_id': widget.f.id,
         'cantidad': int.tryParse(_cantidad.text.trim()) ?? _cantidad.text.trim(),
         'indicaciones': _indicaciones.text.trim().isEmpty ? null : _indicaciones.text.trim(),
         'solicita_muestra': _muestra,
-      });
+      };
+      final mensaje = alCarrito ? await ref.read(accionesCarritoProvider).agregar(datos) : await ref.read(comercialProvider).solicitarCotizacion(datos);
       if (!mounted) return;
+      if (alCarrito) return _avisarCarrito(mensaje);
       avisar(context, mensaje);
       context.push(Rutas.modulo('mis_cotizaciones'));
     } catch (e) {
@@ -352,14 +356,25 @@ class _SolicitarCotizacionState extends ConsumerState<_SolicitarCotizacion> {
     }
   }
 
+  /// Se queda en la ficha para seguir eligiendo; el aviso lleva al carrito.
+  void _avisarCarrito(String mensaje) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text(mensaje),
+      backgroundColor: Colores.noche,
+      persist: false,
+      action: SnackBarAction(label: 'Ver carrito', textColor: Colores.dorado, onPressed: () => context.push(Rutas.modulo('carrito'))),
+    ));
+
   /// Formulario por tallas y colores: al enviarse devuelve el mensaje de la API.
   Future<void> _porTallas(List<String> incoterms) async {
-    final mensaje = await Navigator.of(context).push<String>(MaterialPageRoute(
+    final r = await Navigator.of(context).push<({String mensaje, bool alCarrito})>(MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => PantallaCotizacionTallas(f: widget.f, incoterms: incoterms),
     ));
-    if (mensaje == null || !mounted) return;
-    avisar(context, mensaje);
+    if (r == null || !mounted) return;
+    if (r.alCarrito) return _avisarCarrito(r.mensaje);
+    avisar(context, r.mensaje);
     context.push(Rutas.modulo('mis_cotizaciones'));
   }
 
@@ -405,6 +420,12 @@ class _SolicitarCotizacionState extends ConsumerState<_SolicitarCotizacion> {
               icon: _enviando ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.send_outlined),
               label: const Text('Solicitar cotización'),
               onPressed: agotado || _enviando ? null : _enviar,
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.add_shopping_cart_outlined),
+              label: const Text('Agregar al carrito'),
+              onPressed: _enviando ? null : () => _enviar(alCarrito: true),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

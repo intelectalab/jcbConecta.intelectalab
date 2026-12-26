@@ -12,6 +12,7 @@ export const aceptarTerminos = (id) => api.post(`/ordenes/${id}/terminos`, { ace
 export const subirEvidencia = (id, archivo) => api.post(`/ordenes/${id}/evidencias`, formulario({ archivo })).then((r) => r.data)
 export const calificarOrden = (id, estrellas, comentario) => api.post(`/ordenes/${id}/calificacion`, { estrellas, comentario }).then((r) => r.data)
 export const registrarSaldo = (id, datos) => api.post(`/ordenes/${id}/saldo`, datos).then((r) => r.data)
+export const resolverSaldo = (id, accion, motivo) => api.post(`/ordenes/${id}/saldo/decision`, { accion, motivo }).then((r) => r.data)
 export const abrirDocumentoOrden = (id, clave, nombre) => abrirArchivo(`/ordenes/${id}/documentos/${clave}`, `${nombre}.pdf`)
 
 // ADVANCE CONTROL y Mis anticipos

@@ -167,14 +167,18 @@ class OrdenService
         $this->registrarHito($o, 6, $user);
     }
 
-    /** E55, E56: JCB escribe el monto que recibió; debe cubrir el saldo y su número de operación no puede repetirse. */
-    public function registrarPagoSaldo(Orden $o, string $referencia, float $monto): void
+    /**
+     * E55, E56 y D-34: JCB escribe el monto que recibió; debe cubrir el saldo y su número de operación no puede repetirse.
+     * Queda «Por confirmar»: no cuenta como cobrado ni libera la mercadería hasta que lo confirma otra persona.
+     */
+    public function registrarPagoSaldo(Orden $o, string $referencia, float $monto, User $user): void
     {
-        $o = DB::transaction(function () use ($o, $referencia, $monto) {
+        $o = DB::transaction(function () use ($o, $referencia, $monto, $user) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
             $o->exigirVigente('referencia');
-            if ($o->hito_actual < 4 || $o->saldo_pagado_at) {
-                throw ValidationException::withMessages(['referencia' => 'El saldo se registra cuando la orden fue despachada y aún no está pagado.']);
+            $this->exigirPuedeSaldo($o, 'registrar', $user);
+            if ($o->hito_actual < 4 || $o->saldo_registrado_at) {
+                throw ValidationException::withMessages(['referencia' => 'El saldo se registra cuando la orden fue despachada y aún no tiene un pago registrado.']);
             }
             $saldo = $o->montoSaldo();
             if ($saldo <= 0) {
@@ -184,13 +188,49 @@ class OrdenService
                 throw ValidationException::withMessages(['monto' => 'El monto recibido no cubre el saldo de '.Formato::monto($saldo).'.']);
             }
             $this->secuencias->bloquear('AN');
-            $o->update(['saldo_pagado_at' => now(), 'saldo_monto' => round($monto, 2), 'saldo_referencia' => $referencia,
+            $o->update(['saldo_registrado_at' => now(), 'saldo_registrado_por' => $user->id, 'saldo_monto' => round($monto, 2), 'saldo_referencia' => $referencia,
                 'saldo_referencia_clave' => Operacion::exigirNueva($referencia)]);
-            $this->bitacora->registrar("Saldo de {$o->codigo} registrado como pagado: ".Formato::monto($monto)." ({$referencia})", 'ADVANCE CONTROL', $o);
+            $this->bitacora->registrar("Registró el pago del saldo de {$o->codigo}, por confirmar: ".Formato::monto($monto)." ({$referencia})", 'ADVANCE CONTROL', $o);
 
             return $o;
         });
-        $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'anticipo_confirmado', "Registramos el pago del saldo de {$o->codigo}", "/mis-ordenes/{$o->id}");
+        $this->notificaciones->aModulo('advance', "Saldo de {$o->codigo} registrado: falta confirmarlo", '/advance-control');
+    }
+
+    /** D-34: otra persona confirma el pago del saldo, o lo devuelve con el motivo para que se registre de nuevo. */
+    public function resolverSaldo(Orden $o, bool $confirmar, ?string $motivo, User $user): void
+    {
+        $o = DB::transaction(function () use ($o, $confirmar, $motivo, $user) {
+            $o = Orden::whereKey($o->id)->lockForUpdate()->first();
+            if (! $o->saldoPorConfirmar()) {
+                throw ValidationException::withMessages(['accion' => 'La orden no tiene un pago del saldo por confirmar.']);
+            }
+            $this->exigirPuedeSaldo($o, 'confirmar', $user);
+            $pago = Formato::monto($o->saldo_monto)." ({$o->saldo_referencia})";
+            if ($confirmar) {
+                $o->exigirVigente('accion');
+                $misma = $o->saldo_registrado_por === $user->id ? '. Registró y confirmó la misma persona' : '';
+                $o->update(['saldo_pagado_at' => now(), 'saldo_confirmado_por' => $user->id]);
+                $this->bitacora->registrar("Confirmó el pago del saldo de {$o->codigo}: {$pago}{$misma}", 'ADVANCE CONTROL', $o);
+            } else {
+                $o->update(['saldo_registrado_at' => null, 'saldo_registrado_por' => null, 'saldo_monto' => null, 'saldo_referencia' => null, 'saldo_referencia_clave' => null]);
+                $this->bitacora->registrar("Devolvió el pago del saldo de {$o->codigo}: {$pago}. Motivo: {$motivo}", 'ADVANCE CONTROL', $o);
+            }
+
+            return $o;
+        });
+        if ($confirmar) {
+            $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'anticipo_confirmado', "Confirmamos el pago del saldo de {$o->codigo}", "/mis-ordenes/{$o->id}");
+        } else {
+            $this->notificaciones->aModulo('advance', "El saldo de {$o->codigo} se devolvió: {$motivo}", "/ordenes/{$o->id}");
+        }
+    }
+
+    private function exigirPuedeSaldo(Orden $o, string $accion, User $user): void
+    {
+        if ($error = $o->motivoNoPuedeSaldo($accion, $user)) {
+            throw new AccessDeniedHttpException($error);
+        }
     }
 
     /** Calificación del comprador al fabricante: una vez, con la orden entregada. */

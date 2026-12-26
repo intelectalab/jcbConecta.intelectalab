@@ -188,7 +188,7 @@ class PagoFabricanteController extends Controller
     private function fila(Orden $o): array
     {
         return [
-            'id' => $o->id, 'codigo' => $o->codigo, 'fabricante' => $o->fabricante->razon_social, 'modalidad' => $o->modalidad,
+            'id' => $o->id, 'codigo' => $o->codigo, 'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id, 'modalidad' => $o->modalidad,
             'modalidad_nombre' => Orden::MODALIDADES[$o->modalidad], 'etapa' => $o->etapa(), 'cancelada' => $o->estaCancelada(),
             'valor' => (float) $o->valor_mercaderia, 'monto_jcb' => (float) $o->monto_jcb, 'ajustes_aprobados' => $o->ajustesAprobados(),
             'total' => $o->totalFabricante(), 'pagado' => $o->pagadoFabricante(), 'saldo' => $o->saldoFabricante(),

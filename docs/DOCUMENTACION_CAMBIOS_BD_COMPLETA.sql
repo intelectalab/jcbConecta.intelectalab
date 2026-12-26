@@ -3178,3 +3178,21 @@ SELECT referencia_clave, COUNT(*) AS veces FROM anticipos WHERE estado <> 'Obser
 
 -- 30.1 Reversión: php artisan migrate:rollback --step=1
 --      Se pierden los datos personales, quién verificó cada pago y los documentos de los tipos nuevos: respaldar antes.
+
+-- =====================================================================================
+-- 31. Carrito, impuestos, enlace de pago y doble control del saldo (D-34 a D-37) (25/12/2026)
+--     Migración: 2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo.
+--     - ordenes: saldo_registrado_at, saldo_registrado_por y saldo_confirmado_por. El saldo cuenta como cobrado desde
+--       saldo_pagado_at, que ahora se llena al confirmarlo otra persona. Los ya pagados siguen confirmados.
+--     - carrito_items (tabla nueva): un producto por comprador; al enviarse pasa a cotización y se borra del carrito.
+--     - tributos (tabla nueva): impuestos de Perú y Venezuela. Se crean 4 sin tasa y sin activar: JCB las define.
+--     - enlaces_pago (tabla nueva): enlaces de un solo uso para pagar la membresía. Solo se guarda la huella del token.
+--     - configuracion: enlace_pago_dias (7). modulos: carrito, para el rol comprador.
+-- =====================================================================================
+
+SELECT pais, nombre, tasa, base, activo FROM tributos ORDER BY pais, orden;
+SELECT codigo, saldo_monto, saldo_registrado_por, saldo_confirmado_por, saldo_pagado_at FROM ordenes WHERE saldo_registrado_at IS NOT NULL;
+
+-- 31.1 Reversión: php artisan migrate:rollback --step=1
+--      Se pierden los carritos, las tasas, los enlaces y quién registró y confirmó cada saldo: respaldar antes. Un saldo
+--      registrado y sin confirmar queda como no pagado.

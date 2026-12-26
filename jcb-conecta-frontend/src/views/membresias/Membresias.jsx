@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, Clock, Paperclip, Pencil, Plus, Tag, Trash2, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, Pencil, Plus, Tag, Trash2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -16,9 +16,10 @@ import Pestanas from '../../components/common/Pestanas'
 import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import ModalEnlacePago from '../../components/membresias/ModalEnlacePago'
 import ModalEditarPlan from '../../components/membresias/ModalEditarPlan'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
-import useMembresias from '../../hooks/useMembresias'
+import useMembresias, { useEnlacesPago } from '../../hooks/useMembresias'
 import useRutas from '../../hooks/useRutas'
 import { COBRO } from '../../utils/estados'
 import { erroresCampos, mensajeError } from '../../utils/errores'
@@ -271,15 +272,26 @@ function TipoCambio({ m }) {
   )
 }
 
+/** Enlace de pago (V10): JCB lo genera, lo copia y lo envía a la empresa por el medio que use. */
+function EnlacePago({ planes, alCerrar }) {
+  const { empresas, crear } = useEnlacesPago()
+  if (empresas.error) return <Modal abierto titulo="Enlace de pago de la membresía" alCerrar={alCerrar}><MensajeError mensaje={empresas.error} alReintentar={empresas.recargar} /></Modal>
+  if (!empresas.datos) return null
+  return <ModalEnlacePago empresas={empresas.datos} planes={planes} meses={[1, 3, 6, 12]} alCrear={crear} alCerrar={alCerrar} />
+}
+
 export default function Membresias() {
   const m = useMembresias()
   const [pestana, setPestana] = useState('cobros')
+  const [enlace, setEnlace] = useState(false)
   const pendientes = m.cobros.datos?.cobros.filter((c) => c.estado === COBRO.PENDIENTE).length
   const opciones = PESTANAS.map((p) => (p.clave === 'cobros' && pendientes ? { ...p, etiqueta: `Cobros (${pendientes})` } : p))
   return (
     <div className="flex flex-col gap-5">
       <EncabezadoPagina titulo="Membresías" descripcion="Cobros de los planes, planes, cupones y tipo de cambio. Los montos se muestran sin impuesto."
-        acciones={<BotonActualizar alActualizar={() => { m.planes.recargar(); m.cobros.recargar(); m.cupones.recargar(); m.tiposCambio.recargar() }} cargando={m.cobros.cargando} />} />
+        acciones={<><Boton variante="secundario" icono={Link2} disabled={!m.planes.datos} onClick={() => setEnlace(true)}>Enlace de pago</Boton>
+          <BotonActualizar alActualizar={() => { m.planes.recargar(); m.cobros.recargar(); m.cupones.recargar(); m.tiposCambio.recargar() }} cargando={m.cobros.cargando} /></>} />
+      {enlace && <EnlacePago planes={m.planes.datos} alCerrar={() => setEnlace(false)} />}
       <div>
         <Pestanas opciones={opciones} activa={pestana} alCambiar={setPestana} />
         {pestana === 'cobros' && <Cobros m={m} />}

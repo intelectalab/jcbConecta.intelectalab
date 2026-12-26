@@ -18,6 +18,7 @@ import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useExportacion } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
 import { CONSOLIDADO } from '../../utils/estados'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const SELECT = 'w-full rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20'
@@ -65,10 +66,10 @@ export default function Exportacion() {
     { clave: 'accion', titulo: '', className: 'text-right', render: (c) => <Boton tamano="sm" variante="secundario" onClick={() => setModal({ tipo: 'detalle', id: c.id })}>Ver</Boton> },
   ]
   const columnasDisp = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <b className="whitespace-nowrap">{o.codigo}</b> },
-    { clave: 'comprador', titulo: 'Comprador · destino', render: (o) => <>{o.comprador}<div className="text-xs text-texto-suave">{o.ciudad}</div></> },
-    { clave: 'fabricante', titulo: 'Fabricante' },
-    { clave: 'producto', titulo: 'Producto', render: (o) => <>{o.producto}<div className="text-xs text-texto-suave">{o.cantidad.toLocaleString('es-PE')} u.</div></> },
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden> },
+    { clave: 'comprador', titulo: 'Comprador · destino', render: (o) => <><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa><div className="text-xs text-texto-suave">{o.ciudad}</div></> },
+    { clave: 'fabricante', titulo: 'Fabricante', render: (o) => <NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> },
+    { clave: 'producto', titulo: 'Producto', render: (o) => <><NombreProducto id={o.producto_id}>{o.producto}</NombreProducto><div className="text-xs text-texto-suave">{o.cantidad.toLocaleString('es-PE')} u.</div></> },
     { clave: 'carga', titulo: 'Bultos / kg', className: 'whitespace-nowrap text-right', render: (o) => (o.bultos ? `${o.bultos} / ${numero(o.peso_kg)}` : 'Sin embalaje') },
     { clave: 'via', titulo: 'Vía (ficha)', render: (o) => o.via ?? '—' },
   ]

@@ -10,6 +10,9 @@ import Boton from '../common/Boton'
 import Campo from '../common/Campo'
 import Insignia from '../common/Insignia'
 import Modal from '../common/Modal'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../vida/Enlaces'
+import HiloTurno from '../vida/HiloTurno'
+import { rolDe, turnoCotizacion } from '../../utils/turnos'
 import ModalAceptar from './ModalAceptar'
 import ModalAnular from './ModalAnular'
 import ModalResponder from './ModalResponder'
@@ -120,16 +123,18 @@ export default function DetalleCotizacion({ cot }) {
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Insignia>{q.estado}</Insignia>
-            {q.orden && <Insignia tono="exito">Orden {q.orden}</Insignia>}
+            {q.orden && <Insignia tono="exito">Orden <NombreOrden id={q.orden_id} className="ml-1">{q.orden}</NombreOrden></Insignia>}
             {q.muestra && <Insignia tono="neutro">Muestra {q.muestra.codigo}: {q.muestra.estado}</Insignia>}
           </div>
         </div>
 
+        {turnoCotizacion(q) && <HiloTurno turno={turnoCotizacion(q)} miRol={rolDe(usuario)} />}
+
         {q.motivo_anulacion && <p className="rounded-control bg-peligro-fondo px-3 py-2 text-sm text-peligro"><b>Anulada por JCB.</b> {q.motivo_anulacion}</p>}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Bloque titulo="Comprador"><b>{q.comprador}</b><div className="text-texto-suave">{q.ciudad}</div></Bloque>
-          <Bloque titulo="Fabricante"><b>{q.fabricante}</b><div className="text-texto-suave">Contacto a través de JCB CONECTA</div></Bloque>
+          <Bloque titulo="Comprador"><NombreEmpresa tipo="comprador" id={q.comprador_id} className="font-bold">{q.comprador}</NombreEmpresa><div className="text-texto-suave">{q.ciudad}</div></Bloque>
+          <Bloque titulo="Fabricante"><NombreEmpresa tipo="fabricante" id={q.fabricante_id} className="font-bold">{q.fabricante}</NombreEmpresa><div className="text-texto-suave">Contacto a través de JCB CONECTA</div></Bloque>
         </div>
 
         {/* Detalle con importe */}
@@ -140,7 +145,7 @@ export default function DetalleCotizacion({ cot }) {
                 <th className="px-3 py-2 text-right font-medium">Precio unitario</th><th className="px-3 py-2 text-right font-medium">Importe</th></tr>
             </thead>
             <tbody>
-              <tr><td className="px-3 py-2">{q.producto}</td><td className="px-3 py-2 text-right">{q.cantidad.toLocaleString('es-PE')} u.</td>
+              <tr><td className="px-3 py-2"><NombreProducto id={q.producto_id}>{q.producto}</NombreProducto></td><td className="px-3 py-2 text-right">{q.cantidad.toLocaleString('es-PE')} u.</td>
                 <td className="px-3 py-2 text-right">{monto(q.precio)}</td><td className="px-3 py-2 text-right">{monto(q.total)}</td></tr>
               <tr className="border-t border-borde bg-primario/5 font-semibold"><td className="px-3 py-2" colSpan={3}>Total (sin impuestos)</td><td className="px-3 py-2 text-right text-primario">{monto(q.total)}</td></tr>
             </tbody>

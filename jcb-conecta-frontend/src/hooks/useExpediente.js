@@ -28,6 +28,7 @@ export default function useExpediente(id) {
     subirEvidencia: (archivo) => ejecutar(() => api.subirEvidencia(id, archivo)),
     calificar: (estrellas, comentario) => ejecutar(() => api.calificarOrden(id, estrellas, comentario)),
     registrarSaldo: (datos) => ejecutar(() => api.registrarSaldo(id, datos)),
+    resolverSaldo: (accion, motivo) => ejecutar(() => api.resolverSaldo(id, accion, motivo)),
     registrarAnticipo: (datos) => ejecutar(() => api.registrarAnticipo({ ...datos, orden_id: id })),
     abrirDocumento: async (doc) => {
       try {

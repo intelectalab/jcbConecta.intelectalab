@@ -19,6 +19,7 @@ import { usePagosFabricante } from '../../hooks/useLogistica'
 import { AJUSTE, ESTADO_PAGO, SOLICITUD_PAGO } from '../../utils/estados'
 import { fecha, monto } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
+import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const conSigno = (v) => (v > 0 ? `+ ${monto(v)}` : v < 0 ? `− ${monto(-v)}` : monto(0))
@@ -65,8 +66,8 @@ export default function PagosFabricante() {
   const tarjeta = (clave, formato = (v) => v) => ({ valor: listo ? formato(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.etapa}</div></> },
-    { clave: 'fabricante', titulo: 'Fabricante' },
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave">{o.etapa}</div></> },
+    { clave: 'fabricante', titulo: 'Fabricante', render: (o) => <NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> },
     { clave: 'modalidad', titulo: 'Modalidad', render: (o) => <Insignia tono={o.modalidad === 'A' ? 'info' : 'aviso'}>{o.modalidad_nombre}</Insignia> },
     { clave: 'total', titulo: 'A pagar', className: 'whitespace-nowrap text-right', render: (o) => (
       <>{monto(o.total)}{o.ajustes_aprobados !== 0 && <div className="text-xs text-texto-suave">Ajustes {conSigno(o.ajustes_aprobados)}</div>}</>

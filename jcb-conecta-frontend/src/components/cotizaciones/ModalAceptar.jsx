@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react'
 import { useState } from 'react'
+import EstimadoImpuestos from '../impuestos/EstimadoImpuestos'
 import { monto } from '../../utils/formato'
 import Boton from '../common/Boton'
 import Modal from '../common/Modal'
@@ -36,6 +37,12 @@ export default function ModalAceptar({ cotizacion: q, alCerrar, alAceptar }) {
           )
         })}
       </div>
+      {q.modalidades[modalidad].impuestos && (
+        <details className="mt-3 rounded-control border border-borde px-3 py-2">
+          <summary className="cursor-pointer text-sm">Impuestos estimados: <b>{monto(q.modalidades[modalidad].impuestos.total)}</b> <span className="text-texto-suave">(se pagan aparte)</span></summary>
+          <EstimadoImpuestos d={q.modalidades[modalidad].impuestos} className="mt-2" />
+        </details>
+      )}
       <p className="mt-3 flex items-start gap-2 rounded-control bg-aviso-fondo p-2 text-sm text-aviso"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Una vez aceptada la cotización, la modalidad queda bloqueada y no podrá modificarse.</p>
     </Modal>
   )

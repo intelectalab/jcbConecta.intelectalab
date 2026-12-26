@@ -55,6 +55,13 @@ abstract class TestCase extends BaseTestCase
             'referencia' => "PRUEBA-{$n}", 'referencia_clave' => "PRUEBA{$n}", 'fecha_pago' => today(), 'estado' => Anticipo::COMPROMETIDO]);
     }
 
+    /** D-34: otra persona confirma el pago del saldo que se registró. Deja como usuario actual a Gerencia. */
+    protected function confirmarSaldo(Orden $o): void
+    {
+        $this->actuarComo('gerencia');
+        $this->postJson("/api/ordenes/{$o->id}/saldo/decision", ['accion' => 'confirmar'])->assertOk();
+    }
+
     /** Datos completos del registro (D-32), sin documentos. */
     protected function datosRegistro(string $tipo, array $extra = []): array
     {

@@ -4390,6 +4390,103 @@ SELECT '2026_12_28_100000_pagos_seguros_y_registro_de_empresas', @jc_lote FROM D
 WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_28_100000_pagos_seguros_y_registro_de_empresas');
 
 -- =============================================================================
+-- CAMBIO 023 - CARRITO, IMPUESTOS, ENLACE DE PAGO Y DOBLE CONTROL DEL SALDO
+-- Saldo de la orden: lo registra una persona y lo confirma otra (D-34). Carrito del
+-- comprador que termina en cotizaciones (V7, D-35). Impuestos de Peru y Venezuela, sin
+-- tasa ni activar hasta que JCB las defina (V9, D-36). Enlace temporal para pagar la
+-- membresia (V10, D-37).
+-- Migracion: 2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo
+-- =============================================================================
+CALL jc_agregar_columna('ordenes', 'saldo_registrado_at', 'timestamp NULL DEFAULT NULL COMMENT ''Pago del saldo registrado; cuenta como cobrado desde saldo_pagado_at'' AFTER `hito_actual`');
+CALL jc_agregar_columna('ordenes', 'saldo_registrado_por', 'bigint unsigned DEFAULT NULL AFTER `saldo_registrado_at`');
+CALL jc_agregar_columna('ordenes', 'saldo_confirmado_por', 'bigint unsigned DEFAULT NULL AFTER `saldo_registrado_por`');
+CALL jc_agregar_fk('ordenes', 'ordenes_saldo_registrado_por_foreign', 'FOREIGN KEY (`saldo_registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+CALL jc_agregar_fk('ordenes', 'ordenes_saldo_confirmado_por_foreign', 'FOREIGN KEY (`saldo_confirmado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL');
+-- Solo la primera vez: los saldos ya pagados siguen confirmados.
+UPDATE `ordenes` SET `saldo_registrado_at` = `saldo_pagado_at` WHERE `saldo_pagado_at` IS NOT NULL AND `saldo_registrado_at` IS NULL
+  AND NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo');
+
+CREATE TABLE IF NOT EXISTS `carrito_items` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `comprador_id` bigint unsigned NOT NULL,
+  `producto_id` bigint unsigned NOT NULL,
+  `cantidad` int unsigned NOT NULL,
+  `variantes` json DEFAULT NULL COMMENT 'Cantidades por color y talla',
+  `indicaciones` varchar(1000) DEFAULT NULL,
+  `solicita_muestra` tinyint(1) NOT NULL DEFAULT '0',
+  `agregado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `carrito_items_comprador_id_producto_id_unique` (`comprador_id`,`producto_id`),
+  KEY `carrito_items_producto_id_foreign` (`producto_id`),
+  KEY `carrito_items_agregado_por_foreign` (`agregado_por`),
+  CONSTRAINT `carrito_items_agregado_por_foreign` FOREIGN KEY (`agregado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `carrito_items_comprador_id_foreign` FOREIGN KEY (`comprador_id`) REFERENCES `compradores` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `carrito_items_producto_id_foreign` FOREIGN KEY (`producto_id`) REFERENCES `productos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tributos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pais` enum('Perú','Venezuela') NOT NULL,
+  `nombre` varchar(80) NOT NULL,
+  `tasa` decimal(6,3) DEFAULT NULL COMMENT 'Porcentaje; vacío mientras JCB no lo define',
+  `base` enum('mercaderia','cif','cif_tributos') NOT NULL DEFAULT 'cif',
+  `nota` varchar(300) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '0',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tributos_pais_nombre_unique` (`pais`,`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `enlaces_pago` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `token_hash` char(64) NOT NULL,
+  `empresa_type` varchar(40) NOT NULL,
+  `empresa_id` bigint unsigned NOT NULL,
+  `plan_id` bigint unsigned NOT NULL,
+  `meses` tinyint unsigned NOT NULL,
+  `expira_at` timestamp NULL DEFAULT NULL,
+  `usado_at` timestamp NULL DEFAULT NULL,
+  `anulado_at` timestamp NULL DEFAULT NULL,
+  `cobro_id` bigint unsigned DEFAULT NULL,
+  `creado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `enlaces_pago_token_hash_unique` (`token_hash`),
+  KEY `enlaces_pago_plan_id_foreign` (`plan_id`),
+  KEY `enlaces_pago_cobro_id_foreign` (`cobro_id`),
+  KEY `enlaces_pago_creado_por_foreign` (`creado_por`),
+  KEY `enlaces_pago_empresa_type_empresa_id_index` (`empresa_type`,`empresa_id`),
+  CONSTRAINT `enlaces_pago_cobro_id_foreign` FOREIGN KEY (`cobro_id`) REFERENCES `cobros` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `enlaces_pago_creado_por_foreign` FOREIGN KEY (`creado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `enlaces_pago_plan_id_foreign` FOREIGN KEY (`plan_id`) REFERENCES `planes` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `tributos` (`pais`, `nombre`, `base`, `nota`, `orden`, `created_at`, `updated_at`) VALUES
+  ('Perú', 'IGV en la exportación', 'mercaderia', 'Por definir con el contador de JCB: si la venta sale como exportación o con IGV.', 1, NOW(), NOW()),
+  ('Venezuela', 'Arancel de importación', 'cif', 'Depende de la partida arancelaria de la prenda. Por definir con el agente de aduana.', 2, NOW(), NOW()),
+  ('Venezuela', 'Tasa por servicios de aduana', 'cif', 'Por definir con el agente de aduana.', 3, NOW(), NOW()),
+  ('Venezuela', 'IVA de importación', 'cif_tributos', 'Se calcula sobre el valor en aduana más los tributos anteriores. Por definir con el agente de aduana.', 4, NOW(), NOW());
+
+INSERT INTO `configuracion` (`clave`, `valor`, `tipo`, `grupo`, `pantalla`, `etiqueta`, `descripcion`, `minimo`, `maximo`, `orden`, `created_at`, `updated_at`)
+SELECT 'enlace_pago_dias', '7', 'entero', 'Reglas de operación', 'configuracion', 'Vigencia del enlace de pago de la membresía (días)', 'Pasado este plazo se genera otro enlace.', 1, 60, 89, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `configuracion` WHERE `clave` = 'enlace_pago_dias');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'carrito', 'Mi carrito', '/carrito', 'ShoppingCart', 1, NOW(), NOW() FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'carrito');
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `nivel`, `seccion`, `orden_seccion`, `orden`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'editar', 'Mis compras', 2, 5, NOW(), NOW() FROM `roles` r JOIN `modulos` m ON m.`clave` = 'carrito'
+WHERE r.`clave` = 'comprador' AND NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo')
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo', @jc_lote FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `migrations` WHERE `migration` = '2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo');
+
+-- =============================================================================
 -- Cache de la aplicacion
 -- La configuracion y los permisos por rol se guardan en cache (CACHE_STORE=database).
 -- Se borran esas entradas para que el sistema lea los valores nuevos; se vuelven a
@@ -4414,14 +4511,14 @@ SET SQL_SAFE_UPDATES = @jc_safe_updates;
 -- Los conteos de datos son los de una base nueva; si ya se agregaron o
 -- cambiaron registros desde la aplicacion, pueden ser distintos.
 -- =============================================================================
-SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 87 AS esperado
+SELECT 'tablas' AS verificacion, COUNT(*) AS encontrado, 90 AS esperado
 FROM information_schema.TABLES
 WHERE TABLE_SCHEMA = DATABASE()
   AND TABLE_NAME IN (
     'ajustes_fabricante', 'almacen_movimientos', 'anticipos', 'bitacora', 'cache', 'cache_locks',
-    'calificaciones', 'canjes', 'caso_mensajes', 'casos', 'cobros', 'conocimiento', 'consolidado_orden', 'consolidado_tramos', 'consolidados', 'categorias', 'chat_apelaciones',
+    'calificaciones', 'canjes', 'carrito_items', 'caso_mensajes', 'casos', 'cobros', 'conocimiento', 'consolidado_orden', 'consolidado_tramos', 'consolidados', 'categorias', 'chat_apelaciones',
     'chat_hilos', 'chat_mensajes', 'compradores', 'comunicados', 'configuracion', 'consentimientos',
-    'consultas_asistente', 'contraofertas', 'contrataciones_publicidad', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'cupones', 'direcciones_entrega', 'dispositivos', 'documentos_exportacion', 'empresa_documentos',
+    'consultas_asistente', 'contraofertas', 'contrataciones_publicidad', 'cotizacion_escalas', 'cotizacion_variantes', 'cotizaciones', 'cupones', 'direcciones_entrega', 'dispositivos', 'documentos_exportacion', 'empresa_documentos', 'enlaces_pago',
     'envios', 'espacios_publicidad', 'evaluacion_criterios', 'fabricante_evaluaciones', 'fabricantes', 'failed_jobs', 'favoritos',
     'feriados', 'incidencias', 'inspeccion_puntos', 'inspecciones', 'invitaciones', 'job_batches', 'jobs', 'mensajes_whatsapp', 'migrations',
     'modulos', 'muestras', 'notificaciones', 'orden_evidencias', 'orden_hitos', 'orden_terminos',
@@ -4429,13 +4526,13 @@ WHERE TABLE_SCHEMA = DATABASE()
     'preferencias_notificacion', 'premios', 'primeros_pasos', 'producto_imagenes', 'producto_variantes', 'producto_vistas', 'puntos_control',
     'productos', 'recepciones', 'referidos', 'rol_modulo', 'roles', 'secuencias',
     'sessions', 'solicitudes_pago_fabricante', 'solicitudes_plan', 'ticket_mensajes', 'tickets', 'tipos_cambio', 'tipos_documento',
-    'tramos_exportacion', 'ubicaciones', 'users')
-UNION ALL SELECT 'migraciones registradas', COUNT(*), 40 FROM `migrations`
+    'tramos_exportacion', 'tributos', 'ubicaciones', 'users')
+UNION ALL SELECT 'migraciones registradas', COUNT(*), 41 FROM `migrations`
 UNION ALL SELECT 'roles', COUNT(*), 9 FROM `roles`
-UNION ALL SELECT 'modulos', COUNT(*), 54 FROM `modulos`
-UNION ALL SELECT 'permisos por rol', COUNT(*), 158 FROM `rol_modulo`
+UNION ALL SELECT 'modulos', COUNT(*), 55 FROM `modulos`
+UNION ALL SELECT 'permisos por rol', COUNT(*), 159 FROM `rol_modulo`
 UNION ALL SELECT 'permisos con nivel aprobar', COUNT(*), 62 FROM `rol_modulo` WHERE `nivel` = 'aprobar'
-UNION ALL SELECT 'parametros de configuracion', COUNT(*), 31 FROM `configuracion`
+UNION ALL SELECT 'parametros de configuracion', COUNT(*), 32 FROM `configuracion`
 UNION ALL SELECT 'planes', COUNT(*), 6 FROM `planes`
 UNION ALL SELECT 'tipos de documento', COUNT(*), 16 FROM `tipos_documento`
 UNION ALL SELECT 'criterios de evaluacion', COUNT(*), 4 FROM `evaluacion_criterios`
@@ -4446,4 +4543,5 @@ UNION ALL SELECT 'feriados', COUNT(*), 32 FROM `feriados`
 UNION ALL SELECT 'marcas de niveles en secuencias', COUNT(*), 3 FROM `secuencias` WHERE `clave` IN ('F2-1-niveles', 'F2-2-niveles', 'F2-5-niveles')
 UNION ALL SELECT 'espacios de publicidad', COUNT(*), 3 FROM `espacios_publicidad`
 UNION ALL SELECT 'respuestas del asistente', COUNT(*), 14 FROM `conocimiento`
+UNION ALL SELECT 'impuestos', COUNT(*), 4 FROM `tributos`
 UNION ALL SELECT 'plantillas de whatsapp', COUNT(*), 9 FROM `plantillas_whatsapp`;

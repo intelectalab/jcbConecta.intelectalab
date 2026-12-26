@@ -1,14 +1,21 @@
 import { X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+
+/* Ventanas abiertas, de abajo hacia arriba: Escape cierra solo la última. */
+const abiertas = []
 
 /** Ventana modal. Se cierra con Escape o con el botón Cerrar. */
 export default function Modal({ abierto, titulo, alCerrar, children, pie, ancho = 'max-w-lg' }) {
+  const cerrar = useRef(alCerrar)
+  useEffect(() => { cerrar.current = alCerrar }, [alCerrar])
   useEffect(() => {
     if (!abierto) return undefined
-    const tecla = (e) => e.key === 'Escape' && alCerrar()
+    const yo = {}
+    abiertas.push(yo)
+    const tecla = (e) => e.key === 'Escape' && abiertas.at(-1) === yo && cerrar.current()
     window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  }, [abierto, alCerrar])
+    return () => { window.removeEventListener('keydown', tecla); abiertas.splice(abiertas.indexOf(yo), 1) }
+  }, [abierto])
 
   if (!abierto) return null
   return (

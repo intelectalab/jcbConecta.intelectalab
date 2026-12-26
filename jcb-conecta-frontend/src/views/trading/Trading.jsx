@@ -16,6 +16,7 @@ import { useTrading } from '../../hooks/useLogistica'
 import useRutas from '../../hooks/useRutas'
 import { fecha, monto } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
+import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
 
 const TOTAL_PASOS = 5
 const vigente = (o) => !o.cancelada
@@ -47,8 +48,8 @@ export default function Trading() {
   const orden = abierta && d?.ordenes.find((o) => o.id === abierta)
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.orden_nacional ?? 'Sin orden de compra nacional'}</div></> },
-    { clave: 'partes', titulo: 'Fabricante → comprador', render: (o) => <>{o.fabricante}<div className="text-xs text-texto-suave">{o.comprador}</div></> },
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave">{o.orden_nacional ?? 'Sin orden de compra nacional'}</div></> },
+    { clave: 'partes', titulo: 'Fabricante → comprador', render: (o) => <><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa><div className="text-xs text-texto-suave"><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div></> },
     { clave: 'costo', titulo: 'Costo', className: 'whitespace-nowrap text-right', render: (o) => monto(o.costo) },
     { clave: 'venta', titulo: 'Venta', className: 'whitespace-nowrap text-right', render: (o) => monto(o.venta) },
     { clave: 'margen', titulo: 'Margen', className: 'whitespace-nowrap text-right', render: (o) => (o.cancelada ? '—' : <><b>{monto(o.margen)}</b><div className="text-xs text-texto-suave">{o.margen_pct}%</div></>) },

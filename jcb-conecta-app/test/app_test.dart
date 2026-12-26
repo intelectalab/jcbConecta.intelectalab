@@ -12,12 +12,14 @@ import 'package:jcb_conecta/core/api.dart';
 import 'package:jcb_conecta/core/formato.dart';
 import 'package:jcb_conecta/core/sesion.dart';
 import 'package:jcb_conecta/datos/fabricante.dart';
+import 'package:jcb_conecta/datos/impuestos.dart';
 import 'package:jcb_conecta/datos/modelos.dart';
 import 'package:jcb_conecta/estado/datos.dart';
 import 'package:jcb_conecta/estado/fabricante.dart';
 import 'package:jcb_conecta/estado/operacion.dart';
 import 'package:jcb_conecta/estado/push.dart';
 import 'package:jcb_conecta/main.dart';
+import 'package:jcb_conecta/widgets/impuestos.dart';
 
 import 'api_simulada.dart';
 
@@ -45,7 +47,7 @@ Future<void> bajarHasta(WidgetTester tester, Finder f) async {
   await tester.scrollUntilVisible(f, 200,
       scrollable: find
           .byElementPredicate((e) =>
-              e.widget is Scrollable && (e.widget as Scrollable).axisDirection == AxisDirection.down && e.findAncestorWidgetOfExactType<EditableText>() == null)
+              e.widget is Scrollable && (e.widget as Scrollable).axisDirection == AxisDirection.down && (e.widget as Scrollable).physics is! NeverScrollableScrollPhysics && e.findAncestorWidgetOfExactType<EditableText>() == null)
           .last);
   await tester.pumpAndSettle();
 }
@@ -423,6 +425,69 @@ void main() {
       await tester.tap(find.text('Enviar contraoferta'));
       await tester.pumpAndSettle();
       expect(api.pedidos.firstWhere((p) => p.path == '/cotizaciones/4/contraoferta').data, {'precio': 4.85, 'comentario': null});
+    });
+
+    testWidgets('carrito: se agrega desde la ficha y el aviso lleva al carrito', (tester) async {
+      final api = await abrirCatalogo(tester);
+      await tester.tap(find.text('Polo pique'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Agregar al carrito'));
+      await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '200');
+      await tester.tap(find.text('Agregar al carrito'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/carrito').data, {'producto_id': 1, 'cantidad': 200, 'indicaciones': null, 'solicita_muestra': false});
+      expect(api.recibio('POST /cotizaciones'), isFalse);
+      await tester.tap(find.text('Ver carrito'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mi carrito'), findsOneWidget);
+    });
+
+    testWidgets('carrito: envía solo los productos listos, edita y quita', (tester) async {
+      final api = await abrirApp(tester, apiComercial(), token: 't-1');
+      await tester.tap(find.text('Cuenta').last);
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Mi carrito'));
+      await tester.tap(find.text('Mi carrito'));
+      await tester.pumpAndSettle();
+      expect(find.text('El pedido mínimo ahora es de 60 unidades.', skipOffstage: false), findsOneWidget);
+      // El que no cumple el mínimo no se puede elegir ni cuenta en el botón.
+      await tester.tap(find.text('Solicitar 1 cotización'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Enviar solicitudes'));
+      await tester.pumpAndSettle();
+      final envio = api.pedidos.firstWhere((p) => p.path == '/carrito/enviar').data as Map;
+      expect(envio['items'], [11]);
+      expect(envio['incoterm'], 'FOB Callao');
+      expect(find.text('Mis cotizaciones'), findsWidgets);
+      await tester.tap(find.byTooltip('Atrás'));
+      await tester.pumpAndSettle();
+
+      await bajarHasta(tester, find.text('Quitar').last);
+      await tester.tap(find.text('Editar').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'Cantidad'), '60');
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.method == 'PATCH').data, {'cantidad': 60, 'indicaciones': null, 'solicita_muestra': false});
+
+      await tester.tap(find.text('Quitar').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Quitar'));
+      await tester.pumpAndSettle();
+      expect(api.recibio('DELETE /carrito/12'), isTrue);
+    });
+
+    testWidgets('impuestos estimados: detalle por país sin sumarse al total', (tester) async {
+      final d = EstimadoImpuestos.desdeJson({
+        'mercaderia': 1000, 'flete': 50, 'seguro': 5, 'valor_aduana': 1055, 'total': 105.5,
+        'lineas': [
+          {'pais': 'Venezuela', 'nombre': 'Arancel', 'tasa': 10, 'base': 1055, 'monto': 105.5},
+        ],
+      });
+      expect(EstimadoImpuestos.desdeJson(null), isNull);
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: DetalleImpuestos(d!))));
+      expect(find.text('Arancel (10 %)'), findsOneWidget);
+      expect(find.textContaining('no forma parte de lo que se paga a JCB'), findsOneWidget);
     });
 
     testWidgets('muestras: el comprador confirma la recepción', (tester) async {

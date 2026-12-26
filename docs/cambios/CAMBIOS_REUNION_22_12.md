@@ -65,4 +65,4 @@ Las capturas 01 y 02 son anteriores a agregar la cuenta de detracciones, su cons
 
 ## 6. Pendiente
 - **De JCB:** validar la carta de responsabilidad y entregar sus propios términos y condiciones para fabricantes y compradores. Los de ejemplo dan 7 días para devolver; el sistema usa las horas configuradas en «Configuración».
-- **Siguen de la misma reunión:** V7 (carrito), V9 (impuestos) y V10 (pago fuera de la app). V5, V6 y V8 están en `CAMBIOS_REUNION_22_12_V5_V8.md`.
+- **Siguen de la misma reunión:** V7 (carrito), V9 (impuestos) y V10 (pago fuera de la app) están en `CAMBIOS_PENDIENTES_REUNION.md`. V5, V6 y V8 están en `CAMBIOS_REUNION_22_12_V5_V8.md`.

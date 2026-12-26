@@ -49,6 +49,9 @@ class Orden extends Model
     /** Estados del saldo contra despacho (E23): pagado, por cobrar (desde el despacho, hito 4) o programado. */
     public const SALDO_PAGADO = 'Pagado';
 
+    /** D-34: registrado por JCB y sin confirmar por otra persona. */
+    public const SALDO_POR_CONFIRMAR = 'Por confirmar';
+
     public const SALDO_POR_COBRAR = 'Por cobrar';
 
     public const SALDO_PROGRAMADO = 'Programado';
@@ -79,13 +82,13 @@ class Orden extends Model
 
     protected $fillable = ['codigo', 'cotizacion_id', 'comprador_id', 'fabricante_id', 'producto_id', 'cantidad', 'precio_unitario',
         'precio_incluye_impuesto', 'modalidad', 'porcentaje_jcb', 'valor_mercaderia', 'monto_jcb', 'total_comprador',
-        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'cancelada_at', 'saldo_pagado_at', 'saldo_monto', 'saldo_referencia', 'saldo_referencia_clave'];
+        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'cancelada_at', 'saldo_registrado_at', 'saldo_registrado_por', 'saldo_confirmado_por', 'saldo_pagado_at', 'saldo_monto', 'saldo_referencia', 'saldo_referencia_clave'];
 
     protected function casts(): array
     {
         return ['precio_unitario' => 'decimal:2', 'precio_incluye_impuesto' => 'boolean', 'porcentaje_jcb' => 'decimal:2',
             'valor_mercaderia' => 'decimal:2', 'monto_jcb' => 'decimal:2', 'total_comprador' => 'decimal:2', 'hito_actual' => 'integer', 'horas_incidencia' => 'integer', 'cancelada_at' => 'datetime',
-            'saldo_pagado_at' => 'datetime', 'saldo_monto' => 'decimal:2'];
+            'saldo_registrado_at' => 'datetime', 'saldo_pagado_at' => 'datetime', 'saldo_monto' => 'decimal:2'];
     }
 
     /** Regla 6: al llegar a "Entregado al comprador", el anticipo comprometido pasa a "Aplicado" (P-07). */
@@ -232,6 +235,34 @@ class Orden extends Model
         return max(0, round((float) $this->total_comprador - ($this->anticipoRecibido() ?: $this->anticipoSugerido()), 2));
     }
 
+    /** D-34: hay un pago del saldo registrado que otra persona debe confirmar. Aún no cuenta como cobrado. */
+    public function saldoPorConfirmar(): bool
+    {
+        return $this->saldo_registrado_at !== null && $this->saldo_pagado_at === null;
+    }
+
+    /** D-34: por qué este usuario no puede registrar o confirmar el saldo (null si puede). Mismas reglas que un anticipo (D-31). */
+    public function motivoNoPuedeSaldo(string $accion, User $user): ?string
+    {
+        if ($user->esAdministrador()) {
+            return null;
+        }
+        $aprueba = $user->puede('advance', 'aprobar');
+
+        return match (true) {
+            ! $user->puede('advance', 'editar') => 'Tu nivel en ADVANCE CONTROL es solo de consulta.',
+            $accion === 'registrar' => $aprueba ? 'El pago del saldo lo registra Finanzas; tú lo confirmas después.' : null,
+            ! $aprueba => 'Confirmar o devolver el pago del saldo requiere el nivel «Aprobar» en ADVANCE CONTROL.',
+            $this->saldo_registrado_por === $user->id => 'Registraste este pago: debe confirmarlo otra persona.',
+            default => null,
+        };
+    }
+
+    public function saldoRegistradoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'saldo_registrado_por');
+    }
+
     /** Lo que el comprador ya pagó por esta orden: anticipo confirmado más el saldo registrado. */
     public function cobrado(): float
     {
@@ -247,6 +278,9 @@ class Orden extends Model
     /** E57: la mercadería no sale de JCB ni se entrega con saldo pendiente. */
     public function exigirSaldoPagado(string $campo): void
     {
+        if ($this->pendienteComprador() > 0 && $this->saldoPorConfirmar()) {
+            throw ValidationException::withMessages([$campo => "El pago del saldo de {$this->codigo} está por confirmar en ADVANCE CONTROL. Confírmalo antes de continuar."]);
+        }
         if ($this->pendienteComprador() > 0) {
             throw ValidationException::withMessages([$campo => "La orden {$this->codigo} tiene un saldo pendiente de ".Formato::monto($this->pendienteComprador()).'. Registra su pago antes de continuar.']);
         }

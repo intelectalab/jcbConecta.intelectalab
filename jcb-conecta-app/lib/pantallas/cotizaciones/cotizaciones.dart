@@ -14,6 +14,7 @@ import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/filtros.dart';
+import '../../widgets/impuestos.dart';
 import '../../widgets/marco.dart';
 import 'responder.dart';
 
@@ -593,6 +594,14 @@ class _HojaAceptarState extends State<_HojaAceptar> {
                   ),
             ]),
           ),
+          if (q.modalidades[_modalidad]?.impuestos case final imp?)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              shape: const Border(),
+              title: Text('Impuestos estimados: ${monto(imp.total)}', style: t.titleSmall),
+              children: [DetalleImpuestos(imp)],
+            ),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(10),

@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, Link2, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import ModalVincular from '../../components/anticipos/ModalVincular'
+import SaldosPorConfirmar from '../../components/anticipos/SaldosPorConfirmar'
 import TablaAnticipos from '../../components/anticipos/TablaAnticipos'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
@@ -74,7 +75,7 @@ export default function AdvanceControl() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="ADVANCE CONTROL" descripcion="Anticipos de los compradores: Finanzas los verifica y otra persona, con nivel «Aprobar», los confirma y los vincula a una orden. Al entregar la orden pasan a Aplicado."
+      <EncabezadoPagina titulo="ADVANCE CONTROL" descripcion="Anticipos de los compradores: Finanzas los verifica y otra persona, con nivel «Aprobar», los confirma y los vincula a una orden. Aquí también se confirma el pago del saldo de cada orden."
         acciones={<BotonActualizar alActualizar={a.lista.recargar} cargando={a.lista.cargando} />} />
       {a.lista.error ? <MensajeError mensaje={a.lista.error} alReintentar={a.lista.recargar} /> : (
         <>
@@ -84,6 +85,7 @@ export default function AdvanceControl() {
             <TarjetaIndicador etiqueta="Comprometidos" icono={Link2} detalle="Vinculados a una orden" {...tarjeta('comprometidos')} />
             <TarjetaIndicador etiqueta="Aplicados" icono={CheckCircle2} detalle="Órdenes entregadas" {...tarjeta('aplicados')} />
           </div>
+          <SaldosPorConfirmar saldos={d?.saldos_por_confirmar} alResolver={a.resolverSaldo} />
           <BarraFiltros f={f} placeholder="Buscar anticipo, comprador, referencia u orden" />
           <TablaAnticipos jcb filas={f.filtrados} cargando={a.lista.cargando} alAccion={alAccion} alComprobante={a.verComprobante}
             vacio={f.activos ? 'Ningún anticipo coincide con los filtros.' : 'Aún no hay anticipos registrados.'} />

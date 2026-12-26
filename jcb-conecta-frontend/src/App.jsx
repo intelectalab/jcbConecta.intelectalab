@@ -10,6 +10,7 @@ import Ingresar from './views/auth/Ingresar'
 import Registro from './views/auth/Registro'
 import Restablecer from './views/auth/Restablecer'
 import EliminarCuentaInfo from './views/publico/EliminarCuentaInfo'
+import PagarMembresia from './views/publico/PagarMembresia'
 import Privacidad from './views/publico/Privacidad'
 
 // Temporal: panel de diseño del servidor de desarrollo (ver src/desarrollo). No entra en el build si la variable no está.
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/registro" element={<Registro />} />
             <Route path="/privacidad" element={<Privacidad />} />
             <Route path="/eliminar-cuenta" element={<EliminarCuentaInfo />} />
+            <Route path="/pagar/:token" element={<PagarMembresia />} />
             <Route path="/*" element={<ProtectedRoute><AreaPrivada /></ProtectedRoute>} />
           </Routes>
           <Toaster position="top-right" toastOptions={{ duration: 4000 }} />

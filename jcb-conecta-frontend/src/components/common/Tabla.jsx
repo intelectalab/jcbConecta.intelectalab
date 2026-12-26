@@ -30,7 +30,8 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
           </thead>
           <tbody className={cargando ? 'opacity-60' : ''}>
             {filas.map((f) => (
-              <tr key={f[claveFila]} className={`border-t border-borde ${alFila ? 'cursor-pointer hover:bg-superficie-alt' : ''}`} onClick={alFila ? () => alFila(f) : undefined}>
+              <tr key={f[claveFila]} className={`border-t border-borde ${alFila ? 'cursor-pointer hover:bg-superficie-alt' : ''}`} onClick={alFila ? () => alFila(f) : undefined}
+                tabIndex={alFila ? 0 : undefined} onKeyDown={alFila ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) alFila(f) } : undefined}>
                 {columnas.map((c) => <td key={c.clave} className={`px-3 py-2 align-middle ${c.className ?? ''}`}>{c.render ? c.render(f) : f[c.clave]}</td>)}
               </tr>
             ))}

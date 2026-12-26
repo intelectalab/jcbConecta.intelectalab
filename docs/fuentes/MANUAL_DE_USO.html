@@ -29,7 +29,7 @@ li { margin: 0.6mm 0; }
 .portada h1 { font-size: 34pt; border-bottom: 4px solid #b88f51; }
 .portada .pie { margin-top: 10mm; color: #3a4350; font-size: 11pt; }
 </style></head><body>
-<section class="portada"><div class="marca">JCB EXPORT &amp; IMPORT</div><h1 id="manual-de-uso-de-jcb-conecta">Manual de uso de JCB CONECTA</h1><div class="pie"><p><strong>JCB CONECTA</strong> · Manual actualizado el 10/12/2026</p></div></section>
+<section class="portada"><div class="marca">JCB EXPORT &amp; IMPORT</div><h1 id="manual-de-uso-de-jcb-conecta">Manual de uso de JCB CONECTA</h1><div class="pie"><p><strong>JCB CONECTA</strong> · Manual actualizado el 25/12/2026</p></div></section>
 <div style="page-break-before: always; break-before: page;">
 <p>Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plataforma con cada tipo de usuario: el <strong>personal de JCB</strong> (por área), el <strong>Comprador</strong> (empresas de Venezuela) y el <strong>Fabricante</strong> (talleres de Gamarra, Perú). También explica cómo se registra una empresa nueva.</p>
 <blockquote>
@@ -282,7 +282,7 @@ li { margin: 0.6mm 0; }
 <h3 id="18-lo-que-todavia-no-esta-disponible">1.8 Lo que todavía no está disponible</h3>
 <ul>
 <li><strong>Correo.</strong> Mientras JCB no configure su servidor de correo (SMTP), <strong>no llegan los correos</strong>: ni el enlace para crear o recuperar la contraseña, ni las invitaciones a fabricantes, ni los avisos por correo. Los avisos dentro de la plataforma (campana) sí funcionan. Si esperas un enlace, comunícate con JCB.</li>
-<li><strong>Pagos en línea.</strong> No hay pasarela de pago con tarjeta. Las membresías y los anticipos se pagan por transferencia y JCB registra el pago.</li>
+<li><strong>Pagos en línea.</strong> No hay pasarela de pago con tarjeta. Las membresías y los anticipos se pagan por transferencia y JCB verifica el pago. La membresía también se puede pagar con un enlace, sin ingresar (ver <a href="#613-mi-membresia">6.13</a>).</li>
 <li><strong>Siguientes entregas de la Fase 2</strong>, todavía no construidas:</li>
 <li><strong>F2-3 Almacén:</strong> inspección con puntos de control y Kardex por variante y lote.</li>
 <li><strong>F2-4 Exportación:</strong> consolidados, documentos de exportación y seguimiento de la exportación para el comprador.</li>
@@ -486,6 +486,8 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/autoayuda/04_cotizaciones_tarjeta_activa.png" alt="Tarjeta activa y lista vacía con «Limpiar filtros»"><figcaption>Tarjeta activa y lista vacía con «Limpiar filtros»</figcaption></figure>
 <figure><img src="../capturas/autoayuda/05_advance_control_filtros.jpg" alt="Filtros desplegables en ADVANCE CONTROL"><figcaption>Filtros desplegables en ADVANCE CONTROL</figcaption></figure>
 <p>En los capítulos siguientes no se repite esta explicación: se mencionan solo las tarjetas y los filtros propios de cada pantalla.</p>
+<p><strong>Nombres que abren su detalle.</strong> Los nombres de productos, empresas, cotizaciones y órdenes con subrayado punteado se pueden pulsar: abren su detalle en una ventana, sin salir de la pantalla. <strong>Escape</strong> cierra solo la ventana de encima. Las órdenes y cotizaciones muestran además a quién le toca el siguiente paso.</p>
+<figure><img src="../capturas/pendientes-reunion/14-ventana-empresa.jpg" alt="Ventana de una empresa"><figcaption>Ventana de una empresa</figcaption></figure>
 <h3 id="46-ayuda-de-cada-pantalla">4.6 Ayuda de cada pantalla</h3>
 <p>Cada pantalla tiene su propia ayuda.</p>
 <ol>
@@ -1014,6 +1016,8 @@ li { margin: 0.6mm 0; }
 </table>
 <p>Usa el buscador para encontrar un parámetro. La duración máxima de los videos se cambia en <strong>Membresías</strong>; aquí solo se muestra como referencia.</p>
 <p><strong>Feriados:</strong> en la tarjeta <strong>Feriados</strong>, elige el año con las flechas, la fecha y la descripción, y pulsa <strong>Agregar</strong>. Para quitar uno, pulsa el ícono de la papelera (va a la Papelera). Ya están cargados los feriados nacionales de Perú de 2026 y 2027; revísalos cada año.</p>
+<p><strong>Impuestos de Perú y Venezuela:</strong> el comprador ve un estimado al aceptar una cotización y en su orden. No cambia lo que paga a JCB. Pulsa el lápiz de cada impuesto, escribe la tasa, elige sobre qué se calcula y márcalo como activo; <strong>Agregar</strong> crea otro. Mientras no haya ninguno activo, el comprador no ve nada. Confirma cada tasa con el contador y el agente de aduana.</p>
+<figure><img src="../capturas/pendientes-reunion/04-impuestos-configuracion.jpg" alt="Impuestos en Configuración; el 10 % es solo un ejemplo"><figcaption>Impuestos en Configuración; el 10 % es solo un ejemplo</figcaption></figure>
 <figure><img src="../capturas/e0/08-configuracion.jpg" alt="Configuración"><figcaption>Configuración</figcaption></figure>
 <figure><img src="../capturas/revision/01_configuracion_reglas.jpg" alt="Reglas de operación"><figcaption>Reglas de operación</figcaption></figure>
 <figure><img src="../capturas/f2-1/08_feriados.jpg" alt="Feriados del año"><figcaption>Feriados del año</figcaption></figure>
@@ -1144,7 +1148,7 @@ li { margin: 0.6mm 0; }
 </tr>
 <tr>
 <td>Pagos</td>
-<td>Cronograma de anticipo y saldo; <strong>Registrar pago del saldo</strong> (JCB, desde el despacho, si el anticipo no cubrió el total), con el monto recibido y su número de operación. La mercadería no sale con saldo pendiente.</td>
+<td>Cronograma de anticipo y saldo; <strong>Registrar pago del saldo</strong> (JCB, desde el despacho, si el anticipo no cubrió el total), con el monto recibido y su número de operación. Queda «Por confirmar» hasta que otra persona lo confirme en ADVANCE CONTROL. La mercadería no sale con saldo pendiente.</td>
 <td>Comprador y JCB</td>
 </tr>
 <tr>
@@ -1195,6 +1199,10 @@ li { margin: 0.6mm 0; }
 <li><strong>Cerrar:</strong> en «Aplicado» o «Reembolsado», pulsa <strong>Cerrar</strong> y confirma.</li>
 </ol>
 <p>El anticipo pasa a «Aplicado» automáticamente cuando la orden llega a «Entregado al comprador».</p>
+<ol start="5">
+<li><strong>Saldos por confirmar:</strong> arriba de la tabla aparecen los pagos del saldo que registró Finanzas. Con nivel Aprobar, y si no los registraste tú, pulsa <strong>Confirmar</strong> cuando el dinero esté en la cuenta, o <strong>Devolver</strong> con un motivo para que se registre de nuevo.</li>
+</ol>
+<figure><img src="../capturas/pendientes-reunion/13-saldo-por-confirmar.jpg" alt="Confirmar el saldo de una orden"><figcaption>Confirmar el saldo de una orden</figcaption></figure>
 <figure><img src="../capturas/e4/05-advance-control-pendiente.jpg" alt="AN-0001 por verificar"><figcaption>AN-0001 por verificar</figcaption></figure>
 <figure><img src="../capturas/e4/06-vincular-anticipo.jpg" alt="Vincular el anticipo a la orden"><figcaption>Vincular el anticipo a la orden</figcaption></figure>
 <figure><img src="../capturas/e4/18-advance-aplicado.jpg" alt="Anticipo aplicado al entregar"><figcaption>Anticipo aplicado al entregar</figcaption></figure>
@@ -1220,8 +1228,14 @@ li { margin: 0.6mm 0; }
 <h4 id="553-membresias">5.5.3 Membresías</h4>
 <ul>
 <li><strong>Editar un plan:</strong> pulsa el lápiz, cambia precio mensual (indica si incluye impuesto), límites (vacío = sin límite), descripción y, para fabricantes, duración máxima del video, nivel de recomendación (1 a 3) y capacidad mensual. Pulsa <strong>Guardar</strong>.</li>
-<li><strong>Solicitudes de cambio de plan:</strong> verifica que llegó el pago, pulsa <strong>Aplicar</strong>, escribe la <strong>Referencia del pago</strong> y pulsa <strong>Aplicar plan</strong>; o <strong>Rechazar</strong> con un motivo opcional.</li>
+<li>
+<p><strong>Solicitudes de cambio de plan:</strong> verifica que llegó el pago, pulsa <strong>Aplicar</strong>, escribe la <strong>Referencia del pago</strong> y pulsa <strong>Aplicar plan</strong>; o <strong>Rechazar</strong> con un motivo opcional.</p>
+</li>
+<li>
+<p><strong>Enlace de pago:</strong> pulsa <strong>Enlace de pago</strong>, elige la empresa, el plan y los meses, y copia el enlace para enviarlo. Quien lo abre ve el monto y sube el voucher sin ingresar; el cobro llega a esta pantalla para verificarlo. Sirve una sola vez, vence a los 7 días y no se vuelve a mostrar. Si generas otro, el anterior deja de funcionar.</p>
+</li>
 </ul>
+<figure><img src="../capturas/pendientes-reunion/08-enlace-listo.jpg" alt="Enlace de pago listo para copiar"><figcaption>Enlace de pago listo para copiar</figcaption></figure>
 <p>Planes iniciales: comprador Starter (5 cotizaciones al mes), Business (20) y Premium (ilimitadas); fabricante Básico (10 productos, video de 1 min), Pro (50 productos, 3 min) y Premium (200 productos, 3 min, máxima recomendación). Precios y límites los define JCB aquí.</p>
 <figure><img src="../capturas/e1/14-membresias-aplicada.jpg" alt="Solicitud aplicada con su referencia"><figcaption>Solicitud aplicada con su referencia</figcaption></figure>
 <h3 id="56-almacen-y-exportaciones">5.6 Almacén y Exportaciones</h3>
@@ -1302,6 +1316,15 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/e3/01-ficha-solicitar-cotizacion.jpg" alt="Bloque de cotización en la ficha"><figcaption>Bloque de cotización en la ficha</figcaption></figure>
 <figure><img src="../capturas/e3/02-indicaciones-con-contacto.jpg" alt="Indicaciones con un teléfono: se rechazan"><figcaption>Indicaciones con un teléfono: se rechazan</figcaption></figure>
 <p><strong>Consultar por chat</strong> abre una conversación protegida con el fabricante (ver <a href="#611-chat-protegido">6.11</a>).</p>
+<h4 id="mi-carrito">Mi carrito</h4>
+<p>Sirve para pedir varias cotizaciones de una vez. No es una compra: cada fabricante responde con su precio y plazo.</p>
+<ol>
+<li>En la ficha del producto, escribe la cantidad y pulsa <strong>Agregar al carrito</strong>. También puedes hacerlo por tallas y colores.</li>
+<li>Abre <strong>Mi carrito</strong>, en «Mis compras». Cambia cantidades, indicaciones o la muestra, y desmarca lo que no quieras enviar todavía.</li>
+<li>Elige la entrega, la fecha y las indicaciones para todos, y pulsa <strong>Pedir cotizaciones</strong>. Se crea una cotización por producto y cada una cuenta en tu límite mensual.</li>
+</ol>
+<p>Si un producto ya no está disponible o no llega al pedido mínimo, se indica y no se envía. El carrito es el mismo para todos los usuarios de tu empresa.</p>
+<figure><img src="../capturas/pendientes-reunion/01-carrito.jpg" alt="Mi carrito"><figcaption>Mi carrito</figcaption></figure>
 <h3 id="63-recomendados-favoritos-y-fabricantes-verificados">6.3 Recomendados, favoritos y fabricantes verificados</h3>
 <ul>
 <li><strong>Recomendados para mí:</strong> productos ordenados según lo que ya cotizaste, la calificación del fabricante y el nivel de su plan. Tiene las mismas tarjetas que el catálogo.</li>
@@ -1320,6 +1343,7 @@ li { margin: 0.6mm 0; }
 <ol>
 <li>Pulsa <strong>Aceptar</strong>.</li>
 <li>Compara el total de la modalidad <strong>A · Intermediación</strong> y de la <strong>B · Trading</strong> (ver <a href="#14-modalidades-comerciales-a-y-b">1.4</a>) y elige una.</li>
+<li>Si JCB definió las tasas, abre <strong>Impuestos estimados</strong> para ver los de cada país. Se pagan aparte y el monto final lo determina la aduana.</li>
 <li>Pulsa <strong>Aceptar y crear orden</strong>. Se crea la orden y la modalidad queda bloqueada.</li>
 </ol>
 <figure><img src="../capturas/e3/11-aceptar-modalidades.jpg" alt="Aceptar con modalidad A o B"><figcaption>Aceptar con modalidad A o B</figcaption></figure>
@@ -1443,6 +1467,8 @@ li { margin: 0.6mm 0; }
 <li>Paga por transferencia según las indicaciones de JCB.</li>
 <li>JCB confirma el pago y aplica el plan. Mientras tanto verás el aviso de la solicitud pendiente y no puedes pedir otra.</li>
 </ol>
+<p><strong>Que pague otra persona:</strong> elige el plan y los meses, genera el enlace y envíalo a quien hará la transferencia. Verá el monto y subirá el voucher sin ingresar a tu cuenta. Sirve una sola vez y vence a los 7 días.</p>
+<figure><img src="../capturas/pendientes-reunion/09-pagar-sin-sesion.jpg" alt="Página de pago, sin ingresar a la plataforma"><figcaption>Página de pago, sin ingresar a la plataforma</figcaption></figure>
 <figure><img src="../capturas/e1/07-mi-membresia-solicitud.jpg" alt="Solicitud del plan Business"><figcaption>Solicitud del plan Business</figcaption></figure>
 <h3 id="614-mi-cuenta">6.14 Mi cuenta</h3>
 <p>Además de lo descrito en <a href="#49-mi-cuenta-y-seguridad">4.9</a>:</p>

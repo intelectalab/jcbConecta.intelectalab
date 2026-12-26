@@ -45,7 +45,7 @@ class CuentaComercialController extends Controller
             return [
                 'id' => $f->id, 'razon_social' => $f->razon_social, 'rubro' => $f->rubro, 'plan' => $f->plan?->nombre,
                 'calificacion' => $cal[$f->id], 'ordenes' => $l->count(), 'total' => round((float) $l->sum('total_comprador'), 2),
-                'detalle' => $l->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad,
+                'detalle' => $l->map(fn (Orden $o) => ['id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'cantidad' => $o->cantidad,
                     'precio' => round((float) $o->total_comprador / $o->cantidad, 2), 'puede_recomprar' => $o->producto->esVisible()])->values(),
             ];
         })->values());

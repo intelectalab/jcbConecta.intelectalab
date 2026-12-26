@@ -43,7 +43,7 @@ class AlmacenController extends Controller
             'puede_editar' => $user->puede('almacen', 'editar'),
             'puede_aprobar' => $user->puede('almacen', 'aprobar'),
             'ordenes' => $lista->map(fn (Orden $o) => [
-                'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad,
+                'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'cantidad' => $o->cantidad,
                 'lote' => $o->recepcion?->lote,
                 'ubicacion' => $this->almacen->ubicacionActual($o),
                 'ingresado' => (int) $o->movimientos->where('estado', AlmacenMovimiento::APLICADO)->where('tipo', AlmacenMovimiento::INGRESO)->sum('cantidad'),

@@ -14,6 +14,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useMuestras } from '../../hooks/useCotizaciones'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { MUESTRA } from '../../utils/estados'
+import { NombreEmpresa, NombreProducto } from '../../components/vida/Enlaces'
 
 /* Tarjetas dinámicas por estado (la API envía todas las muestras visibles para el usuario; se filtran en el navegador). */
 const TARJETAS = [MUESTRA.SOLICITADA, MUESTRA.ENVIADA, MUESTRA.RECIBIDA, MUESTRA.APROBADA].map((e) => ({ clave: e, prueba: (m) => m.estado === e }))
@@ -27,6 +28,8 @@ const ESTADO = { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados'
 const COMPRADOR = { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (m) => m.comprador }
 const FABRICANTE = { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (m) => m.fabricante }
 const TEXTO = (m) => [m.codigo, m.producto, m.cotizacion, m.comprador, m.fabricante, m.guia]
+
+const COL_FABRICANTE = { clave: 'fabricante', titulo: 'Fabricante', render: (m) => <NombreEmpresa tipo="fabricante" id={m.fabricante_id}>{m.fabricante}</NombreEmpresa> }
 
 export default function Muestras() {
   const r = useMuestras()
@@ -53,9 +56,9 @@ export default function Muestras() {
 
   const columnas = [
     { clave: 'codigo', titulo: 'Muestra', render: (m) => <b>{m.codigo}</b> },
-    { clave: 'producto', titulo: 'Producto' },
-    tipo === 'comprador' ? { clave: 'fabricante', titulo: 'Fabricante' } : { clave: 'comprador', titulo: 'Comprador' },
-    ...(tipo ? [] : [{ clave: 'fabricante', titulo: 'Fabricante' }]),
+    { clave: 'producto', titulo: 'Producto', render: (m) => <NombreProducto id={m.producto_id}>{m.producto}</NombreProducto> },
+    tipo === 'comprador' ? COL_FABRICANTE : { clave: 'comprador', titulo: 'Comprador', render: (m) => <NombreEmpresa tipo="comprador" id={m.comprador_id}>{m.comprador}</NombreEmpresa> },
+    ...(tipo ? [] : [COL_FABRICANTE]),
     { clave: 'cotizacion', titulo: 'Cotización' },
     { clave: 'guia', titulo: 'Guía', render: (m) => m.guia || '—' },
     { clave: 'estado', titulo: 'Estado', render: (m) => <Insignia>{m.estado}</Insignia> },

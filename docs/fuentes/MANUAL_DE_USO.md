@@ -1,6 +1,6 @@
 # Manual de uso de JCB CONECTA
 
-**JCB CONECTA** · Manual actualizado el 10/12/2026
+**JCB CONECTA** · Manual actualizado el 25/12/2026
 
 Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plataforma con cada tipo de usuario: el **personal de JCB** (por área), el **Comprador** (empresas de Venezuela) y el **Fabricante** (talleres de Gamarra, Perú). También explica cómo se registra una empresa nueva.
 
@@ -142,7 +142,7 @@ Cada hito tiene fecha plan y fecha real. Si el siguiente hito pasó su fecha pla
 ### 1.8 Lo que todavía no está disponible
 
 - **Correo.** Mientras JCB no configure su servidor de correo (SMTP), **no llegan los correos**: ni el enlace para crear o recuperar la contraseña, ni las invitaciones a fabricantes, ni los avisos por correo. Los avisos dentro de la plataforma (campana) sí funcionan. Si esperas un enlace, comunícate con JCB.
-- **Pagos en línea.** No hay pasarela de pago con tarjeta. Las membresías y los anticipos se pagan por transferencia y JCB registra el pago.
+- **Pagos en línea.** No hay pasarela de pago con tarjeta. Las membresías y los anticipos se pagan por transferencia y JCB verifica el pago. La membresía también se puede pagar con un enlace, sin ingresar (ver [6.13](#613-mi-membresia)).
 - **Siguientes entregas de la Fase 2**, todavía no construidas:
   - **F2-3 Almacén:** inspección con puntos de control y Kardex por variante y lote.
   - **F2-4 Exportación:** consolidados, documentos de exportación y seguimiento de la exportación para el comprador.
@@ -339,6 +339,10 @@ Todas las pantallas con listas funcionan igual:
 ![Filtros desplegables en ADVANCE CONTROL](../capturas/autoayuda/05_advance_control_filtros.jpg)
 
 En los capítulos siguientes no se repite esta explicación: se mencionan solo las tarjetas y los filtros propios de cada pantalla.
+
+**Nombres que abren su detalle.** Los nombres de productos, empresas, cotizaciones y órdenes con subrayado punteado se pueden pulsar: abren su detalle en una ventana, sin salir de la pantalla. **Escape** cierra solo la ventana de encima. Las órdenes y cotizaciones muestran además a quién le toca el siguiente paso.
+
+![Ventana de una empresa](../capturas/pendientes-reunion/14-ventana-empresa.jpg)
 
 ### 4.6 Ayuda de cada pantalla
 
@@ -560,6 +564,10 @@ Usa el buscador para encontrar un parámetro. La duración máxima de los videos
 
 **Feriados:** en la tarjeta **Feriados**, elige el año con las flechas, la fecha y la descripción, y pulsa **Agregar**. Para quitar uno, pulsa el ícono de la papelera (va a la Papelera). Ya están cargados los feriados nacionales de Perú de 2026 y 2027; revísalos cada año.
 
+**Impuestos de Perú y Venezuela:** el comprador ve un estimado al aceptar una cotización y en su orden. No cambia lo que paga a JCB. Pulsa el lápiz de cada impuesto, escribe la tasa, elige sobre qué se calcula y márcalo como activo; **Agregar** crea otro. Mientras no haya ninguno activo, el comprador no ve nada. Confirma cada tasa con el contador y el agente de aduana.
+
+![Impuestos en Configuración; el 10 % es solo un ejemplo](../capturas/pendientes-reunion/04-impuestos-configuracion.jpg)
+
 ![Configuración](../capturas/e0/08-configuracion.jpg)
 
 ![Reglas de operación](../capturas/revision/01_configuracion_reglas.jpg)
@@ -703,7 +711,7 @@ Todas las órdenes con su avance por hitos, entrega prometida y riesgo.
 | Costeo | Valor de la mercadería, comisión o margen, flete y seguro estimados. | Solo JCB |
 | Producción | Hitos con fecha plan, fecha real y desvío; evidencias. | Todos |
 | Documentos | PDF de la orden según la parte. | Todos |
-| Pagos | Cronograma de anticipo y saldo; **Registrar pago del saldo** (JCB, desde el despacho, si el anticipo no cubrió el total), con el monto recibido y su número de operación. La mercadería no sale con saldo pendiente. | Comprador y JCB |
+| Pagos | Cronograma de anticipo y saldo; **Registrar pago del saldo** (JCB, desde el despacho, si el anticipo no cubrió el total), con el monto recibido y su número de operación. Queda «Por confirmar» hasta que otra persona lo confirme en ADVANCE CONTROL. La mercadería no sale con saldo pendiente. | Comprador y JCB |
 | Términos | Aceptación de cada parte, con fecha (e IP, visible para JCB). | Todos |
 | Auditoría | Bitácora de la orden, su anticipo y su cotización. | Solo JCB |
 
@@ -756,6 +764,10 @@ Controla los anticipos de los compradores. **Tarjetas:** Por verificar, Disponib
 
 El anticipo pasa a «Aplicado» automáticamente cuando la orden llega a «Entregado al comprador».
 
+5. **Saldos por confirmar:** arriba de la tabla aparecen los pagos del saldo que registró Finanzas. Con nivel Aprobar, y si no los registraste tú, pulsa **Confirmar** cuando el dinero esté en la cuenta, o **Devolver** con un motivo para que se registre de nuevo.
+
+![Confirmar el saldo de una orden](../capturas/pendientes-reunion/13-saldo-por-confirmar.jpg)
+
 ![AN-0001 por verificar](../capturas/e4/05-advance-control-pendiente.jpg)
 
 ![Vincular el anticipo a la orden](../capturas/e4/06-vincular-anticipo.jpg)
@@ -793,6 +805,10 @@ La pestaña **Documentos** muestra los documentos que exige cada modalidad. Si l
 
 - **Editar un plan:** pulsa el lápiz, cambia precio mensual (indica si incluye impuesto), límites (vacío = sin límite), descripción y, para fabricantes, duración máxima del video, nivel de recomendación (1 a 3) y capacidad mensual. Pulsa **Guardar**.
 - **Solicitudes de cambio de plan:** verifica que llegó el pago, pulsa **Aplicar**, escribe la **Referencia del pago** y pulsa **Aplicar plan**; o **Rechazar** con un motivo opcional.
+
+- **Enlace de pago:** pulsa **Enlace de pago**, elige la empresa, el plan y los meses, y copia el enlace para enviarlo. Quien lo abre ve el monto y sube el voucher sin ingresar; el cobro llega a esta pantalla para verificarlo. Sirve una sola vez, vence a los 7 días y no se vuelve a mostrar. Si generas otro, el anterior deja de funcionar.
+
+![Enlace de pago listo para copiar](../capturas/pendientes-reunion/08-enlace-listo.jpg)
 
 Planes iniciales: comprador Starter (5 cotizaciones al mes), Business (20) y Premium (ilimitadas); fabricante Básico (10 productos, video de 1 min), Pro (50 productos, 3 min) y Premium (200 productos, 3 min, máxima recomendación). Precios y límites los define JCB aquí.
 
@@ -914,6 +930,18 @@ Las indicaciones no pueden incluir teléfonos, correos ni enlaces.
 
 **Consultar por chat** abre una conversación protegida con el fabricante (ver [6.11](#611-chat-protegido)).
 
+#### Mi carrito
+
+Sirve para pedir varias cotizaciones de una vez. No es una compra: cada fabricante responde con su precio y plazo.
+
+1. En la ficha del producto, escribe la cantidad y pulsa **Agregar al carrito**. También puedes hacerlo por tallas y colores.
+2. Abre **Mi carrito**, en «Mis compras». Cambia cantidades, indicaciones o la muestra, y desmarca lo que no quieras enviar todavía.
+3. Elige la entrega, la fecha y las indicaciones para todos, y pulsa **Pedir cotizaciones**. Se crea una cotización por producto y cada una cuenta en tu límite mensual.
+
+Si un producto ya no está disponible o no llega al pedido mínimo, se indica y no se envía. El carrito es el mismo para todos los usuarios de tu empresa.
+
+![Mi carrito](../capturas/pendientes-reunion/01-carrito.jpg)
+
 ### 6.3 Recomendados, favoritos y fabricantes verificados
 
 - **Recomendados para mí:** productos ordenados según lo que ya cotizaste, la calificación del fabricante y el nivel de su plan. Tiene las mismas tarjetas que el catálogo.
@@ -940,7 +968,8 @@ Las indicaciones no pueden incluir teléfonos, correos ni enlaces.
 
 1. Pulsa **Aceptar**.
 2. Compara el total de la modalidad **A · Intermediación** y de la **B · Trading** (ver [1.4](#14-modalidades-comerciales-a-y-b)) y elige una.
-3. Pulsa **Aceptar y crear orden**. Se crea la orden y la modalidad queda bloqueada.
+3. Si JCB definió las tasas, abre **Impuestos estimados** para ver los de cada país. Se pagan aparte y el monto final lo determina la aduana.
+4. Pulsa **Aceptar y crear orden**. Se crea la orden y la modalidad queda bloqueada.
 
 ![Aceptar con modalidad A o B](../capturas/e3/11-aceptar-modalidades.jpg)
 
@@ -1094,6 +1123,10 @@ Muestra tu plan actual y los demás, con precio y beneficios (cotizaciones al me
 1. Pulsa **Solicitar cambio a** en el plan que quieres.
 2. Paga por transferencia según las indicaciones de JCB.
 3. JCB confirma el pago y aplica el plan. Mientras tanto verás el aviso de la solicitud pendiente y no puedes pedir otra.
+
+**Que pague otra persona:** elige el plan y los meses, genera el enlace y envíalo a quien hará la transferencia. Verá el monto y subirá el voucher sin ingresar a tu cuenta. Sirve una sola vez y vence a los 7 días.
+
+![Página de pago, sin ingresar a la plataforma](../capturas/pendientes-reunion/09-pagar-sin-sesion.jpg)
 
 ![Solicitud del plan Business](../capturas/e1/07-mi-membresia-solicitud.jpg)
 

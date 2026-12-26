@@ -43,7 +43,7 @@ Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para cr
 ## 3. Límites
 - **Los términos y las cartas son textos preliminares: JCB debe validarlos con su asesor legal.** Si JCB ya tiene su archivo de términos, reemplaza a este.
 - El Administrador puede hacer solo todos los pasos de un pago. Queda señalado en la bitácora.
-- El pago del saldo lo registra una sola persona; todavía no tiene doble control.
+- El doble control del saldo se agregó después: `CAMBIOS_PENDIENTES_REUNION.md`.
 - El chat también retiene números largos legítimos, como un RUC o un lote de 8 cifras o más. JCB los libera en «Chat · revisión».
 - La app 1.0.1 ya no puede crear cuentas: hay que instalar la 1.0.2 desde el mismo enlace.
 - El comprador registrado antes no tiene datos personales separados; se muestran solo si existen.

@@ -18,10 +18,10 @@ class ExpedienteService
     public function __construct(
         private readonly RiesgoService $riesgo,
         private readonly MediaService $media,
-        private readonly ConfiguracionService $config,
         private readonly OrdenService $ordenes,
         private readonly CalificacionService $calificaciones,
         private readonly CasoService $casos,
+        private readonly TributoService $tributos,
     ) {}
 
     /** Fila de la lista de órdenes, según quién la ve. */
@@ -30,8 +30,8 @@ class ExpedienteService
         $img = $o->producto->imagenes->first();
 
         return [
-            'id' => $o->id, 'codigo' => $o->codigo, 'fecha' => $o->created_at, 'comprador' => $o->comprador->razon_social,
-            'fabricante' => $o->fabricante->razon_social, 'producto' => $o->producto->nombre, 'imagen' => $img ? $this->media->urlImagen($img) : null,
+            'id' => $o->id, 'codigo' => $o->codigo, 'fecha' => $o->created_at, 'comprador' => $o->comprador->razon_social, 'comprador_id' => $o->comprador_id,
+            'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'imagen' => $img ? $this->media->urlImagen($img) : null,
             'cantidad' => $o->cantidad, 'total' => $this->totalPara($o, $parte), 'modalidad' => $o->modalidad,
             'hito' => $o->hito_actual, 'etapa' => $o->etapa(), 'entrega_prometida' => $this->riesgo->entregaPrometida($o),
             'riesgo' => $this->riesgo->de($o), 'casos_en_curso' => $o->casos->filter->enCurso()->count(), 'cancelada' => $o->estaCancelada(),
@@ -53,10 +53,10 @@ class ExpedienteService
 
         return [
             'id' => $o->id, 'codigo' => $o->codigo, 'fecha' => $o->created_at, 'parte' => $parte,
-            'cotizacion' => $o->cotizacion->codigo, 'cotizacion_id' => $o->cotizacion_id, 'producto' => ['nombre' => $o->producto->nombre, 'categoria' => $o->producto->categoria?->nombre,
+            'cotizacion' => $o->cotizacion->codigo, 'cotizacion_id' => $o->cotizacion_id, 'producto' => ['id' => $o->producto_id, 'nombre' => $o->producto->nombre, 'categoria' => $o->producto->categoria?->nombre,
                 'tallas' => $o->producto->tallas, 'imagen' => ($i = $o->producto->imagenes->first()) ? $this->media->urlImagen($i) : null],
-            'comprador' => ['razon_social' => $o->comprador->razon_social, 'ciudad' => $o->comprador->ciudad, 'plan' => $o->comprador->plan->nombre],
-            'fabricante' => ['razon_social' => $o->fabricante->razon_social, 'rubro' => $o->fabricante->rubro, 'calificacion' => $this->calificaciones->de($o->fabricante_id)],
+            'comprador' => ['id' => $o->comprador_id, 'razon_social' => $o->comprador->razon_social, 'ciudad' => $o->comprador->ciudad, 'plan' => $o->comprador->plan->nombre],
+            'fabricante' => ['id' => $o->fabricante_id, 'razon_social' => $o->fabricante->razon_social, 'rubro' => $o->fabricante->rubro, 'calificacion' => $this->calificaciones->de($o->fabricante_id)],
             'cantidad' => $o->cantidad, 'incoterm' => $o->incoterm, 'condicion_pago' => $o->condicion_pago, 'plazo_dias' => $o->plazo_dias,
             'modalidad' => ['clave' => $o->modalidad, 'nombre' => Orden::MODALIDADES[$o->modalidad],
                 'porcentaje' => $esJcb || ($parte === 'comprador' && $o->modalidad === 'A') ? (float) $o->porcentaje_jcb : null,
@@ -83,7 +83,9 @@ class ExpedienteService
             'recepcion' => $o->recepcion?->only('fecha', 'bultos', 'peso_kg', 'estado', 'observaciones'),
             'calificacion' => $o->calificacion?->only('estrellas', 'comentario'),
             'terminos' => ['textos' => $o->textosTerminos(), 'horas_incidencia' => $o->horasIncidencia(), 'aceptaciones' => collect(['comprador', 'fabricante'])->mapWithKeys(fn ($p) => [$p => ($t = $o->terminos->firstWhere('parte', $p)) ? ['fecha' => $t->aceptado_at, 'ip' => $esJcb ? $t->ip : null] : null])],
-            'pagos' => $parte === 'fabricante' ? null : $this->pagos($o),
+            'pagos' => $parte === 'fabricante' ? null : $this->pagos($o, $esJcb),
+            // D-36: estimado de impuestos con las tasas de JCB. El fabricante no lo ve.
+            'impuestos' => $parte === 'fabricante' ? null : $this->tributos->deOrden($o),
             'costeo' => $esJcb ? $this->costeo($o) : null,
             'documentos' => $this->documentos($o, $parte),
             'auditoria' => $esJcb ? $this->auditoria($o) : null,
@@ -114,7 +116,7 @@ class ExpedienteService
     }
 
     /** Cronograma de pagos del comprador: anticipo según la condición de pago y saldo contra despacho. */
-    private function pagos(Orden $o): array
+    private function pagos(Orden $o, bool $interno): array
     {
         $pct = $o->porcentajeAnticipo();
         $an = $this->anticipoDe($o);
@@ -126,13 +128,16 @@ class ExpedienteService
             $pagado = $o->saldo_pagado_at || ($o->anticipoRecibido() && $o->montoSaldo() <= 0);
             $filas[] = ['concepto' => 'Saldo contra despacho', 'vence' => $o->hitos->firstWhere('numero', 4)?->fecha_plan?->toDateString(),
                 'monto' => $o->montoSaldo(),
-                'estado' => $pagado ? Orden::SALDO_PAGADO : ($o->hito_actual >= 4 ? Orden::SALDO_POR_COBRAR : Orden::SALDO_PROGRAMADO), 'detalle' => $o->saldo_referencia];
+                'estado' => $pagado ? Orden::SALDO_PAGADO : ($o->saldoPorConfirmar() ? Orden::SALDO_POR_CONFIRMAR : ($o->hito_actual >= 4 ? Orden::SALDO_POR_COBRAR : Orden::SALDO_PROGRAMADO)), 'detalle' => $o->saldo_referencia];
         }
         $cubierto = $an?->recibido() ? (float) $an->monto : 0;
 
         $neto = round((float) $o->total_comprador - $cubierto - ($o->saldo_pagado_at ? $o->montoSaldo() : 0), 2);
 
-        return ['filas' => $filas, 'cubierto' => $cubierto, 'pendiente' => max(0, $neto), 'a_favor' => max(0, -$neto), 'saldo' => $o->montoSaldo()];
+        return ['filas' => $filas, 'cubierto' => $cubierto, 'pendiente' => max(0, $neto), 'a_favor' => max(0, -$neto), 'saldo' => $o->montoSaldo(),
+            // D-34: lo que otra persona de JCB debe confirmar; el comprador solo ve el estado.
+            'por_confirmar' => $interno && $o->saldoPorConfirmar() ? ['monto' => (float) $o->saldo_monto, 'referencia' => $o->saldo_referencia,
+                'fecha' => $o->saldo_registrado_at, 'registrado_por' => $o->saldoRegistradoPor?->name] : null];
     }
 
     /**
@@ -141,9 +146,7 @@ class ExpedienteService
      */
     public function costeo(Orden $o): array
     {
-        $kg = round($o->cantidad * (float) $this->config->valor('costeo_kg_prenda', 0.28), 2);
-        $flete = round($kg * (float) $this->config->valor('costeo_flete_kg', 4.2), 2);
-        $seguro = round((float) $o->total_comprador * (float) $this->config->valor('costeo_seguro_pct', 0.5) / 100, 2);
+        ['kg' => $kg, 'flete' => $flete, 'seguro' => $seguro] = $this->tributos->logistica($o->cantidad, (float) $o->total_comprador);
         $incluye = in_array($o->incoterm, [null, 'CIF La Guaira'], true);
         $puesto = round((float) $o->total_comprador + ($incluye ? $flete + $seguro : 0), 2);
 
@@ -240,7 +243,8 @@ class ExpedienteService
             'casos' => $this->casos->tiposDisponibles($o, $user),
             'registrar_anticipo' => $parte === 'comprador' && ! $cancelada && $o->anticipo === null && $o->hito_actual === 0
                 && ! Anticipo::where('orden_sugerida_id', $o->id)->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])->exists(),
-            'registrar_saldo' => $parte === null && $user->puede('advance', 'editar') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && ! $cancelada && $o->montoSaldo() > 0,
+            'registrar_saldo' => $parte === null && $o->hito_actual >= 4 && ! $o->saldo_registrado_at && ! $cancelada && $o->montoSaldo() > 0 && $o->motivoNoPuedeSaldo('registrar', $user) === null,
+            'confirmar_saldo' => $parte === null && $o->saldoPorConfirmar() && $o->motivoNoPuedeSaldo('confirmar', $user) === null,
             'calificar' => $parte === 'comprador' && $o->hito_actual === 6 && $o->calificacion === null,
             'chat' => $parte !== null,
         ];

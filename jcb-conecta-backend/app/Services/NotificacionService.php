@@ -47,9 +47,11 @@ class NotificacionService
      * Envía un aviso a uno o varios usuarios, según sus preferencias.
      * Los eventos sin preferencia configurable (null) siempre se muestran en la app.
      *
+     * $enlaceCorreo: otra dirección solo para el correo (por ejemplo, el enlace de pago de la membresía, D-37).
+     *
      * @param  User|iterable<User>  $usuarios
      */
-    public function enviar(User|iterable $usuarios, ?string $evento, string $texto, ?string $enlace = null): void
+    public function enviar(User|iterable $usuarios, ?string $evento, string $texto, ?string $enlace = null, ?string $enlaceCorreo = null): void
     {
         $usuarios = $usuarios instanceof User ? [$usuarios] : $usuarios;
         foreach ($usuarios as $user) {
@@ -60,7 +62,7 @@ class NotificacionService
                 $this->push->enviar($user, $texto, $enlace, $n->id);
             }
             if ($evento && ($pref?->correo ?? true)) {
-                $user->notify(new AvisoCorreo($texto, $enlace));
+                $user->notify(new AvisoCorreo($texto, $enlaceCorreo ?? $enlace));
             }
             // F2-6 (D-19, D-20): por WhatsApp solo si el usuario lo eligió para este evento (apagado por defecto).
             if ($evento && ($pref?->whatsapp ?? false)) {

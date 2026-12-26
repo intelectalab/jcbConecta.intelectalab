@@ -35,7 +35,8 @@ export default {
     proposito: 'Muestra los productos de fabricantes de Gamarra verificados por JCB. Puedes filtrarlos, ver su ficha, guardarlos en favoritos y pedir una cotización.',
     tareas: [
       { titulo: 'Pedir una cotización', pasos: ['Pulsa un producto para abrir su ficha.', 'Escribe la cantidad y, si quieres, las indicaciones.', 'Marca «Quiero una muestra antes de producir» si la necesitas.', 'Pulsa «Solicitar cotización».'] },
-      { titulo: 'Cotizar por tallas y colores', pasos: ['Abre la ficha del producto.', 'Pulsa «Cotización por tallas y colores».', 'Escribe las cantidades por color y talla.', 'Elige el Incoterm, la fecha requerida y las especificaciones.', 'Pulsa «Enviar solicitud».'] },
+      { titulo: 'Juntar varios productos', pasos: ['En cada ficha, escribe la cantidad y pulsa «Agregar al carrito».', 'Abre «Mi carrito».', 'Revisa los productos y pulsa «Pedir cotizaciones».'] },
+      { titulo: 'Cotizar por tallas y colores', pasos: ['Abre la ficha del producto.', 'Pulsa «Elegir tallas y colores».', 'Escribe las cantidades por color y talla.', 'Elige el Incoterm, la fecha requerida y las especificaciones.', 'Pulsa «Enviar solicitud».'] },
       { titulo: 'Filtrar productos', pasos: ['Escribe en «Buscar producto o fabricante».', 'Elige la categoría, el fabricante o el precio máximo, y el orden.', 'Pulsa una tarjeta (por ejemplo, «Tus favoritos» o «Con video») para ver solo esos productos; púlsala de nuevo para quitar el filtro.', 'Pulsa «Limpiar filtros» para volver a ver todo.'] },
       { titulo: 'Guardar un favorito', pasos: ['Toca el corazón en la tarjeta del producto.', 'O pulsa «Guardar» dentro de la ficha.'] },
     ],
@@ -88,6 +89,22 @@ export default {
     ],
   },
 
+  carrito: {
+    proposito: 'Reúne los productos que te interesan para pedir todas sus cotizaciones de una vez. No es una compra: cada fabricante te responde con su precio y plazo.',
+    tareas: [
+      { titulo: 'Agregar un producto', pasos: ['Abre el producto en el catálogo.', 'Escribe la cantidad o pulsa «Elegir tallas y colores».', 'Pulsa «Agregar al carrito».'] },
+      { titulo: 'Pedir las cotizaciones', pasos: ['Revisa cantidades e indicaciones de cada producto.', 'Quita la marca a los que quieras dejar para después.', 'Elige la entrega y la fecha en que los necesitas.', 'Pulsa «Pedir cotizaciones». Se crea una por producto en «Mis cotizaciones».'] },
+      { titulo: 'Quitar un producto', pasos: ['Pulsa «Quitar» en el producto.'] },
+    ],
+    preguntas: [
+      { pregunta: '¿El carrito me compromete a comprar?', respuesta: 'No. Solo envía solicitudes de cotización. La orden se crea cuando aceptas la oferta de un fabricante.' },
+      { pregunta: '¿Qué es el estimado?', respuesta: 'Es la cantidad por el precio de catálogo según el volumen, sin impuestos ni envío. El fabricante confirma el precio definitivo.' },
+      { pregunta: '¿Cuántas cotizaciones gasta?', respuesta: 'Una por producto, dentro del límite mensual de tu plan. Agregar productos al carrito no gasta ninguna.' },
+      { pregunta: '¿Por qué un producto dice «Por revisar»?', respuesta: 'Cambió en el catálogo desde que lo agregaste: ya no está disponible o subió su pedido mínimo. Corrige la cantidad o quítalo.' },
+      { pregunta: '¿Lo ven otros usuarios de mi empresa?', respuesta: 'Sí. El carrito es de la empresa y lo comparten todos sus usuarios.' },
+    ],
+  },
+
   mis_cotizaciones: {
     proposito: 'Aquí sigues las cotizaciones que solicitaste: ves las ofertas de los fabricantes, contraofertas, y aceptas o rechazas.',
     tareas: [
@@ -99,6 +116,7 @@ export default {
     ],
     preguntas: [
       { pregunta: '¿Qué diferencia hay entre la modalidad A y B?', respuesta: 'En A, JCB intermedia y cobra una comisión. En B, JCB compra al fabricante y te revende. Ves el total a pagar de cada una antes de elegir.' },
+      { pregunta: '¿Qué son los «Impuestos estimados»?', respuesta: 'Un cálculo referencial de los impuestos de Perú y Venezuela con las tasas que registró JCB. No forman parte de lo que pagas a JCB y el monto final lo determina la aduana. Si no aparecen, JCB aún no definió las tasas.' },
       { pregunta: '¿Puedo cambiar la modalidad después?', respuesta: 'No. Al aceptar la cotización la modalidad queda bloqueada.' },
       { pregunta: '¿Por qué no puedo pulsar «Aceptar»?', respuesta: 'La oferta venció o tienes una contraoferta pendiente. Si venció, solicita una nueva cotización; si hay contraoferta, espera la respuesta del fabricante.' },
       { pregunta: '¿Cuántas contraofertas puedo enviar?', respuesta: 'Una por cotización, mientras esté respondida y vigente. Si el fabricante la acepta, el precio cambia; si no, se mantiene el suyo.' },
@@ -403,10 +421,12 @@ export default {
       tareas: [
         { titulo: 'Pagar un plan', pasos: ['Pulsa «Pagar el plan» en el plan que quieres.', 'Elige los meses y la moneda. Si tienes un cupón, escríbelo y pulsa «Aplicar».', 'Transfiere el total a la cuenta de JCB.', 'Escribe la referencia, la fecha y sube el voucher.', 'Pulsa «Registrar pago». JCB lo verifica y activa tu plan.'] },
         { titulo: 'Renovar tu plan', pasos: ['Pulsa «Renovar» en tu plan actual.', 'Los meses que pagas se suman desde la fecha en que vence.'] },
+        { titulo: 'Que pague otra persona', pasos: ['Pulsa «Que pague otra persona» en el plan.', 'Elige los meses y pulsa «Generar enlace».', 'Copia el enlace y envíaselo. Podrá pagar y subir el voucher sin ingresar a la plataforma.'] },
         { titulo: 'Anular un pago por verificar', pasos: ['En «Mis pagos de membresía», pulsa «Anular» en el pago.', 'Confirma. Si usaste un cupón, queda libre.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué cambia entre los planes?', respuesta: 'Principalmente el número de cotizaciones al mes y el nivel de recomendaciones. Todos incluyen chat protegido y TRADE PROTECT.' },
+        { pregunta: '¿Es seguro el enlace de pago?', respuesta: 'Solo muestra el nombre de tu empresa, el plan y el monto. Sirve para un pago, vence a los pocos días y, si generas otro, el anterior deja de funcionar.' },
         { pregunta: '¿Cuándo se activa el plan?', respuesta: 'Cuando JCB verifica tu pago. Mientras tanto verás un aviso con el pago por verificar. Te avisamos cuando se aprueba.' },
         { pregunta: '¿Qué pasa cuando vence?', respuesta: 'Te avisamos 7 días y 1 día antes. Si no renuevas, vuelves al plan gratis sin perder tus datos.' },
         { pregunta: '¿Puedo pagar en soles?', respuesta: 'Sí, cuando JCB tiene registrado el tipo de cambio. El monto en soles se calcula con ese valor y queda guardado en tu pago.' },
@@ -418,10 +438,12 @@ export default {
       tareas: [
         { titulo: 'Pagar un plan', pasos: ['Pulsa «Pagar el plan» en el plan que quieres.', 'Elige los meses y la moneda. Si tienes un cupón, escríbelo y pulsa «Aplicar».', 'Transfiere el total a la cuenta de JCB.', 'Escribe la referencia, la fecha y sube el voucher.', 'Pulsa «Registrar pago». JCB lo verifica y activa tu plan.'] },
         { titulo: 'Renovar tu plan', pasos: ['Pulsa «Renovar» en tu plan actual.', 'Los meses que pagas se suman desde la fecha en que vence.'] },
+        { titulo: 'Que pague otra persona', pasos: ['Pulsa «Que pague otra persona» en el plan.', 'Elige los meses y pulsa «Generar enlace».', 'Copia el enlace y envíaselo. Podrá pagar y subir el voucher sin ingresar a la plataforma.'] },
         { titulo: 'Anular un pago por verificar', pasos: ['En «Mis pagos de membresía», pulsa «Anular» en el pago.', 'Confirma. Si usaste un cupón, queda libre.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué gano con un plan superior?', respuesta: 'Puedes publicar más productos, subir videos más largos y tener un nivel de recomendación más alto en el catálogo.' },
+        { pregunta: '¿Es seguro el enlace de pago?', respuesta: 'Solo muestra el nombre de tu empresa, el plan y el monto. Sirve para un pago, vence a los pocos días y, si generas otro, el anterior deja de funcionar.' },
         { pregunta: '¿Cuándo se activa el plan?', respuesta: 'Cuando JCB verifica tu pago. Mientras tanto verás un aviso con el pago por verificar. Te avisamos cuando se aprueba.' },
         { pregunta: '¿Qué pasa cuando vence?', respuesta: 'Te avisamos 7 días y 1 día antes. Si no renuevas, vuelves al plan gratis sin perder tus datos.' },
         { pregunta: '¿Puedo pagar en soles?', respuesta: 'Sí, cuando JCB tiene registrado el tipo de cambio. El monto en soles se calcula con ese valor y queda guardado en tu pago.' },

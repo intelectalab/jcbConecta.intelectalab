@@ -339,6 +339,15 @@ export default {
         ],
       },
       {
+        titulo: 'Confirmar el pago de un saldo',
+        pasos: [
+          'Finanzas registra el pago en la orden, en la pestaña «Pagos».',
+          'Aparece aquí, en «Saldos por confirmar».',
+          'Otra persona, con nivel «Aprobar», lo busca en el banco y pulsa «Confirmar».',
+          'Si no coincide, pulsa «Devolver» y escribe el motivo: Finanzas lo registra de nuevo.',
+        ],
+      },
+      {
         titulo: 'Pedir que corrijan un pago',
         pasos: [
           'Pulsa «Pedir corrección» en un anticipo pendiente o en verificación.',
@@ -373,6 +382,10 @@ export default {
       },
     ],
     preguntas: [
+      {
+        pregunta: '¿Por qué no sale la mercadería si el saldo ya está registrado?',
+        respuesta: 'Porque falta confirmarlo. Hasta que otra persona lo confirme, la orden no se despacha ni se entrega.',
+      },
       {
         pregunta: '¿Qué pasa al vincular un anticipo?',
         respuesta: 'El anticipo pasa a «Comprometido» y la orden registra el hito «Anticipo confirmado». Se avisa al fabricante; la producción empieza cuando ambas partes aceptan los términos.',

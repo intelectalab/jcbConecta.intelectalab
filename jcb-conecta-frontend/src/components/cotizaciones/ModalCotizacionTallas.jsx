@@ -7,7 +7,7 @@ import Modal from '../common/Modal'
 const TALLAS_BASE = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 
 /** Solicitud de cotización detallada: cantidades por color y talla, entrega, fecha requerida, muestra y especificaciones. */
-export default function ModalCotizacionTallas({ ficha, incoterms, alCerrar, alEnviar }) {
+export default function ModalCotizacionTallas({ ficha, incoterms, alCerrar, alEnviar, alCarrito }) {
   const colores = ficha.variantes?.colores?.length ? ficha.variantes.colores : ['Negro', 'Blanco', 'Azul']
   const tallas = ficha.variantes?.tallas?.length ? ficha.variantes.tallas : TALLAS_BASE
   const [grilla, setGrilla] = useState({})
@@ -20,10 +20,27 @@ export default function ModalCotizacionTallas({ ficha, incoterms, alCerrar, alEn
   const totalFila = (c) => tallas.reduce((s, t) => s + valor(c, t), 0)
   const total = colores.reduce((s, c) => s + totalFila(c), 0)
 
-  const enviar = async () => {
-    if (total < ficha.pedido_minimo) { setMensaje(`El pedido mínimo es ${ficha.pedido_minimo} unidades (tienes ${total}).`); return }
+  const cumpleMinimo = () => {
+    if (total >= ficha.pedido_minimo) return true
+    setMensaje(`El pedido mínimo es ${ficha.pedido_minimo} unidades (tienes ${total}).`)
+    return false
+  }
+  const armarVariantes = () => colores.flatMap((c) => tallas.map((t) => ({ color: c, talla: t, cantidad: valor(c, t) }))).filter((v) => v.cantidad > 0)
+
+  // En el carrito, el Incoterm y la fecha se eligen una sola vez al enviarlo; las especificaciones quedan como indicaciones del producto.
+  const guardar = async () => {
+    if (!cumpleMinimo()) return
     setEnviando(true); setErrores({}); setMensaje(null)
-    const variantes = colores.flatMap((c) => tallas.map((t) => ({ color: c, talla: t, cantidad: valor(c, t) }))).filter((v) => v.cantidad > 0)
+    const r = await alCarrito({ producto_id: ficha.id, variantes: armarVariantes(), solicita_muestra: d.solicita_muestra, indicaciones: d.especificaciones || null })
+    setEnviando(false)
+    if (r.ok) alCerrar()
+    else { setErrores({ ...r.errores, especificaciones: r.errores.indicaciones }); setMensaje(r.mensaje) }
+  }
+
+  const enviar = async () => {
+    if (!cumpleMinimo()) return
+    setEnviando(true); setErrores({}); setMensaje(null)
+    const variantes = armarVariantes()
     try {
       await alEnviar({ producto_id: ficha.id, variantes, ...d, fecha_requerida: d.fecha_requerida || null, especificaciones: d.especificaciones || null })
       alCerrar()
@@ -32,7 +49,7 @@ export default function ModalCotizacionTallas({ ficha, incoterms, alCerrar, alEn
 
   return (
     <Modal abierto titulo="Solicitud de cotización detallada" alCerrar={alCerrar} ancho="max-w-3xl"
-      pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton cargando={enviando} onClick={enviar}>Enviar solicitud</Boton></>}>
+      pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton>{alCarrito && <Boton variante="secundario" disabled={enviando} onClick={guardar}>Agregar al carrito</Boton>}<Boton cargando={enviando} onClick={enviar}>Enviar solicitud</Boton></>}>
       <p className="mb-3 text-sm text-texto-suave">{ficha.nombre} · {ficha.fabricante.razon_social} · pedido mínimo {ficha.pedido_minimo} u.</p>
       <h3 className="mb-2 text-sm font-semibold">Cantidades por color y talla</h3>
       <div className="overflow-x-auto">

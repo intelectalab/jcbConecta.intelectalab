@@ -233,7 +233,7 @@ class ExportacionService
                 };
 
                 return [
-                    'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'cantidad' => $o->cantidad, 'etapa' => $o->etapa(),
+                    'id' => $o->id, 'codigo' => $o->codigo, 'producto' => $o->producto->nombre, 'producto_id' => $o->producto_id, 'cantidad' => $o->cantidad, 'etapa' => $o->etapa(),
                     'bultos' => $e?->bultos, 'estado' => $estado, 'envio_propio' => $propio,
                     'consolidado' => $c ? [
                         'codigo' => $c->codigo, 'via' => $c->via, 'destino' => $c->destino, 'estado' => $c->estado, 'tramo_actual' => $c->tramo_actual,

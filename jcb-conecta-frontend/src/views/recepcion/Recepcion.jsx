@@ -17,6 +17,7 @@ import useFiltrosLista from '../../hooks/useFiltrosLista'
 import useRecepcion from '../../hooks/useRecepcion'
 import { fecha, monto } from '../../utils/formato'
 import { RECEPCION } from '../../utils/estados'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
@@ -44,9 +45,9 @@ export default function Recepcion() {
   const tarjeta = (clave) => ({ valor: r.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <b className="whitespace-nowrap">{o.codigo}</b> },
-    { clave: 'empresas', titulo: 'Fabricante / comprador', render: (o) => <>{o.fabricante}<div className="text-xs text-texto-suave">{o.comprador}</div></> },
-    { clave: 'producto', titulo: 'Producto', render: (o) => <>{o.producto}<div className="text-xs text-texto-suave">{o.cantidad.toLocaleString('es-PE')} u.</div></> },
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden> },
+    { clave: 'empresas', titulo: 'Fabricante / comprador', render: (o) => <><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa><div className="text-xs text-texto-suave"><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div></> },
+    { clave: 'producto', titulo: 'Producto', render: (o) => <><NombreProducto id={o.producto_id}>{o.producto}</NombreProducto><div className="text-xs text-texto-suave">{o.cantidad.toLocaleString('es-PE')} u.</div></> },
     { clave: 'avance', titulo: 'Avance', render: (o) => <BarraAvance hito={o.hito} ancho="w-24" /> },
     { clave: 'logistica', titulo: 'Estado logístico', render: (o) => <>{o.logistica}{o.despacho && <div className="text-xs text-texto-suave">Despachado {fecha(o.despacho)}</div>}</> },
     { clave: 'recepcion', titulo: 'Recepción e inspección', render: (o) => (o.recepcion ? <CeldaInspeccion recepcion={o.recepcion} inspeccion={o.inspeccion} /> : '—') },

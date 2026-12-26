@@ -15,6 +15,7 @@ import { useEnvios } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
 import { ENVIO } from '../../utils/estados'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
+import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 /* Estado del envío: igual a las constantes de Envio (backend). */
@@ -44,7 +45,7 @@ export default function EmbalajeEnvio() {
   const tarjeta = (clave) => ({ valor: lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b><div className="text-xs text-texto-suave">{o.comprador}</div>
+    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave"><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div>
       {o.consolidado && <div className="text-xs text-texto-suave">Consolidado {o.consolidado}</div>}</> },
     { clave: 'etapa', titulo: 'Etapa', render: (o) => <span className="text-xs">{o.etapa}</span> },
     { clave: 'destino', titulo: 'Destino', render: (o) => o.envio?.destino || '—' },

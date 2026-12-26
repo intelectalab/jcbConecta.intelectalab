@@ -12,6 +12,7 @@ import '../../rutas.dart';
 import '../../widgets/comercial.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/filtros.dart';
+import '../../widgets/impuestos.dart';
 import '../../widgets/marco.dart';
 import 'formularios.dart';
 
@@ -589,6 +590,14 @@ class _Pagos extends ConsumerWidget {
           'Total de la orden ${monto(o.totalComprador)} · cubierto por anticipo ${monto(o.cubierto)} · pendiente ${monto(o.pendiente)}. Un anticipo se aplica a una sola orden.',
           style: t.bodySmall?.copyWith(color: Colores.textoSuave),
         ),
+        if (o.impuestos case final imp?)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            shape: const Border(),
+            title: Text('Impuestos estimados: ${monto(imp.total)}', style: t.titleSmall),
+            children: [DetalleImpuestos(imp)],
+          ),
       ],
     );
   }

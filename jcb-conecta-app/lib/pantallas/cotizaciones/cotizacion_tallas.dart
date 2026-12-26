@@ -7,6 +7,7 @@ import '../../core/errores.dart';
 import '../../core/formato.dart';
 import '../../core/tema.dart';
 import '../../datos/comercial.dart';
+import '../../estado/carrito.dart';
 import '../../estado/comercial.dart';
 import '../../widgets/filtros.dart';
 
@@ -50,7 +51,8 @@ class _Estado extends ConsumerState<PantallaCotizacionTallas> {
     super.dispose();
   }
 
-  Future<void> _enviar() async {
+  /// Envía la cotización o, con [alCarrito], la guarda en el carrito (V7) para mandarla junto con otras.
+  Future<void> _enviar({bool alCarrito = false}) async {
     if (_total < widget.f.pedidoMinimo) {
       setState(() => _mensaje = 'El pedido mínimo es ${entero(widget.f.pedidoMinimo)} unidades (tienes ${entero(_total)}).');
       return;
@@ -61,20 +63,27 @@ class _Estado extends ConsumerState<PantallaCotizacionTallas> {
       _mensaje = null;
     });
     try {
+      final especificaciones = _especificaciones.text.trim().isEmpty ? null : _especificaciones.text.trim();
+      final variantes = [
+        for (final c in _colores)
+          for (final t in _tallas)
+            if (_valor(c, t) > 0) {'color': c, 'talla': t, 'cantidad': _valor(c, t)},
+      ];
+      if (alCarrito) {
+        final mensaje = await ref.read(accionesCarritoProvider).agregar({'producto_id': widget.f.id, 'variantes': variantes, 'indicaciones': especificaciones, 'solicita_muestra': _muestra});
+        if (mounted) Navigator.of(context).pop((mensaje: mensaje, alCarrito: true));
+        return;
+      }
       final mensaje = await ref.read(comercialProvider).solicitarCotizacion({
         'producto_id': widget.f.id,
-        'variantes': [
-          for (final c in _colores)
-            for (final t in _tallas)
-              if (_valor(c, t) > 0) {'color': c, 'talla': t, 'cantidad': _valor(c, t)},
-        ],
+        'variantes': variantes,
         'incoterm': _incoterm,
         'fecha_requerida': _fechaRequerida == null ? null : DateFormat('yyyy-MM-dd').format(_fechaRequerida!),
         'solicita_muestra': _muestra,
-        'especificaciones': _especificaciones.text.trim().isEmpty ? null : _especificaciones.text.trim(),
+        'especificaciones': especificaciones,
       });
       // La ficha avisa y lleva a Mis cotizaciones: este formulario solo se cierra.
-      if (mounted) Navigator.of(context).pop(mensaje);
+      if (mounted) Navigator.of(context).pop((mensaje: mensaje, alCarrito: false));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -193,6 +202,15 @@ class _Estado extends ConsumerState<PantallaCotizacionTallas> {
             label: const Text('Enviar solicitud'),
             onPressed: _enviando ? null : _enviar,
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.add_shopping_cart_outlined),
+            label: const Text('Agregar al carrito'),
+            onPressed: _enviando ? null : () => _enviar(alCarrito: true),
+          ),
+          const SizedBox(height: 4),
+          Text('En el carrito se guardan las cantidades, la muestra y las especificaciones; la entrega y la fecha se eligen al enviarlo.',
+              style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
         ],
       ),
     );

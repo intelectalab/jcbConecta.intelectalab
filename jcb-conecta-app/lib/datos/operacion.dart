@@ -1,3 +1,5 @@
+import 'impuestos.dart';
+
 // Modelos de la operación (APP-4): órdenes y su expediente, anticipos, estado de cuenta, pagos al fabricante,
 // casos, planificación, proveedores y clientes. Los nombres de campo son los del backend.
 
@@ -253,6 +255,7 @@ class Expediente {
     this.horasIncidencia = 0,
     this.aceptaciones = const {},
     this.pagos = const [],
+    this.impuestos,
     this.cubierto = 0,
     this.pendiente = 0,
     this.documentos = const [],
@@ -326,6 +329,7 @@ class Expediente {
       horasIncidencia: _int(terminos['horas_incidencia']),
       aceptaciones: _mapa(terminos['aceptaciones']).map((k, v) => MapEntry(k, v is Map ? _texto(v['fecha']) : null)),
       pagos: _lista(pagos['filas']).map(PagoProgramado.desdeJson).toList(),
+      impuestos: EstimadoImpuestos.desdeJson(j['impuestos']),
       cubierto: _real(pagos['cubierto']),
       pendiente: _real(pagos['pendiente']),
       documentos: _lista(j['documentos']).map(DocumentoOrden.desdeJson).toList(),
@@ -384,6 +388,7 @@ class Expediente {
   final int horasIncidencia;
   final Map<String, String?> aceptaciones; // parte → fecha de aceptación
   final List<PagoProgramado> pagos;
+  final EstimadoImpuestos? impuestos; // informativo (V9); el fabricante no lo recibe
   final double cubierto;
   final double pendiente;
   final List<DocumentoOrden> documentos;

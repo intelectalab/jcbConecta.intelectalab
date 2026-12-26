@@ -5,6 +5,7 @@ import { Calificacion } from '../../common/Estrellas'
 import Estrellas from '../../common/Estrellas'
 import Insignia from '../../common/Insignia'
 import Tarjeta from '../../common/Tarjeta'
+import { NombreCotizacion, NombreEmpresa, NombreProducto } from '../../vida/Enlaces'
 import { BarraAvance, InsigniaRiesgo } from '../Avance'
 import { Link } from 'react-router-dom'
 import { useRutaCasos } from '../../../hooks/useCasos'
@@ -23,18 +24,18 @@ export default function Resumen({ o, alNuevoCaso, alCalificar }) {
             {o.producto.imagen ? <img src={o.producto.imagen} alt="" className="size-28 shrink-0 rounded-control object-cover" />
               : <span className="flex size-28 shrink-0 items-center justify-center rounded-control bg-superficie-alt"><ImageOff className="size-6 text-texto-suave" aria-hidden /></span>}
             <div className="text-sm">
-              <b className="text-base">{o.producto.nombre}</b>
+              <NombreProducto id={o.producto.id} className="text-base font-bold">{o.producto.nombre}</NombreProducto>
               <div className="text-xs text-texto-suave">{o.producto.categoria}{o.producto.tallas ? ` · tallas ${o.producto.tallas}` : ''}</div>
               <div className="mt-2">{o.cantidad.toLocaleString('es-PE')} unidades x {monto(o.montos.precio_unitario)}</div>
-              <div className="text-xs text-texto-suave">Cotización {o.cotizacion} · Incoterm {o.incoterm ?? 'por definir'}</div>
+              <div className="text-xs text-texto-suave">Cotización <NombreCotizacion id={o.cotizacion_id}>{o.cotizacion}</NombreCotizacion> · Incoterm {o.incoterm ?? 'por definir'}</div>
               <div className="text-xs text-texto-suave">{o.condicion_pago} · plazo {o.plazo_dias} días</div>
             </div>
           </div>
         </Tarjeta>
         <Tarjeta titulo="Partes">
           <div className="flex flex-col gap-3 text-sm">
-            <div><b>{o.comprador.razon_social}</b><div className="text-xs text-texto-suave">Comprador · {o.comprador.ciudad} · plan {o.comprador.plan}</div></div>
-            <div><b>{o.fabricante.razon_social}</b><div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">Fabricante · {o.fabricante.rubro}<Calificacion datos={o.fabricante.calificacion} compacta /></div></div>
+            <div><NombreEmpresa tipo="comprador" id={o.comprador.id} className="font-bold">{o.comprador.razon_social}</NombreEmpresa><div className="text-xs text-texto-suave">Comprador · {o.comprador.ciudad} · plan {o.comprador.plan}</div></div>
+            <div><NombreEmpresa tipo="fabricante" id={o.fabricante.id} className="font-bold">{o.fabricante.razon_social}</NombreEmpresa><div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">Fabricante · {o.fabricante.rubro}<Calificacion datos={o.fabricante.calificacion} compacta /></div></div>
             <p className="rounded-control bg-superficie-alt p-2 text-xs text-texto-suave">Los datos de contacto directo permanecen protegidos por JCB.</p>
           </div>
         </Tarjeta>

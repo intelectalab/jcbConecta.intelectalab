@@ -14,6 +14,7 @@ from PIL import Image
 
 DOCS = Path(__file__).resolve().parent.parent
 A, B, P = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8', DOCS / 'capturas/plantillas-documentos'
+N = DOCS / 'capturas/pendientes-reunion'
 AZUL, DORADO, GRIS = RGBColor(0x1B, 0x24, 0x30), RGBColor(0x91, 0x6F, 0x3B), RGBColor(0x5C, 0x65, 0x70)
 ANCHO = 17.0
 
@@ -163,10 +164,10 @@ p = c.paragraphs[0]; p.paragraph_format.space_before = p.paragraph_format.space_
 p.add_run().add_picture(str(DOCS.parent / 'jcb-conecta-frontend/src/assets/marca/logo-jcb.png'), width=Cm(4))
 p._p.find('.//' + qn('wp:docPr')).set('descr', 'Logo de JCB')
 d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
-p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento del 23/12/2026, preparado por IntelectaLab.')
+p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento actualizado el 25/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los once pedidos de la reunión, **siete se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com. Uno ya existía (V11) y los otros tres esperan decisiones o datos de JCB. Además se agregaron plantillas para los documentos que envían las empresas.')
+par('De los once pedidos de la reunión, **siete están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los otros tres (V7, V9 y V10) están hechos y **faltan publicar**. Además se agregaron plantillas para los documentos que envían las empresas.')
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
     ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
@@ -174,10 +175,10 @@ tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V4', 'Saber quién hizo qué en una orden', 'Historial visible para JCB, el comprador y el fabricante', 'Publicado'],
     ['V5', 'Entrar como un comprador o fabricante', '«Ver como otro usuario», solo de consulta', 'Publicado'],
     ['V6', 'Que el nombre del usuario haga algo', 'Menú con cuenta, soporte y cierre de sesión', 'Publicado'],
-    ['V7', 'Carrito de compras', 'Falta definir cómo termina en una cotización', '**Pendiente**'],
+    ['V7', 'Carrito de compras', 'Reúne productos y pide una cotización por cada uno', '**Hecho, por publicar**'],
     ['V8', 'Tarjetas e íconos con enlaces', 'Los indicadores abren su detalle; íconos con color', 'Publicado'],
-    ['V9', 'Impuestos de Perú y Venezuela', 'Faltan las reglas y tasas que aplicará JCB', '**Pendiente**'],
-    ['V10', 'Pago de la membresía fuera de la app', 'Faltan la pasarela de pago y el correo de envío', '**Pendiente**'],
+    ['V9', 'Impuestos de Perú y Venezuela', 'Estimado al aceptar y en la orden; JCB define las tasas', '**Hecho, por publicar**'],
+    ['V10', 'Pago de la membresía fuera de la app', 'Enlace para pagar sin ingresar y subir el voucher', '**Hecho, por publicar**'],
     ['V11', 'Autoayuda en cada pantalla', 'Botón «Ayuda», arriba a la derecha', 'Ya existía'],
     ['Extra', 'Plantillas para los documentos', 'Seis formatos para llenar, y qué debe tener cada documento', 'Publicado'],
 ], [1.2, 5.0, 8.3, 2.5])
@@ -238,6 +239,20 @@ par('El color del ícono indica su estado: **rojo**, atender ya; **ámbar**, pen
 fig(B / '02-centro-control.jpg', 'Centro de control con tarjetas que abren su detalle.', 15.5)
 fig(B / '03-cotizaciones-desde-embudo.jpg', 'Cotizaciones ya filtradas por «Aceptadas», abiertas desde el embudo.', 13)
 
+d.add_heading('V7. Carrito', 1)
+par('El comprador agrega productos desde la ficha y los envía juntos. **No es una compra:** cada producto se convierte en una cotización para su fabricante, que responde con precio y plazo. Se respetan el pedido mínimo y el límite de cotizaciones del plan. También está en la app 1.0.3.')
+fig(N / '01-carrito.jpg', 'Mi carrito, con la entrega y las indicaciones para todos los fabricantes.', 15.5)
+
+d.add_heading('V9. Impuestos de Perú y Venezuela', 1)
+par('Al aceptar una cotización y en la orden, el comprador ve un estimado de los impuestos de cada país. Es informativo: no cambia lo que paga a JCB, y el monto final lo determina la aduana.')
+vin('**JCB debe definir las tasas** con su contador y su agente de aduana, en «Configuración». Mientras no active ninguna, el comprador no ve nada.', '**El 10 % de las imágenes es solo un ejemplo.**')
+fig(N / '06-aceptar-con-impuestos.jpg', 'Impuestos estimados al aceptar. Tasas de ejemplo.', 13)
+
+d.add_heading('V10. Pago de la membresía fuera de la plataforma', 1)
+par('JCB o la propia empresa genera un enlace y lo envía a quien hará el pago. Esa persona ve el monto, transfiere y sube el voucher sin ingresar. JCB verifica el pago como siempre.')
+vin('**Seguridad:** el enlace sirve una sola vez y vence a los 7 días.', '**Límite:** se copia y se envía a mano, porque falta el correo de envío, y el pago es por transferencia. Para cobrar con tarjeta hace falta una pasarela.')
+fig(N / '09-pagar-sin-sesion.jpg', 'Página de pago, sin ingresar a la plataforma.', 13)
+
 d.add_heading('V11. Autoayuda en cada pantalla', 1)
 par('Ya estaba en la plataforma antes de la reunión. El botón «Ayuda», arriba a la derecha, explica para qué sirve la pantalla, los pasos de sus tareas y las preguntas frecuentes, y permite escribir a soporte. Se actualizó con los cambios de este documento.')
 
@@ -262,18 +277,17 @@ vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.a
     '**Quien tenga la 1.0.0 debe actualizarla:** esa versión no pide el teléfono y ya no puede crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 145 de 145 en el servidor de la aplicación y 72 de 72 en la app Android.',
+vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
-    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos.',
-    '**Sin comprobar:** estos cambios en un celular real, las pantallas de la app con sesión iniciada y el enlace de cada tarjeta de Reportes, uno por uno.')
+    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **V7, V9 y V10 solo se probaron en el equipo de desarrollo.**',
+    '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
 tabla(['Tema', 'Qué falta'], [
     ['Carta, declaración de cumplimiento y autorización de marca', 'Son textos preliminares: JCB debe validarlos con su asesor legal.'],
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
-    ['V7. Carrito', 'Definir cómo se convierte en una cotización.'],
-    ['V9. Impuestos', 'Definir las reglas y tasas de Perú y Venezuela.'],
-    ['V10. Pago de la membresía fuera de la app', 'Elegir la pasarela de pago y entregar los datos del correo de envío (SMTP).'],
+    ['V9. Impuestos', 'Definir las tasas de Perú y Venezuela con el contador y el agente de aduana, y activarlas en Configuración.'],
+    ['V10. Pago de la membresía fuera de la app', 'Los datos de la cuenta bancaria de JCB que verá quien paga y los del correo de envío (SMTP). Si se quiere cobrar con tarjeta, elegir la pasarela.'],
 ], [5.5, 11.5], junta=True)
 
 sal = DOCS / 'entregables/Cambios_JCB_Conecta_Reunion_22_12.docx'

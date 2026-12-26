@@ -25,6 +25,7 @@ export const PANTALLAS = {
   favoritos: lazy(() => import('./catalogo/Favoritos')),
   fabricantes_verificados: lazy(() => import('./catalogo/FabricantesVerificados')),
   cotizaciones: lazy(() => import('./cotizaciones/Cotizaciones')),
+  carrito: lazy(() => import('./carrito/Carrito')),
   mis_cotizaciones: lazy(() => import('./cotizaciones/MisCotizaciones')),
   solicitudes: lazy(() => import('./cotizaciones/Solicitudes')),
   muestras: lazy(() => import('./cotizaciones/Muestras')),

@@ -58,7 +58,7 @@ class TradingService
         $hechos = count(array_filter($pasos, fn ($p) => $p['hecho']));
 
         return [
-            'id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'fabricante' => $o->fabricante->razon_social,
+            'id' => $o->id, 'codigo' => $o->codigo, 'comprador' => $o->comprador->razon_social, 'comprador_id' => $o->comprador_id, 'fabricante' => $o->fabricante->razon_social, 'fabricante_id' => $o->fabricante_id,
             'etapa' => $o->etapa(), 'cancelada' => $o->estaCancelada(),
             'costo' => $costo, 'venta' => $venta, 'margen' => round($venta - $costo, 2),
             'margen_pct' => $venta > 0 ? round(($venta - $costo) / $venta * 100, 1) : 0.0,

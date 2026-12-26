@@ -28,6 +28,7 @@ export default function useAnticipos() {
     registrar: (datos) => ejecutar(() => api.registrarAnticipo(datos)),
     accion: (id, accion, ordenId) => ejecutar(() => api.accionAnticipo(id, accion, { orden_id: ordenId })),
     observar: (id, motivo) => ejecutar(() => api.accionAnticipo(id, 'observar', { motivo })),
+    resolverSaldo: (ordenId, accion, motivo) => ejecutar(() => api.resolverSaldo(ordenId, accion, motivo)),
     verComprobante: (a) => api.abrirComprobante(a.id, a.comprobante_nombre).catch((e) => toast.error(mensajeError(e))),
   }
 }

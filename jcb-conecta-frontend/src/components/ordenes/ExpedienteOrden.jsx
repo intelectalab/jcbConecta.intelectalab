@@ -20,8 +20,11 @@ import Pagos from './expediente/Pagos'
 import Produccion from './expediente/Produccion'
 import Resumen from './expediente/Resumen'
 import Terminos from './expediente/Terminos'
-import { ModalCalificar, ModalSaldo } from './ModalesOrden'
+import { ModalCalificar, ModalSaldo, ModalTexto } from './ModalesOrden'
 import Par from '../common/Par'
+import { NombreCotizacion, NombreEmpresa, NombreProducto } from '../vida/Enlaces'
+import HiloTurno from '../vida/HiloTurno'
+import { turnoOrden } from '../../utils/turnos'
 
 /** Expediente 360° de la orden. Las pestañas y acciones dependen de lo que la API permite a cada parte (P-34). */
 export default function ExpedienteOrden({ id, alVolver }) {
@@ -55,8 +58,8 @@ export default function ExpedienteOrden({ id, alVolver }) {
     <div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="titular-pagina text-2xl leading-tight">{o.codigo} · {o.producto.nombre}</h1>
-          <p className="mt-1 text-sm text-texto-suave"><Par desde={o.comprador.razon_social} hasta={o.fabricante.razon_social} /></p>
+          <h1 className="titular-pagina text-2xl leading-tight">{o.codigo} · <NombreProducto id={o.producto.id}>{o.producto.nombre}</NombreProducto></h1>
+          <p className="mt-1 text-sm text-texto-suave"><Par desde={<NombreEmpresa tipo="comprador" id={o.comprador.id}>{o.comprador.razon_social}</NombreEmpresa>} hasta={<NombreEmpresa tipo="fabricante" id={o.fabricante.id}>{o.fabricante.razon_social}</NombreEmpresa>} /> · Cotización <NombreCotizacion id={o.cotizacion_id}>{o.cotizacion}</NombreCotizacion></p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Boton variante="secundario" icono={ArrowLeft} onClick={alVolver}>Órdenes</Boton>
@@ -72,6 +75,8 @@ export default function ExpedienteOrden({ id, alVolver }) {
         <div><dt className="text-xs text-texto-suave">Entrega prometida</dt><dd className="font-semibold">{fecha(o.entrega_prometida)}</dd></div>
         <div><dt className="text-xs text-texto-suave">Riesgo</dt><dd><InsigniaRiesgo riesgo={o.riesgo} /></dd></div>
       </dl>
+
+      {!o.cancelada_at && <div className="mb-4"><HiloTurno turno={turnoOrden(o)} miRol={o.parte ?? 'jcb'} cierre="La orden fue entregada al comprador." /></div>}
 
       {o.cancelada_at && (
         <div className="mb-4 rounded-control border border-borde bg-neutro-fondo px-3 py-2 text-sm text-neutro">
@@ -91,7 +96,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
       {pestana === 'costeo' && <Costeo c={o.costeo} cantidad={o.cantidad} />}
       {pestana === 'produccion' && <Produccion o={o} alSubir={e.subirEvidencia} />}
       {pestana === 'documentos' && <Documentos documentos={o.documentos} alAbrir={e.abrirDocumento} alVerEvidencias={() => setPestana('produccion')} />}
-      {pestana === 'pagos' && <Pagos o={o} alRegistrarAnticipo={() => setModal({ tipo: 'anticipo' })} alRegistrarSaldo={() => setModal({ tipo: 'saldo' })} />}
+      {pestana === 'pagos' && <Pagos o={o} alRegistrarAnticipo={() => setModal({ tipo: 'anticipo' })} alRegistrarSaldo={() => setModal({ tipo: 'saldo' })} alResolverSaldo={(accion) => setModal({ tipo: `saldo-${accion}` })} />}
       {pestana === 'terminos' && <Terminos o={o} alAceptar={e.aceptarTerminos} />}
       {pestana === 'historial' && <Historial o={o} />}
 
@@ -100,6 +105,11 @@ export default function ExpedienteOrden({ id, alVolver }) {
       <ModalNuevoCaso abierto={modal?.tipo === 'caso'} ordenFija={{ id: o.id, codigo: o.codigo, tipos: p.casos }} alCerrar={cerrar}
         alCreado={(idCaso) => (rutaCasos ? navegar(`${rutaCasos}/${idCaso}`) : e.exp.recargar())} />
       <ModalSaldo abierto={modal?.tipo === 'saldo'} saldo={o.pagos?.saldo} alEnviar={e.registrarSaldo} alCerrar={cerrar} />
+      <ConfirmarAccion abierto={modal?.tipo === 'saldo-confirmar'} titulo="Confirmar el pago del saldo" textoConfirmar="Confirmar" cargando={marcando} alCerrar={cerrar}
+        mensaje={o.pagos?.por_confirmar ? `Confirma que ${monto(o.pagos.por_confirmar.monto)} llegaron a la cuenta de JCB con la operación ${o.pagos.por_confirmar.referencia}.` : ''}
+        alConfirmar={async () => { setMarcando(true); await e.resolverSaldo('confirmar'); setMarcando(false); cerrar() }} />
+      <ModalTexto abierto={modal?.tipo === 'saldo-devolver'} titulo="Devolver el pago del saldo" etiqueta="Motivo" maximo={300} textoBoton="Devolver a Finanzas"
+        ayuda="El pago se borra de la orden y Finanzas lo registra de nuevo con el dato correcto." alEnviar={(motivo) => e.resolverSaldo('devolver', motivo)} alCerrar={cerrar} />
       <ModalCalificar abierto={modal?.tipo === 'calificar'} fabricante={o.fabricante.razon_social} alEnviar={e.calificar} alCerrar={cerrar} />
       <ModalRegistrarAnticipo abierto={modal?.tipo === 'anticipo'} ordenFija={o.id} alCerrar={cerrar} alEnviar={e.registrarAnticipo}
         ordenes={[{ id: o.id, codigo: o.codigo, producto: o.producto.nombre, sugerido: o.anticipo_sugerido, porcentaje: o.porcentaje_anticipo }]} />
