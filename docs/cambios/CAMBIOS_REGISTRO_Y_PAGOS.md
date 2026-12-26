@@ -27,12 +27,12 @@ Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para cr
 
 | Error | Qué pasaba | Cómo queda |
 |---|---|---|
-| E52 | La misma persona verificaba y confirmaba un anticipo | Finanzas verifica y otra persona con nivel «Aprobar» confirma, vincula o reembolsa. Se ve quién hizo cada paso |
+| E52 | Un anticipo podía habilitar dos órdenes, o reembolsarse cuando ya estaba vinculado, si dos personas actuaban a la vez | Cada acción bloquea el anticipo y la orden: la segunda recibe un aviso y no se aplica |
 | E53 | Se podía pagar al fabricante más de lo que el comprador había pagado | El tope es lo cobrado por la orden |
 | E54 | Se podía pagar al fabricante sin términos aceptados o sin la orden de compra nacional (modalidad B) | Se exigen ambos y la pantalla dice qué falta |
-| E55 | La mercadería podía salir y entregarse con saldo pendiente | Se bloquea en el envío propio y en el consolidado |
-| E56 | El mismo comprobante se podía registrar dos veces | Cada número de operación se usa una sola vez, aunque se escriba con otros espacios o signos. El comprobante es obligatorio |
-| E57 | El saldo se registraba sin monto | Se escribe el monto recibido y debe cubrir el saldo |
+| E55 | El saldo de la orden no descontaba lo pagado de más en el anticipo y se registraba sin monto | El saldo es el total menos lo ya cobrado. Se escribe el monto recibido, que debe cubrirlo |
+| E56 | Un anticipo se registraba sin comprobante o con una operación repetida, y la misma persona lo verificaba y confirmaba | El comprobante es obligatorio y cada número de operación se usa una sola vez, aunque cambien los espacios o signos. Finanzas verifica y otra persona con nivel «Aprobar» confirma, vincula o reembolsa; se ve quién hizo cada paso |
+| E57 | La mercadería podía salir y entregarse con saldo pendiente | Se bloquea en el envío propio y en el consolidado |
 | E58 | Se aprobaba a una empresa sin verificar sus documentos obligatorios | No se aprueba hasta verificarlos. No afecta a quien se registró antes de que se pidieran |
 | E59 | El filtro del chat dejaba pasar teléfonos y correos disfrazados | Detecta números en palabras, separados o con letras, «arroba» y «punto», redes y enlaces |
 | E60 | Un anticipo aplicado y luego cerrado dejaba de contar como pagado | Sigue contando |
