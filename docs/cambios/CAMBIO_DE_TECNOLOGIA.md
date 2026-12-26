@@ -1,6 +1,6 @@
 # Cambio de tecnología: PostgreSQL, Node y Next.js
 
-Fecha: 25 y 26/12/2026. Primera a octava parte. **Sin publicar:** el servidor de desarrollo sigue con Laravel, MySQL y la web anterior.
+Fecha: 25 y 26/12/2026. Primera a octava parte. **Sin publicar, salvo las correcciones de errores:** el servidor de desarrollo sigue con Laravel, MySQL y la web anterior.
 
 ## 1. Cómo queda
 ```
@@ -65,7 +65,7 @@ La API y la web también corren en contenedores: `docker compose --profile app u
 - **E66:** marcar como principal la dirección que ya lo era dejaba a la empresa sin dirección principal.
 - **E67:** no se podía agregar un feriado en la fecha de uno quitado. Ahora vuelve con la nueva descripción.
 
-E64 a E67 están corregidos en Laravel y en Node. **En el servidor falta publicar E62, E63, E65, E66 y E67** (E64 no ocurre con MySQL).
+E64 a E67 están corregidos en Laravel y en Node. E62, E63, E65, E66 y E67 se publicaron en el servidor de desarrollo el 26/12/2026 (E64 no ocurre con MySQL).
 
 ### Encontrado, por aprobar
 - **E68:** en Laravel, la factura comercial nunca muestra el RIF del comprador, aunque esté registrado. En Node sí aparece.

@@ -7,7 +7,7 @@
 - **Instalación nueva sin Laravel:** la API crea la base y el primer administrador.
 - **Corrige E64, E65, E66 y E67** en Laravel y en Node: textos en campos de número, invitación sin rubro, dirección principal que se perdía y feriado que no se podía volver a agregar.
 - **Por aprobar, E68:** en Laravel la factura comercial no muestra el RIF del comprador. En Node sí.
-- **Falta publicar en el servidor** E62, E63, E65, E66 y E67.
+- **Publicado en el servidor de desarrollo el 26/12/2026:** solo las correcciones E62, E63, E65, E66 y E67. El servidor sigue con Laravel y MySQL.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
@@ -34,7 +34,7 @@ Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 - **Base de datos:** funciona en PostgreSQL. Los datos se copian desde MySQL y se comparan fila por fila.
 - **API en Node con TypeScript:** ya atiende el acceso, la sesión, el menú, los avisos y Mi cuenta (28 de 263 rutas). Lo demás lo sigue respondiendo Laravel a través de ella.
 - **Web en Next.js:** los 55 módulos y las páginas públicas, con el mismo aspecto. Se puede instalar desde el navegador.
-- **Corrige E62:** en la web publicada el 25/12 no abrían Fabricantes, Evaluación de fabricantes ni Compradores. **Falta publicar esta corrección.**
+- **Corrige E62:** en la web publicada el 25/12 no abrían Fabricantes, Evaluación de fabricantes ni Compradores. Publicado el 26/12/2026.
 - Corrige E63: un enlace de pago incompleto mostraba un mensaje en inglés.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
