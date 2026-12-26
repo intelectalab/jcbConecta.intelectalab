@@ -7,9 +7,10 @@ import { empresa, type Tipo } from './empresas.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { hoy, paraBase } from './fechas.ts'
 import type { Archivo } from './formulario.ts'
+import { exigirOperacionNueva } from './ordenes.ts'
 import { puede } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
-import { codigo } from './secuencias.ts'
+import { bloquear, codigo } from './secuencias.ts'
 import type { Usuario } from './usuario.ts'
 
 /**
@@ -62,10 +63,12 @@ export async function calcularCobro(precio: number, cupon: Fila | null, moneda: 
 }
 
 export interface Pago { referencia: string; fecha_pago?: string | null; comprobante: Archivo }
-/** Registra el cobro Pendiente con su voucher. */
+/** Registra el cobro Pendiente con su voucher. Dos registros a la vez no pasan con el mismo número de operación (E71). */
 export async function crearCobro(tx: Base, guardar: Guardar, e: EmpresaPaga, datos: Fila, pago: Pago, usuarioId: number): Promise<{ id: number; codigo: string }> {
+  await bloquear(tx, 'AN')
+  const clave = await exigirOperacionNueva(tx, pago.referencia)
   const cod = await codigo(tx, 'CB')
-  const id = await insertar(tx, 'cobros', { ...datos, codigo: cod, empresa_type: e.tipo, empresa_id: e.id, medio: 'transferencia', estado: 'Pendiente', referencia: pago.referencia, fecha_pago: pago.fecha_pago ?? hoy(),
+  const id = await insertar(tx, 'cobros', { ...datos, codigo: cod, empresa_type: e.tipo, empresa_id: e.id, medio: 'transferencia', estado: 'Pendiente', referencia: pago.referencia, referencia_clave: clave, fecha_pago: pago.fecha_pago ?? hoy(),
     ...await adjuntar(guardar, pago.comprobante, `cobros/${e.tipo}-${e.id}`, 'comprobante'), solicitado_por: usuarioId })
   return { id, codigo: cod }
 }

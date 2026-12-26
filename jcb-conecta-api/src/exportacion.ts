@@ -30,7 +30,7 @@ export const estadoEnvio = (e: Fila | undefined) => (!e ? 'Sin datos' : e.fecha_
 export async function consolidadosDe(ids: number[], tx: Base = base): Promise<Map<number, Fila>> {
   return new Map((await tx.filas('SELECT x.orden_id, k.* FROM consolidado_orden x JOIN consolidados k ON k.id = x.consolidado_id AND k.deleted_at IS NULL WHERE x.orden_id = ANY($1) ORDER BY x.id DESC', [ids])).map((k) => [k.orden_id, k]))
 }
-/** Ficha desde «Control de calidad»; la salida exige la mercadería en JCB y la entrega, todo despachado y el saldo pagado (E57). */
+/** Ficha desde «Control de calidad»; la salida exige la mercadería en JCB y el saldo pagado (E70); la entrega, además, todo despachado (E57). */
 export async function guardarEnvio(c: Contexto, id: number, d: Fila, foto?: Archivo): Promise<{ codigo: string; entregada: boolean }> {
   const { o, entrega } = await conArchivos((guardar) => transaccion(async (tx) => {
     const orden = await bloquearOrden(tx, id, ['envio', 'movimientos'])
@@ -42,6 +42,8 @@ export async function guardarEnvio(c: Contexto, id: number, d: Fila, foto?: Arch
     if (orden.hito_actual === 6) fallar('orden', 'La orden ya fue entregada al comprador.')
     if (orden.hito_actual < 3) fallar('orden', 'El embalaje se registra desde «Control de calidad».')
     if (d.fecha_salida && orden.hito_actual < 5) fallar('fecha_salida', 'La salida se registra cuando la mercadería fue recibida en JCB.')
+    // E70: una salida nueva exige el saldo pagado. Una ficha que ya había salido se puede seguir corrigiendo.
+    if (d.fecha_salida && d.fecha_salida !== e?.fecha_salida) exigirSaldoPagado(orden, 'fecha_salida')
     if (d.fecha_entrega) {
       exigirSaldoPagado(orden, 'fecha_entrega')
       if (!d.fecha_salida) fallar('fecha_entrega', 'Indica primero la fecha de salida.')

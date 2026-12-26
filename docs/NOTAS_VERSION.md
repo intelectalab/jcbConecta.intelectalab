@@ -1,12 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## Salida con saldo pendiente y operaciones repetidas (26/12/2026) - correcciones E70, E71 y E72
+
+- **E70:** la mercadería ya no sale del almacén de JCB si el comprador debe el saldo o si su pago está por confirmar. Vale para «Registrar salida» en Almacén y para la fecha de salida en Embalaje y envío. Antes solo se bloqueaban la entrega y los consolidados. Una ficha que ya tenía fecha de salida se puede seguir corrigiendo.
+- **E71:** un número de operación sirve para un solo pago a JCB, sea anticipo, saldo, membresía o publicidad, sin importar mayúsculas, espacios ni signos. Si el cobro se rechaza o se anula, el número queda libre.
+- **E72:** un número de operación sirve para un solo pago a fabricantes. Una transferencia que cubre varias órdenes no puede registrarse con el mismo número en cada una.
+- **Base de datos:** `0003_operaciones_unicas.sql` agrega el número normalizado a los cobros y a los pagos al fabricante, y completa los existentes. La API la aplica al arrancar.
+- **Pruebas:** 102 pruebas de la API aprobadas. La versión anterior en Laravel, detenida, no lleva estos cambios.
+
 ## Formularios de pagos, almacén y membresías probados en la web nueva (26/12/2026) - sin cambios de código
 
 - **Probados en el navegador, con una copia local de la base:** anticipos, saldo, pagos y ajustes al fabricante, recepción, almacén, embalaje y envío, membresías, cupones, tipo de cambio y enlace de pago. Se probaron también los rechazos: archivos falsos, datos repetidos o incompletos y permisos. Sin errores de página.
-- **Por aprobar, E70:** la mercadería puede salir del almacén de JCB con saldo del comprador pendiente. En «Almacén» y «Embalaje y envío» solo se bloquea la entrega; en un consolidado sí se bloquea la salida. Las pantallas y los términos dicen que no sale.
-- **Por aprobar, E71:** la membresía acepta un número de operación ya usado en otro pago. La publicidad usa el mismo registro de cobros. En anticipos y saldos sí se rechaza (E56).
-- **Por aprobar, E72:** dos pagos al fabricante pueden llevar el mismo número de operación.
-- Los tres vienen de Laravel; la API en Node conserva las mismas reglas.
+- Se encontraron E70, E71 y E72, heredados de Laravel y corregidos el mismo día (sección anterior).
 
 ## El servidor de desarrollo pasa a Node (26/12/2026) - publicado
 

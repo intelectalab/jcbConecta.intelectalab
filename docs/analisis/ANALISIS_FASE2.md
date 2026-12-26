@@ -404,6 +404,7 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-46 El sistema nuevo no depende de Laravel (26/12/2026):** los PDF y las tareas pasan a Node y se retira el paso de solicitudes a Laravel. Reemplaza D-44. El código de Laravel, MySQL, la web anterior y Flutter se conserva hasta publicar lo nuevo en el servidor.
 - **D-47 Tareas dentro de la API (26/12/2026):** cada turno queda anotado en la base, con un bloqueo para que no corra dos veces. No hace falta programar nada en el servidor.
 - **D-48 Estructura de la base en archivos SQL numerados (26/12/2026):** `jcb-conecta-api/base`. La API aplica los que falten al arrancar y reconoce una base creada con Laravel.
+- **D-49 Un número de operación, un solo pago (26/12/2026, E71 y E72):** los pagos que recibe JCB (anticipos, saldos, membresías y publicidad) comparten el control de repetidos. Los pagos a fabricantes tienen el suyo, porque salen de JCB.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

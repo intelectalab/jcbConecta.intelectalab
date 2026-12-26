@@ -180,11 +180,15 @@ export function motivoNoPuedeSaldo(o: Fila, accion: 'registrar' | 'confirmar', u
 
 /** E56: un número de operación se usa una sola vez, sin importar mayúsculas, espacios ni signos. «Op. 123-45» y «OP12345» son la misma. */
 export const claveOperacion = (v: string) => v.normalize('NFD').replace(/ß/g, 'ss').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 120)
-/** Se llama después de bloquear la secuencia «AN». No dice de quién es el otro pago. Un anticipo observado libera su número. */
+/**
+ * Pagos que recibe JCB: anticipos, saldos y cobros de membresía o publicidad (E71). Se llama después de bloquear la secuencia «AN». No dice
+ * de quién es el otro pago. Un anticipo observado y un cobro rechazado o anulado liberan su número.
+ */
 export async function exigirOperacionNueva(tx: Base, referencia: string): Promise<string> {
   const clave = claveOperacion(referencia)
   if (!clave) throw errorValidacion({ referencia: 'Escribe el número de operación del comprobante.' })
-  if (await tx.una(`SELECT 1 FROM anticipos WHERE referencia_clave = $1 AND estado <> 'Observado' AND deleted_at IS NULL UNION ALL SELECT 1 FROM ordenes WHERE saldo_referencia_clave = $1 AND deleted_at IS NULL LIMIT 1`, [clave])) {
+  if (await tx.una(`SELECT 1 FROM anticipos WHERE referencia_clave = $1 AND estado <> 'Observado' AND deleted_at IS NULL UNION ALL SELECT 1 FROM ordenes WHERE saldo_referencia_clave = $1 AND deleted_at IS NULL
+    UNION ALL SELECT 1 FROM cobros WHERE referencia_clave = $1 AND estado IN ('Pendiente', 'Aprobado') AND deleted_at IS NULL LIMIT 1`, [clave])) {
     throw errorValidacion({ referencia: 'Ese número de operación ya se registró. Revisa el comprobante; si es otro pago, comunícate con JCB.' })
   }
   return clave

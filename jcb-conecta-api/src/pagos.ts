@@ -6,10 +6,10 @@ import { aMonto, centavos, dolares, sumar } from './dinero.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { paraBase } from './fechas.ts'
 import type { Archivo } from './formulario.ts'
-import { ajustesAprobados, bloquearOrden, cobrado, comprometido, disponible, etapa, exigirVigente, MODALIDADES, motivoNoPagable, pagable, pagadoFabricante, saldoFabricante, SOLICITUD_PENDIENTE, totalFabricante, type Orden, type Relacion } from './ordenes.ts'
+import { ajustesAprobados, bloquearOrden, claveOperacion, cobrado, comprometido, disponible, etapa, exigirVigente, MODALIDADES, motivoNoPagable, pagable, pagadoFabricante, saldoFabricante, SOLICITUD_PENDIENTE, totalFabricante, type Orden, type Relacion } from './ordenes.ts'
 import { puede } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
-import { codigo } from './secuencias.ts'
+import { bloquear as bloquearSecuencia, codigo } from './secuencias.ts'
 
 /**
  * Pagos de JCB al fabricante (F2-2), desde «Anticipo confirmado»: Compras solicita, alguien con nivel «Aprobar» que no la pidió decide
@@ -108,8 +108,13 @@ export async function registrarPago(c: Contexto, solicitud: Fila, d: { fecha: st
     if (x.estado !== 'Aprobado') throw errorValidacion({ solicitud: 'Solo se paga una solicitud aprobada.' })
     exigirPagable(orden, 'solicitud', true)
     if (centavos(x.monto) > pagable(orden)) throw errorValidacion({ solicitud: `El pago supera lo que hoy se puede pagar al fabricante (${dolares(pagable(orden))}): su saldo o lo que el comprador ya pagó.` })
+    // E72: un número de operación paga una sola vez a los fabricantes. La secuencia ordena dos registros simultáneos.
+    await bloquearSecuencia(tx, 'SP')
+    const clave = claveOperacion(d.referencia)
+    if (!clave) throw errorValidacion({ referencia: 'Escribe el número de operación del comprobante.' })
+    if (await tx.una('SELECT 1 FROM pagos_fabricante WHERE referencia_clave = $1 AND deleted_at IS NULL LIMIT 1', [clave])) throw errorValidacion({ referencia: 'Ese número de operación ya se usó en otro pago a un fabricante. Revisa el comprobante.' })
     const autor = c.usuario.id
-    const pago = await insertar(tx, 'pagos_fabricante', { orden_id: orden.id, fecha: d.fecha, monto: x.monto, referencia: d.referencia, concepto: `${x.concepto} (${x.codigo})`, ...await adjuntar(guardar, comprobante, `ordenes/${orden.id}/pagos`, 'comprobante'), created_by: autor, updated_by: autor })
+    const pago = await insertar(tx, 'pagos_fabricante', { orden_id: orden.id, fecha: d.fecha, monto: x.monto, referencia: d.referencia, referencia_clave: clave, concepto: `${x.concepto} (${x.codigo})`, ...await adjuntar(guardar, comprobante, `ordenes/${orden.id}/pagos`, 'comprobante'), created_by: autor, updated_by: autor })
     await actualizar(tx, 'solicitudes_pago_fabricante', x.id, { estado: 'Pagado', pago_fabricante_id: pago, updated_by: autor })
     await anotar(tx, c, `Pago al fabricante de ${monto} en ${orden.codigo} (${x.codigo})`, BITACORA, ['Orden', orden.id])
     return orden

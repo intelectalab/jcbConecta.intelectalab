@@ -5,7 +5,7 @@ import { abrirPorInspeccion } from './casos.ts'
 import { aMonto } from './dinero.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { conZona, hoy, paraBase } from './fechas.ts'
-import { avisarHito, bloquearOrden, efecto, exigirVigente, marcarHito, precioUnitario, saldoAlmacen, type Orden } from './ordenes.ts'
+import { avisarHito, bloquearOrden, efecto, exigirSaldoPagado, exigirVigente, marcarHito, precioUnitario, saldoAlmacen, type Orden } from './ordenes.ts'
 import { insertarAjuste } from './pagos.ts'
 import { puede } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
@@ -91,9 +91,11 @@ export async function ingresar(c: Contexto, id: number, d: { lineas: Fila[] | nu
     return crearTodos(tx, c, o, lineas, { tipo: 'Ingreso', signo: 1, ubicacion, detalle: d.detalle || 'Ingreso a almacén' })
   })
 }
-/** Salida a despacho: exige la ficha de envío y no supera el saldo de cada variante. La orden llega bloqueada, con sus movimientos. */
+/** Salida a despacho: exige la ficha de envío y el saldo del comprador pagado, y no supera el saldo de cada variante. La orden llega bloqueada, con sus movimientos. */
 export async function despachar(tx: Base, c: Contexto, o: Orden, lineas: Linea[], detalle: string | null): Promise<string[]> {
   if (!o.envio) fallar('cantidad', 'Registra primero la ficha de envío en «Embalaje y envío».')
+  // E70: la mercadería no deja el almacén de JCB con saldo del comprador pendiente.
+  exigirSaldoPagado(o, 'cantidad')
   const suyos = saldos(o)
   if (totalDe(lineas) > saldoAlmacen(o)) fallar('cantidad', `La salida supera el saldo disponible (${saldoAlmacen(o)} u.).`)
   for (const l of lineas) {

@@ -52,6 +52,15 @@ test('pago al fabricante: no pasa del saldo, lo aprueba otra persona y se paga u
   bien(await post(e.admin, `pagos-fabricante/solicitudes/${s}/aprobar`))
   assert.deepEqual((await Promise.all([pagar('T-1'), pagar('T-2')])).map((x) => x.estado < 300).sort(), [false, true])
   assert.equal((await base.una('SELECT count(*) AS n FROM pagos_fabricante'))!.n, 1)
+  // E72: esa operación no paga otra solicitud, ni escrita de otra forma.
+  const usada = (await base.una('SELECT referencia FROM pagos_fabricante'))!.referencia as string
+  bien(await solicitar(100))
+  const s2 = await ultimo('solicitudes_pago_fabricante')
+  bien(await post(e.admin, `pagos-fabricante/solicitudes/${s2}/aprobar`))
+  const pagarOtra = (referencia: string) => forma(e.finanzas, `pagos-fabricante/solicitudes/${s2}/pago`, { fecha: HOY, referencia })
+  assert.match((await pagarOtra(usada.toLowerCase().replace('-', ' '))).datos.errors.referencia[0], /ya se usó/)
+  assert.equal((await pagarOtra('---')).estado, 422)
+  bien(await pagarOtra('T-3'))
   const ajeno = await sesion('fabricante', await crearFabricante())
   assert.equal((await pedir('GET', 'mis-pagos', { token: ajeno })).datos.ordenes.length, 0)
 })
@@ -69,6 +78,23 @@ test('membresía: cupón con un solo uso, aprobación y plan activo', async () =
   assert.equal(k.filter((x) => x.estado < 300).length, 1)
   const cobro = (await base.una('SELECT empresa_id FROM cobros WHERE id = $1', [id]))!
   assert.equal((await base.una('SELECT plan_id FROM compradores WHERE id = $1', [cobro.empresa_id]))!.plan_id, plan)
+})
+
+test('E71: una operación paga una sola vez, sea anticipo, membresía o publicidad', async () => {
+  const plan = (await base.una("SELECT id FROM planes WHERE tipo = 'comprador' ORDER BY id OFFSET 1 LIMIT 1"))!.id
+  const pagar = (token: string, referencia: string) => forma(token, 'mi-membresia/pagos', { plan_id: String(plan), meses: '1', moneda: 'USD', referencia, comprobante: pdf() })
+  const otra = await sesion('comprador', await crearComprador())
+  const r = await Promise.all([pagar(e.comprador, 'Op. 77-1'), pagar(otra, 'OP771')])
+  assert.deepEqual(r.map((x) => x.estado).sort(), [201, 422], JSON.stringify(r.map((x) => x.datos)))
+  assert.match(r.find((x) => x.estado === 422)!.datos.errors.referencia[0], /ya se registró/)
+  const anticipo = () => forma(e.comprador, 'anticipos', { monto: '10', referencia: 'op 771', fecha_pago: HOY, comprobante: pdf() })
+  assert.equal((await anticipo()).estado, 422)
+  bien(await post(e.admin, `membresias/cobros/${await ultimo('cobros')}/rechazar`, { nota: 'No llegó la transferencia' }))
+  bien(await anticipo())
+  assert.equal((await pagar(otra, 'OP-771')).estado, 422)
+  // Un anticipo y una membresía de la misma empresa a la vez no se bloquean entre sí.
+  const v = await Promise.all([pagar(e.comprador, 'V1'), forma(e.comprador, 'anticipos', { monto: '10', referencia: 'V2', fecha_pago: HOY, comprobante: pdf() })])
+  v.forEach(bien)
 })
 
 test('el enlace de pago sirve una sola vez y sin sesión', async () => {

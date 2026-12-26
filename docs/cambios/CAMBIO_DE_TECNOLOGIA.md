@@ -56,8 +56,8 @@ La API y la web también corren en contenedores: `docker compose --profile app u
 4. Mientras exista Laravel: `npm run comparar -- <Laravel> <Node>` con sesiones de cada rol: no debe quedar ninguna diferencia sin explicar.
 5. Si la ruta guarda datos: agregarla a `herramientas/comparar-guardados.ts`, que repite los mismos guardados en dos copias de la base (`cmp_…`) y compara las respuestas y todas las tablas. Nunca se corre sobre la base de trabajo.
 
-## 5. Errores corregidos y por aprobar
-- **E70, E71 y E72 (por aprobar):** salida con saldo pendiente y números de operación repetidos en membresías y en pagos al fabricante. Detalle en `docs/NOTAS_VERSION.md`.
+## 5. Errores corregidos
+- **E70, E71 y E72 (corregidos el 26/12/2026 en la API en Node):** salida con saldo pendiente y números de operación repetidos en membresías, publicidad y pagos al fabricante. Detalle en `docs/NOTAS_VERSION.md`.
 - **E62 (grave, en la web publicada):** Fabricantes, Evaluación de fabricantes y Compradores no abrían, porque la entrega anterior quitó sus llamadas a la API. Los datos no se afectaron. `npm run lint` ahora detecta este tipo de error.
 - **E63:** un enlace de pago incompleto mostraba un mensaje en inglés.
 

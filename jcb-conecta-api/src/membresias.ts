@@ -11,6 +11,7 @@ import { ENTIDAD, planInicial, TABLA } from './empresas.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { enTexto, hoy, paraBase, sumarDias, sumarMeses } from './fechas.ts'
 import type { Contexto } from './ruta.ts'
+import { bloquear } from './secuencias.ts'
 import type { Usuario } from './usuario.ts'
 
 /**
@@ -55,6 +56,8 @@ export async function calcularMembresia(e: EmpresaPaga, p: Fila, meses: number, 
 interface PagoMembresia extends Pago { plan_id: number; meses: number; moneda: string; cupon?: string | null }
 /** Registra el pago (cobro Pendiente). La empresa queda bloqueada: dos envíos a la vez no crean dos cobros. */
 async function pagarEn(tx: Base, guardar: Parameters<typeof crearCobro>[1], c: Actor, empresa: EmpresaPaga, d: PagoMembresia, usuarioId: number) {
+  // Antes que la empresa, para no cruzarse con un anticipo suyo que se registra a la vez.
+  await bloquear(tx, 'AN')
   const e = await empresaDe({ empresa_type: empresa.tipo, empresa_id: empresa.id }, tx, true)
   const p = await planPorId(d.plan_id, tx)
   const precio = await exigirPlan(e, p)
