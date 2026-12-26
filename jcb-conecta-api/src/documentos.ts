@@ -128,6 +128,8 @@ export async function pdfOrden(o: Orden, clave: string, parte: Parte): Promise<H
   if (falta) throw errorValidacion({ documento: falta })
   const [mas, v, a] = await Promise.all([base.una('SELECT f.ruc, f.punto_produccion, c.rif, p.tallas, q.especificaciones FROM ordenes o JOIN fabricantes f ON f.id = o.fabricante_id JOIN compradores c ON c.id = o.comprador_id JOIN productos p ON p.id = o.producto_id JOIN cotizaciones q ON q.id = o.cotizacion_id WHERE o.id = $1', [o.id]),
     base.filas<Variante>('SELECT color, talla, cantidad FROM cotizacion_variantes WHERE cotizacion_id = $1 AND deleted_at IS NULL ORDER BY id', [o.cotizacion_id]), ajustes()])
+  // La dirección del fabricante está protegida para el comprador, igual que en el catálogo.
+  if (parte === 'comprador') mas!.punto_produccion = null
   return { titulo: doc.titulo, subtitulo: `${o.codigo} · Cotización ${o.cotizacion}`, emitido: true, cuerpo: doc.cuerpo({ o, v, mas: mas!, a }) }
 }
 

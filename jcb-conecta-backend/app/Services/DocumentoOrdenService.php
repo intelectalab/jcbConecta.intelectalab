@@ -44,7 +44,9 @@ class DocumentoOrdenService
         if ($error) {
             throw ValidationException::withMessages(['documento' => $error]);
         }
-        $o->loadMissing(['cotizacion', 'comprador', 'fabricante', 'producto', 'recepcion', 'hitos', 'cotizacion.variantes', 'envio']);
+        // E68: la orden llega con pocas columnas del comprador; la factura necesita su RIF.
+        $o->load('comprador');
+        $o->loadMissing(['cotizacion', 'fabricante', 'producto', 'recepcion', 'hitos', 'cotizacion.variantes', 'envio']);
         $this->bitacora->registrar("Descargó {$doc['titulo']} de {$o->codigo}", 'TRADE PROTECT', $o);
 
         // Subconjunto de la fuente: el PDF lleva solo los caracteres usados (pesa decenas de KB y no casi 1 MB).

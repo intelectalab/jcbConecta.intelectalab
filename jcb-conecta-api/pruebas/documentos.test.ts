@@ -1,8 +1,10 @@
 import './variables.ts'
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
+import { PARA_DOCUMENTOS, pdfOrden } from '../src/documentos.ts'
 import { hoy, paraBase, sumarDias } from '../src/fechas.ts'
 import { migrar } from '../src/migrar.ts'
+import { ordenes } from '../src/ordenes.ts'
 import { correrTareas } from '../src/tareas.ts'
 import { base, cerrarTodo, crearOrden, descargar, escenario, limpiar, OFERTA, pedir, type Escenario } from './entorno.ts'
 
@@ -24,6 +26,19 @@ test('cada parte descarga solo los documentos de la orden que le corresponden', 
     }
   }
   assert.equal((await base.una("SELECT count(*) AS n FROM bitacora WHERE accion LIKE 'Descargó %'"))!.n, 14)
+})
+
+test('la factura lleva el RIF del comprador y la guía no le muestra la dirección del taller', async () => {
+  const { id } = await crearOrden(e, 'B', 6)
+  await base.ejecutar("UPDATE compradores SET rif = 'J-12345678-9'")
+  await base.ejecutar("UPDATE fabricantes SET punto_produccion = 'Jr. Reservado 123'")
+  const texto = async (clave: string, parte: Parameters<typeof pdfOrden>[2]) => {
+    const [o] = await ordenes(base, 'o.id = $1', [id], [...PARA_DOCUMENTOS])
+    return JSON.stringify(await pdfOrden(o!, clave, parte))
+  }
+  assert.match(await texto('factura_comercial', 'comprador'), /RIF J-12345678-9/)
+  assert.doesNotMatch(await texto('guia_remision', 'comprador'), /Reservado/)
+  assert.match(await texto('guia_remision', 'fabricante'), /Reservado/)
 })
 
 test('un documento sale solo cuando la orden llegó a su etapa', async () => {

@@ -67,8 +67,10 @@ La API y la web también corren en contenedores: `docker compose --profile app u
 
 E64 a E67 están corregidos en Laravel y en Node. E62, E63, E65, E66 y E67 se publicaron en el servidor de desarrollo el 26/12/2026 (E64 no ocurre con MySQL).
 
+- **E68:** en Laravel, la factura comercial no mostraba el RIF del comprador, aunque estuviera registrado. Corregido.
+
 ### Encontrado, por aprobar
-- **E68:** en Laravel, la factura comercial nunca muestra el RIF del comprador, aunque esté registrado. En Node sí aparece.
+- **E69:** en Laravel, la guía de remisión siempre dice «Punto de partida: Gamarra, Lima», aunque el taller tenga otra dirección. En Node, JCB y el fabricante ven la dirección registrada; el comprador sigue viendo «Gamarra, Lima», porque la dirección del taller está protegida.
 
 ### Diferencias a propósito
 - Los PDF tienen los mismos datos y textos, con otra letra y márgenes algo distintos.
@@ -81,7 +83,7 @@ E64 a E67 están corregidos en Laravel y en Node. E62, E63, E65, E66 y E67 se pu
 
 ## 6. Pruebas
 - **Octava parte:**
-  - API en Node: 100 de 100 pruebas.
+  - API en Node: 101 de 101 pruebas.
   - Laravel, con las correcciones: 170 de 170 en MySQL y 170 de 170 en PostgreSQL.
   - PDF: 191 solicitudes comparadas con Laravel (77 dieron PDF). Mismos estados, nombres de archivo y textos, salvo el RIF de la factura (E68) y un encabezado sobrante de la carta, que ya se quitó. Cuatro formatos salían en dos hojas y se ajustaron a una.
   - Instalación nueva: base vacía, primer administrador, arranque y tareas. Las tablas quedan iguales a las que crea Laravel.

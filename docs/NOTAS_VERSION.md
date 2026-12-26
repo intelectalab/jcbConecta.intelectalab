@@ -6,7 +6,8 @@
 - **Tareas programadas en Node:** vencer cotizaciones, premios, membresías y publicidad. Si el servidor estuvo apagado, corren al encenderse.
 - **Instalación nueva sin Laravel:** la API crea la base y el primer administrador.
 - **Corrige E64, E65, E66 y E67** en Laravel y en Node: textos en campos de número, invitación sin rubro, dirección principal que se perdía y feriado que no se podía volver a agregar.
-- **Por aprobar, E68:** en Laravel la factura comercial no muestra el RIF del comprador. En Node sí.
+- **Corrige E68:** la factura comercial muestra el RIF del comprador.
+- **Por aprobar, E69:** en Laravel la guía de remisión siempre dice «Gamarra, Lima» como punto de partida.
 - **Publicado en el servidor de desarrollo el 26/12/2026:** solo las correcciones E62, E63, E65, E66 y E67. El servidor sigue con Laravel y MySQL.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.

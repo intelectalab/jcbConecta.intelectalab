@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -228,6 +229,14 @@ class LogisticaFinanzasTest extends TestCase
         foreach (['packing_list', 'factura_comercial', 'guia_remision'] as $doc) {
             $this->get("{$base}/{$doc}")->assertOk()->assertHeader('content-type', 'application/pdf');
         }
+        // E68: la factura comercial lleva el RIF del comprador.
+        $this->orden->comprador->update(['rif' => 'J-12345678-9']);
+        $rif = null;
+        View::composer('pdf.factura_comercial', function ($v) use (&$rif) {
+            $rif = $v->getData()['o']->comprador->rif;
+        });
+        $this->get("{$base}/factura_comercial")->assertOk();
+        $this->assertSame('J-12345678-9', $rif);
         $this->como($this->userFab);
         $this->get("{$base}/guia_remision")->assertOk();
         $this->getJson("{$base}/factura_comercial")->assertForbidden();
