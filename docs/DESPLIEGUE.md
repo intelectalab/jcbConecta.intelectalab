@@ -2,7 +2,9 @@
 
 Fecha: 08/12/2026. Rama desplegada: `main` (desde el 08/12/2026, tras fusionar `fase-1`).
 
-Última actualización: 26/12/2026, commit `11dec5b` (E68: RIF del comprador en la factura comercial). Respaldos previos: `/root/respaldo-conecta-2026-12-26-0806.sql.gz` (base) y `/root/respaldo-archivos-conecta-2026-12-26-0806.tar.gz` (archivos). Sin migraciones ni cambios en la web. Verificado en una transacción que se deshizo: JCB y el comprador descargan la factura de una orden despachada, con el RIF; `/` y `/up` responden 200 y `/.env` 403; sin errores nuevos en `storage/logs`. No se ingresó con contraseña.
+Última actualización: 26/12/2026, commit `3395143` (**cambio a Node, Next.js y PostgreSQL**). Respaldos previos en `/root`, con la marca `2026-12-26-0907`: `respaldo-conecta-….sql.gz` (MySQL), `respaldo-archivos-conecta-….tar.gz`, `conecta-peru.conf.….bak` (nginx) y `cron-conecta-….bak`; y `respaldo-conecta-pg-….sql.gz` (PostgreSQL recién copiado). El cambio tomó 26 segundos. Verificado: 790 filas iguales una por una entre MySQL y PostgreSQL; antes del cambio, 416 consultas con cuatro roles dieron lo mismo que Laravel, salvo cinco de una ficha que no existe (403 en lugar de 404, sin efecto en pantalla); después, 80 pantallas sin errores, un PDF, la foto del catálogo, las cuatro tareas y la app Android en el emulador, con tokens temporales ya borrados. Los demás sitios siguen respondiendo.
+
+Actualización anterior: 26/12/2026, commit `11dec5b` (E68: RIF del comprador en la factura comercial). Respaldos previos: `/root/respaldo-conecta-2026-12-26-0806.sql.gz` (base) y `/root/respaldo-archivos-conecta-2026-12-26-0806.tar.gz` (archivos). Sin migraciones ni cambios en la web. Verificado en una transacción que se deshizo: JCB y el comprador descargan la factura de una orden despachada, con el RIF; `/` y `/up` responden 200 y `/.env` 403; sin errores nuevos en `storage/logs`. No se ingresó con contraseña.
 
 Actualización anterior: 26/12/2026, commit `d0f5c43` (correcciones E62, E63, E65, E66 y E67; sigue con Laravel, MySQL y la web de siempre). Respaldos previos: `/root/respaldo-conecta-2026-12-26-0740.sql.gz` (base), `/root/respaldo-archivos-conecta-2026-12-26-0740.tar.gz` (archivos) y `/root/respaldo-web-conecta-2026-12-26-0740.tar.gz` (web compilada). Migración aplicada: `comparaciones_en_postgresql`, que en MySQL no cambia nada. La API en Node y la web en Next.js bajaron con el repositorio, pero no están instaladas ni en uso. Verificado con tokens temporales (borrados al terminar): las 32 pantallas del administrador abren sin errores, con datos en Fabricantes, Evaluación y Compradores; invitar sin rubro, volver a agregar un feriado quitado y marcar otra vez la dirección principal responden bien (se probaron en una transacción que se deshizo, sin dejar datos ni enviar correos); `/`, `/up`, la descarga y los términos responden 200 y `/.env` 403; sin errores nuevos en `storage/logs`. No se ingresó con contraseña.
 
@@ -25,6 +27,52 @@ Actualización anterior: 12/12/2026, commit `ed4ce6f` (F2-6). Respaldo previo: `
 Actualización anterior: 12/12/2026, commit `b853911` (APP-9 y F2-5). Respaldo previo: `/root/respaldo-conecta-2026-12-12-0126.sql.gz`. Migraciones aplicadas: `crear_membresias_publicidad_f2_5` y `datos_iniciales_f2_5`. Verificado: `/`, `/ingresar` y `/publicidad` responden 200; `/.env` responde 403; `membresias:vencer` aparece en `schedule:list`; con un token temporal (borrado al terminar) responden 200 `auth/yo`, `membresias/cobros`, `membresias/cupones`, `membresias/tipos-cambio` y `publicidad`; sin errores nuevos en `storage/logs`. Pendiente: `PAGO_INSTRUCCIONES` en el `.env` del servidor.
 
 URL: https://conecta-peru.intelectalab.com
+
+## Cómo funciona hoy (Node, desde el 26/12/2026)
+```
+Navegador y app -> nginx -> /api: API en Node (4000)   -> PostgreSQL 17 (5442) y Redis
+                         -> lo demás: web en Next.js (3010)
+```
+- **Contenedores propios:** `jcb-conecta-api`, `jcb-conecta-web`, `jcb-conecta-postgres` y `jcb-conecta-redis`. Solo escuchan dentro del servidor, tienen límite de memoria (unos 150 MB en uso) y arrancan solos.
+- **Archivos:** `infra/docker-compose.yml`, `infra/docker-compose.servidor.yml` y `infra/nginx-servidor.conf` (copia de `/etc/nginx/sites-available/conecta-peru.conf`).
+- **Configuración:** `infra/.env` (clave de PostgreSQL) y `jcb-conecta-api/.env`, permiso 640, dueño `conecta`. Después de cambiarlas, repetir el `up -d` de abajo. Los nombres nuevos están en `jcb-conecta-api/.env.example`: el correo usa `CORREO_*` en lugar de `MAIL_*`.
+- **Tareas programadas:** las corre la API. La línea de Laravel en el cron de `conecta` quedó comentada.
+- **Documentos, fotos y videos:** siguen en `jcb-conecta-backend/storage/app/private`. **No borrar esa carpeta al retirar Laravel.**
+- **`/up`:** responde 200 solo si la API, la base y Redis funcionan.
+- **Respaldo diario:** a las 03:05, `/usr/local/sbin/conecta-respaldo-postgres.sh` (`infra/respaldo-postgres.sh`, cron `/etc/cron.d/conecta-postgres`) guarda PostgreSQL y la configuración en `/var/backups/conecta`. A las 03:10, `respaldo-local.sh` guarda los archivos subidos y borra lo de más de 14 días. Se probó restaurar una copia. Quedan en el mismo servidor.
+
+### Actualizar
+Las imágenes se construyen en el equipo de desarrollo, para no cargar el servidor compartido:
+
+```bash
+docker build -t jcb-conecta-api jcb-conecta-api
+docker build -t jcb-conecta-web --build-arg NEXT_PUBLIC_API_URL=https://conecta-peru.intelectalab.com/api --build-arg NEXT_PUBLIC_CONTROLES_DISENO=true jcb-conecta-web
+docker save jcb-conecta-api jcb-conecta-web | gzip -1 | ssh licoria 'docker load'
+```
+
+En el servidor, como root:
+
+```bash
+/usr/local/sbin/conecta-respaldo-postgres.sh
+cd /var/www/conecta && git pull --ff-only && cd infra
+docker compose -f docker-compose.yml -f docker-compose.servidor.yml --profile app up -d --no-build
+curl -s https://conecta-peru.intelectalab.com/up
+```
+
+La API aplica al arrancar los cambios de la base que falten.
+
+### Volver a Laravel
+Laravel, MySQL y la web anterior siguen instalados, en mantenimiento y con los datos del 26/12/2026 a las 09:07. **Lo registrado después está solo en PostgreSQL y no pasa a MySQL.**
+
+```bash
+cp -p /root/conecta-peru.conf.2026-12-26-0907.bak /etc/nginx/sites-available/conecta-peru.conf
+nginx -t && systemctl reload nginx
+docker stop jcb-conecta-api jcb-conecta-web
+crontab -u conecta /root/cron-conecta-2026-12-26-0907.bak
+cd /var/www/conecta/jcb-conecta-backend && sudo -u conecta php artisan up
+```
+
+# Instalación anterior (Laravel, detenida desde el 26/12/2026)
 
 ## Servidor
 - **Host:** `licoria` (Ubuntu 24.04), compartido con otros sitios. Este despliegue no toca los demás sitios.

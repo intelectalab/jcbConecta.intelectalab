@@ -1,6 +1,6 @@
 # Cambio de tecnología: PostgreSQL, Node y Next.js
 
-Fecha: 25 y 26/12/2026. Primera a octava parte. **Sin publicar, salvo las correcciones de errores:** el servidor de desarrollo sigue con Laravel, MySQL y la web anterior.
+Fecha: 25 y 26/12/2026. Primera a octava parte. **Publicado en el servidor de desarrollo el 26/12/2026** (`docs/DESPLIEGUE.md`).
 
 ## 1. Cómo queda
 ```
@@ -37,7 +37,7 @@ Las corre la propia API, en hora de Lima: vencer cotizaciones (cada hora), premi
 Está en `jcb-conecta-api/base`, en archivos numerados. La API aplica al arrancar los que falten (o `npm run migrar`) y los anota en la tabla `estructura`. Si la base se creó con Laravel, la reconoce y solo agrega lo nuevo. Un cambio de estructura va siempre en un archivo nuevo.
 
 ### Qué falta
-Publicar en el servidor y, cuando funcione ahí, retirar Laravel, MySQL, la web anterior y la app en Flutter. Su código sigue en el repositorio porque el servidor de desarrollo aún lo usa.
+Retirar Laravel, MySQL y la web anterior cuando el sistema nuevo tenga unos días de uso. Siguen en el servidor, detenidos, para poder volver atrás.
 
 ## 3. Arrancar en local
 1. `infra`: copiar `.env.example` a `.env`, poner una clave y ejecutar `docker compose up -d`.

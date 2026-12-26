@@ -168,7 +168,7 @@ d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
 p = par('Pedidos de la reunión de revisión del 22/12/2026 y cambios posteriores. Documento actualizado el 26/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Después de la reunión se agregaron más controles en los pagos, plantillas para los documentos y varias correcciones, también publicados. La nueva tecnología de la plataforma está construida, pero **aún no se publica**.')
+par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Después de la reunión se agregaron más controles en los pagos, plantillas para los documentos y varias correcciones, también publicados. El 26/12 la plataforma pasó a su **nueva tecnología**, con las mismas pantallas y los mismos datos.')
 d.add_heading('Pedidos de la reunión', 2)
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
@@ -189,7 +189,7 @@ tabla(['Fecha', 'Cambio', 'Resultado', 'Estado'], [
     ['25/12', 'Pagos con más control', 'Dos personas por pago, sin operaciones repetidas ni pagos de más', 'Publicado'],
     ['25/12', 'Detalle y siguiente paso', 'Los nombres abren su detalle y se ve a quién le toca actuar', 'Publicado'],
     ['26/12', 'Correcciones', 'Pantallas que no abrían, direcciones, feriados y factura', 'Publicado'],
-    ['26/12', 'Nueva tecnología', 'Mismas pantallas y reglas sobre una base nueva', 'Construido, sin publicar'],
+    ['26/12', 'Nueva tecnología', 'Mismas pantallas y reglas sobre una base nueva', 'Publicado'],
 ], [1.5, 4.7, 7.8, 3.0], junta=True)
 
 d.add_heading('V1. Registro de empresas', 1)
@@ -319,7 +319,7 @@ tabla(['Qué pasaba', 'Cómo queda'], [
 ], [10.0, 7.0])
 
 d.add_heading('Nueva tecnología de la plataforma', 1)
-par('La plataforma se rehízo sobre una tecnología más actual, según el paquete de documentación del 24/12. **Está construida y probada en el equipo de desarrollo, pero no publicada:** hoy el servidor sigue con la versión anterior, ya corregida.')
+par('La plataforma se rehízo sobre una tecnología más actual, según el paquete de documentación del 24/12. **Está publicada en el servidor de desarrollo desde el 26/12/2026.** La versión anterior quedó guardada, por si hiciera falta volver a ella.')
 tabla(['Parte', 'Antes', 'Ahora'], [
     ['Páginas web', 'React con Vite', 'Next.js'],
     ['Servidor de la aplicación', 'Laravel (PHP)', 'Node.js con TypeScript'],
@@ -327,9 +327,9 @@ tabla(['Parte', 'Antes', 'Ahora'], [
 ], [6.0, 5.0, 6.0], junta=True)
 vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos en PDF tienen los mismos datos, con otra letra.',
     '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
-    '**Datos:** se copian de la base anterior y se comparan fila por fila. En la prueba, todas fueron iguales.',
-    '**Aplicación Android:** sigue funcionando con la versión publicada. No se ha probado con la nueva.',
-    '**Falta:** probar en pantalla algunos formularios, como pagos, almacén y membresías; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez. Después, publicarla con respaldo previo.')
+    '**Datos:** se copiaron de la base anterior y se compararon fila por fila: todas fueron iguales. La nueva base tiene su propio respaldo diario.',
+    '**Aplicación Android:** la versión 1.0.3 funciona sin actualizarla. Se probó en un emulador.',
+    '**Falta:** probar en pantalla algunos formularios, como pagos, almacén y membresías; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez.')
 fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
 
 d.add_heading('Aplicación Android', 1)
@@ -342,6 +342,7 @@ vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
+    '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
@@ -350,7 +351,6 @@ tabla(['Tema', 'Qué falta'], [
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
     ['Confirmación de pagos', 'Decidir quién confirma los anticipos y los saldos, para crear su usuario de Gerencia.'],
     ['Datos de JCB en los PDF', 'Razón social, RUC y dirección. Mientras tanto, los documentos salen como «JCB CONECTA».'],
-    ['Nueva tecnología', 'Aprobar la fecha para publicarla.'],
     ['V9. Impuestos', 'Definir las tasas de Perú y Venezuela con el contador y el agente de aduana, y activarlas en Configuración.'],
     ['V10. Pago de la membresía fuera de la app', 'Los datos de la cuenta bancaria de JCB que verá quien paga y los del correo de envío (SMTP). Si se quiere cobrar con tarjeta, elegir la pasarela.'],
 ], [5.5, 11.5], junta=True)

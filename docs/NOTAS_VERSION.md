@@ -1,18 +1,26 @@
 # JCB CONECTA - Notas de versión
 
-## Cambio de tecnología, octava parte: el sistema nuevo ya no depende de Laravel (26/12/2026) - sin publicar
+## El servidor de desarrollo pasa a Node (26/12/2026) - publicado
+
+- **Publicado en https://conecta-peru.intelectalab.com:** web en Next.js, API en Node, PostgreSQL y Redis. Reemplaza a Laravel, MySQL y la web anterior.
+- **Datos:** se copiaron todos y se compararon fila por fila. Las sesiones, los enlaces y las fotos siguen sirviendo.
+- **App Android 1.0.3:** funciona sin actualizarla.
+- **Nuevo:** respaldo diario de PostgreSQL y contenedores con límite de memoria.
+- **Para volver atrás:** Laravel y MySQL siguen instalados, detenidos. Pasos en `docs/DESPLIEGUE.md`.
+
+## Cambio de tecnología, octava parte: el sistema nuevo ya no depende de Laravel (26/12/2026) - publicado el 26/12/2026
 
 - **Las 263 rutas están en Node**, con los documentos en PDF incluidos.
 - **Tareas programadas en Node:** vencer cotizaciones, premios, membresías y publicidad. Si el servidor estuvo apagado, corren al encenderse.
 - **Instalación nueva sin Laravel:** la API crea la base y el primer administrador.
 - **Corrige E64, E65, E66 y E67** en Laravel y en Node: textos en campos de número, invitación sin rubro, dirección principal que se perdía y feriado que no se podía volver a agregar.
 - **Corrige E68:** la factura comercial muestra el RIF del comprador.
-- **Por aprobar, E69:** en Laravel la guía de remisión siempre dice «Gamarra, Lima» como punto de partida.
-- **Publicado en el servidor de desarrollo el 26/12/2026:** solo las correcciones E62, E63 y E65 a E68. El servidor sigue con Laravel y MySQL.
+- **E69:** la guía de remisión de Laravel siempre decía «Gamarra, Lima» como punto de partida. La API en Node ya muestra la dirección registrada a JCB y al fabricante; el comprador sigue viendo «Gamarra, Lima».
+- **Publicado en el servidor de desarrollo el 26/12/2026:** solo las correcciones E62, E63 y E65 a E68.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
-## Cambio de tecnología, tercera a séptima parte (26/12/2026) - sin publicar
+## Cambio de tecnología, tercera a séptima parte (26/12/2026) - publicado el 26/12/2026
 
 - **API en Node:** cotizaciones, órdenes, casos, carrito, anticipos, pagos, membresías, trading, almacén, envíos, exportación, chat, WhatsApp, asistente, paneles, reportes, equipo, configuración, referidos y papelera. **Van 256 de 263 rutas.**
 - **Sin cambios a la vista:** mismas pantallas, reglas y mensajes que con Laravel.
@@ -21,7 +29,7 @@ Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
-## Cambio de tecnología, segunda parte: empresas y catálogo (25/12/2026) - sin publicar
+## Cambio de tecnología, segunda parte: empresas y catálogo (25/12/2026) - publicado el 26/12/2026
 
 - **API en Node:** registro, fabricantes, evaluación, compradores, Mi empresa, Mis productos, moderación, catálogo, favoritos, recomendados y entrega de documentos, fotos y videos (75 de 263 rutas).
 - **Sin cambios a la vista:** mismas pantallas, reglas y mensajes que con Laravel.
@@ -30,7 +38,7 @@ Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
 Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
 
-## Cambio de tecnología, primera parte (25/12/2026) - sin publicar
+## Cambio de tecnología, primera parte (25/12/2026) - publicado el 26/12/2026
 
 - **Base de datos:** funciona en PostgreSQL. Los datos se copian desde MySQL y se comparan fila por fila.
 - **API en Node con TypeScript:** ya atiende el acceso, la sesión, el menú, los avisos y Mi cuenta (28 de 263 rutas). Lo demás lo sigue respondiendo Laravel a través de ella.
