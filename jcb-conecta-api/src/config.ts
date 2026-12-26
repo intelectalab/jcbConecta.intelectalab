@@ -1,3 +1,5 @@
+import { resolve } from 'node:path'
+
 /** Configuración del servidor, leída una sola vez de las variables de entorno. */
 const env = process.env
 
@@ -17,6 +19,10 @@ export const config = {
   puerto: numero('PUERTO', 4000),
   laravelUrl: (env.LARAVEL_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, ''),
   llave: Buffer.from(obligatoria('APP_KEY').replace(/^base64:/, ''), 'base64'),
+  // Laravel firma los enlaces de fotos y videos con el texto completo de la llave, sin decodificar.
+  llaveTexto: obligatoria('APP_KEY'),
+  /** Disco privado, compartido con Laravel. */
+  archivos: resolve(env.ARCHIVOS_RUTA ?? '../jcb-conecta-backend/storage/app/private'),
   nombre: env.APP_NAME ?? 'JCB CONECTA',
   frontend: lista(env.FRONTEND_URL ?? 'http://localhost:3010'),
   base: {
@@ -29,6 +35,9 @@ export const config = {
     usuario: env.CORREO_USUARIO ?? '', clave: env.CORREO_CLAVE ?? '', remitente: env.CORREO_REMITENTE ?? 'no-responder@jcbconecta.local',
   },
   whatsappModo: env.WHATSAPP_MODO ?? 'prueba',
+  whatsapp: { token: env.WHATSAPP_TOKEN ?? '', numeroId: env.WHATSAPP_NUMERO_ID ?? '', version: env.WHATSAPP_VERSION ?? 'v21.0' },
+  // log: no se envía; firebase: se envía con el archivo de la cuenta de servicio; apagado.
+  push: { modo: env.FCM_MODO ?? 'log', credenciales: env.FCM_CREDENCIALES ?? '' },
   seguridad: {
     loginMaxIntentos: numero('LOGIN_MAX_INTENTOS', 5),
     loginBloqueoSegundos: 60,

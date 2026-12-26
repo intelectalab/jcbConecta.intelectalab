@@ -39,6 +39,9 @@ services:
       PG_PUERTO: 5432
       REDIS_URL: redis://redis:6379/0
       LARAVEL_URL: ${LARAVEL_URL:-http://host.docker.internal:8000}
+      ARCHIVOS_RUTA: /archivos
+    # Documentos, fotos y videos: la misma carpeta privada que usa Laravel.
+    volumes: ["../jcb-conecta-backend/storage/app/private:/archivos"]
     ports: ["127.0.0.1:4000:4000"]
     depends_on:
       postgres: { condition: service_healthy }

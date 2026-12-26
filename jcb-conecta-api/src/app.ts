@@ -1,4 +1,5 @@
 import cors from '@fastify/cors'
+import multipart from '@fastify/multipart'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { base } from './base.ts'
 import { config } from './config.ts'
@@ -7,8 +8,12 @@ import { redis } from './limites.ts'
 import { puente } from './puente.ts'
 import { creadorDeRutas, migradas } from './ruta.ts'
 import { rutasAcceso } from './rutas/acceso.ts'
+import { rutasCatalogo } from './rutas/catalogo.ts'
 import { rutasCuenta } from './rutas/cuenta.ts'
+import { rutasEmpresas } from './rutas/empresas.ts'
 import { rutasInicio } from './rutas/inicio.ts'
+import { rutasProductos } from './rutas/productos.ts'
+import { rutasRegistro } from './rutas/registro.ts'
 
 const MENSAJES: Record<number, string> = {
   405: 'Esta acción no está disponible.', 413: 'El archivo es demasiado grande.', 429: 'Demasiadas solicitudes. Espera un momento.',
@@ -21,6 +26,7 @@ export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyI
     trustProxy: 'loopback', bodyLimit: 1024 * 1024, forceCloseConnections: 'idle',
   })
   await app.register(cors, { origin: config.frontend, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] })
+  await app.register(multipart, { defParamCharset: 'utf8' } as object)
   app.addHook('onSend', async (_r, respuesta) => {
     respuesta.header('X-Content-Type-Options', 'nosniff')
     if (!respuesta.hasHeader('Cache-Control')) respuesta.header('Cache-Control', 'no-cache, private')
@@ -48,6 +54,10 @@ export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyI
   rutasAcceso(rutas)
   rutasInicio(rutas)
   rutasCuenta(rutas)
+  rutasEmpresas(rutas)
+  rutasRegistro(rutas)
+  rutasProductos(rutas)
+  rutasCatalogo(rutas)
   await app.register(puente)
   return app
 }

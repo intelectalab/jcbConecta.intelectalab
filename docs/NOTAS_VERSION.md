@@ -1,5 +1,14 @@
 # JCB CONECTA - Notas de versión
 
+## Cambio de tecnología, segunda parte: empresas y catálogo (25/12/2026) - sin publicar
+
+- **API en Node:** registro, fabricantes, evaluación, compradores, Mi empresa, Mis productos, moderación, catálogo, favoritos, recomendados y entrega de documentos, fotos y videos (75 de 263 rutas).
+- **Sin cambios a la vista:** mismas pantallas, reglas y mensajes que con Laravel.
+- El registro de una empresa se guarda completo o no se guarda.
+- Se encontraron E64, E65 y E66 en Laravel. En Node no ocurren.
+
+Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
+
 ## Cambio de tecnología, primera parte (25/12/2026) - sin publicar
 
 - **Base de datos:** funciona en PostgreSQL. Los datos se copian desde MySQL y se comparan fila por fila.

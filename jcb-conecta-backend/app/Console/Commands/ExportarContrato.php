@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\RegistroService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,10 @@ class ExportarContrato extends Command
             'validacion' => ['mensajes' => Arr::dot($mensajes), 'nombres' => __('validation.attributes')],
             'eventos' => config('notificaciones.eventos'),
             'privacidad' => config('jcb.privacidad'),
+            'terminos_version' => config('jcb.terminos.version'),
+            'documentos_empresa' => collect(config('documentos_empresa'))->map(fn ($d) => ['indicaciones' => $d['indicaciones'], 'formato' => $d['formato'] ?? null]),
+            'documentos_persona' => ['por_pais' => RegistroService::DOCUMENTOS_POR_PAIS, 'ayuda' => RegistroService::AYUDA_DOCUMENTO,
+                'formato' => array_map(fn ($r) => trim($r, '/'), RegistroService::FORMATO_DOCUMENTO)],
         ];
         file_put_contents(base_path($this->argument('destino')), json_encode($datos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)."\n");
         $this->info("{$rutas->count()} rutas exportadas.");

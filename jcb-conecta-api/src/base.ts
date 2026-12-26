@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { config } from './config.ts'
-import { desdeBase } from './fechas.ts'
+import { desdeBase, paraBase } from './fechas.ts'
 
 // Los identificadores caben en un número de JavaScript; las fechas salen en ISO; los decimales quedan en texto (nunca flotante).
 pg.types.setTypeParser(pg.types.builtins.INT8, Number)
@@ -42,4 +42,20 @@ export async function transaccion<T>(hacer: (tx: Base) => Promise<T>): Promise<T
   } finally {
     c.release(roto)
   }
+}
+
+/** Los nombres de tabla y columna salen del código, nunca de la solicitud; se comprueba por si acaso. */
+const columna = (n: string) => { if (!/^[a-z_]+$/.test(n)) throw new Error(`Nombre no válido: ${n}`); return n }
+
+/** Inserta una fila con sus fechas y devuelve su id. */
+export async function insertar(tx: Base, tabla: string, datos: Fila): Promise<number> {
+  const ahora = paraBase()
+  const d = Object.entries({ ...datos, created_at: ahora, updated_at: ahora }).filter(([, v]) => v !== undefined)
+  const f = await tx.una(`INSERT INTO ${columna(tabla)} (${d.map(([k]) => columna(k)).join(', ')}) VALUES (${d.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING id`, d.map(([, v]) => v))
+  return f!.id
+}
+/** Cambia solo los datos que llegan. */
+export async function actualizar(tx: Base, tabla: string, id: number, datos: Fila): Promise<void> {
+  const d = Object.entries({ ...datos, updated_at: paraBase() }).filter(([, v]) => v !== undefined)
+  await tx.ejecutar(`UPDATE ${columna(tabla)} SET ${d.map(([k], i) => `${columna(k)} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...d.map(([, v]) => v)])
 }

@@ -3,6 +3,7 @@ import contrato from '../src/contrato.json' with { type: 'json' }
 
 /**
  * Manda las mismas solicitudes a dos servidores y muestra las diferencias. Solo consulta: no guarda nada.
+ * FILTRO (opcional): expresión para comparar solo las rutas que la cumplan.
  * Uso: TOKENS="etiqueta=token,etiqueta=token" npm run comparar -- http://127.0.0.1:8001 http://127.0.0.1:4000
  */
 const [a, b] = process.argv.slice(2)
@@ -39,6 +40,7 @@ rutas.push(['PUT', '/api/cuenta/perfil', '{}'], ['PUT', '/api/cuenta/password', 
   ['PUT', '/api/cuenta/whatsapp', '{"numero":"123"}'], ['DELETE', '/api/cuenta/sesiones/999999'], ['POST', '/api/notificaciones/dispositivo', '{"plataforma":"x"}'], ['POST', '/api/cuenta/dos-pasos/confirmar', '{}'],
   ['GET', '/api/no-existe'], ['GET', '/api/cuenta/sesiones/abc'], ['PATCH', '/api/menu'])
 
+const filtro = new RegExp(process.env.FILTRO ?? '')
 let iguales = 0
 const malas: string[] = []
 const estados: Record<number, number> = {}
@@ -51,7 +53,7 @@ async function una(quien: string, token: string | undefined, [metodo, ruta, cuer
   else iguales++
 }
 for (const [quien, token] of [['sin sesión', undefined] as const, ...tokens]) {
-  const lista = token ? rutas : rutas.filter(([, r]) => !/registro|publico|pagar/.test(r)).slice(0, 12)
+  const lista = token ? rutas.filter(([, r]) => filtro.test(r)) : rutas.filter(([, r]) => !/registro|publico|pagar/.test(r)).slice(0, 12)
   for (let i = 0; i < lista.length; i += 4) await Promise.all(lista.slice(i, i + 4).map((r) => una(quien, token, r)))
 }
 console.log(malas.join('\n'))

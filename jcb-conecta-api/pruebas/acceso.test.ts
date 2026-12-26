@@ -1,3 +1,4 @@
+import './variables.ts'
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { base, cerrarTodo, CLAVE, crearFabricante, crearUsuario, enviados, ingresar, limpiar, pedir } from './entorno.ts'
