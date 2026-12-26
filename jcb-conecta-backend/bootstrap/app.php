@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // D-40: la API en Node entrega las rutas sin migrar desde este mismo equipo; así se registra la IP real de la persona.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         $middleware->alias([
             'ability' => CheckForAnyAbility::class,
             'sesion' => ControlarSesion::class,

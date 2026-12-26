@@ -1,0 +1,2523 @@
+{
+    "rutas": [
+        {
+            "nombre": "almacen.ajuste",
+            "metodo": "POST",
+            "ruta": "/api/almacen/ajustes",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "almacen.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/almacen/movimientos/{movimiento}/aprobar",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "almacen.index",
+            "metodo": "GET",
+            "ruta": "/api/almacen",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "almacen.ingreso",
+            "metodo": "POST",
+            "ruta": "/api/almacen/ingresos",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "almacen.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/almacen/movimientos/{movimiento}/rechazar",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "almacen.revertir",
+            "metodo": "POST",
+            "ruta": "/api/almacen/movimientos/{movimiento}/revertir",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "almacen.salida",
+            "metodo": "POST",
+            "ruta": "/api/almacen/{id}/salida",
+            "permiso": [
+                "almacen"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "anticipos.accion",
+            "metodo": "POST",
+            "ruta": "/api/anticipos/{id}/accion",
+            "permiso": [
+                "advance"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "anticipos.comprobante",
+            "metodo": "GET",
+            "ruta": "/api/anticipos/{id}/comprobante",
+            "permiso": [
+                "advance",
+                "mis_anticipos",
+                "ordenes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "anticipos.index",
+            "metodo": "GET",
+            "ruta": "/api/anticipos",
+            "permiso": [
+                "advance",
+                "mis_anticipos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "anticipos.store",
+            "metodo": "POST",
+            "ruta": "/api/anticipos",
+            "permiso": [
+                "mis_anticipos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "anticipos.vinculables",
+            "metodo": "GET",
+            "ruta": "/api/anticipos/{id}/ordenes",
+            "permiso": [
+                "advance"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "archivos.documento",
+            "metodo": "GET",
+            "ruta": "/api/archivos/documentos/{documento}",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "asistente.base",
+            "metodo": "GET",
+            "ruta": "/api/asistente/base",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "asistente.base.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/asistente/base/{conocimiento}",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.base.store",
+            "metodo": "POST",
+            "ruta": "/api/asistente/base",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.base.update",
+            "metodo": "PUT",
+            "ruta": "/api/asistente/base/{conocimiento}",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.consultas",
+            "metodo": "GET",
+            "ruta": "/api/asistente/consultas",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "asistente.derivar",
+            "metodo": "POST",
+            "ruta": "/api/asistente/consultas/{consulta}/derivar",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.preguntar",
+            "metodo": "POST",
+            "ruta": "/api/asistente/preguntar",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.probar",
+            "metodo": "POST",
+            "ruta": "/api/asistente/probar",
+            "permiso": [
+                "asistente"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "asistente.temas",
+            "metodo": "GET",
+            "ruta": "/api/asistente/temas",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "asistente.valorar",
+            "metodo": "POST",
+            "ruta": "/api/asistente/consultas/{consulta}/valorar",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.dos-pasos",
+            "metodo": "POST",
+            "ruta": "/api/auth/dos-pasos",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.login",
+            "metodo": "POST",
+            "ruta": "/api/auth/login",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.logout",
+            "metodo": "POST",
+            "ruta": "/api/auth/logout",
+            "permiso": "autenticado",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.recuperar",
+            "metodo": "POST",
+            "ruta": "/api/auth/recuperar",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.restablecer",
+            "metodo": "POST",
+            "ruta": "/api/auth/restablecer",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "auth.yo",
+            "metodo": "GET",
+            "ruta": "/api/auth/yo",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ayuda.index",
+            "metodo": "GET",
+            "ruta": "/api/ayuda",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ayuda.paso",
+            "metodo": "POST",
+            "ruta": "/api/ayuda/pasos/{paso}",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ayuda.tickets.abrir",
+            "metodo": "POST",
+            "ruta": "/api/ayuda/tickets",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ayuda.tickets.cerrar",
+            "metodo": "POST",
+            "ruta": "/api/ayuda/tickets/{id}/cerrar",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ayuda.tickets.responder",
+            "metodo": "POST",
+            "ruta": "/api/ayuda/tickets/{id}/mensajes",
+            "permiso": [
+                "ayuda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "bitacora.index",
+            "metodo": "GET",
+            "ruta": "/api/bitacora",
+            "permiso": [
+                "bitacora"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "buscar",
+            "metodo": "GET",
+            "ruta": "/api/buscar",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "carrito.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/carrito/{id}",
+            "permiso": [
+                "carrito"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "carrito.enviar",
+            "metodo": "POST",
+            "ruta": "/api/carrito/enviar",
+            "permiso": [
+                "carrito"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "carrito.index",
+            "metodo": "GET",
+            "ruta": "/api/carrito",
+            "permiso": [
+                "carrito"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "carrito.store",
+            "metodo": "POST",
+            "ruta": "/api/carrito",
+            "permiso": [
+                "carrito"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "carrito.update",
+            "metodo": "PATCH",
+            "ruta": "/api/carrito/{id}",
+            "permiso": [
+                "carrito"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "casos.adjunto",
+            "metodo": "GET",
+            "ruta": "/api/casos/adjuntos/{mensaje}",
+            "permiso": [
+                "casos",
+                "mis_casos",
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "casos.analizar",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/analizar",
+            "permiso": [
+                "casos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "casos.cancelacion.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/cancelacion/aprobar",
+            "permiso": [
+                "casos"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "casos.cancelacion.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/cancelacion/rechazar",
+            "permiso": [
+                "casos"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "casos.cancelacion.responder",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/cancelacion/responder",
+            "permiso": [
+                "mis_casos",
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "casos.cerrar",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/cerrar",
+            "permiso": [
+                "casos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "casos.index",
+            "metodo": "GET",
+            "ruta": "/api/casos",
+            "permiso": [
+                "casos",
+                "mis_casos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "casos.mensajes",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/mensajes",
+            "permiso": [
+                "casos",
+                "mis_casos",
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "casos.opciones",
+            "metodo": "GET",
+            "ruta": "/api/casos/opciones",
+            "permiso": [
+                "casos",
+                "mis_casos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "casos.show",
+            "metodo": "GET",
+            "ruta": "/api/casos/{id}",
+            "permiso": [
+                "casos",
+                "mis_casos",
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "casos.store",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/casos",
+            "permiso": [
+                "casos",
+                "mis_casos",
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "catalogo-admin.index",
+            "metodo": "GET",
+            "ruta": "/api/catalogo-admin",
+            "permiso": [
+                "catalogo_moderacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "catalogo-admin.moderar",
+            "metodo": "PATCH",
+            "ruta": "/api/catalogo-admin/{producto}/moderar",
+            "permiso": [
+                "catalogo_moderacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "catalogo-admin.show",
+            "metodo": "GET",
+            "ruta": "/api/catalogo-admin/{producto}",
+            "permiso": [
+                "catalogo_moderacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "catalogo.index",
+            "metodo": "GET",
+            "ruta": "/api/catalogo",
+            "permiso": [
+                "catalogo"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "catalogo.producto",
+            "metodo": "GET",
+            "ruta": "/api/catalogo/{producto}",
+            "permiso": [
+                "catalogo",
+                "mis_productos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "centro-control",
+            "metodo": "GET",
+            "ruta": "/api/centro-control",
+            "permiso": [
+                "panel"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "chat-revision.apelacion",
+            "metodo": "POST",
+            "ruta": "/api/chat-revision/apelaciones/{id}",
+            "permiso": [
+                "chat_revision"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "chat-revision.hilo",
+            "metodo": "GET",
+            "ruta": "/api/chat-revision/hilos/{id}",
+            "permiso": [
+                "chat_revision"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "chat-revision.index",
+            "metodo": "GET",
+            "ruta": "/api/chat-revision",
+            "permiso": [
+                "chat_revision"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "chat-revision.revisar",
+            "metodo": "POST",
+            "ruta": "/api/chat-revision/mensajes/{id}/revisar",
+            "permiso": [
+                "chat_revision"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "chat.abrir",
+            "metodo": "POST",
+            "ruta": "/api/chat/hilos",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "chat.apelar",
+            "metodo": "POST",
+            "ruta": "/api/chat/mensajes/{id}/apelar",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "chat.enviar",
+            "metodo": "POST",
+            "ruta": "/api/chat/hilos/{id}/mensajes",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "chat.index",
+            "metodo": "GET",
+            "ruta": "/api/chat/hilos",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "chat.show",
+            "metodo": "GET",
+            "ruta": "/api/chat/hilos/{id}",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cobros.comprobante",
+            "metodo": "GET",
+            "ruta": "/api/cobros/{cobro}/comprobante",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "compradores.documentos",
+            "metodo": "GET",
+            "ruta": "/api/compradores/{comprador}/documentos",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "compradores.documentos.subir",
+            "metodo": "POST",
+            "ruta": "/api/compradores/{comprador}/documentos",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "compradores.documentos.verificar",
+            "metodo": "PATCH",
+            "ruta": "/api/compradores/{comprador}/documentos/{documento}",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "compradores.estado",
+            "metodo": "PATCH",
+            "ruta": "/api/compradores/{comprador}/estado",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "compradores.index",
+            "metodo": "GET",
+            "ruta": "/api/compradores",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "compradores.plan",
+            "metodo": "PATCH",
+            "ruta": "/api/compradores/{comprador}/plan",
+            "permiso": [
+                "compradores"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "comunicados.index",
+            "metodo": "GET",
+            "ruta": "/api/comunicados",
+            "permiso": [
+                "comunicados"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "comunicados.store",
+            "metodo": "POST",
+            "ruta": "/api/comunicados",
+            "permiso": [
+                "comunicados"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "configuracion.index",
+            "metodo": "GET",
+            "ruta": "/api/configuracion",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "configuracion.update",
+            "metodo": "PUT",
+            "ruta": "/api/configuracion",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.aceptar",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/aceptar",
+            "permiso": [
+                "mis_cotizaciones"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.anular",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/anular",
+            "permiso": [
+                "cotizaciones"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "cotizaciones.contraoferta",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/contraoferta",
+            "permiso": [
+                "mis_cotizaciones"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.contraoferta.resolver",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/contraoferta/resolver",
+            "permiso": [
+                "solicitudes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.index",
+            "metodo": "GET",
+            "ruta": "/api/cotizaciones",
+            "permiso": [
+                "cotizaciones",
+                "mis_cotizaciones",
+                "solicitudes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cotizaciones.pdf",
+            "metodo": "GET",
+            "ruta": "/api/cotizaciones/{id}/pdf",
+            "permiso": [
+                "cotizaciones",
+                "mis_cotizaciones",
+                "solicitudes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cotizaciones.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/rechazar",
+            "permiso": [
+                "mis_cotizaciones"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.responder",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones/{id}/responder",
+            "permiso": [
+                "solicitudes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.show",
+            "metodo": "GET",
+            "ruta": "/api/cotizaciones/{id}",
+            "permiso": [
+                "cotizaciones",
+                "mis_cotizaciones",
+                "solicitudes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cotizaciones.store",
+            "metodo": "POST",
+            "ruta": "/api/cotizaciones",
+            "permiso": [
+                "catalogo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cotizaciones.uso",
+            "metodo": "GET",
+            "ruta": "/api/cotizaciones/uso",
+            "permiso": [
+                "catalogo",
+                "mis_cotizaciones"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.dos-pasos.confirmar",
+            "metodo": "POST",
+            "ruta": "/api/cuenta/dos-pasos/confirmar",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.dos-pasos.desactivar",
+            "metodo": "DELETE",
+            "ruta": "/api/cuenta/dos-pasos",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.dos-pasos.iniciar",
+            "metodo": "POST",
+            "ruta": "/api/cuenta/dos-pasos",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.eliminar",
+            "metodo": "DELETE",
+            "ruta": "/api/cuenta",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.eliminar.estado",
+            "metodo": "GET",
+            "ruta": "/api/cuenta/eliminar",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.password",
+            "metodo": "PUT",
+            "ruta": "/api/cuenta/password",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.perfil",
+            "metodo": "PUT",
+            "ruta": "/api/cuenta/perfil",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.preferencias",
+            "metodo": "GET",
+            "ruta": "/api/cuenta/preferencias",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.preferencias.guardar",
+            "metodo": "PUT",
+            "ruta": "/api/cuenta/preferencias",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.privacidad",
+            "metodo": "GET",
+            "ruta": "/api/cuenta/privacidad",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.privacidad.aceptar",
+            "metodo": "POST",
+            "ruta": "/api/cuenta/privacidad",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.sesiones",
+            "metodo": "GET",
+            "ruta": "/api/cuenta/sesiones",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.sesiones.cerrar",
+            "metodo": "DELETE",
+            "ruta": "/api/cuenta/sesiones/{id}",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.whatsapp",
+            "metodo": "GET",
+            "ruta": "/api/cuenta/whatsapp",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "cuenta.whatsapp.aceptar",
+            "metodo": "PUT",
+            "ruta": "/api/cuenta/whatsapp",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "cuenta.whatsapp.retirar",
+            "metodo": "DELETE",
+            "ruta": "/api/cuenta/whatsapp",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "empresas.show",
+            "metodo": "GET",
+            "ruta": "/api/empresas/{tipo}/{id}",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "envios.foto",
+            "metodo": "GET",
+            "ruta": "/api/envios/{id}/foto",
+            "permiso": [
+                "envios"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "envios.guardar",
+            "metodo": "POST",
+            "ruta": "/api/envios/{id}",
+            "permiso": [
+                "envios"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "envios.index",
+            "metodo": "GET",
+            "ruta": "/api/envios",
+            "permiso": [
+                "envios"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "equipo.index",
+            "metodo": "GET",
+            "ruta": "/api/equipo",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "equipo.permisos",
+            "metodo": "GET",
+            "ruta": "/api/equipo/permisos",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "equipo.permisos.guardar",
+            "metodo": "PUT",
+            "ruta": "/api/equipo/permisos",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "equipo.reenviar-acceso",
+            "metodo": "POST",
+            "ruta": "/api/equipo/{usuario}/reenviar-acceso",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "equipo.store",
+            "metodo": "POST",
+            "ruta": "/api/equipo",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "equipo.update",
+            "metodo": "PATCH",
+            "ruta": "/api/equipo/{usuario}",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "estado-cuenta.index",
+            "metodo": "GET",
+            "ruta": "/api/estado-cuenta",
+            "permiso": [
+                "estado_cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "estado-cuenta.pdf",
+            "metodo": "GET",
+            "ruta": "/api/estado-cuenta/pdf",
+            "permiso": [
+                "estado_cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "evaluacion.decision",
+            "metodo": "POST",
+            "ruta": "/api/evaluacion/{fabricante}/decision",
+            "permiso": [
+                "evaluacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "evaluacion.documento",
+            "metodo": "PATCH",
+            "ruta": "/api/evaluacion/{fabricante}/documentos/{documento}",
+            "permiso": [
+                "evaluacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "evaluacion.index",
+            "metodo": "GET",
+            "ruta": "/api/evaluacion",
+            "permiso": [
+                "evaluacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "evaluacion.puntajes",
+            "metodo": "PUT",
+            "ruta": "/api/evaluacion/{fabricante}/puntajes",
+            "permiso": [
+                "evaluacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "evaluacion.show",
+            "metodo": "GET",
+            "ruta": "/api/evaluacion/{fabricante}",
+            "permiso": [
+                "evaluacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "exportacion.avanzar",
+            "metodo": "POST",
+            "ruta": "/api/exportacion/{id}/tramo",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "exportacion.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/exportacion/{id}",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "exportacion.documento",
+            "metodo": "GET",
+            "ruta": "/api/exportacion/{id}/documentos/{tipo}",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "exportacion.documento.subir",
+            "metodo": "POST",
+            "ruta": "/api/exportacion/{id}/documentos/{tipo}",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "exportacion.index",
+            "metodo": "GET",
+            "ruta": "/api/exportacion",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "exportacion.store",
+            "metodo": "POST",
+            "ruta": "/api/exportacion",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "exportacion.update",
+            "metodo": "PATCH",
+            "ruta": "/api/exportacion/{id}",
+            "permiso": [
+                "exportacion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "fabricantes-verificados.index",
+            "metodo": "GET",
+            "ruta": "/api/fabricantes-verificados",
+            "permiso": [
+                "fabricantes_verificados"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "fabricantes-verificados.show",
+            "metodo": "GET",
+            "ruta": "/api/fabricantes-verificados/{fabricante}",
+            "permiso": [
+                "fabricantes_verificados",
+                "catalogo"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "fabricantes.estado",
+            "metodo": "PATCH",
+            "ruta": "/api/fabricantes/{fabricante}/estado",
+            "permiso": [
+                "fabricantes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "fabricantes.index",
+            "metodo": "GET",
+            "ruta": "/api/fabricantes",
+            "permiso": [
+                "fabricantes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "fabricantes.invitar",
+            "metodo": "POST",
+            "ruta": "/api/fabricantes/invitar",
+            "permiso": [
+                "fabricantes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "fabricantes.plan",
+            "metodo": "PATCH",
+            "ruta": "/api/fabricantes/{fabricante}/plan",
+            "permiso": [
+                "fabricantes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "favoritos.alternar",
+            "metodo": "POST",
+            "ruta": "/api/favoritos/{producto}",
+            "permiso": [
+                "catalogo",
+                "favoritos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "favoritos.index",
+            "metodo": "GET",
+            "ruta": "/api/favoritos",
+            "permiso": [
+                "favoritos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "feriados.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/feriados/{id}",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "feriados.index",
+            "metodo": "GET",
+            "ruta": "/api/feriados",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "feriados.store",
+            "metodo": "POST",
+            "ruta": "/api/feriados",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "inicio",
+            "metodo": "GET",
+            "ruta": "/api/inicio",
+            "permiso": [
+                "inicio"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "media.evidencia",
+            "metodo": "GET",
+            "ruta": "/api/media/evidencias/{evidencia}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "media.imagen",
+            "metodo": "GET",
+            "ruta": "/api/media/imagenes/{imagen}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "media.video",
+            "metodo": "GET",
+            "ruta": "/api/media/videos/{producto}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.cobros",
+            "metodo": "GET",
+            "ruta": "/api/membresias/cobros",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.cobros.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/membresias/cobros/{cobro}/aprobar",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "membresias.cobros.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/membresias/cobros/{cobro}/rechazar",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "membresias.cupones",
+            "metodo": "GET",
+            "ruta": "/api/membresias/cupones",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.cupones.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/membresias/cupones/{cupon}",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "membresias.cupones.store",
+            "metodo": "POST",
+            "ruta": "/api/membresias/cupones",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "membresias.cupones.update",
+            "metodo": "PUT",
+            "ruta": "/api/membresias/cupones/{cupon}",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "membresias.empresas",
+            "metodo": "GET",
+            "ruta": "/api/membresias/empresas",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.enlaces",
+            "metodo": "POST",
+            "ruta": "/api/membresias/enlaces",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "membresias.planes",
+            "metodo": "GET",
+            "ruta": "/api/membresias/planes",
+            "permiso": [
+                "membresias",
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.planes.update",
+            "metodo": "PUT",
+            "ruta": "/api/membresias/planes/{plan}",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "membresias.tipos-cambio",
+            "metodo": "GET",
+            "ruta": "/api/membresias/tipos-cambio",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "membresias.tipos-cambio.store",
+            "metodo": "POST",
+            "ruta": "/api/membresias/tipos-cambio",
+            "permiso": [
+                "membresias"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "menu",
+            "metodo": "GET",
+            "ruta": "/api/menu",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "menu.contadores",
+            "metodo": "GET",
+            "ruta": "/api/menu/contadores",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-empresa.direcciones",
+            "metodo": "GET",
+            "ruta": "/api/mi-empresa/direcciones",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-empresa.direcciones.principal",
+            "metodo": "PATCH",
+            "ruta": "/api/mi-empresa/direcciones/{id}/principal",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-empresa.direcciones.store",
+            "metodo": "POST",
+            "ruta": "/api/mi-empresa/direcciones",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-empresa.documentos",
+            "metodo": "POST",
+            "ruta": "/api/mi-empresa/documentos",
+            "permiso": [
+                "verificacion",
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-empresa.show",
+            "metodo": "GET",
+            "ruta": "/api/mi-empresa",
+            "permiso": [
+                "cuenta",
+                "perfil_fabricante"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-empresa.update",
+            "metodo": "PUT",
+            "ruta": "/api/mi-empresa",
+            "permiso": [
+                "cuenta"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-empresa.verificacion",
+            "metodo": "GET",
+            "ruta": "/api/mi-empresa/verificacion",
+            "permiso": [
+                "verificacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-membresia.anular",
+            "metodo": "POST",
+            "ruta": "/api/mi-membresia/pagos/{cobro}/anular",
+            "permiso": [
+                "membresia"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-membresia.calcular",
+            "metodo": "POST",
+            "ruta": "/api/mi-membresia/calcular",
+            "permiso": [
+                "membresia"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-membresia.enlace",
+            "metodo": "POST",
+            "ruta": "/api/mi-membresia/enlace",
+            "permiso": [
+                "membresia"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-membresia.pagar",
+            "metodo": "POST",
+            "ruta": "/api/mi-membresia/pagos",
+            "permiso": [
+                "membresia"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-membresia.show",
+            "metodo": "GET",
+            "ruta": "/api/mi-membresia",
+            "permiso": [
+                "membresia"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-publicidad.calcular",
+            "metodo": "POST",
+            "ruta": "/api/mi-publicidad/calcular",
+            "permiso": [
+                "mi_publicidad"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-publicidad.cancelar",
+            "metodo": "POST",
+            "ruta": "/api/mi-publicidad/{contratacion}/cancelar",
+            "permiso": [
+                "mi_publicidad"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mi-publicidad.index",
+            "metodo": "GET",
+            "ruta": "/api/mi-publicidad",
+            "permiso": [
+                "mi_publicidad"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mi-publicidad.store",
+            "metodo": "POST",
+            "ruta": "/api/mi-publicidad",
+            "permiso": [
+                "mi_publicidad"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mis-clientes.index",
+            "metodo": "GET",
+            "ruta": "/api/mis-clientes",
+            "permiso": [
+                "mis_clientes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mis-pagos.index",
+            "metodo": "GET",
+            "ruta": "/api/mis-pagos",
+            "permiso": [
+                "mis_pagos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mis-productos.destroy",
+            "metodo": "DELETE",
+            "ruta": "/api/mis-productos/{id}",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mis-productos.index",
+            "metodo": "GET",
+            "ruta": "/api/mis-productos",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mis-productos.pausa",
+            "metodo": "PATCH",
+            "ruta": "/api/mis-productos/{id}/pausa",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mis-productos.show",
+            "metodo": "GET",
+            "ruta": "/api/mis-productos/{id}",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mis-productos.store",
+            "metodo": "POST",
+            "ruta": "/api/mis-productos",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mis-productos.update",
+            "metodo": "POST",
+            "ruta": "/api/mis-productos/{id}",
+            "permiso": [
+                "mis_productos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "mis-proveedores.index",
+            "metodo": "GET",
+            "ruta": "/api/mis-proveedores",
+            "permiso": [
+                "mis_proveedores"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "mis-proveedores.recompra",
+            "metodo": "POST",
+            "ruta": "/api/mis-proveedores/recompra/{orden}",
+            "permiso": [
+                "mis_proveedores"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "muestras.accion",
+            "metodo": "POST",
+            "ruta": "/api/muestras/{id}/accion",
+            "permiso": [
+                "muestras"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "muestras.index",
+            "metodo": "GET",
+            "ruta": "/api/muestras",
+            "permiso": [
+                "muestras"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "notificaciones.dispositivo",
+            "metodo": "POST",
+            "ruta": "/api/notificaciones/dispositivo",
+            "permiso": "autenticado",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "notificaciones.index",
+            "metodo": "GET",
+            "ruta": "/api/notificaciones",
+            "permiso": "autenticado",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "notificaciones.leer-todas",
+            "metodo": "POST",
+            "ruta": "/api/notificaciones/leer-todas",
+            "permiso": "autenticado",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.calificar",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/calificacion",
+            "permiso": [
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.documento",
+            "metodo": "GET",
+            "ruta": "/api/ordenes/{id}/documentos/{clave}",
+            "permiso": [
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ordenes.evidencias",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/evidencias",
+            "permiso": [
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.hito",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/hitos",
+            "permiso": [
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.index",
+            "metodo": "GET",
+            "ruta": "/api/ordenes",
+            "permiso": [
+                "ordenes",
+                "mis_ordenes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ordenes.saldo",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/saldo",
+            "permiso": [
+                "advance"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.saldo.decision",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/saldo/decision",
+            "permiso": [
+                "advance"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ordenes.show",
+            "metodo": "GET",
+            "ruta": "/api/ordenes/{id}",
+            "permiso": [
+                "ordenes",
+                "mis_ordenes",
+                "advance",
+                "recepcion",
+                "planificacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ordenes.terminos",
+            "metodo": "POST",
+            "ruta": "/api/ordenes/{id}/terminos",
+            "permiso": [
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "pagar.show",
+            "metodo": "GET",
+            "ruta": "/api/pagar/{token}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "pagar.store",
+            "metodo": "POST",
+            "ruta": "/api/pagar/{token}",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "pagos-fabricante.ajuste",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/{id}/ajustes",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "pagos-fabricante.ajuste.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/ajustes/{ajuste}/aprobar",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "pagos-fabricante.ajuste.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/ajustes/{ajuste}/rechazar",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "pagos-fabricante.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/solicitudes/{solicitud}/aprobar",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "pagos-fabricante.comprobante",
+            "metodo": "GET",
+            "ruta": "/api/pagos-fabricante/comprobantes/{pago}",
+            "permiso": [
+                "pagos_fabricante",
+                "mis_pagos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "pagos-fabricante.index",
+            "metodo": "GET",
+            "ruta": "/api/pagos-fabricante",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "pagos-fabricante.pagar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/solicitudes/{solicitud}/pago",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "pagos-fabricante.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/solicitudes/{solicitud}/rechazar",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "pagos-fabricante.show",
+            "metodo": "GET",
+            "ruta": "/api/pagos-fabricante/{id}",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "pagos-fabricante.solicitar",
+            "metodo": "POST",
+            "ruta": "/api/pagos-fabricante/{id}/solicitudes",
+            "permiso": [
+                "pagos_fabricante"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "papelera.entidades",
+            "metodo": "GET",
+            "ruta": "/api/papelera",
+            "permiso": [
+                "papelera"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "papelera.index",
+            "metodo": "GET",
+            "ruta": "/api/papelera/{entidad}",
+            "permiso": [
+                "papelera"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "papelera.restaurar",
+            "metodo": "POST",
+            "ruta": "/api/papelera/{entidad}/{id}/restaurar",
+            "permiso": [
+                "papelera"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "planificacion.index",
+            "metodo": "GET",
+            "ruta": "/api/planificacion",
+            "permiso": [
+                "planificacion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "publicidad.aprobar",
+            "metodo": "POST",
+            "ruta": "/api/publicidad/{contratacion}/aprobar",
+            "permiso": [
+                "publicidad"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "publicidad.espacios.update",
+            "metodo": "PUT",
+            "ruta": "/api/publicidad/espacios/{espacio}",
+            "permiso": [
+                "publicidad"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "publicidad.index",
+            "metodo": "GET",
+            "ruta": "/api/publicidad",
+            "permiso": [
+                "publicidad"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "publicidad.orden",
+            "metodo": "PATCH",
+            "ruta": "/api/publicidad/{contratacion}/orden",
+            "permiso": [
+                "publicidad"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "publicidad.rechazar",
+            "metodo": "POST",
+            "ruta": "/api/publicidad/{contratacion}/rechazar",
+            "permiso": [
+                "publicidad"
+            ],
+            "nivel": "aprobar"
+        },
+        {
+            "nombre": "publico.privacidad",
+            "metodo": "GET",
+            "ruta": "/api/publico/privacidad",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "puntos-control.index",
+            "metodo": "GET",
+            "ruta": "/api/puntos-control",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "puntos-control.store",
+            "metodo": "POST",
+            "ruta": "/api/puntos-control",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "puntos-control.update",
+            "metodo": "PATCH",
+            "ruta": "/api/puntos-control/{id}",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "recepcion.index",
+            "metodo": "GET",
+            "ruta": "/api/recepcion",
+            "permiso": [
+                "recepcion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "recepcion.store",
+            "metodo": "POST",
+            "ruta": "/api/recepcion/{id}",
+            "permiso": [
+                "recepcion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "recomendaciones.index",
+            "metodo": "GET",
+            "ruta": "/api/recomendaciones",
+            "permiso": [
+                "recomendaciones"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "recomendaciones.update",
+            "metodo": "PUT",
+            "ruta": "/api/recomendaciones",
+            "permiso": [
+                "recomendaciones"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "recomendados",
+            "metodo": "GET",
+            "ruta": "/api/recomendados",
+            "permiso": [
+                "recomendados"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "recomienda.canjear",
+            "metodo": "POST",
+            "ruta": "/api/recomienda/canje",
+            "permiso": [
+                "recomienda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "recomienda.index",
+            "metodo": "GET",
+            "ruta": "/api/recomienda",
+            "permiso": [
+                "recomienda"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "recomienda.invitar",
+            "metodo": "POST",
+            "ruta": "/api/recomienda",
+            "permiso": [
+                "recomienda"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "referidos.avanzar",
+            "metodo": "POST",
+            "ruta": "/api/referidos/{id}/estado",
+            "permiso": [
+                "referidos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "referidos.configurar",
+            "metodo": "PUT",
+            "ruta": "/api/referidos/configuracion",
+            "permiso": [
+                "referidos"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "referidos.index",
+            "metodo": "GET",
+            "ruta": "/api/referidos",
+            "permiso": [
+                "referidos"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "registro.carta",
+            "metodo": "GET",
+            "ruta": "/api/registro/carta-responsabilidad",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "registro.carta.llena",
+            "metodo": "POST",
+            "ruta": "/api/registro/carta",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "registro.invitacion",
+            "metodo": "GET",
+            "ruta": "/api/registro/invitacion/{token}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "registro.opciones",
+            "metodo": "GET",
+            "ruta": "/api/registro/opciones",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "registro.plantilla",
+            "metodo": "GET",
+            "ruta": "/api/registro/plantillas/{clave}",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "registro.store",
+            "metodo": "POST",
+            "ruta": "/api/registro",
+            "permiso": "publica",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "registro.terminos",
+            "metodo": "GET",
+            "ruta": "/api/registro/terminos",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "reportes",
+            "metodo": "GET",
+            "ruta": "/api/reportes",
+            "permiso": [
+                "reportes"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "seguimiento.index",
+            "metodo": "GET",
+            "ruta": "/api/seguimiento-exportacion",
+            "permiso": [
+                "seguimiento"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "trading.documento",
+            "metodo": "GET",
+            "ruta": "/api/trading/{id}/documentos/{tipo}",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "trading.emitir",
+            "metodo": "POST",
+            "ruta": "/api/trading/{id}/emitir",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "trading.factura-exportacion",
+            "metodo": "POST",
+            "ruta": "/api/trading/{id}/factura-exportacion",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "trading.factura-fabricante",
+            "metodo": "POST",
+            "ruta": "/api/trading/{id}/factura-fabricante",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "trading.index",
+            "metodo": "GET",
+            "ruta": "/api/trading",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "trading.inventario",
+            "metodo": "POST",
+            "ruta": "/api/trading/{id}/inventario",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "trading.propiedad",
+            "metodo": "POST",
+            "ruta": "/api/trading/{id}/propiedad",
+            "permiso": [
+                "trading"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "tramos-exportacion.index",
+            "metodo": "GET",
+            "ruta": "/api/tramos-exportacion",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "tramos-exportacion.store",
+            "metodo": "POST",
+            "ruta": "/api/tramos-exportacion",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "tramos-exportacion.update",
+            "metodo": "PATCH",
+            "ruta": "/api/tramos-exportacion/{id}",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "tributos.index",
+            "metodo": "GET",
+            "ruta": "/api/tributos",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "tributos.store",
+            "metodo": "POST",
+            "ruta": "/api/tributos",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "tributos.update",
+            "metodo": "PUT",
+            "ruta": "/api/tributos/{id}",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ver-como.index",
+            "metodo": "GET",
+            "ruta": "/api/ver-como",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "ver-como.iniciar",
+            "metodo": "POST",
+            "ruta": "/api/ver-como/{usuario}",
+            "permiso": [
+                "equipo"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "ver-como.terminar",
+            "metodo": "POST",
+            "ruta": "/api/ver-como/terminar",
+            "permiso": "autenticado",
+            "nivel": "editar"
+        },
+        {
+            "nombre": "whatsapp.index",
+            "metodo": "GET",
+            "ruta": "/api/whatsapp",
+            "permiso": [
+                "whatsapp"
+            ],
+            "nivel": "ver"
+        },
+        {
+            "nombre": "whatsapp.plantillas.update",
+            "metodo": "PUT",
+            "ruta": "/api/whatsapp/plantillas/{plantilla}",
+            "permiso": [
+                "whatsapp"
+            ],
+            "nivel": "editar"
+        },
+        {
+            "nombre": "whatsapp.prueba",
+            "metodo": "POST",
+            "ruta": "/api/whatsapp/prueba",
+            "permiso": [
+                "whatsapp"
+            ],
+            "nivel": "editar"
+        }
+    ],
+    "validacion": {
+        "mensajes": {
+            "accepted": "El campo :attribute debe ser aceptado.",
+            "accepted_if": "El campo :attribute debe ser aceptado cuando :other es :value.",
+            "active_url": "El campo :attribute debe ser una URL válida.",
+            "after": "El campo :attribute debe ser una fecha posterior a :date.",
+            "after_or_equal": "El campo :attribute debe ser una fecha posterior o igual a :date.",
+            "alpha": "El campo :attribute solo debe contener letras.",
+            "alpha_dash": "El campo :attribute solo debe contener letras, números, guiones y guiones bajos.",
+            "alpha_num": "El campo :attribute solo debe contener letras y números.",
+            "any_of": "El campo :attribute no es válido.",
+            "array": "El campo :attribute debe ser una lista.",
+            "array_keys": "El campo :attribute solo debe contener las siguientes claves: :values.",
+            "ascii": "El campo :attribute solo debe contener caracteres alfanuméricos y símbolos de un byte.",
+            "base64": "El campo :attribute debe ser una cadena Base64 válida.",
+            "before": "El campo :attribute debe ser una fecha anterior a :date.",
+            "before_or_equal": "El campo :attribute debe ser una fecha anterior o igual a :date.",
+            "between.array": "El campo :attribute debe tener entre :min y :max elementos.",
+            "between.file": "El archivo :attribute debe pesar entre :min y :max kilobytes.",
+            "between.numeric": "El campo :attribute debe estar entre :min y :max.",
+            "between.string": "El campo :attribute debe tener entre :min y :max caracteres.",
+            "boolean": "El campo :attribute debe ser verdadero o falso.",
+            "can": "El campo :attribute contiene un valor no autorizado.",
+            "confirmed": "La confirmación de :attribute no coincide.",
+            "contains": "Al campo :attribute le falta un valor obligatorio.",
+            "current_password": "La contraseña es incorrecta.",
+            "date": "El campo :attribute debe ser una fecha válida.",
+            "date_equals": "El campo :attribute debe ser una fecha igual a :date.",
+            "date_format": "El campo :attribute debe tener el formato :format.",
+            "decimal": "El campo :attribute debe tener :decimal decimales.",
+            "declined": "El campo :attribute debe ser rechazado.",
+            "declined_if": "El campo :attribute debe ser rechazado cuando :other es :value.",
+            "different": "Los campos :attribute y :other deben ser diferentes.",
+            "digits": "El campo :attribute debe tener :digits dígitos.",
+            "digits_between": "El campo :attribute debe tener entre :min y :max dígitos.",
+            "dimensions": "La imagen :attribute tiene dimensiones no válidas.",
+            "distinct": "El campo :attribute tiene un valor duplicado.",
+            "doesnt_contain": "El campo :attribute no debe contener ninguno de los siguientes valores: :values.",
+            "doesnt_end_with": "El campo :attribute no debe terminar con: :values.",
+            "doesnt_start_with": "El campo :attribute no debe comenzar con: :values.",
+            "email": "El campo :attribute debe ser un correo electrónico válido.",
+            "encoding": "El campo :attribute debe estar codificado en :encoding.",
+            "ends_with": "El campo :attribute debe terminar con: :values.",
+            "enum": "El valor seleccionado en :attribute no es válido.",
+            "exists": "El valor seleccionado en :attribute no es válido.",
+            "extensions": "El archivo :attribute debe tener una de estas extensiones: :values.",
+            "file": "El campo :attribute debe ser un archivo.",
+            "filled": "El campo :attribute debe tener un valor.",
+            "gt.array": "El campo :attribute debe tener más de :value elementos.",
+            "gt.file": "El archivo :attribute debe pesar más de :value kilobytes.",
+            "gt.numeric": "El campo :attribute debe ser mayor que :value.",
+            "gt.string": "El campo :attribute debe tener más de :value caracteres.",
+            "gte.array": "El campo :attribute debe tener :value elementos o más.",
+            "gte.file": "El archivo :attribute debe pesar :value kilobytes o más.",
+            "gte.numeric": "El campo :attribute debe ser mayor o igual que :value.",
+            "gte.string": "El campo :attribute debe tener :value caracteres o más.",
+            "hex_color": "El campo :attribute debe ser un color hexadecimal válido.",
+            "image": "El archivo :attribute debe ser una imagen.",
+            "in": "El valor seleccionado en :attribute no es válido.",
+            "in_array": "El campo :attribute debe existir en :other.",
+            "in_array_keys": "El campo :attribute debe contener al menos una de estas claves: :values.",
+            "integer": "El campo :attribute debe ser un número entero.",
+            "ip": "El campo :attribute debe ser una dirección IP válida.",
+            "ipv4": "El campo :attribute debe ser una dirección IPv4 válida.",
+            "ipv6": "El campo :attribute debe ser una dirección IPv6 válida.",
+            "json": "El campo :attribute debe ser un texto JSON válido.",
+            "list": "El campo :attribute debe ser una lista.",
+            "lowercase": "El campo :attribute debe estar en minúsculas.",
+            "lt.array": "El campo :attribute debe tener menos de :value elementos.",
+            "lt.file": "El archivo :attribute debe pesar menos de :value kilobytes.",
+            "lt.numeric": "El campo :attribute debe ser menor que :value.",
+            "lt.string": "El campo :attribute debe tener menos de :value caracteres.",
+            "lte.array": "El campo :attribute no debe tener más de :value elementos.",
+            "lte.file": "El archivo :attribute debe pesar :value kilobytes o menos.",
+            "lte.numeric": "El campo :attribute debe ser menor o igual que :value.",
+            "lte.string": "El campo :attribute debe tener :value caracteres o menos.",
+            "mac_address": "El campo :attribute debe ser una dirección MAC válida.",
+            "max.array": "El campo :attribute no debe tener más de :max elementos.",
+            "max.file": "El archivo :attribute no debe pesar más de :max kilobytes.",
+            "max.numeric": "El campo :attribute no debe ser mayor que :max.",
+            "max.string": "El campo :attribute no debe tener más de :max caracteres.",
+            "max_digits": "El campo :attribute no debe tener más de :max dígitos.",
+            "mimes": "El archivo :attribute debe ser de tipo: :values.",
+            "mimetypes": "El archivo :attribute debe ser de tipo: :values.",
+            "min.array": "El campo :attribute debe tener al menos :min elementos.",
+            "min.file": "El archivo :attribute debe pesar al menos :min kilobytes.",
+            "min.numeric": "El campo :attribute debe ser al menos :min.",
+            "min.string": "El campo :attribute debe tener al menos :min caracteres.",
+            "min_digits": "El campo :attribute debe tener al menos :min dígitos.",
+            "missing": "El campo :attribute no debe estar presente.",
+            "missing_if": "El campo :attribute no debe estar presente cuando :other es :value.",
+            "missing_unless": "El campo :attribute no debe estar presente a menos que :other sea :value.",
+            "missing_with": "El campo :attribute no debe estar presente cuando :values está presente.",
+            "missing_with_all": "El campo :attribute no debe estar presente cuando :values están presentes.",
+            "multiple_of": "El campo :attribute debe ser múltiplo de :value.",
+            "not_in": "El valor seleccionado en :attribute no es válido.",
+            "not_regex": "El formato del campo :attribute no es válido.",
+            "numeric": "El campo :attribute debe ser un número.",
+            "password.letters": "El campo :attribute debe contener al menos una letra.",
+            "password.mixed": "El campo :attribute debe contener al menos una mayúscula y una minúscula.",
+            "password.numbers": "El campo :attribute debe contener al menos un número.",
+            "password.symbols": "El campo :attribute debe contener al menos un símbolo.",
+            "password.uncompromised": "El valor de :attribute apareció en una filtración de datos. Elige otro.",
+            "present": "El campo :attribute debe estar presente.",
+            "present_if": "El campo :attribute debe estar presente cuando :other es :value.",
+            "present_unless": "El campo :attribute debe estar presente a menos que :other sea :value.",
+            "present_with": "El campo :attribute debe estar presente cuando :values está presente.",
+            "present_with_all": "El campo :attribute debe estar presente cuando :values están presentes.",
+            "prohibited": "El campo :attribute no está permitido.",
+            "prohibited_if": "El campo :attribute no está permitido cuando :other es :value.",
+            "prohibited_if_accepted": "El campo :attribute no está permitido cuando :other es aceptado.",
+            "prohibited_if_declined": "El campo :attribute no está permitido cuando :other es rechazado.",
+            "prohibited_unless": "El campo :attribute no está permitido a menos que :other esté en :values.",
+            "prohibits": "El campo :attribute impide que :other esté presente.",
+            "regex": "El formato del campo :attribute no es válido.",
+            "required": "El campo :attribute es obligatorio.",
+            "required_array_keys": "El campo :attribute debe contener valores para: :values.",
+            "required_if": "El campo :attribute es obligatorio cuando :other es :value.",
+            "required_if_accepted": "El campo :attribute es obligatorio cuando :other es aceptado.",
+            "required_if_declined": "El campo :attribute es obligatorio cuando :other es rechazado.",
+            "required_unless": "El campo :attribute es obligatorio a menos que :other esté en :values.",
+            "required_with": "El campo :attribute es obligatorio cuando :values está presente.",
+            "required_with_all": "El campo :attribute es obligatorio cuando :values están presentes.",
+            "required_without": "El campo :attribute es obligatorio cuando :values no está presente.",
+            "required_without_all": "El campo :attribute es obligatorio cuando ninguno de :values está presente.",
+            "same": "Los campos :attribute y :other deben coincidir.",
+            "size.array": "El campo :attribute debe contener :size elementos.",
+            "size.file": "El archivo :attribute debe pesar :size kilobytes.",
+            "size.numeric": "El campo :attribute debe ser :size.",
+            "size.string": "El campo :attribute debe tener :size caracteres.",
+            "starts_with": "El campo :attribute debe comenzar con: :values.",
+            "string": "El campo :attribute debe ser un texto.",
+            "timezone": "El campo :attribute debe ser una zona horaria válida.",
+            "unique": "El valor de :attribute ya está registrado.",
+            "uploaded": "No se pudo subir el archivo :attribute.",
+            "uppercase": "El campo :attribute debe estar en mayúsculas.",
+            "url": "El campo :attribute debe ser una URL válida.",
+            "ulid": "El campo :attribute debe ser un ULID válido.",
+            "uuid": "El campo :attribute debe ser un UUID válido."
+        },
+        "nombres": {
+            "name": "nombre",
+            "nombre": "nombre",
+            "email": "correo",
+            "correo": "correo",
+            "password": "contraseña",
+            "password_actual": "contraseña actual",
+            "password_nueva": "nueva contraseña",
+            "password_confirmation": "confirmación de contraseña",
+            "codigo": "código",
+            "rol_id": "rol",
+            "token": "enlace de recuperación",
+            "valor": "valor",
+            "motivo": "motivo"
+        }
+    },
+    "eventos": {
+        "solicitud_cotizacion": "Solicitudes, contraofertas y rechazos de cotización",
+        "cotizacion_respondida": "Cotización respondida",
+        "muestra": "Muestras",
+        "anticipo_confirmado": "Anticipo confirmado",
+        "avance_orden": "Avance de la orden",
+        "mensaje_chat": "Mensaje nuevo en el chat",
+        "caso": "Reclamos, devoluciones y cancelaciones",
+        "membresia": "Membresía y publicidad: pagos y vencimientos",
+        "novedades": "Novedades de la plataforma"
+    },
+    "privacidad": {
+        "version": "1",
+        "texto": "Política de tratamiento de datos personales de JCB CONECTA: finalidad, conservación de la información (expedientes por 5 años) y acceso a conversaciones solo por revisión de incidencias, con derecho de apelación."
+    }
+}

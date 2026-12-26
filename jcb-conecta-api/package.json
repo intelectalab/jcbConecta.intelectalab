@@ -1,0 +1,31 @@
+{
+  "name": "jcb-conecta-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env --watch src/servidor.ts",
+    "start": "node src/servidor.ts",
+    "tipos": "tsc --noEmit",
+    "preparar-pruebas": "node --env-file=.env herramientas/preparar-pruebas.ts",
+    "test": "node --env-file=.env --test --test-concurrency=1 \"pruebas/*.test.ts\"",
+    "comparar": "node --env-file=.env herramientas/comparar.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "nodemailer": "^11.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}

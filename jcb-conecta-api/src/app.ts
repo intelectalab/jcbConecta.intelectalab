@@ -1,0 +1,53 @@
+import cors from '@fastify/cors'
+import Fastify, { type FastifyInstance } from 'fastify'
+import { base } from './base.ts'
+import { config } from './config.ts'
+import { ErrorApi } from './errores.ts'
+import { redis } from './limites.ts'
+import { puente } from './puente.ts'
+import { creadorDeRutas, migradas } from './ruta.ts'
+import { rutasAcceso } from './rutas/acceso.ts'
+import { rutasCuenta } from './rutas/cuenta.ts'
+import { rutasInicio } from './rutas/inicio.ts'
+
+const MENSAJES: Record<number, string> = {
+  405: 'Esta acción no está disponible.', 413: 'El archivo es demasiado grande.', 429: 'Demasiadas solicitudes. Espera un momento.',
+  503: 'La plataforma está en mantenimiento. Vuelve a intentarlo en unos minutos.',
+}
+
+export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: o.registro === false ? false : { level: 'warn', redact: ['req.headers.authorization'] },
+    trustProxy: 'loopback', bodyLimit: 1024 * 1024, forceCloseConnections: 'idle',
+  })
+  await app.register(cors, { origin: config.frontend, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] })
+  app.addHook('onSend', async (_r, respuesta) => {
+    respuesta.header('X-Content-Type-Options', 'nosniff')
+    if (!respuesta.hasHeader('Cache-Control')) respuesta.header('Cache-Control', 'no-cache, private')
+  })
+  app.setErrorHandler((e: Error & { statusCode?: number; code?: string }, r, respuesta) => {
+    if (e instanceof ErrorApi) return respuesta.code(e.estado).send(e.cuerpo)
+    // E26: dos envíos simultáneos de la misma acción; la base impide el duplicado.
+    if (e.code === '23505') return respuesta.code(422).send({ message: 'Esta acción ya se registró. Actualiza la pantalla para ver el estado actual.' })
+    const estado = e.statusCode ?? 500
+    if (estado >= 500) r.log.error({ ruta: r.routeOptions.url, error: e.message, pila: e.stack }, 'Error inesperado')
+    return respuesta.code(estado).send({ message: MENSAJES[estado]
+      ?? (estado >= 500 ? 'Ocurrió un error inesperado. Inténtalo de nuevo; si continúa, escribe a soporte.' : 'La solicitud no es válida.') })
+  })
+  // Un cuerpo vacío con tipo JSON es «sin datos», no un error.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_r, texto, listo) => {
+    if (!String(texto).trim()) return listo(null, {})
+    try { listo(null, JSON.parse(String(texto))) } catch { listo(Object.assign(new Error('JSON no válido'), { statusCode: 400 })) }
+  })
+
+  app.get('/salud', async (_r, respuesta) => {
+    const [bd, cache] = await Promise.all([base.una('SELECT 1').then(() => true, () => false), redis.ping().then(() => true, () => false)])
+    return respuesta.code(bd && cache ? 200 : 503).send({ base: bd, cache, rutas_en_node: migradas.size })
+  })
+  const rutas = creadorDeRutas(app)
+  rutasAcceso(rutas)
+  rutasInicio(rutas)
+  rutasCuenta(rutas)
+  await app.register(puente)
+  return app
+}
