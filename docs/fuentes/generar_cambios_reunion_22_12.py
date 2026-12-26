@@ -14,7 +14,8 @@ from PIL import Image
 
 DOCS = Path(__file__).resolve().parent.parent
 A, B, P = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8', DOCS / 'capturas/plantillas-documentos'
-N = DOCS / 'capturas/pendientes-reunion'
+N, R = DOCS / 'capturas/pendientes-reunion', DOCS / 'capturas/registro-y-pagos'
+T = DOCS / 'capturas/cambio-tecnologia'
 AZUL, DORADO, GRIS = RGBColor(0x1B, 0x24, 0x30), RGBColor(0x91, 0x6F, 0x3B), RGBColor(0x5C, 0x65, 0x70)
 ANCHO = 17.0
 
@@ -25,8 +26,8 @@ s.left_margin = s.right_margin = Cm(2)
 s.top_margin = s.bottom_margin = Cm(2)
 cp = d.core_properties
 cp.author = cp.last_modified_by = 'IntelectaLab'
-cp.title, cp.comments, cp.language = 'JCB CONECTA: cambios de la reunión del 22/12/2026', '', 'es-PE'
-cp.created = cp.modified = datetime(2026, 12, 23, 12)
+cp.title, cp.comments, cp.language = 'JCB CONECTA: cambios de la reunión del 22/12/2026 y posteriores', '', 'es-PE'
+cp.created, cp.modified = datetime(2026, 12, 23, 12), datetime(2026, 12, 26, 12)
 
 
 def fuente(estilo, tam, color=None, negrita=None):
@@ -154,7 +155,7 @@ def campo(p, codigo):
 
 
 pie = s.footer.paragraphs[0]; pie.alignment = WD_ALIGN_PARAGRAPH.CENTER
-r = pie.add_run('JCB CONECTA · Cambios de la reunión del 22/12/2026 · Página '); r.font.size, r.font.color.rgb = Pt(9), GRIS
+r = pie.add_run('JCB CONECTA · Cambios de la reunión del 22/12/2026 y posteriores · Página '); r.font.size, r.font.color.rgb = Pt(9), GRIS
 campo(pie, 'PAGE')
 
 # Encabezado
@@ -164,10 +165,11 @@ p = c.paragraphs[0]; p.paragraph_format.space_before = p.paragraph_format.space_
 p.add_run().add_picture(str(DOCS.parent / 'jcb-conecta-frontend/src/assets/marca/logo-jcb.png'), width=Cm(4))
 p._p.find('.//' + qn('wp:docPr')).set('descr', 'Logo de JCB')
 d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
-p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento actualizado el 25/12/2026, preparado por IntelectaLab.')
+p = par('Pedidos de la reunión de revisión del 22/12/2026 y cambios posteriores. Documento actualizado el 26/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Además se agregaron plantillas para los documentos que envían las empresas.')
+par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Después de la reunión se agregaron más controles en los pagos, plantillas para los documentos y varias correcciones, también publicados. La nueva tecnología de la plataforma está construida, pero **aún no se publica**.')
+d.add_heading('Pedidos de la reunión', 2)
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
     ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
@@ -180,17 +182,34 @@ tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V9', 'Impuestos de Perú y Venezuela', 'Estimado al aceptar y en la orden; JCB define las tasas', 'Publicado'],
     ['V10', 'Pago de la membresía fuera de la app', 'Enlace para pagar sin ingresar y subir el voucher', 'Publicado'],
     ['V11', 'Autoayuda en cada pantalla', 'Botón «Ayuda», arriba a la derecha', 'Ya existía'],
-    ['Extra', 'Plantillas para los documentos', 'Seis formatos para llenar, y qué debe tener cada documento', 'Publicado'],
 ], [1.2, 5.0, 8.3, 2.5])
+d.add_heading('Cambios posteriores', 2)
+tabla(['Fecha', 'Cambio', 'Resultado', 'Estado'], [
+    ['23/12', 'Plantillas para los documentos', 'Siete formatos para llenar, y qué debe tener cada documento', 'Publicado'],
+    ['25/12', 'Pagos con más control', 'Dos personas por pago, sin operaciones repetidas ni pagos de más', 'Publicado'],
+    ['25/12', 'Detalle y siguiente paso', 'Los nombres abren su detalle y se ve a quién le toca actuar', 'Publicado'],
+    ['26/12', 'Correcciones', 'Pantallas que no abrían, direcciones, feriados y factura', 'Publicado'],
+    ['26/12', 'Nueva tecnología', 'Mismas pantallas y reglas sobre una base nueva', 'Construido, sin publicar'],
+], [1.5, 4.7, 7.8, 3.0], junta=True)
 
 d.add_heading('V1. Registro de empresas', 1)
 par('El registro ahora pide lo necesario para que JCB valide a cada empresa a mano antes de darle acceso.')
-vin('**Obligatorio:** teléfono y, para el fabricante, RUC de 11 dígitos validado, foto de su fábrica, taller o tienda, y carta de responsabilidad firmada. El modelo de la carta se descarga en la misma pantalla.',
-    '**Opcional:** cargo del contacto, cuenta bancaria, cuenta de detracciones, constancias, registro de marca y logo.',
+vin('**Los fabricantes solo ingresan con invitación de JCB.** El comprador se registra solo y espera la aprobación.',
+    '**Datos personales:** documento, nombres, apellidos, cargo, teléfono, correo y país. El tipo de documento depende del país.',
+    '**Se aceptan por separado** los términos, que se abren en PDF, el uso de datos personales y la veracidad de lo declarado.',
+    '**Aprobación:** JCB no puede aprobar a una empresa sin verificar antes sus documentos obligatorios.',
     '**Para JCB:** el contacto y la cuenta bancaria se ven en «Evaluación de fabricantes», y la cuenta también en «Pagos y registro económico». El comprador nunca recibe la cuenta del fabricante.')
-par_de_figuras((A / '01-registro-datos.jpg', 'Datos de la empresa, con los errores señalados en cada campo.', (585, 30, 1112, 926)),
-               (A / '02-registro-documentos.jpg', 'Documentos y modelo de la carta. Después de esta captura se agregaron la constancia de detracciones y el logo.', (585, 30, 1112, 926)))
-fig(A / '03-evaluacion.jpg', 'Evaluación: JCB ve el contacto, la cuenta y cada documento por verificar.', 14)
+tabla(['Documento o dato', 'Comprador', 'Fabricante'], [
+    ['Ficha RUC, o registro mercantil / RIF', 'Obligatorio', 'Obligatorio'],
+    ['Documento del representante', 'Obligatorio', 'Obligatorio'],
+    ['Carta de responsabilidad, que se descarga con los datos ya escritos', 'Obligatorio', 'Obligatorio'],
+    ['Foto del local, taller o tienda', 'Opcional', 'Obligatorio'],
+    ['Cuenta bancaria', 'No se pide', 'Obligatorio'],
+    ['Cuenta de detracciones', 'No aplica', 'Obligatorio, o marcar que no tiene'],
+], [8.0, 3.5, 5.5], junta=True)
+par_de_figuras((R / '02-datos-personales.jpg', 'Datos personales de quien representa a la empresa.', (690, 150, 1270, 820)),
+               (R / '08-documentos-fabricante.jpg', 'Documentos del fabricante y aceptaciones.', (680, 270, 1270, 1230)))
+fig(R / '17-evaluacion.jpg', 'Evaluación: JCB ve el contacto, la cuenta y cada documento por verificar.', 14.5, (256, 0, 1366, 760))
 
 d.add_heading('V2. Ficha del producto', 1)
 par('La información está separada en secciones con título, para que el comprador encuentre rápido lo que busca.')
@@ -259,7 +278,7 @@ par('Ya estaba en la plataforma antes de la reunión. El botón «Ayuda», arrib
 d.add_heading('Plantillas para los documentos', 1)
 par('Para que las empresas no manden su documentación de cualquier forma, los 14 documentos de verificación indican «Qué debe tener». Los que redacta la propia empresa tienen además un formato en PDF para llenar y firmar.')
 tabla(['Formato', 'Quién lo llena'], [
-    ['Carta de responsabilidad', 'Fabricante'],
+    ['Carta de responsabilidad', 'Fabricante y comprador, cada uno con su formato'],
     ['Autorización de uso de marca', 'El titular de la marca, si no es del fabricante'],
     ['Ficha de muestras de producto', 'Fabricante, hasta 5 productos'],
     ['Declaración de cumplimiento', 'Fabricante'],
@@ -268,8 +287,50 @@ tabla(['Formato', 'Quién lo llena'], [
 vin('**Solo con indicaciones:** los que emite otra entidad, como la ficha RUC, las constancias del banco o el RIF, y las fotos, el logo y el documento de identidad.',
     '**Dónde se ven:** al crear la cuenta y, para el fabricante, en «Mi verificación». JCB los ve en «Evaluación de fabricantes» y «Compradores», para revisar con el mismo criterio o reenviar el formato.',
     '**Límite:** el sistema no revisa el contenido del archivo. JCB sigue verificando cada documento a mano.')
-fig(P / '01-registro.jpg', 'Documentos al crear la cuenta: formato para descargar y qué debe tener.', 11, (640, 125, 1185, 690))
+fig(P / '01-registro.jpg', 'Documentos al crear la cuenta: formato para descargar y qué debe tener (captura del 23/12).', 11, (640, 125, 1185, 690))
 par_de_figuras((P / '04-registro_marca.pdf', 'Autorización de uso de marca.', None), (P / '05-muestras_producto.pdf', 'Ficha de muestras de producto.', None))
+
+d.add_heading('Pagos con más control', 1)
+par('Se cerraron los casos en los que el dinero podía salir o registrarse sin el respaldo debido.')
+vin('**Dos personas por pago:** en los anticipos, Finanzas verifica y otra persona autorizada confirma. En el saldo, una persona lo registra y otra lo confirma. Se ve quién hizo cada paso.',
+    '**Comprobante obligatorio en los anticipos,** y cada número de operación se usa una sola vez.',
+    '**Pago observado:** JCB pide corregir un pago con un motivo que el comprador lee.',
+    '**Pago al fabricante:** nunca más de lo que el comprador ya pagó, y solo con los términos aceptados.',
+    '**Mercadería:** no sale ni se entrega mientras la orden tenga saldo pendiente.',
+    '**Límite:** la cuenta de Administrador puede hacer sola todos los pasos. Conviene crear un usuario de Gerencia que confirme.')
+fig(R / '15-aprobacion.jpg', 'Anticipo verificado por Finanzas, a la espera de que otra persona lo confirme.', 15.5, (256, 50, 1366, 640))
+fig(N / '12-saldo-registrado.jpg', 'Saldo registrado, por confirmar por otra persona.', 15, (240, 90, 1280, 640))
+
+d.add_heading('Detalle a un clic y siguiente paso', 1)
+vin('**Nombres que abren su detalle:** al pulsar una empresa, un producto o una orden se abre una ventana con su resumen, sin salir de la pantalla.',
+    '**A quién le toca:** cada orden indica si el siguiente paso es del comprador, del fabricante o de JCB.',
+    '**Chat protegido:** detecta teléfonos y correos disfrazados, por ejemplo escritos con palabras.',
+    '**Avisos:** las solicitudes de cotización y las muestras también generan un correo. Se enviarán cuando se configure el correo de salida.')
+fig(N / '14-ventana-empresa.jpg', 'Ventana con el resumen de un fabricante.', 9.5, (322, 40, 958, 805))
+
+d.add_heading('Correcciones del 26/12/2026', 1)
+tabla(['Qué pasaba', 'Cómo queda'], [
+    ['Fabricantes, Evaluación de fabricantes y Compradores no abrían desde la versión del 25/12. Los datos no se afectaron.', 'Abren con normalidad.'],
+    ['Al marcar como principal la dirección que ya lo era, la empresa se quedaba sin dirección principal.', 'La dirección se mantiene como principal.'],
+    ['No se podía agregar un feriado en la fecha de uno que se había quitado.', 'El feriado vuelve, con la nueva descripción.'],
+    ['La factura comercial no mostraba el RIF del comprador.', 'Muestra el RIF registrado.'],
+    ['Un enlace de pago incompleto mostraba un mensaje en inglés.', 'El mensaje sale en español.'],
+    ['Invitar a un fabricante sin indicar su rubro podía dar error.', 'Se puede invitar, y el rubro queda «Por definir».'],
+], [10.0, 7.0])
+
+d.add_heading('Nueva tecnología de la plataforma', 1)
+par('La plataforma se rehízo sobre una tecnología más actual, según el paquete de documentación del 24/12. **Está construida y probada en el equipo de desarrollo, pero no publicada:** hoy el servidor sigue con la versión anterior, ya corregida.')
+tabla(['Parte', 'Antes', 'Ahora'], [
+    ['Páginas web', 'React con Vite', 'Next.js'],
+    ['Servidor de la aplicación', 'Laravel (PHP)', 'Node.js con TypeScript'],
+    ['Base de datos', 'MySQL', 'PostgreSQL, con Redis de apoyo'],
+], [6.0, 5.0, 6.0], junta=True)
+vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos en PDF tienen los mismos datos, con otra letra.',
+    '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
+    '**Datos:** se copian de la base anterior y se comparan fila por fila. En la prueba, todas fueron iguales.',
+    '**Aplicación Android:** sigue funcionando con la versión publicada. No se ha probado con la nueva.',
+    '**Falta:** probar en pantalla algunos formularios, como pagos, almacén y membresías; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez. Después, publicarla con respaldo previo.')
+fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
 
 d.add_heading('Aplicación Android', 1)
 par('La versión actual es la 1.0.3. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
@@ -277,15 +338,19 @@ vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.a
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android.',
+vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 101 pruebas propias, todas aprobadas.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
-    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
+    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
+    '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
 tabla(['Tema', 'Qué falta'], [
     ['Carta, declaración de cumplimiento y autorización de marca', 'Son textos preliminares: JCB debe validarlos con su asesor legal.'],
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
+    ['Confirmación de pagos', 'Decidir quién confirma los anticipos y los saldos, para crear su usuario de Gerencia.'],
+    ['Datos de JCB en los PDF', 'Razón social, RUC y dirección. Mientras tanto, los documentos salen como «JCB CONECTA».'],
+    ['Nueva tecnología', 'Aprobar la fecha para publicarla.'],
     ['V9. Impuestos', 'Definir las tasas de Perú y Venezuela con el contador y el agente de aduana, y activarlas en Configuración.'],
     ['V10. Pago de la membresía fuera de la app', 'Los datos de la cuenta bancaria de JCB que verá quien paga y los del correo de envío (SMTP). Si se quiere cobrar con tarjeta, elegir la pasarela.'],
 ], [5.5, 11.5], junta=True)
