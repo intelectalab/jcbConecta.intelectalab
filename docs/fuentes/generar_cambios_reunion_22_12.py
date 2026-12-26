@@ -167,7 +167,7 @@ d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
 p = par('Pedidos de la reunión de revisión del 22/12/2026. Documento actualizado el 25/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
-par('De los once pedidos de la reunión, **siete están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los otros tres (V7, V9 y V10) están hechos y **faltan publicar**. Además se agregaron plantillas para los documentos que envían las empresas.')
+par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Además se agregaron plantillas para los documentos que envían las empresas.')
 tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V1', 'Registro que dé confianza', 'Más datos y documentos obligatorios; JCB los revisa antes de aprobar', 'Publicado'],
     ['V2', 'Ficha del producto más clara', 'Secciones con título, stock por color y talla, y total estimado', 'Publicado'],
@@ -175,10 +175,10 @@ tabla(['N.°', 'Pedido', 'Resultado', 'Estado'], [
     ['V4', 'Saber quién hizo qué en una orden', 'Historial visible para JCB, el comprador y el fabricante', 'Publicado'],
     ['V5', 'Entrar como un comprador o fabricante', '«Ver como otro usuario», solo de consulta', 'Publicado'],
     ['V6', 'Que el nombre del usuario haga algo', 'Menú con cuenta, soporte y cierre de sesión', 'Publicado'],
-    ['V7', 'Carrito de compras', 'Reúne productos y pide una cotización por cada uno', '**Hecho, por publicar**'],
+    ['V7', 'Carrito de compras', 'Reúne productos y pide una cotización por cada uno', 'Publicado'],
     ['V8', 'Tarjetas e íconos con enlaces', 'Los indicadores abren su detalle; íconos con color', 'Publicado'],
-    ['V9', 'Impuestos de Perú y Venezuela', 'Estimado al aceptar y en la orden; JCB define las tasas', '**Hecho, por publicar**'],
-    ['V10', 'Pago de la membresía fuera de la app', 'Enlace para pagar sin ingresar y subir el voucher', '**Hecho, por publicar**'],
+    ['V9', 'Impuestos de Perú y Venezuela', 'Estimado al aceptar y en la orden; JCB define las tasas', 'Publicado'],
+    ['V10', 'Pago de la membresía fuera de la app', 'Enlace para pagar sin ingresar y subir el voucher', 'Publicado'],
     ['V11', 'Autoayuda en cada pantalla', 'Botón «Ayuda», arriba a la derecha', 'Ya existía'],
     ['Extra', 'Plantillas para los documentos', 'Seis formatos para llenar, y qué debe tener cada documento', 'Publicado'],
 ], [1.2, 5.0, 8.3, 2.5])
@@ -272,14 +272,14 @@ fig(P / '01-registro.jpg', 'Documentos al crear la cuenta: formato para descarga
 par_de_figuras((P / '04-registro_marca.pdf', 'Autorización de uso de marca.', None), (P / '05-muestras_producto.pdf', 'Ficha de muestras de producto.', None))
 
 d.add_heading('Aplicación Android', 1)
-par('La versión 1.0.1 incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, y la pestaña «Historial». Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
+par('La versión actual es la 1.0.3. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
 vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
-    '**Quien tenga la 1.0.0 debe actualizarla:** esa versión no pide el teléfono y ya no puede crear cuentas. Se instala encima, sin desinstalar.')
+    '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
 vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
-    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **V7, V9 y V10 solo se probaron en el equipo de desarrollo.**',
+    '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los seis formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)

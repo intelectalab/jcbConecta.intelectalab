@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Pendientes de la reunión del 22/12: V7, V9 y V10 (25/12/2026) - sin publicar en el servidor
+## Pendientes de la reunión del 22/12: V7, V9 y V10 (25/12/2026) - publicado en el servidor de desarrollo
 
 - **Mi carrito (V7):** el comprador reúne productos y pide todas las cotizaciones de una vez, una por producto.
 - **Impuestos de Perú y Venezuela (V9):** estimado al aceptar una cotización y en la orden. **JCB debe definir las tasas:** no aparece nada hasta activarlas en Configuración.

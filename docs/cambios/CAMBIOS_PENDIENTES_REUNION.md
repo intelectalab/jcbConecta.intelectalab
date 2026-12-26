@@ -1,6 +1,6 @@
 # Pendientes de la reunión del 22/12: carrito, impuestos y enlace de pago
 
-Fecha: 25/12/2026. Completa los pedidos V7, V9 y V10 de la reunión y agrega el doble control del saldo. **Sin publicar en el servidor.**
+Fecha: 25/12/2026. Completa los pedidos V7, V9 y V10 de la reunión y agrega el doble control del saldo. Publicado en el servidor de desarrollo el 25/12/2026, con la app 1.0.3.
 
 ## 1. Qué cambia
 
@@ -22,7 +22,7 @@ La app 1.0.3 incluye el carrito, los impuestos estimados y el estado «Por confi
 - Para confirmar un saldo hace falta un usuario con «Aprobar» en ADVANCE CONTROL distinto de quien lo registró. El Administrador puede hacer ambos pasos.
 - Un producto cotizado por tallas y colores se cambia volviendo a agregarlo desde su ficha.
 
-## 3. Al publicar
+## 3. Al publicar (en el servidor de desarrollo falta el paso 2; repetir todo en producción)
 1. Respaldar la base y ejecutar la migración `2026_12_29_100000_carrito_impuestos_enlace_de_pago_y_saldo` (o el SQL, cambio 023). Los saldos ya pagados siguen confirmados.
 2. Crear un usuario de Gerencia, o decidir quién confirma los saldos.
 3. Compilar y publicar la web y la app 1.0.3.
