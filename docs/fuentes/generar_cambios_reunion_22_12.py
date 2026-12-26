@@ -293,10 +293,11 @@ par_de_figuras((P / '04-registro_marca.pdf', 'Autorización de uso de marca.', N
 d.add_heading('Pagos con más control', 1)
 par('Se cerraron los casos en los que el dinero podía salir o registrarse sin el respaldo debido.')
 vin('**Dos personas por pago:** en los anticipos, Finanzas verifica y otra persona autorizada confirma. En el saldo, una persona lo registra y otra lo confirma. Se ve quién hizo cada paso.',
-    '**Comprobante obligatorio en los anticipos,** y cada número de operación se usa una sola vez.',
+    '**Comprobante obligatorio en los anticipos.**',
+    '**Número de operación:** sirve para un solo pago a JCB, sea anticipo, saldo, membresía o publicidad. En los pagos a fabricantes tampoco se repite.',
     '**Pago observado:** JCB pide corregir un pago con un motivo que el comprador lee.',
     '**Pago al fabricante:** nunca más de lo que el comprador ya pagó, y solo con los términos aceptados.',
-    '**Mercadería:** no sale ni se entrega mientras la orden tenga saldo pendiente.',
+    '**Mercadería:** no sale ni se entrega mientras la orden tenga un saldo pendiente o por confirmar.',
     '**Límite:** la cuenta de Administrador puede hacer sola todos los pasos. Conviene crear un usuario de Gerencia que confirme.')
 fig(R / '15-aprobacion.jpg', 'Anticipo verificado por Finanzas, a la espera de que otra persona lo confirme.', 15.5, (256, 50, 1366, 640))
 fig(N / '12-saldo-registrado.jpg', 'Saldo registrado, por confirmar por otra persona.', 15, (240, 90, 1280, 640))
@@ -316,6 +317,9 @@ tabla(['Qué pasaba', 'Cómo queda'], [
     ['La factura comercial no mostraba el RIF del comprador.', 'Muestra el RIF registrado.'],
     ['Un enlace de pago incompleto mostraba un mensaje en inglés.', 'El mensaje sale en español.'],
     ['Invitar a un fabricante sin indicar su rubro podía dar error.', 'Se puede invitar, y el rubro queda «Por definir».'],
+    ['Se podía registrar la salida del almacén con el saldo del comprador pendiente. Solo se bloqueaban la entrega y los envíos consolidados.', 'La salida también se bloquea hasta que el saldo esté pagado y confirmado.'],
+    ['Una membresía o una publicidad se podía pagar con un número de operación ya usado.', 'El número repetido se rechaza. Si JCB rechaza el pago o la empresa lo anula, vuelve a quedar libre.'],
+    ['Dos pagos a fabricantes podían llevar el mismo número de operación.', 'El número repetido se rechaza.'],
 ], [10.0, 7.0])
 
 d.add_heading('Nueva tecnología de la plataforma', 1)
@@ -329,7 +333,7 @@ vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos 
     '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
     '**Datos:** se copiaron de la base anterior y se compararon fila por fila: todas fueron iguales. La nueva base tiene su propio respaldo diario.',
     '**Aplicación Android:** la versión 1.0.3 funciona sin actualizarla. Se probó en un emulador.',
-    '**Falta:** probar en pantalla algunos formularios, como pagos, almacén y membresías; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez.')
+    '**Falta:** probar en pantalla los formularios de compras y trading, publicidad, y consolidación y exportación; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez.')
 fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
 
 d.add_heading('Aplicación Android', 1)
@@ -338,11 +342,12 @@ vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.a
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 101 pruebas propias, todas aprobadas.',
+vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 102 pruebas propias, todas aprobadas.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
+    '**Formularios de la nueva web:** se probaron pagos, almacén y membresías en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De ahí salieron las tres últimas correcciones de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
@@ -350,6 +355,7 @@ tabla(['Tema', 'Qué falta'], [
     ['Carta, declaración de cumplimiento y autorización de marca', 'Son textos preliminares: JCB debe validarlos con su asesor legal.'],
     ['Términos y condiciones', 'Los textos propios de JCB para fabricantes y compradores.'],
     ['Confirmación de pagos', 'Decidir quién confirma los anticipos y los saldos, para crear su usuario de Gerencia.'],
+    ['Pagos a fabricantes', 'Confirmar si una misma transferencia puede pagar varias órdenes. Hoy su número de operación solo se acepta en una.'],
     ['Datos de JCB en los PDF', 'Razón social, RUC y dirección. Mientras tanto, los documentos salen como «JCB CONECTA».'],
     ['V9. Impuestos', 'Definir las tasas de Perú y Venezuela con el contador y el agente de aduana, y activarlas en Configuración.'],
     ['V10. Pago de la membresía fuera de la app', 'Los datos de la cuenta bancaria de JCB que verá quien paga y los del correo de envío (SMTP). Si se quiere cobrar con tarjeta, elegir la pasarela.'],
