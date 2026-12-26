@@ -1,10 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Etiquetas de los desplegables y texto del seguimiento (26/12/2026) - correcciones E73 y E74
+
+- **E73:** los desplegables quedan enlazados con su etiqueta. Un lector de pantalla dice qué son, y al pulsar la etiqueta se llega al control. Se corrigió en el componente `Campo`, que usan todas las pantallas.
+- **E74:** en «Seguimiento de exportación», una orden ya recibida dice «JCB está preparando su envío». Antes decía que se consolidaría cuando llegara a JCB. La app Android conserva el texto anterior hasta su próxima versión.
+- Solo cambia la web (`jcb-conecta-web`). Sin cambios en la API ni en la base.
+
 ## Formularios de trading, publicidad y exportación probados en la web nueva (26/12/2026) - sin cambios de código
 
 - **Probados en el navegador, con una copia local de la base:** los cinco pasos de Compras y trading con sus facturas; contratar, cancelar, aprobar, rechazar y ordenar publicidad, y editar sus espacios; crear, editar y eliminar consolidados, sus documentos, el packing list, el tracking hasta la entrega y los tramos por vía. También los rechazos: archivos falsos, pasos fuera de orden, fechas ocupadas, operación repetida y salida con saldo pendiente o por confirmar. Sin errores de página.
-- **Por aprobar, E73 (menor):** en varias pantallas, algunos desplegables no están enlazados con su etiqueta. Se ven y funcionan bien, pero un lector de pantalla no dice qué son. Viene del componente `Campo` de la web anterior.
-- **Por aprobar, E74 (menor):** en «Seguimiento de exportación», una orden ya recibida en JCB dice «Se consolidará cuando llegue a JCB». También en la app.
+- Se encontraron E73 y E74, menores y heredados de la web anterior, corregidos el mismo día (sección anterior).
 
 ## Salida con saldo pendiente y operaciones repetidas (26/12/2026) - correcciones E70, E71 y E72
 

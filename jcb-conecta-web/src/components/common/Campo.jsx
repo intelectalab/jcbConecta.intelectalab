@@ -1,8 +1,9 @@
-import { useId } from 'react'
+import { cloneElement, isValidElement, useId } from 'react'
 
 /**
  * Campo de formulario con etiqueta, ayuda y error. Pasa el resto de props al input.
  * opciones: [{ value, label }] o textos: lo convierte en un desplegable (select).
+ * Un control propio va como único hijo y queda enlazado con la etiqueta (E73): los de react-select reciben su id en inputId.
  */
 export default function Campo({ etiqueta, error, ayuda, como = 'input', opciones, className = '', children, ...props }) {
   const id = useId()
@@ -11,7 +12,7 @@ export default function Campo({ etiqueta, error, ayuda, como = 'input', opciones
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {etiqueta && <label htmlFor={id} className="text-sm font-medium text-texto">{etiqueta}</label>}
-      {children ?? (
+      {isValidElement(children) ? cloneElement(children, typeof children.type === 'string' ? { id, 'aria-invalid': Boolean(error) } : { inputId: id }) : children ?? (
         <Control id={id} aria-invalid={Boolean(error)} className={`${base} ${error ? 'border-peligro' : 'border-borde'}`} {...props}>
           {opciones?.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
         </Control>

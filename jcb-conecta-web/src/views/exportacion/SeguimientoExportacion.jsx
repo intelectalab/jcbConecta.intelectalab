@@ -12,7 +12,7 @@ import LineaTramos from '../../components/exportacion/LineaTramos'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useSeguimiento } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
-import { CONSOLIDADO } from '../../utils/estados'
+import { CONSOLIDADO, ETAPA_RECIBIDA } from '../../utils/estados'
 
 const estado = (o) => o.estado
 const POR_CONSOLIDAR = 'Por consolidar'
@@ -41,7 +41,7 @@ export default function SeguimientoExportacion() {
       {r.error ? <MensajeError mensaje={r.error} alReintentar={r.recargar} /> : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <TarjetaIndicador etiqueta="Por consolidar" icono={Clock} detalle="Se consolidan al llegar a JCB" {...tarjeta('sin_consolidar')} />
+            <TarjetaIndicador etiqueta="Por consolidar" icono={Clock} detalle="Aún sin envío preparado" {...tarjeta('sin_consolidar')} />
             <TarjetaIndicador etiqueta="En preparación" icono={PackageOpen} detalle="En el almacén de JCB" {...tarjeta('preparacion')} />
             <TarjetaIndicador etiqueta="En tránsito" icono={Ship} detalle="Camino a su destino" {...tarjeta('transito')} />
             <TarjetaIndicador etiqueta="Entregadas" icono={CheckCircle2} detalle="Ya en tus manos" {...tarjeta('entregadas')} />
@@ -61,7 +61,7 @@ export default function SeguimientoExportacion() {
                   ) : o.envio_propio ? (
                     <p className="text-sm text-texto-suave">Envío directo{o.envio_propio.via ? ` · ${o.envio_propio.via}` : ''}{o.envio_propio.transportista ? ` · ${o.envio_propio.transportista}` : ''} · salió el {fecha(o.envio_propio.salida)}{o.envio_propio.entrega ? ` · entregada el ${fecha(o.envio_propio.entrega)}` : ''}.</p>
                   ) : (
-                    <p className="text-sm text-texto-suave">{o.etapa}.{o.estado === POR_CONSOLIDAR ? ' Se consolidará cuando llegue a JCB.' : ''}</p>
+                    <p className="text-sm text-texto-suave">{o.etapa}.{o.estado === POR_CONSOLIDAR ? (o.etapa === ETAPA_RECIBIDA ? ' JCB está preparando su envío.' : ' Se consolidará cuando llegue a JCB.') : ''}</p>
                   )}
                 </Tarjeta>
               ))}
