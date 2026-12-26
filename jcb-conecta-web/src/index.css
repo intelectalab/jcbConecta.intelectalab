@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+  Tokens de diseño. Paleta de la marca JCB: dorado del logo (acento) y azul noche (base).
+  Los componentes usan solo estos nombres semánticos (bg-superficie, text-texto, bg-primario, etc.).
+  utils/marca.js puede reemplazarlos en tiempo de ejecución con paletaDesde(): estos valores son su resultado para la paleta JCB.
+*/
+@theme {
+  /* Archivo (variable en peso y ancho), incluida en el proyecto: los titulares usan su versión expandida. */
+  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-fondo: #f4f6f8;
+  --color-superficie: #ffffff;
+  --color-superficie-alt: #edeff3;
+  --color-borde: #d9dde3;
+  --color-texto: #1b222d;
+  --color-texto-suave: #5c6570;
+  --color-primario: #1b2430;
+  --color-primario-hover: #2a384a;
+  --color-primario-texto: #ffffff;
+  --color-acento: #b88f51;
+  --color-acento-fuerte: #916f3b;
+  --color-acento-texto: #1b2430;
+
+  /* Menú lateral y panel de marca (fondo oscuro). */
+  --color-lateral: #1b2430;
+  --color-lateral-hover: #263344;
+  --color-lateral-borde: #2d3c51;
+  --color-lateral-texto: #cad0d8;
+  --color-lateral-suave: #8792a1;
+
+  --color-exito: #1f7a4d;
+  --color-exito-fondo: #e3f4ea;
+  --color-aviso: #9a6700;
+  --color-aviso-fondo: #fdf3d8;
+  --color-peligro: #b42318;
+  --color-peligro-fondo: #fde8e6;
+  --color-info: #1d4f91;
+  --color-info-fondo: #e3edfa;
+  --color-neutro: #52606d;
+  --color-neutro-fondo: #eceff3;
+
+  --radius-control: 0.375rem;
+  --radius-tarjeta: 0.5rem;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-fondo); color: var(--color-texto); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
+/* E46: Tailwind 4 deja la flecha en los botones; todo lo que se puede pulsar muestra la mano. */
+button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], select:not(:disabled) { cursor: pointer; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--color-primario); }
+::selection { background: color-mix(in srgb, var(--color-acento) 35%, transparent); }
+
+/* Titulares de pantalla y cifras de los indicadores: Archivo expandida. */
+.titular-pagina { font-stretch: 118%; font-weight: 600; letter-spacing: -0.01em; }
+.cifra { font-stretch: 112%; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Avance de hitos: la pista pendiente es una costura; lo avanzado se dibuja encima como línea continua. */
+.avance-pista { background: repeating-linear-gradient(to right, var(--color-borde) 0 6px, transparent 6px 10px); }
+
+/* Autoayuda: el panel entra desde la derecha al abrirlo; los pasos se numeran porque son una secuencia. */
+.panel-ayuda { animation: ayuda-entrar .2s ease-out; }
+@keyframes ayuda-entrar { from { transform: translateX(24px); opacity: 0; } }
+.pasos-ayuda { counter-reset: paso; }
+.pasos-ayuda > li { counter-increment: paso; position: relative; padding-left: 1.75rem; }
+.pasos-ayuda > li::before {
+  content: counter(paso); position: absolute; left: 0; top: 0.05rem; width: 1.25rem; height: 1.25rem; border-radius: 9999px;
+  display: grid; place-items: center; font-size: 0.6875rem; font-weight: 600; background: var(--color-lateral); color: var(--color-acento);
+}
+@media (prefers-reduced-motion: reduce) { .panel-ayuda { animation: none; } }
+
+/* Nombres que se abren (producto, empresa, orden, cotización) */
+.nombre-vivo { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.nombre-vivo:hover { text-decoration: underline solid var(--color-acento); }
+
+/* Menú lateral: barra de desplazamiento fina en el tono del menú. */
+.menu-desplazable { scrollbar-width: thin; scrollbar-color: var(--color-lateral-borde) transparent; }
+
+/* Pantalla activa del menú: la misma puntada dorada de la costura del ingreso. */
+.puntada-activa::before {
+  content: ""; position: absolute; left: 0; top: 0.375rem; bottom: 0.375rem; width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--color-acento) 0 5px, transparent 5px 8px);
+}
+
+/*
+  Pantallas de acceso. La «costura» es una línea de puntadas en el color de acento que une las etapas de una orden;
+  al cargar se cose de arriba abajo y cada etapa aparece cuando la puntada la alcanza (una sola animación).
+*/
+.titular-marca { font-stretch: 125%; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+
+.costura::before {
+  content: ""; position: absolute; left: 0.4375rem; top: 0.5rem; bottom: 0.5rem; width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--color-acento) 0 9px, transparent 9px 15px);
+  transform-origin: top; animation: costura-coser 1.4s cubic-bezier(.45, 0, .2, 1) both;
+}
+.costura-hito { color: var(--color-lateral-texto); animation: costura-aparecer .4s ease-out both; animation-delay: calc(var(--i) * 0.22s + 0.15s); }
+.costura-nudo {
+  position: absolute; left: -2rem; top: 50%; width: 0.875rem; height: 0.875rem; margin-top: -0.4375rem;
+  border: 2px solid var(--color-acento); border-radius: 9999px; background: var(--color-lateral);
+}
+.costura-nudo-extremo { background: var(--color-acento); }
+.costura-franja { background: repeating-linear-gradient(to right, var(--color-acento) 0 9px, transparent 9px 15px); }
+
+@keyframes costura-coser { from { transform: scaleY(0); } }
+@keyframes costura-aparecer { from { opacity: 0; transform: translateX(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .costura::before, .costura-hito { animation: none; }
+}

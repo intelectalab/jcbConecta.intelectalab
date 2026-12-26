@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Cambio de tecnología, primera parte (25/12/2026) - sin publicar
+
+- **Base de datos:** funciona en PostgreSQL. Los datos se copian desde MySQL y se comparan fila por fila.
+- **API en Node con TypeScript:** ya atiende el acceso, la sesión, el menú, los avisos y Mi cuenta (28 de 263 rutas). Lo demás lo sigue respondiendo Laravel a través de ella.
+- **Web en Next.js:** los 55 módulos y las páginas públicas, con el mismo aspecto. Se puede instalar desde el navegador.
+- **Corrige E62:** en la web publicada el 25/12 no abrían Fabricantes, Evaluación de fabricantes ni Compradores. **Falta publicar esta corrección.**
+- Corrige E63: un enlace de pago incompleto mostraba un mensaje en inglés.
+
+Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
+
 ## Pendientes de la reunión del 22/12: V7, V9 y V10 (25/12/2026) - publicado en el servidor de desarrollo
 
 - **Mi carrito (V7):** el comprador reúne productos y pide todas las cotizaciones de una vez, una por producto.

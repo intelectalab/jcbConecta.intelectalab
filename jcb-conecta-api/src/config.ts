@@ -18,7 +18,7 @@ export const config = {
   laravelUrl: (env.LARAVEL_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, ''),
   llave: Buffer.from(obligatoria('APP_KEY').replace(/^base64:/, ''), 'base64'),
   nombre: env.APP_NAME ?? 'JCB CONECTA',
-  frontend: lista(env.FRONTEND_URL ?? 'http://localhost:3000'),
+  frontend: lista(env.FRONTEND_URL ?? 'http://localhost:3010'),
   base: {
     host: env.PG_HOST ?? '127.0.0.1', port: numero('PG_PUERTO', 5442), database: env.PG_BASE ?? 'jcb_conecta',
     user: env.PG_USUARIO ?? 'jcb', password: obligatoria('PG_CLAVE'), max: numero('PG_CONEXIONES', 10),

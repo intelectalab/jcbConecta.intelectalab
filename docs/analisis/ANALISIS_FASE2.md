@@ -394,6 +394,9 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-36 Impuestos solo informativos (V9, 25/12/2026):** JCB define cada tasa en Configuración; ninguna viene cargada ni activa, para no mostrar cifras inventadas. No cambian el total ni lo que se paga a JCB. El fabricante no los ve.
 - **D-37 Enlace de pago de la membresía (V10, 25/12/2026):** de un solo uso y 7 días de vigencia (configurable). Quien paga sube el voucher sin ingresar y JCB lo verifica como cualquier cobro. Solo se guarda la huella del enlace. Se copia y se envía a mano mientras no haya correo. No reemplaza a una pasarela de tarjeta.
 - **D-38 Nombres que abren su detalle (25/12/2026):** productos, empresas, cotizaciones y órdenes se abren desde donde se nombran, en una ventana sobre la pantalla. Cada parte ve solo lo que ya podía ver. Órdenes y cotizaciones muestran a quién le toca el siguiente paso.
+- **D-39:** número reservado, sin usar.
+- **D-40 Cambio de tecnología por partes (25/12/2026):** PostgreSQL, API en Node con TypeScript y web en Next.js, como pide el paquete de gerencia. La API en Node va delante: atiende lo ya migrado y pasa el resto a Laravel, con las mismas rutas y respuestas. Así el sistema funciona completo en cada paso y se puede volver atrás. Una ruta solo pasa a Node cuando responde igual que Laravel.
+- **D-41 La web actual queda congelada (25/12/2026):** hasta publicar la de Next.js, `jcb-conecta-frontend` solo recibe correcciones, y cada una se aplica también en `jcb-conecta-web`. Las funciones nuevas van solo en lo nuevo.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

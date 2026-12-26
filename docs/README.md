@@ -1,6 +1,6 @@
 # Documentación de JCB CONECTA
 
-Índice de la carpeta `docs`. Actualizado el 10/12/2026.
+Índice de la carpeta `docs`. Actualizado el 25/12/2026.
 
 ## 1. Entregables (`entregables/`)
 
@@ -69,6 +69,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Plantillas e indicaciones para los documentos de las empresas | `cambios/CAMBIOS_PLANTILLAS_DOCUMENTOS.md` | `capturas/plantillas-documentos` |
 | Registro de empresas y pagos seguros (E52 a E61) | `cambios/CAMBIOS_REGISTRO_Y_PAGOS.md` | `capturas/registro-y-pagos` |
 | Pendientes de la reunión del 22/12 (V7, V9 y V10): carrito, impuestos, enlace de pago y doble control del saldo | `cambios/CAMBIOS_PENDIENTES_REUNION.md` | `capturas/pendientes-reunion` |
+| Cambio de tecnología (PostgreSQL, Node y Next.js) | `cambios/CAMBIO_DE_TECNOLOGIA.md` | `capturas/cambio-tecnologia` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

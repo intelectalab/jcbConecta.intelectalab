@@ -42,7 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*')) {
-                return response()->json(['message' => $e->getPrevious() ? 'El registro no existe.' : ($e->getMessage() ?: 'No encontrado.')], 404);
+                return response()->json(['message' => $e->getPrevious() ? 'El registro no existe.' : ($e->getMessage() && ! str_starts_with($e->getMessage(), 'The route ') ? $e->getMessage() : 'La dirección no existe o está incompleta.')], 404);
             }
         });
         $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
