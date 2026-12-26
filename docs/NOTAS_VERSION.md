@@ -1,9 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## Ingresos simultáneos, contraseñas e índices (26/12/2026) - correcciones E75, E76 y E77
+
+- **E75:** la plataforma ya no se congela cuando muchas personas ingresan a la vez. Cada acción usa una sola conexión a la base. Se corrigió en el ingreso y también en cobros de membresías, publicidad, contraofertas, carrito, muestras, casos, calificaciones y referidos. Quien no consigue conexión en 15 segundos recibe un error, en lugar de esperar para siempre.
+- **E76:** las contraseñas se comprueban en hilos aparte, de a dos. Quien navega ya no espera a quien ingresa. Las contraseñas guardadas siguen sirviendo.
+- **E77:** `0004_indices_de_relaciones.sql` crea los 133 índices que se perdieron al pasar de MySQL a PostgreSQL. La API la aplica al arrancar.
+- **Pruebas:** 107 pruebas de la API aprobadas. Las nuevas fallan si una acción pide otra conexión dentro de su transacción, o si una relación nueva no trae su índice.
+- Solo cambia la API. La web y la app no cambian.
+
 ## Prueba de carga (26/12/2026) - sin cambios de código
 
 - Con los datos de hoy, 280 personas navegan a la vez sin problemas. Los registros simultáneos no se duplican.
-- Se encontraron E75 (la plataforma se congela si unas 10 o más personas ingresan a la vez), E76, E77 y E78, sin corregir. Detalle en `docs/analisis/PRUEBA_DE_CARGA.md`.
+- Se encontraron E75 (la plataforma se congela si unas 10 o más personas ingresan a la vez), E76, E77 y E78. Las tres primeras se corrigieron el mismo día (sección anterior). Detalle en `docs/analisis/PRUEBA_DE_CARGA.md`.
 
 ## App Android 1.0.4 (26/12/2026) - publicada en el enlace de descarga
 

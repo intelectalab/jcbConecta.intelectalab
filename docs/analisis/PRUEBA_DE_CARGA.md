@@ -24,7 +24,18 @@ Tiempo para abrir una pantalla, en segundos: mediana / 95 % de los casos.
 - **Web:** unas 600 páginas por segundo; no es el límite.
 - **Ingresos simultáneos:** fallan (E75 y E76).
 
-## Hallazgos (sin corregir)
+## Estado de los hallazgos
+
+E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 sigue pendiente. Con la API corregida, sobre el volumen grande:
+
+| Ingresos a la vez | Antes | Después |
+|---|---|---|
+| 10 | Bien; otra persona esperaba hasta 2.7 s | Bien; otra persona espera hasta 0.05 s |
+| 12, 20 y 60 | La API se congelaba | Todos ingresan; otra persona espera hasta 0.09 s |
+
+Con 60 ingresos a la vez, el último entra a los 10 segundos. La navegación no se volvió a medir en condiciones comparables, porque el equipo estaba ocupado con otros programas; el procesador que usa cada consulta es igual al de la versión anterior. Los tiempos con índices de la tabla son de la primera medición.
+
+## Hallazgos
 
 - **E75, crítico: la plataforma se congela si unas 10 o más personas ingresan a la vez.** El ingreso abre una transacción, que ocupa una de las 10 conexiones a la base, y dentro pide otra conexión (`datosUsuario` en `src/rutas/acceso.ts`). Si las 10 están en lo mismo, ninguna termina y nadie puede usar la API hasta reiniciarla. Con 10 ingresos funcionó; con 12, 20 y 60 se congeló. Con 70 conexiones no ocurre, lo que confirma la causa. El mismo defecto está, con menos riesgo, en cobros de membresías, contraofertas, casos, referidos y tareas automáticas, que leen la configuración u otros datos fuera de su transacción.
   - Corrección: usar siempre la conexión de la transacción, un tiempo máximo de espera por conexión y una prueba que impida repetirlo.
