@@ -1,0 +1,30 @@
+# JCB CONECTA: base de datos y caché del sistema nuevo (desarrollo). Las claves van en infra/.env (ver .env.example).
+name: jcb-conecta
+services:
+  postgres:
+    image: postgres:17
+    container_name: jcb-conecta-postgres
+    environment:
+      POSTGRES_USER: ${PG_USUARIO:-jcb}
+      POSTGRES_PASSWORD: ${PG_CLAVE:?Falta PG_CLAVE en infra/.env}
+      POSTGRES_DB: ${PG_BASE:-jcb_conecta}
+      TZ: UTC
+    ports: ["127.0.0.1:5442:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${PG_USUARIO:-jcb}", "-d", "${PG_BASE:-jcb_conecta}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7
+    container_name: jcb-conecta-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1:6390:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres:

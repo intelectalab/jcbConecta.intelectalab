@@ -36,7 +36,7 @@ class CasoController extends Controller
         $lista = $q->latest('id')->limit(300)->get();
         $enCurso = implode(',', array_map(fn ($e) => DB::getPdo()->quote($e), Caso::EN_CURSO));
         $resumen = $this->casos->visiblesPara($request->user())->setEagerLoads([])->toBase()
-            ->selectRaw("COALESCE(SUM(estado IN ({$enCurso})), 0) AS en_curso, COALESCE(SUM(estado IN ({$enCurso}) AND plazo_at < ?), 0) AS vencidos, COALESCE(SUM(estado = ?), 0) AS resueltos",
+            ->selectRaw("COALESCE(SUM(CASE WHEN estado IN ({$enCurso}) THEN 1 ELSE 0 END), 0) AS en_curso, COALESCE(SUM(CASE WHEN estado IN ({$enCurso}) AND plazo_at < ? THEN 1 ELSE 0 END), 0) AS vencidos, COALESCE(SUM(CASE WHEN estado = ? THEN 1 ELSE 0 END), 0) AS resueltos",
                 [today()->toDateString(), Caso::RESUELTO])
             ->first();
 

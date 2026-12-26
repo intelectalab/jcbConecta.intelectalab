@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Esquema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +87,7 @@ return new class extends Migration
                 $table->index(['orden_id', 'color', 'talla']);
             }
         });
-        DB::statement("ALTER TABLE almacen_movimientos MODIFY tipo ENUM('Ingreso','Salida a despacho','Ajuste','Reverso') NOT NULL");
+        Esquema::valores('almacen_movimientos', 'tipo', ['Ingreso', 'Salida a despacho', 'Ajuste', 'Reverso']);
 
         // Datos anteriores: las salidas restan y cada movimiento va al lote de la recepción de su orden.
         DB::table('almacen_movimientos')->where('tipo', 'Salida a despacho')->where('signo', 1)->update(['signo' => -1]);
@@ -97,7 +98,7 @@ return new class extends Migration
     public function down(): void
     {
         DB::table('almacen_movimientos')->whereIn('tipo', ['Ajuste', 'Reverso'])->delete();
-        DB::statement("ALTER TABLE almacen_movimientos MODIFY tipo ENUM('Ingreso','Salida a despacho') NOT NULL");
+        Esquema::valores('almacen_movimientos', 'tipo', ['Ingreso', 'Salida a despacho']);
         Schema::table('almacen_movimientos', function (Blueprint $table) {
             $table->dropIndex(['orden_id', 'color', 'talla']);
             $table->dropConstrainedForeignId('revierte_id');

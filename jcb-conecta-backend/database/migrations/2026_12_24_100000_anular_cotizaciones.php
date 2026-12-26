@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Esquema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement("ALTER TABLE cotizaciones MODIFY estado ENUM('Solicitada','Respondida','Aceptada','Rechazada','Vencida','Anulada') NOT NULL DEFAULT 'Solicitada'");
+        Esquema::valores('cotizaciones', 'estado', ['Solicitada', 'Respondida', 'Aceptada', 'Rechazada', 'Vencida', 'Anulada'], 'Solicitada');
         Schema::table('cotizaciones', function (Blueprint $t) {
             $t->string('motivo_anulacion', 500)->nullable()->after('resuelta_at');
             $t->foreignId('anulada_por')->nullable()->after('motivo_anulacion')->constrained('users')->nullOnDelete();
@@ -27,6 +28,6 @@ return new class extends Migration
             $t->dropConstrainedForeignId('anulada_por');
             $t->dropColumn('motivo_anulacion');
         });
-        DB::statement("ALTER TABLE cotizaciones MODIFY estado ENUM('Solicitada','Respondida','Aceptada','Rechazada','Vencida') NOT NULL DEFAULT 'Solicitada'");
+        Esquema::valores('cotizaciones', 'estado', ['Solicitada', 'Respondida', 'Aceptada', 'Rechazada', 'Vencida'], 'Solicitada');
     }
 };

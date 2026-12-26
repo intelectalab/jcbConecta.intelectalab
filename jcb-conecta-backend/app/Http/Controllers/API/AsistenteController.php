@@ -53,7 +53,7 @@ class AsistenteController extends Controller
 
     public function base(): JsonResponse
     {
-        $usos = ConsultaAsistente::whereNotNull('conocimiento_id')->selectRaw('conocimiento_id, count(*) as total, sum(util = 1) as utiles, sum(util = 0) as no_utiles')
+        $usos = ConsultaAsistente::whereNotNull('conocimiento_id')->selectRaw('conocimiento_id, count(*) as total, sum(case when util then 1 else 0 end) as utiles, sum(case when not util then 1 else 0 end) as no_utiles')
             ->groupBy('conocimiento_id')->get()->keyBy('conocimiento_id');
 
         return response()->json(Conocimiento::orderBy('orden')->orderBy('id')->get()->map(fn (Conocimiento $c) => $c->only('id', 'pregunta', 'palabras_clave', 'respuesta', 'aplica_a', 'activo', 'orden') + [

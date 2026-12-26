@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Operacion;
+use App\Support\Esquema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +77,7 @@ return new class extends Migration
                 $t->string('direccion', 200)->nullable()->after('ciudad');
             });
         }
-        DB::statement("ALTER TABLE consentimientos MODIFY documento ENUM('terminos','privacidad','whatsapp','veracidad') NOT NULL");
+        Esquema::valores('consentimientos', 'documento', ['terminos', 'privacidad', 'whatsapp', 'veracidad']);
 
         DB::table('tipos_documento')->where('clave', 'carta_responsabilidad')->update(['nombre' => 'Carta de responsabilidad de servicios', 'updated_at' => now()]);
         DB::table('tipos_documento')->where('clave', 'fotos_taller')->update(['nombre' => 'Foto del local o fábrica', 'updated_at' => now()]);
@@ -116,7 +117,7 @@ return new class extends Migration
         DB::table('tipos_documento')->where('clave', 'fotos_taller')->update(['nombre' => 'Foto de la fábrica, taller o tienda']);
         DB::table('tipos_documento')->where('clave', 'referencias_comprador')->update(['orden' => 3]);
         DB::table('consentimientos')->where('documento', 'veracidad')->delete();
-        DB::statement("ALTER TABLE consentimientos MODIFY documento ENUM('terminos','privacidad','whatsapp') NOT NULL");
+        Esquema::valores('consentimientos', 'documento', ['terminos', 'privacidad', 'whatsapp']);
         Schema::table('compradores', fn (Blueprint $t) => $t->dropColumn([...array_keys(self::PERSONA), 'rubro', 'direccion']));
         Schema::table('fabricantes', fn (Blueprint $t) => $t->dropColumn(array_keys(self::PERSONA)));
         $this->nivel('finanzas', 'editar', 'aprobar');
@@ -135,7 +136,7 @@ return new class extends Migration
 
     private function estados(array $estados): void
     {
-        DB::statement("ALTER TABLE anticipos MODIFY estado ENUM('".implode("','", $estados)."') NOT NULL DEFAULT 'Pendiente'");
+        Esquema::valores('anticipos', 'estado', $estados, 'Pendiente');
     }
 
     private function nivel(string $rol, string $de, string $a): void

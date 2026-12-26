@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Database\ConexionPostgres;
 use App\Models\Comprador;
 use App\Models\Fabricante;
 use App\Models\TokenAcceso;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +18,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // D-40: en PostgreSQL las búsquedas y el orden se comportan como en MySQL.
+        Connection::resolverFor('pgsql', fn (...$datos) => new ConexionPostgres(...$datos));
+
         // Una instancia por petición: los parámetros se leen de la caché una sola vez (Reglas e Impuesto los consultan por fila).
         $this->app->scoped(\App\Services\ConfiguracionService::class);
     }

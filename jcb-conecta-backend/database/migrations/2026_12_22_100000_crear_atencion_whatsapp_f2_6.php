@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Esquema;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -93,16 +94,13 @@ return new class extends Migration
             });
         }
 
-        $tipo = DB::selectOne("SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'consentimientos' AND COLUMN_NAME = 'documento'")?->t;
-        if ($tipo && ! str_contains($tipo, 'whatsapp')) {
-            DB::statement("ALTER TABLE `consentimientos` MODIFY `documento` ENUM('terminos','privacidad','whatsapp') NOT NULL");
-        }
+        Esquema::valores('consentimientos', 'documento', ['terminos', 'privacidad', 'whatsapp']);
     }
 
     public function down(): void
     {
         DB::table('consentimientos')->where('documento', 'whatsapp')->delete();
-        DB::statement("ALTER TABLE `consentimientos` MODIFY `documento` ENUM('terminos','privacidad') NOT NULL");
+        Esquema::valores('consentimientos', 'documento', ['terminos', 'privacidad']);
         if (Schema::hasColumn('preferencias_notificacion', 'whatsapp')) {
             Schema::table('preferencias_notificacion', fn (Blueprint $table) => $table->dropColumn('whatsapp'));
         }

@@ -84,6 +84,20 @@ return [
             ]) : [],
         ],
 
+        // D-40: base nueva. La usa «base:copiar-a-postgres» mientras conviven las dos.
+        'pgsql_nueva' => [
+            'driver' => 'pgsql',
+            'host' => env('PG_HOST', '127.0.0.1'),
+            'port' => env('PG_PUERTO', '5442'),
+            'database' => env('PG_BASE', 'jcb_conecta'),
+            'username' => env('PG_USUARIO', 'jcb'),
+            'password' => env('PG_CLAVE', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'search_path' => 'public',
+            'sslmode' => env('PG_SSLMODE', 'prefer'),
+        ],
+
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
