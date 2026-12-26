@@ -1,0 +1,23 @@
+# Ajustes para un servidor compartido: arranque automático, límites de memoria y registros acotados.
+# Las imágenes se construyen fuera del servidor (docs/DESPLIEGUE.md). Uso, en «infra»:
+#   docker compose -f docker-compose.yml -f docker-compose.servidor.yml --profile app up -d --no-build
+x-comun: &comun
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+services:
+  postgres:
+    <<: *comun
+    mem_limit: 512m
+  redis:
+    <<: *comun
+    mem_limit: 128m
+    # Solo lo usa la API, dentro de su red.
+    ports: !reset []
+  api:
+    <<: *comun
+    mem_limit: 512m
+    # Dueño de la carpeta de archivos en el servidor.
+    user: ${ARCHIVOS_DUENO:?Falta ARCHIVOS_DUENO en infra/.env (uid:gid)}
+  web:
+    <<: *comun
+    mem_limit: 384m

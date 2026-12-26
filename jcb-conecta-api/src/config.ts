@@ -19,6 +19,8 @@ export const config = {
   puerto: numero('PUERTO', 4000),
   // Un solo servidor las corre aunque haya varios; se pueden apagar en los que no deban hacerlo.
   tareas: env.TAREAS !== 'no',
+  // De quién se acepta la dirección real de la persona. En contenedores, nginx llega por la red privada de Docker.
+  proxy: env.PROXY_CONFIABLE ?? 'loopback',
   llave: Buffer.from(obligatoria('APP_KEY').replace(/^base64:/, ''), 'base64'),
   // Los enlaces de fotos y videos se firman con el texto completo de la llave, sin decodificar.
   llaveTexto: obligatoria('APP_KEY'),

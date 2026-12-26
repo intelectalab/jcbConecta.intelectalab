@@ -31,7 +31,7 @@ const MENSAJES: Record<number, string> = {
 export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: o.registro === false ? false : { level: 'warn', redact: ['req.headers.authorization'] },
-    trustProxy: 'loopback', bodyLimit: 1024 * 1024, forceCloseConnections: 'idle',
+    trustProxy: config.proxy, bodyLimit: 1024 * 1024, forceCloseConnections: 'idle',
   })
   await app.register(cors, { origin: config.frontend, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] })
   await app.register(multipart, { defParamCharset: 'utf8' } as object)
