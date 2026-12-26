@@ -174,7 +174,7 @@ export async function calificar(c: Contexto, id: number, estrellas: number, come
     const o = await bloquearOrden(tx, id, ['calificacion'])
     if (parteDe(c.usuario) !== 'comprador' || o.hito_actual !== 6) throw errorValidacion({ estrellas: 'Se califica al fabricante cuando la orden fue entregada.' })
     if (o.calificacion) throw errorValidacion({ estrellas: 'Ya calificaste esta orden.' })
-    await exigirSinContacto({ comentario })
+    await exigirSinContacto({ comentario }, false, tx)
     await insertar(tx, 'calificaciones', { orden_id: id, fabricante_id: o.fabricante_id, comprador_id: o.comprador_id, estrellas, comentario })
     await anotar(tx, c, `Calificó con ${estrellas} estrellas a «${o.fabricante}» por ${o.codigo}`, 'Calificaciones', ['Orden', id])
   })

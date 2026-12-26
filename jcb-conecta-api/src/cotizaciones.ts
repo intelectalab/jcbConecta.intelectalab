@@ -125,14 +125,14 @@ const lista = (v: unknown) => Object.values((v ?? []) as object) as Fila[]
 interface Pedido { cantidad: number; variantes: Fila[] }
 
 /** Reglas de una solicitud: cuenta activa, producto visible, pedido mínimo y sin datos de contacto. También las usa el carrito. */
-async function revisar(comprador: Fila, p: Fila, d: Datos): Promise<Pedido> {
+async function revisar(comprador: Fila, p: Fila, d: Datos, tx: Base = base): Promise<Pedido> {
   if (comprador.estado !== 'Activo') throw errorValidacion({ producto_id: 'Tu cuenta no está activa.' })
   if (!esVisible(p)) throw errorValidacion({ producto_id: 'El producto no está disponible.' })
   const variantes = lista(d.variantes).filter((v) => Number(v.cantidad) > 0).map((v) => ({ color: v.color, talla: v.talla, cantidad: Number(v.cantidad) }))
   const cantidad = variantes.length ? variantes.reduce((t, v) => t + v.cantidad, 0) : Number(d.cantidad ?? 0)
   if (cantidad > CANTIDAD_MAXIMA) throw errorValidacion({ cantidad: `La cantidad no puede superar ${miles(CANTIDAD_MAXIMA)} unidades.` })
   if (cantidad < p.pedido_minimo) throw errorValidacion({ cantidad: `El pedido mínimo es ${p.pedido_minimo} unidades (tienes ${cantidad}).` })
-  await exigirSinContacto({ indicaciones: d.indicaciones, especificaciones: d.especificaciones })
+  await exigirSinContacto({ indicaciones: d.indicaciones, especificaciones: d.especificaciones }, false, tx)
   return { cantidad, variantes }
 }
 /** Se bloquea la fila del comprador: dos solicitudes en paralelo no superan el límite mensual (E26). */
@@ -231,7 +231,7 @@ export async function contraofertar(c: Contexto, q: Fila, precio: number, coment
     const actual = await bloquear(tx, q.id)
     if (actual.estado !== 'Respondida' || vencida(actual)) throw errorValidacion({ precio: 'Solo se puede negociar una cotización respondida y vigente.' })
     if (actual.contra_id) throw errorValidacion({ precio: 'Ya enviaste una contraoferta para esta cotización.' })
-    await exigirSinContacto({ comentario })
+    await exigirSinContacto({ comentario }, false, tx)
     exigirTotal(q.cantidad, precio, 'precio', a)
     await insertar(tx, 'contraofertas', { cotizacion_id: q.id, precio: aMonto(precio), precio_incluye_impuesto: false, comentario, estado: 'Pendiente' })
     await anotar(tx, c, `Contraoferta de ${dolares(precio)} por unidad en ${q.codigo}`, 'Cotizaciones', ['Cotizacion', q.id])
@@ -332,7 +332,7 @@ export async function enviarCarrito(c: Contexto, comprador: Fila, ids: number[] 
     const errores: Record<string, string> = {}
     for (const i of lineas) {
       const d = { ...comun, cantidad: i.cantidad, variantes: i.variantes, indicaciones: i.indicaciones, solicita_muestra: i.solicita_muestra }
-      try { hechas.push(await crear(tx, c, comprador, i, d, await revisar(comprador, i, d))) } catch (e) {
+      try { hechas.push(await crear(tx, c, comprador, i, d, await revisar(comprador, i, d, tx))) } catch (e) {
         if (!(e instanceof ErrorApi) || e.estado !== 422) throw e
         errores[`items.${i.item_id}`] = `${i.nombre}: ${Object.values(e.cuerpo.errors as Record<string, string[]>).flat()[0]}`
       }
@@ -365,7 +365,7 @@ export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: s
     if (accion === 'enviar') {
       if (!guia) throw errorValidacion({ guia: 'Indica el courier y la guía de seguimiento.' })
       // E13: la guía la ve la otra parte; no puede llevar correos, canales ni enlaces.
-      await exigirSinContacto({ guia }, true)
+      await exigirSinContacto({ guia }, true, tx)
     }
     const ahora = paraBase()
     await actualizar(tx, 'muestras', m.id, { estado: destino, ...(accion === 'enviar' ? { guia, enviada_at: ahora } : accion === 'recibir' ? { recibida_at: ahora } : { resuelta_at: ahora }) })

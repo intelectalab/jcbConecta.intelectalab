@@ -1,4 +1,4 @@
-import { base, transaccion, type Base } from './base.ts'
+import { aparte, base, transaccion, type Base } from './base.ts'
 import type { Actor } from './bitacora.ts'
 import { vencerCotizaciones } from './cotizaciones.ts'
 import { paraBase } from './fechas.ts'
@@ -41,7 +41,7 @@ async function conTurno(clave: string, turno: string, hacer: () => Promise<unkno
     // El bloqueo se suelta al terminar: otro servidor no la corre a la vez.
     const { libre } = (await tx.una('SELECT pg_try_advisory_xact_lock(hashtext($1)) AS libre', [`tarea:${clave}`]))!
     if (!libre || await anotado(tx, clave, turno)) return false
-    await hacer()
+    await aparte(hacer)
     await tx.ejecutar('INSERT INTO tareas_hechas (clave, turno, hecha_at) VALUES ($1, $2, $3)', [clave, turno, paraBase()])
     return true
   })

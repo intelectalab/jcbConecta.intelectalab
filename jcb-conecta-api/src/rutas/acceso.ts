@@ -1,6 +1,6 @@
 import type { FastifyRequest } from 'fastify'
 import contrato from '../contrato.json' with { type: 'json' }
-import { base, transaccion } from '../base.ts'
+import { base, transaccion, type Base } from '../base.ts'
 import { registrar } from '../bitacora.ts'
 import { codigoEnlace, comprobarClave, crearHuella } from '../cifrado.ts'
 import { config } from '../config.ts'
@@ -147,7 +147,7 @@ async function concederAcceso(u: Usuario, r: FastifyRequest, temporal?: Token) {
     }
     const token = await crearAcceso(tx, u, r)
     await registrar(tx, { accion: 'Ingresó al sistema', modulo: 'Acceso', usuario: u, entidad: ['User', u.id], ip: r.ip })
-    return { token, usuario: await datosUsuario((await usuarioPorId(u.id, tx))!, undefined) }
+    return { token, usuario: await datosUsuario((await usuarioPorId(u.id, tx))!, undefined, tx) }
   })
 }
 
@@ -178,10 +178,10 @@ function motivoInactivo(u: Usuario): string {
   }
 }
 
-async function datosUsuario(u: Usuario, token: Token | undefined) {
+async function datosUsuario(u: Usuario, token: Token | undefined, tx: Base = base) {
   const [privacidad, admin] = await Promise.all([
-    base.una("SELECT aceptado_at FROM consentimientos WHERE user_id = $1 AND documento = 'privacidad' AND version = $2", [u.id, contrato.privacidad.version]),
-    token?.visto_por ? usuarioPorId(token.visto_por) : undefined,
+    tx.una("SELECT aceptado_at FROM consentimientos WHERE user_id = $1 AND documento = 'privacidad' AND version = $2", [u.id, contrato.privacidad.version]),
+    token?.visto_por ? usuarioPorId(token.visto_por, tx) : undefined,
   ])
   return {
     id: u.id, nombre: u.name, correo: u.email,

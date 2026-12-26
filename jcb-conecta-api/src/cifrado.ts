@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
-import bcrypt from 'bcryptjs'
+import bcrypt from 'bcrypt'
 import { config } from './config.ts'
 
 /** Cifrado compatible con el de Laravel (AES-256-CBC con firma), para leer los secretos que ya existen. */
@@ -28,5 +28,18 @@ export const aleatorio = (largo: number) => Array.from({ length: largo }, () => 
 /** Código del enlace de contraseña; en la base solo se guarda su huella. */
 export const codigoEnlace = () => firma(aleatorio(40))
 
-export const crearHuella = (clave: string) => bcrypt.hash(clave, config.seguridad.rondasClave).then((h) => h.replace(/^\$2[ab]\$/, '$2y$'))
-export const comprobarClave = (clave: string, huella: string) => bcrypt.compare(clave, huella.replace(/^\$2y\$/, '$2b$'))
+/**
+ * E76: las contraseñas se calculan en hilos aparte y de a dos: quien navega no espera a quien ingresa, y quedan procesador e hilos libres
+ * para lo demás.
+ */
+const CLAVES_A_LA_VEZ = 2
+let calculando = 0
+const enEspera: (() => void)[] = []
+async function porTurno<T>(calcular: () => Promise<T>): Promise<T> {
+  if (calculando >= CLAVES_A_LA_VEZ) await new Promise<void>((seguir) => enEspera.push(seguir))
+  else calculando++
+  // Quien termina le deja su lugar al siguiente.
+  try { return await calcular() } finally { const sigue = enEspera.shift(); if (sigue) sigue(); else calculando-- }
+}
+export const crearHuella = (clave: string) => porTurno(() => bcrypt.hash(clave, config.seguridad.rondasClave)).then((h) => h.replace(/^\$2[ab]\$/, '$2y$'))
+export const comprobarClave = (clave: string, huella: string) => porTurno(() => bcrypt.compare(clave, huella.replace(/^\$2y\$/, '$2b$')))

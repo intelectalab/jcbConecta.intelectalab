@@ -48,15 +48,15 @@ export async function cuponValido(e: EmpresaPaga, texto: string, tx?: Base): Pro
   return c!
 }
 
-export const tipoCambio = async (): Promise<{ valor: number; fecha: string } | null> => {
-  const t = await base.una('SELECT valor, fecha FROM tipos_cambio WHERE fecha <= $1 ORDER BY fecha DESC LIMIT 1', [hoy()])
+export const tipoCambio = async (tx: Base = base): Promise<{ valor: number; fecha: string } | null> => {
+  const t = await tx.una('SELECT valor, fecha FROM tipos_cambio WHERE fecha <= $1 ORDER BY fecha DESC LIMIT 1', [hoy()])
   return t ? { valor: Number(t.valor), fecha: t.fecha } : null
 }
 /** Montos del pago: precio, descuento del cupón, monto en US$ y, si es en soles, el tipo de cambio y el monto en soles. */
-export async function calcularCobro(precio: number, cupon: Fila | null, moneda: string) {
+export async function calcularCobro(precio: number, cupon: Fila | null, moneda: string, tx: Base = base) {
   const descuento = cupon ? porciento(precio, cupon.porcentaje) : 0
   const monto = precio - descuento
-  const tc = moneda === 'PEN' ? await tipoCambio() : null
+  const tc = moneda === 'PEN' ? await tipoCambio(tx) : null
   if (moneda === 'PEN' && !tc) throw errorValidacion({ moneda: 'Por ahora solo se puede pagar en dólares.' })
   return { precio: aMonto(precio), descuento: aMonto(descuento), monto: aMonto(monto), moneda, tipo_cambio: tc?.valor ?? null, monto_moneda: tc ? cociente(BigInt(monto) * aEntero(tc.valor), 1_000_000, 2) : aMonto(monto),
     cupon: cupon ? { codigo: cupon.codigo, porcentaje: Number(cupon.porcentaje), descripcion: cupon.descripcion } : null }

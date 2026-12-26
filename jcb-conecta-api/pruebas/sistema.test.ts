@@ -130,3 +130,9 @@ test('feriados: no se repite una fecha; el quitado vuelve desde la papelera o al
   assert.deepEqual((await ver(e.admin, 'feriados?anio=2031')).feriados, [{ id: r.datos.id, fecha: d.fecha, descripcion: 'Otra' }])
   await base.ejecutar('DELETE FROM feriados WHERE fecha = $1', [d.fecha])
 })
+
+test('E77: toda relación entre tablas tiene su índice', async () => {
+  const sin = await base.filas(`SELECT c.conrelid::regclass || '.' || a.attname AS columna FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indkey[0] = c.conkey[1])`)
+  assert.deepEqual(sin.map((f) => f.columna), [])
+})

@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import pg from 'pg'
 import { config } from './config.ts'
 import { desdeBase, paraBase } from './fechas.ts'
@@ -25,21 +26,43 @@ function envolver(c: pg.Pool | pg.PoolClient): Base {
   }
 }
 
-export const base = envolver(grupo)
+/**
+ * E75: dentro de una transacción solo se usa su conexión («tx»). Si además pidiera otra, varias personas a la vez podrían ocupar todas las
+ * conexiones esperando una más, y el servidor se detendría. Las pruebas fallan si ocurre; en el servidor queda anotado.
+ */
+const enTransaccion = new AsyncLocalStorage<{ abierta: boolean }>()
+function exigirUnaConexion(): void {
+  if (!enTransaccion.getStore()?.abierta) return
+  const e = new Error('Se pidió otra conexión a la base dentro de una transacción: usa «tx».')
+  if (process.env.NODE_ENV === 'test') throw e
+  console.error(e.stack)
+}
+/** Para lo que corre de a uno mientras otra transacción guarda su turno, como las tareas programadas. */
+export const aparte = <T>(hacer: () => Promise<T>): Promise<T> => enTransaccion.exit(hacer)
+
+const general = envolver(grupo)
+export const base: Base = {
+  filas: async (sql, valores) => { exigirUnaConexion(); return general.filas(sql, valores) },
+  una: async (sql, valores) => { exigirUnaConexion(); return general.una(sql, valores) },
+  ejecutar: async (sql, valores) => { exigirUnaConexion(); return general.ejecutar(sql, valores) },
+}
 
 /** Todo se guarda o no se guarda nada: la acción y su registro en la bitácora van juntos. */
 export async function transaccion<T>(hacer: (tx: Base) => Promise<T>): Promise<T> {
+  exigirUnaConexion()
   const c = await grupo.connect()
+  const estado = { abierta: true }
   let roto: Error | undefined
   try {
     await c.query('BEGIN')
-    const r = await hacer(envolver(c))
+    const r = await enTransaccion.run(estado, () => hacer(envolver(c)))
     await c.query('COMMIT')
     return r
   } catch (e) {
     await c.query('ROLLBACK').catch((x: Error) => { roto = x })
     throw e
   } finally {
+    estado.abierta = false
     c.release(roto)
   }
 }

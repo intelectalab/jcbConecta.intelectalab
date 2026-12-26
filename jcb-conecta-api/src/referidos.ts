@@ -18,15 +18,15 @@ const TRANSICIONES: Record<string, string[]> = { Invitado: ['Registrado', 'Recha
 const NIVELES: [umbral: number, nombre: string][] = [[10, 'Embajador Oro'], [6, 'Embajador'], [3, 'Impulsor'], [1, 'Aliado'], [0, 'Nuevo']]
 const MODULO = 'Referidos'
 
-const mesesVencimiento = async () => Math.max(1, Math.trunc((await ajustes()).numero('ref_vencimiento_meses', 12)))
-const puntosPorTipo = async (tipo: string) => Math.trunc((await ajustes()).numero(tipo === 'Comprador' ? 'ref_puntos_comprador' : 'ref_puntos_fabricante', tipo === 'Comprador' ? 100 : 150))
+const mesesVencimiento = async (tx: Base = base) => Math.max(1, Math.trunc((await ajustes(tx)).numero('ref_vencimiento_meses', 12)))
+const puntosPorTipo = async (tipo: string, tx: Base = base) => Math.trunc((await ajustes(tx)).numero(tipo === 'Comprador' ? 'ref_puntos_comprador' : 'ref_puntos_fabricante', tipo === 'Comprador' ? 100 : 150))
 const nivel = (n: number) => {
   const i = NIVELES.findIndex(([u]) => n >= u)
   return { nivel: NIVELES[i]![1], calificados: n, siguiente: i > 0 ? NIVELES[i - 1]![0] : null }
 }
 /** Puntos disponibles y nivel de una empresa. */
 export async function situacion(e: { tipo: Tipo; id: number }, tx: Base = base) {
-  const desde = sumarMeses(hoy(), -(await mesesVencimiento())) + paraBase().slice(10)
+  const desde = sumarMeses(hoy(), -(await mesesVencimiento(tx))) + paraBase().slice(10)
   const f = (await tx.una(`SELECT (SELECT COALESCE(sum(puntos), 0) FROM referidos WHERE referente_type = $1 AND referente_id = $2 AND estado = 'Calificado' AND calificado_at >= $3 AND deleted_at IS NULL)
       - (SELECT COALESCE(sum(puntos), 0) FROM canjes WHERE empresa_type = $1 AND empresa_id = $2 AND created_at >= $3) AS puntos,
       (SELECT count(*) FROM referidos WHERE referente_type = $1 AND referente_id = $2 AND estado = 'Calificado' AND deleted_at IS NULL) AS calificados`, [e.tipo, e.id, desde]))!
@@ -89,7 +89,7 @@ export async function avanzarReferido(c: Contexto, id: number, estado: string): 
   const { r, puntos } = await transaccion(async (tx) => {
     const r = await referido(id, tx)
     if (!TRANSICIONES[r.estado]?.includes(estado)) throw errorValidacion({ estado: `El referido está «${r.estado}».` })
-    const puntos = estado === 'Calificado' ? await puntosPorTipo(r.tipo) : undefined
+    const puntos = estado === 'Calificado' ? await puntosPorTipo(r.tipo, tx) : undefined
     await actualizar(tx, 'referidos', id, { estado, puntos, calificado_at: puntos === undefined ? undefined : paraBase() })
     await anotar(tx, c, `Referido «${r.nombre}» → ${estado}${puntos === undefined ? '' : ` (+${puntos} pts a ${r.referente})`}`, MODULO, ['Referido', id])
     return { r, puntos }

@@ -31,6 +31,8 @@ export const config = {
   base: {
     host: env.PG_HOST ?? '127.0.0.1', port: numero('PG_PUERTO', 5442), database: env.PG_BASE ?? 'jcb_conecta',
     user: env.PG_USUARIO ?? 'jcb', password: obligatoria('PG_CLAVE'), max: numero('PG_CONEXIONES', 10),
+    // E75: quien no consigue conexión recibe un error en lugar de esperar para siempre.
+    connectionTimeoutMillis: 15_000,
   },
   redisUrl: env.REDIS_URL ?? 'redis://127.0.0.1:6390/0',
   correo: {

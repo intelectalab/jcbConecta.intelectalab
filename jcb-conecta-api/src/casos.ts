@@ -91,9 +91,9 @@ export async function abrirCaso(c: Contexto, o: Orden, d: NuevoCaso, evidencia?:
   const u = c.usuario
   const k = await conArchivos((guardar) => transaccion(async (tx) => {
     const actual = await bloquearOrden(tx, o.id)
-    const error = motivoNoAbrir(actual, d.tipo, parteDe(u), puedeAbrir(u), await horasIncidencia(actual))
+    const error = motivoNoAbrir(actual, d.tipo, parteDe(u), puedeAbrir(u), await horasIncidencia(actual, await ajustes(tx)))
     if (error) throw errorValidacion({ tipo: error })
-    await exigirSinContacto({ motivo: d.motivo })
+    await exigirSinContacto({ motivo: d.motivo }, false, tx)
     const parte = parteDe(u) ?? 'jcb'
     const caso = await insertarCaso(tx, c, actual, parte, d)
     if (evidencia) await mensaje(tx, guardar, c, caso.id, parte, 'Evidencia adjunta.', evidencia)
@@ -127,7 +127,7 @@ export async function responderCaso(c: Contexto, id: number, texto: string, adju
   const k = await conArchivos((guardar) => transaccion(async (tx) => {
     const caso = await bloquearCaso(tx, id)
     exigirEnCurso(caso, 'texto')
-    await exigirSinContacto({ texto })
+    await exigirSinContacto({ texto }, false, tx)
     await mensaje(tx, guardar, c, id, parte, texto, adjunto)
     await anotar(tx, c, `Mensaje en el caso ${caso.codigo}`, 'Reclamos y casos', ['Caso', id])
     return caso
@@ -173,7 +173,7 @@ export async function responderCancelacion(c: Contexto, id: number, acepta: bool
     const error = parteDe(c.usuario) !== 'fabricante' || caso.tipo !== 'Cancelación' || !enCurso(caso) ? 'No se puede responder esta solicitud.'
       : !requiereFabricante(caso) ? 'La producción no se inició: la cancelación la decide JCB.' : caso.fabricante_acepta !== null ? 'Ya respondiste esta solicitud.' : null
     if (error) throw errorValidacion({ acepta: error })
-    if (comentario) await exigirSinContacto({ comentario })
+    if (comentario) await exigirSinContacto({ comentario }, false, tx)
     await actualizar(tx, 'casos', id, { fabricante_acepta: acepta, fabricante_respuesta_at: paraBase(), updated_by: c.usuario.id })
     await mensaje(tx, null, c, id, 'fabricante', `El fabricante ${acepta ? '' : 'no '}acepta la cancelación.${comentario ? ` ${comentario}` : ''}`)
     await anotar(tx, c, `${acepta ? 'Aceptó' : 'No aceptó'} la cancelación ${caso.codigo}`, 'Reclamos y casos', ['Caso', id])

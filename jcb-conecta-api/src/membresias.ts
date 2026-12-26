@@ -27,7 +27,7 @@ export async function planPorId(id: unknown, tx: Base = base): Promise<Fila> {
   return p
 }
 /** Precio mensual sin impuesto (regla 7), en centavos. */
-const precioPlan = async (p: Fila) => centavos(sinImpuesto(p.precio_mensual, p.precio_incluye_impuesto, (await ajustes()).decimal('impuesto_tasa', '0')))
+const precioPlan = async (p: Fila, tx: Base = base) => centavos(sinImpuesto(p.precio_mensual, p.precio_incluye_impuesto, (await ajustes(tx)).decimal('impuesto_tasa', '0')))
 const premioVigente = (e: Fila) => e.premio_hasta !== null && e.premio_hasta >= hoy()
 /** Plan que la empresa paga: el base si tiene un premio de referidos vigente; si no, el actual. */
 export const planPagado = (e: Fila): number => (premioVigente(e) && e.plan_base_id ? e.plan_base_id : e.plan_id)
@@ -36,9 +36,9 @@ export const pagoPorVerificar = (e: EmpresaPaga, tx: Base = base) =>
 async function exigirSinPago(e: EmpresaPaga, tx: Base): Promise<void> {
   if (await pagoPorVerificar(e, tx)) throw errorValidacion({ plan_id: 'Ya tienes un pago de membresía por verificar.' })
 }
-async function exigirPlan(e: EmpresaPaga, p: Fila): Promise<number> {
+async function exigirPlan(e: EmpresaPaga, p: Fila, tx: Base = base): Promise<number> {
   if (p.tipo !== e.tipo) throw errorValidacion({ plan_id: 'El plan no corresponde a tu tipo de cuenta.' })
-  const precio = await precioPlan(p)
+  const precio = await precioPlan(p, tx)
   if (precio <= 0) throw errorValidacion({ plan_id: `El plan ${p.nombre} es gratis: es al que vuelves cuando vence tu plan.` })
   return precio
 }
@@ -60,10 +60,10 @@ async function pagarEn(tx: Base, guardar: Parameters<typeof crearCobro>[1], c: A
   await bloquear(tx, 'AN')
   const e = await empresaDe({ empresa_type: empresa.tipo, empresa_id: empresa.id }, tx, true)
   const p = await planPorId(d.plan_id, tx)
-  const precio = await exigirPlan(e, p)
+  const precio = await exigirPlan(e, p, tx)
   await exigirSinPago(e, tx)
   const cupon = d.cupon ? await cuponValido(e, d.cupon, tx) : null
-  const { cupon: _, ...montos } = await calcularCobro(precio * d.meses, cupon, d.moneda)
+  const { cupon: _, ...montos } = await calcularCobro(precio * d.meses, cupon, d.moneda, tx)
   const cobro = await crearCobro(tx, guardar, e, { concepto: 'membresia', plan_id: p.id, plan_actual_id: e.plan_id, meses: d.meses, cupon_id: cupon?.id, ...montos }, d, usuarioId)
   await anotar(tx, c, `Pagó el plan ${p.nombre} por ${d.meses} ${d.meses === 1 ? 'mes' : 'meses'} (${textoMonto(montos)}, ${cobro.codigo})`, MODULO, [ENTIDAD[e.tipo], e.id])
   return { ...cobro, plan: p.nombre as string, aviso: () => avisarModulo('membresias', `«${e.razon_social}» pagó el plan ${p.nombre}: cobro ${cobro.codigo} por verificar`, '/membresias') }
@@ -113,7 +113,7 @@ export async function crearEnlace(c: Actor, e: EmpresaPaga, p: Fila, meses: numb
   await transaccion(async (tx) => {
     await empresaDe({ empresa_type: e.tipo, empresa_id: e.id }, tx, true)
     await exigirSinPago(e, tx)
-    await exigirPlan(e, p)
+    await exigirPlan(e, p, tx)
     const ahora = paraBase()
     await tx.ejecutar('UPDATE enlaces_pago SET anulado_at = $3, updated_at = $3 WHERE empresa_type = $1 AND empresa_id = $2 AND usado_at IS NULL AND anulado_at IS NULL', [e.tipo, e.id, ahora])
     await insertar(tx, 'enlaces_pago', { token_hash: sha256(codigo), empresa_type: e.tipo, empresa_id: e.id, plan_id: p.id, meses, expira_at: paraBase(expira), creado_por: c.usuario?.id })

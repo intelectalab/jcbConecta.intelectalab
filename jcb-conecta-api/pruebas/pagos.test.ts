@@ -117,6 +117,14 @@ test('publicidad: los cupos no se venden dos veces', async () => {
   assert.deepEqual(r.map((x) => x.estado < 300).sort(), [false, true], JSON.stringify(r.map((x) => x.datos)))
 })
 
+test('E75: la publicidad se paga en soles con el tipo de cambio del día, sin pedir otra conexión', async () => {
+  const espacio = (await base.una("INSERT INTO espacios_publicidad (ubicacion, nombre, cupos, precio_dia, activo) VALUES ('banner', 'Banner', 1, 10, true) ON CONFLICT (ubicacion) DO UPDATE SET cupos = 1, precio_dia = 10 RETURNING id"))!.id
+  await base.ejecutar('INSERT INTO tipos_cambio (fecha, valor) VALUES ($1, 3.75) ON CONFLICT (fecha) DO UPDATE SET valor = 3.75', [enDias(0)])
+  const r = await forma(e.fabricante, 'mi-publicidad', { espacio_id: String(espacio), desde: enDias(5), dias: '7', moneda: 'PEN', referencia: 'S1', comprobante: pdf() })
+  assert.ok(r.estado < 300, JSON.stringify(r.datos))
+  assert.deepEqual(await base.una('SELECT moneda, monto::float8 AS monto, monto_moneda::float8 AS soles FROM cobros ORDER BY id DESC LIMIT 1'), { moneda: 'PEN', monto: 70, soles: 262.5 })
+})
+
 test('trading: los pasos van en orden y solo en la modalidad B', async () => {
   const [a, b] = [await crearOrden(e, 'A', 1), await crearOrden(e, 'B', 1)]
   assert.ok((await post(e.admin, `trading/${a.id}/emitir`)).estado >= 400)

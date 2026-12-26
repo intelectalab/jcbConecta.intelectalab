@@ -53,7 +53,7 @@ export async function cambiarEspacio(c: Contexto, e: Fila, d: Fila): Promise<voi
     await anotar(tx, c, `Actualizó el espacio de publicidad «${d.nombre}»`, MODULO, ['EspacioPublicidad', e.id])
   })
 }
-export const calcularPublicidad = (e: Fila, dias: number, moneda: string) => calcularCobro(centavos(e.precio_dia) * dias, null, moneda)
+export const calcularPublicidad = (e: Fila, dias: number, moneda: string, tx: Base = base) => calcularCobro(centavos(e.precio_dia) * dias, null, moneda, tx)
 
 /** Cupos ocupados en el espacio (y la categoría) entre dos fechas: contrataciones aprobadas que se cruzan. */
 const ocupados = async (tx: Base, e: Fila, categoria: number | null, desde: string, hasta: string, menos = 0): Promise<number> => (await tx.una(`SELECT count(*) AS n FROM contrataciones_publicidad WHERE espacio_id = $1 AND deleted_at IS NULL AND estado IN ('Aprobado', 'Activo')
@@ -82,7 +82,7 @@ export async function solicitarPublicidad(c: Contexto, f: EmpresaPaga, d: Solici
     const hasta = sumarDias(desde, d.dias - 1)
     const categoria = e.ubicacion === 'categoria' ? Number(d.categoria_id ?? 0) || null : null
     await exigirDisponible(tx, f, e, categoria, d.dias, desde, hasta)
-    const { cupon: _, ...montos } = await calcularPublicidad(e, d.dias, d.moneda)
+    const { cupon: _, ...montos } = await calcularPublicidad(e, d.dias, d.moneda, tx)
     const cobro = await crearCobro(tx, guardar, f, { concepto: 'publicidad', ...montos }, d, c.usuario.id)
     const cod = await codigo(tx, 'PB')
     const id = await insertar(tx, 'contrataciones_publicidad', { codigo: cod, espacio_id: e.id, fabricante_id: f.id, categoria_id: categoria, desde, hasta, dias: d.dias, precio_dia: e.precio_dia, cobro_id: cobro.id, estado: 'Solicitado', solicitado_por: c.usuario.id })

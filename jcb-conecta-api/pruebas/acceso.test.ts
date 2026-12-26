@@ -210,3 +210,26 @@ test('los secretos cifrados por Laravel se leen, y uno alterado se rechaza', () 
   const secreto = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
   assert.deepEqual([59, 1111111109, 20000000000].map((s) => codigoDe(secreto, Math.floor(s / 30))), ['287082', '081804', '353130'])
 })
+
+test('E75 y E76: treinta personas ingresan a la vez y nadie queda esperando', async () => {
+  const usuarios = await Promise.all(Array.from({ length: 30 }, () => crearUsuario('comprador')))
+  const r = await Promise.all(usuarios.map((u, i) => ingresar(u.email, CLAVE, { ip: `10.0.0.${i + 1}` })))
+  assert.deepEqual(r.map((x) => x.estado), usuarios.map(() => 200))
+  assert.deepEqual(r.map((x) => x.datos.usuario.id), usuarios.map((u) => u.id))
+})
+
+test('E75: pedir otra conexión dentro de una transacción es un error, y la acción se deshace', async () => {
+  const { transaccion } = await import('../src/base.ts')
+  await assert.rejects(transaccion(() => base.una('SELECT 1')), /otra conexión/)
+  await assert.rejects(transaccion(() => transaccion(async () => 1)), /otra conexión/)
+  assert.equal(await transaccion(async (tx) => (await tx.una('SELECT 7 AS n'))!.n), 7)
+})
+
+test('E76: las contraseñas guardadas por Laravel siguen sirviendo', async () => {
+  const { comprobarClave, crearHuella } = await import('../src/cifrado.ts')
+  // Creada con password_hash de PHP.
+  const deLaravel = '$2y$04$hFlbfLgxaEYrMjo/6bZO4ud0H/jGluyWha.H3Xgo1VKv1/UbVIDpy'
+  assert.equal(await comprobarClave('Clave-Laravel-ñ-123', deLaravel), true)
+  assert.equal(await comprobarClave('otra', deLaravel), false)
+  assert.match(await crearHuella('Clave-Prueba-123'), /^\$2y\$/)
+})

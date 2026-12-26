@@ -1,4 +1,5 @@
 import { ajustes } from './ajustes.ts'
+import { base, type Base } from './base.ts'
 import { errorValidacion } from './errores.ts'
 
 /**
@@ -66,8 +67,8 @@ export function revisar(original: string, permitirNumeros = false): { motivo: st
 }
 
 /** Para formularios: rechaza los campos con datos de contacto. */
-export async function exigirSinContacto(campos: Record<string, unknown>, permitirNumeros = false): Promise<void> {
-  if (!(await ajustes()).si('filtro_chat', true)) return
+export async function exigirSinContacto(campos: Record<string, unknown>, permitirNumeros = false, tx: Base = base): Promise<void> {
+  if (!(await ajustes(tx)).si('filtro_chat', true)) return
   const errores: Record<string, string> = {}
   for (const [campo, v] of Object.entries(campos)) {
     const motivo = typeof v === 'string' && v ? revisar(v, permitirNumeros).motivo : null
