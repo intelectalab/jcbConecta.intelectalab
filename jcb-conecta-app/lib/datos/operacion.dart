@@ -941,4 +941,10 @@ class OrdenSeguimiento {
   final Map<String, dynamic>? envioPropio; // sin consolidado: la orden viajó con su propio envío
 
   String get estadoVisible => estadoGeneral;
+
+  /// E74: una orden que ya está en el almacén de JCB no espera «llegar a JCB».
+  String get textoSinConsolidado {
+    if (estadoGeneral != porConsolidar) return '$etapa.';
+    return etapa == etapasOrden[5] ? '$etapa. JCB está preparando su envío.' : '$etapa. Se consolidará cuando llegue a JCB.';
+  }
 }

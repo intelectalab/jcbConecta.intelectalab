@@ -26,7 +26,7 @@ class _PantallaSeguimientoState extends ConsumerState<PantallaSeguimiento> {
       Filtro(clave: 'via', etiqueta: 'Vía', todos: 'Todas las vías', valor: (o) => o.via ?? o.envioPropio?['via'] as String? ?? 'Sin vía'),
     ],
     tarjetas: [
-      Tarjeta(clave: 'sin_consolidar', etiqueta: 'Por consolidar', icono: Icons.schedule, detalle: 'Se consolidan al llegar a JCB', prueba: (o) => o.estadoGeneral == OrdenSeguimiento.porConsolidar),
+      Tarjeta(clave: 'sin_consolidar', etiqueta: 'Por consolidar', icono: Icons.schedule, detalle: 'Aún sin envío preparado', prueba: (o) => o.estadoGeneral == OrdenSeguimiento.porConsolidar),
       Tarjeta(clave: 'preparacion', etiqueta: 'En preparación', icono: Icons.inventory_2_outlined, detalle: 'En el almacén de JCB', prueba: (o) => o.estadoGeneral == 'En preparación'),
       Tarjeta(clave: 'transito', etiqueta: 'En tránsito', icono: Icons.local_shipping_outlined, detalle: 'Camino a su destino', prueba: (o) => o.estadoGeneral == 'En tránsito'),
       Tarjeta(clave: 'entregadas', etiqueta: 'Entregadas', icono: Icons.check_circle_outline, detalle: 'Ya en tus manos', prueba: (o) => o.estadoGeneral == 'Entregado'),
@@ -103,7 +103,7 @@ class _TarjetaOrden extends StatelessWidget {
           if (o.codigoConsolidado == null && o.envioPropio != null)
             Text(_envioDirecto(o.envioPropio!), style: t.bodySmall?.copyWith(color: Colores.textoSuave))
           else if (o.codigoConsolidado == null)
-            Text(o.estadoGeneral == OrdenSeguimiento.porConsolidar ? '${o.etapa}. Se consolidará cuando llegue a JCB.' : '${o.etapa}.',
+            Text(o.textoSinConsolidado,
                 style: t.bodySmall?.copyWith(color: Colores.textoSuave))
           else ...[
             Text('Consolidado ${o.codigoConsolidado} · ${o.via} a ${o.destino}${o.bultos != null ? ' · ${o.bultos} bultos' : ''}',

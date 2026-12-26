@@ -1575,6 +1575,7 @@ void main() {
                 },
               },
               {'id': 2, 'codigo': 'OC-2612-002', 'producto': 'Camisa', 'cantidad': 300, 'etapa': 'Despachado desde Gamarra', 'bultos': null, 'estado': 'Por consolidar', 'consolidado': null},
+              {'id': 4, 'codigo': 'OC-2612-003', 'producto': 'Polera', 'cantidad': 150, 'etapa': 'Recibido en JCB', 'bultos': 3, 'estado': 'Por consolidar', 'consolidado': null},
               {
                 'id': 3, 'codigo': 'OC-2611-009', 'producto': 'Jean', 'cantidad': 200, 'etapa': 'Entregado al comprador', 'bultos': 4, 'estado': 'Entregado', 'consolidado': null,
                 'envio_propio': {'via': 'Terrestre', 'transportista': 'Transportes Andes', 'guia': 'T-1', 'salida': '2026-11-20', 'entrega': '2026-11-28'},
@@ -1596,6 +1597,8 @@ void main() {
       expect(tester.widget<Text>(find.text('Llegada a Venezuela')).style?.fontWeight, FontWeight.w400);
       expect(find.textContaining('Vuelo CM-201'), findsOneWidget);
       expect(find.text('Despachado desde Gamarra. Se consolidará cuando llegue a JCB.'), findsOneWidget);
+      await bajarHasta(tester, find.text('Recibido en JCB. JCB está preparando su envío.'));
+      expect(find.textContaining('Recibido en JCB. Se consolidará'), findsNothing);
       await bajarHasta(tester, find.textContaining('Envío directo'));
       expect(find.textContaining('Envío directo · Terrestre · Transportes Andes'), findsOneWidget);
       await tester.tap(find.text('En tránsito').first);

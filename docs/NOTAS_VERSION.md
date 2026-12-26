@@ -1,5 +1,10 @@
 # JCB CONECTA - Notas de versión
 
+## App Android 1.0.4 (26/12/2026) - lista, sin publicar
+
+- **E74 en la app:** en «Seguimiento de exportación», una orden ya recibida dice «JCB está preparando su envío», igual que en la web.
+- Es el único cambio frente a la 1.0.3, que sigue funcionando. 75 pruebas aprobadas.
+
 ## Etiquetas de los desplegables y texto del seguimiento (26/12/2026) - correcciones E73 y E74
 
 - **E73:** los desplegables quedan enlazados con su etiqueta. Un lector de pantalla dice qué son, y al pulsar la etiqueta se llega al control. Se corrigió en el componente `Campo`, que usan todas las pantallas.
