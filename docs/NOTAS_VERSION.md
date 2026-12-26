@@ -1,5 +1,13 @@
 # JCB CONECTA - Notas de versión
 
+## Formularios de pagos, almacén y membresías probados en la web nueva (26/12/2026) - sin cambios de código
+
+- **Probados en el navegador, con una copia local de la base:** anticipos, saldo, pagos y ajustes al fabricante, recepción, almacén, embalaje y envío, membresías, cupones, tipo de cambio y enlace de pago. Se probaron también los rechazos: archivos falsos, datos repetidos o incompletos y permisos. Sin errores de página.
+- **Por aprobar, E70:** la mercadería puede salir del almacén de JCB con saldo del comprador pendiente. En «Almacén» y «Embalaje y envío» solo se bloquea la entrega; en un consolidado sí se bloquea la salida. Las pantallas y los términos dicen que no sale.
+- **Por aprobar, E71:** la membresía acepta un número de operación ya usado en otro pago. La publicidad usa el mismo registro de cobros. En anticipos y saldos sí se rechaza (E56).
+- **Por aprobar, E72:** dos pagos al fabricante pueden llevar el mismo número de operación.
+- Los tres vienen de Laravel; la API en Node conserva las mismas reglas.
+
 ## El servidor de desarrollo pasa a Node (26/12/2026) - publicado
 
 - **Publicado en https://conecta-peru.intelectalab.com:** web en Next.js, API en Node, PostgreSQL y Redis. Reemplaza a Laravel, MySQL y la web anterior.
