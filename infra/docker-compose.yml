@@ -26,7 +26,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-  # API y web nuevas en contenedores: docker compose --profile app up -d --build. Laravel sigue corriendo en el equipo (puerto 8000).
+  # API y web nuevas en contenedores: docker compose --profile app up -d --build.
   api:
     profiles: ["app"]
     build: ../jcb-conecta-api
@@ -38,9 +38,8 @@ services:
       PG_HOST: postgres
       PG_PUERTO: 5432
       REDIS_URL: redis://redis:6379/0
-      LARAVEL_URL: ${LARAVEL_URL:-http://host.docker.internal:8000}
       ARCHIVOS_RUTA: /archivos
-    # Documentos, fotos y videos: la misma carpeta privada que usa Laravel.
+    # Documentos, fotos y videos.
     volumes: ["../jcb-conecta-backend/storage/app/private:/archivos"]
     ports: ["127.0.0.1:4000:4000"]
     depends_on:

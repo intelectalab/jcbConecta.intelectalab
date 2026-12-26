@@ -74,7 +74,7 @@ class CompradorController extends Controller
 
     public function plan(Request $request, Comprador $comprador): JsonResponse
     {
-        $datos = $request->validate(['plan_id' => ['required', 'exists:planes,id']]);
+        $datos = $request->validate(['plan_id' => ['required', 'integer', 'exists:planes,id']]);
         $this->empresas->cambiarPlan($comprador, Plan::findOrFail($datos['plan_id']));
 
         return response()->json(['message' => 'Plan actualizado.']);

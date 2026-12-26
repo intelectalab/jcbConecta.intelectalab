@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## Cambio de tecnología, octava parte: el sistema nuevo ya no depende de Laravel (26/12/2026) - sin publicar
+
+- **Las 263 rutas están en Node**, con los documentos en PDF incluidos.
+- **Tareas programadas en Node:** vencer cotizaciones, premios, membresías y publicidad. Si el servidor estuvo apagado, corren al encenderse.
+- **Instalación nueva sin Laravel:** la API crea la base y el primer administrador.
+- **Corrige E64, E65, E66 y E67** en Laravel y en Node: textos en campos de número, invitación sin rubro, dirección principal que se perdía y feriado que no se podía volver a agregar.
+- **Por aprobar, E68:** en Laravel la factura comercial no muestra el RIF del comprador. En Node sí.
+- **Falta publicar en el servidor** E62, E63, E65, E66 y E67.
+
+Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
+
 ## Cambio de tecnología, tercera a séptima parte (26/12/2026) - sin publicar
 
 - **API en Node:** cotizaciones, órdenes, casos, carrito, anticipos, pagos, membresías, trading, almacén, envíos, exportación, chat, WhatsApp, asistente, paneles, reportes, equipo, configuración, referidos y papelera. **Van 256 de 263 rutas.**

@@ -5,8 +5,8 @@ import { base } from './base.ts'
 import { config } from './config.ts'
 import { ErrorApi } from './errores.ts'
 import { redis } from './limites.ts'
-import { puente } from './puente.ts'
-import { creadorDeRutas, migradas } from './ruta.ts'
+import { RUTAS } from './permisos.ts'
+import { creadorDeRutas, direcciones, migradas } from './ruta.ts'
 import { rutasAcceso } from './rutas/acceso.ts'
 import { rutasCatalogo } from './rutas/catalogo.ts'
 import { rutasComunicacion } from './rutas/comunicacion.ts'
@@ -56,7 +56,7 @@ export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyI
 
   app.get('/salud', async (_r, respuesta) => {
     const [bd, cache] = await Promise.all([base.una('SELECT 1').then(() => true, () => false), redis.ping().then(() => true, () => false)])
-    return respuesta.code(bd && cache ? 200 : 503).send({ base: bd, cache, rutas_en_node: migradas.size })
+    return respuesta.code(bd && cache ? 200 : 503).send({ base: bd, cache, rutas: migradas.size })
   })
   const rutas = creadorDeRutas(app)
   rutasAcceso(rutas)
@@ -74,6 +74,13 @@ export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyI
   rutasComunicacion(rutas)
   rutasPaneles(rutas)
   rutasSistema(rutas)
-  await app.register(puente)
+  const faltan = [...RUTAS.keys()].filter((nombre) => !migradas.has(nombre))
+  if (faltan.length) throw new Error(`Rutas del contrato sin escribir: ${faltan.join(', ')}`)
+  app.setNotFoundHandler((r, respuesta) => {
+    // La dirección existe, pero con otro método.
+    const suyas = [...direcciones.values()].filter((d) => d.forma.test(r.url.split('?')[0]!))
+    if (suyas.length && !suyas.some((d) => d.metodo === r.method)) return respuesta.code(405).send({ message: MENSAJES[405] })
+    return respuesta.code(404).send({ message: 'La dirección no existe o está incompleta.' })
+  })
   return app
 }

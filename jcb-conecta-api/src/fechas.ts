@@ -1,5 +1,5 @@
 /**
- * Mientras conviven los dos sistemas, la base guarda la hora de Lima sin zona, como la escribe Laravel (D-40).
+ * La base guarda la hora de Lima sin zona, como la escribía Laravel (D-40).
  * Perú no cambia de hora en el año: siempre son 5 horas menos que UTC.
  */
 const DESFASE_LIMA = 5 * 3600_000

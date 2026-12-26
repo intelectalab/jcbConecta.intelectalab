@@ -1,4 +1,3 @@
-import { olvidarEnLaravel } from './ajustes.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from './base.ts'
 import { anotar } from './bitacora.ts'
 import { aleatorio, crearHuella } from './cifrado.ts'
@@ -87,5 +86,4 @@ export async function cambiarNivel(c: Contexto, rol: Fila, clave: string, nivel:
     else await insertar(tx, 'rol_modulo', { rol_id: rol.id, modulo_id: b.modulo_id, seccion: b.seccion, titulo: b.titulo, orden_seccion: b.orden_seccion, orden: b.orden, nivel })
     await anotar(tx, c, `Permiso de ${rol.nombre} en «${b.nombre}»: ${actual?.nivel ?? 'sin acceso'} → ${nivel ?? 'sin acceso'}`, MODULO, undefined)
   })
-  await olvidarEnLaravel(`rol:${rol.id}:niveles`)
 }

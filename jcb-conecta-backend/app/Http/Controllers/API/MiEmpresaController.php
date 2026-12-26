@@ -122,7 +122,8 @@ class MiEmpresaController extends Controller
         $c = $this->comprador($request);
         $d = $c->direcciones()->findOrFail($id);
         DB::transaction(function () use ($c, $d) {
-            $c->direcciones()->update(['principal' => false]);
+            // E66: la elegida se deja fuera; si ya era la principal, guardarla otra vez no cambiaría nada.
+            $c->direcciones()->whereKeyNot($d->id)->update(['principal' => false]);
             $d->update(['principal' => true]);
         });
 

@@ -1,7 +1,7 @@
 import './variables.ts'
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
-import { base, cerrarTodo, crearComprador, crearOrden, escenario, formulario, limpiar, pdf, pedir, saldar, sesion, type Escenario } from './entorno.ts'
+import { base, cerrarTodo, crearComprador, crearOrden, descargar, escenario, formulario, limpiar, pdf, pedir, saldar, sesion, type Escenario } from './entorno.ts'
 
 let e: Escenario
 let gerencia: string
@@ -93,13 +93,14 @@ test('un consolidado sale con todo pagado, despacha el almacén y entrega sus ó
   assert.equal((await pedir('GET', 'seguimiento-exportacion', { token: await sesion('comprador', await crearComprador()) })).datos.ordenes.length, 0)
 })
 
-test('documentos del consolidado: se suben aquí y el packing list lo sigue generando Laravel', async () => {
+test('documentos del consolidado: unos se suben y el packing list lo genera la plataforma', async () => {
   const o = await crearOrden(e, 'A', 4)
   bien(await recibir(o.id))
   bien(await post(e.admin, 'exportacion', { via: 'Aérea', destino: 'Caracas', ordenes: [o.id] }))
   const k = (await base.una('SELECT id FROM consolidados'))!.id
   bien(await pedir('POST', `exportacion/${k}/documentos/guia_nacional`, { token: e.admin, formulario: formulario({ archivo: pdf(), numero: 'G1' }) }))
   assert.equal((await pedir('POST', `exportacion/${k}/documentos/guia_nacional`, { token: e.comprador, formulario: formulario({ archivo: pdf() }) })).estado, 403)
-  const r = await pedir('GET', `exportacion/${k}/documentos/packing_list`, { token: e.admin })
-  assert.deepEqual([r.cabeceras['x-de'], r.datos.ruta], ['laravel', `/api/exportacion/${k}/documentos/packing_list`])
+  const r = await descargar(`exportacion/${k}/documentos/packing_list`, e.admin)
+  assert.deepEqual([r.estado, r.cabeceras['content-type'], r.cuerpo.subarray(0, 5).toString()], [200, 'application/pdf', '%PDF-'])
+  assert.equal((await pedir('POST', `exportacion/${k}/documentos/packing_list`, { token: e.admin, formulario: formulario({ archivo: pdf() }) })).estado >= 400, true)
 })

@@ -1,9 +1,12 @@
+import type { FastifyReply } from 'fastify'
 import contrato from '../contrato.json' with { type: 'json' }
 import { FORMULARIO_REGISTRO, reglasDocumento } from '../archivos.ts'
 import { base } from '../base.ts'
 import { guia } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
+import { carta, nombreFormato, plantilla, terminos, type DatosCarta } from '../formatos.ts'
 import { conFormulario, type Archivo } from '../formulario.ts'
+import { entregarPdf } from '../pdf.ts'
 import { IDENTIFICADOR, invitacionVigente, registrar, tiposDocumento } from '../registro.ts'
 import type { creadorDeRutas } from '../ruta.ts'
 import { aceptado, booleano, correo, formato, lista, maximo, obligatorio, obligatorioCon, obligatorioCuando, obligatorioSi, si, texto, unico, uno, validar, type Regla } from '../validar.ts'
@@ -35,7 +38,7 @@ export const reglasCuenta: Record<string, Regla[]> = {
   cuenta_detracciones: [texto, maximo(20), NUMERO_CUENTA],
 }
 
-/** Crear cuenta (público). Los formatos en PDF siguen en Laravel. */
+/** Crear cuenta (público), con sus formatos en PDF. */
 export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): void {
   publica('registro.opciones', async () => Object.fromEntries(await Promise.all((['comprador', 'fabricante'] as const).map(async (tipo) => [tipo, {
     pais: tipo === 'comprador' ? 'Venezuela' : 'Perú', identificador: IDENTIFICADOR[tipo], documentos_persona: POR_PAIS, ayuda_documento: AYUDAS,
@@ -55,19 +58,30 @@ export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): v
     c.respuesta.code(201)
     return { message: 'Solicitud enviada. JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.' }
   }), { limite: 'publica' })
+
+  // --- PDF: términos, carta de responsabilidad (en blanco o con los datos ya escritos) y formatos para llenar. No guardan nada.
+  const formato = (respuesta: FastifyReply, clave: string) => { const { nombre, hoja } = plantilla(clave); return entregarPdf(respuesta, nombre, hoja) }
+  publica('registro.terminos', ({ respuesta }) => entregarPdf(respuesta, 'Terminos y condiciones', terminos()))
+  publica('registro.carta', ({ respuesta }) => formato(respuesta, 'carta_responsabilidad'))
+  publica('registro.plantilla', ({ respuesta, ids }) => formato(respuesta, ids[0]!), { formas: { clave: '^[a-z_]{1,60}$' } })
+  publica('registro.carta.llena', ({ r, respuesta }) => conFormulario(r, FORMULARIO_REGISTRO, async (cuerpo) => {
+    const d = await validarRegistro(cuerpo, false) as DatosCarta
+    return entregarPdf(respuesta, nombreFormato(d.tipo === 'fabricante' ? 'carta_responsabilidad' : 'carta_comprador'), carta(d.tipo, d))
+  }), { limite: 'publica' })
 }
 
 /** Datos personales y de la empresa (D-32). Solo el rubro es opcional; la cuenta bancaria la da solo el fabricante. */
-function validarRegistro(cuerpo: unknown) {
+function validarRegistro(cuerpo: unknown, enviar = true) {
   const d = (cuerpo ?? {}) as Record<string, unknown>
   const fabricante = d.tipo === 'fabricante'
   const documento = String(d.contacto_tipo_documento ?? '')
   const propio = (de: Record<string, string>) => (Object.hasOwn(de, documento) ? de[documento] : undefined)
   const pais = String(d.contacto_pais ?? '')
   return validar(cuerpo, {
-    acepta_terminos: [aceptado], acepta_datos: [aceptado], acepta_veracidad: [aceptado], codigo_referido: [texto, maximo(12)],
-    // D-32: no hay autorregistro de fabricantes; JCB los invita.
-    invitacion: [obligatorioCuando('tipo', 'fabricante'), texto, maximo(100)], documentos: [lista], 'documentos.*': reglasDocumento,
+    // La carta se pide antes de aceptar y de adjuntar los documentos.
+    ...(enviar ? { acepta_terminos: [aceptado], acepta_datos: [aceptado], acepta_veracidad: [aceptado], codigo_referido: [texto, maximo(12)],
+      // D-32: no hay autorregistro de fabricantes; JCB los invita.
+      invitacion: [obligatorioCuando('tipo', 'fabricante'), texto, maximo(100)], documentos: [lista], 'documentos.*': reglasDocumento } : {}),
     tipo: [obligatorio, uno(['comprador', 'fabricante'])],
     contacto_pais: [obligatorio, uno(Object.keys(POR_PAIS))], contacto_tipo_documento: [obligatorio, uno(Object.hasOwn(POR_PAIS, pais) ? POR_PAIS[pais]! : [])],
     contacto_documento: [obligatorio, texto, maximo(30), formato(new RegExp(propio(FORMATOS) ?? '^[A-Za-z0-9-]{5,20}$'))],

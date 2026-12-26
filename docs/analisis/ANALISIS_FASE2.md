@@ -401,6 +401,9 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-43 Qué queda en Laravel de empresas y catálogo (25/12/2026):** los PDF del registro, porque dependen de sus plantillas, y guardar los pesos de Recomendaciones, porque comparten tabla con Configuración y una sola parte debe escribirla. La bitácora, los avisos y el plan de cada empresa los escriben ambos hasta terminar el cambio. Los correos y avisos salen después de guardar: si fallan, no se pierde lo guardado.
 - **D-44 Qué queda en Laravel hasta retirarlo (26/12/2026):** siete rutas de PDF, porque dependen de sus plantillas, y las tareas programadas, para que no corran dos veces. Reemplaza lo que D-43 dejaba en Laravel sobre los pesos de Recomendaciones: la configuración ya la escribe solo Node. Al cambiarla o al cambiar un permiso, Node borra la copia que guarda Laravel, para que sus PDF usen el valor nuevo.
 - **D-45 Dinero en centavos exactos (26/12/2026):** Node calcula con enteros o decimales de la base, nunca con números flotantes. Si difiere un centavo de Laravel, vale el de Node.
+- **D-46 El sistema nuevo no depende de Laravel (26/12/2026):** los PDF y las tareas pasan a Node y se retira el paso de solicitudes a Laravel. Reemplaza D-44. El código de Laravel, MySQL, la web anterior y Flutter se conserva hasta publicar lo nuevo en el servidor.
+- **D-47 Tareas dentro de la API (26/12/2026):** cada turno queda anotado en la base, con un bloqueo para que no corra dos veces. No hace falta programar nada en el servidor.
+- **D-48 Estructura de la base en archivos SQL numerados (26/12/2026):** `jcb-conecta-api/base`. La API aplica los que falten al arrancar y reconoce una base creada con Laravel.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

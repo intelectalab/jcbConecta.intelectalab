@@ -3,6 +3,8 @@ import { entregar, FORMULARIO_DOCUMENTO, reglasDocumento, reglasPdf } from '../a
 import { base, type Fila } from '../base.ts'
 import { aMonto, centavos } from '../dinero.ts'
 import { CUENTA, miEmpresa, solo } from '../empresas.ts'
+import { pdfEstadoCuenta } from '../documentos.ts'
+import { entregarPdf } from '../pdf.ts'
 import { ErrorApi } from '../errores.ts'
 import { dia, diaONulo } from '../fechas.ts'
 import { conFormulario } from '../formulario.ts'
@@ -69,6 +71,7 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
     return entregar(r, respuesta, a.comprobante_ruta, a.comprobante_mime, { nombre: a.comprobante_nombre })
   })
   privada('estado-cuenta.index', async (c) => estadoCuenta(await miEmpresa(c, 'comprador')))
+  privada('estado-cuenta.pdf', async (c) => entregarPdf(c.respuesta, 'Estado de cuenta', pdfEstadoCuenta(await estadoCuenta(await miEmpresa(c, 'comprador')))))
 
   // --- Pagos al fabricante y registro económico (JCB)
   privada('pagos-fabricante.index', async ({ usuario }) => {

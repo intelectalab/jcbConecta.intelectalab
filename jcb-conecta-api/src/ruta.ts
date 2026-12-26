@@ -13,8 +13,10 @@ const LIMITES = {
   publica: [10, 'Demasiadas solicitudes. Espera un momento.'],
 } as const
 
-/** Nombres de las rutas que ya atiende Node; el resto pasa a Laravel. */
+/** Nombres de las rutas publicadas. */
 export const migradas = new Set<string>()
+/** Método y forma de cada dirección, para distinguir la que no existe de la que se pide con otro método. */
+export const direcciones = new Map<string, { metodo: string; forma: RegExp }>()
 
 /**
  * Registra una ruta con el método, la dirección y el permiso que declara el contrato: no se puede publicar una ruta
@@ -25,11 +27,13 @@ export function creadorDeRutas(app: FastifyInstance) {
     const ruta = RUTAS.get(nombre)
     if (!ruta) throw new Error(`La ruta «${nombre}» no está en el contrato.`)
     if (publica !== (ruta.permiso === 'publica') && !o.dosPasos) throw new Error(`La ruta «${nombre}» no declara el mismo acceso que el contrato.`)
+    const forma = (n: string) => o.formas?.[n] ?? '^\\d{1,15}$'
     migradas.add(nombre)
+    direcciones.set(nombre, { metodo: ruta.metodo, forma: new RegExp(`^${ruta.ruta.replace(/\{(\w+)\}/g, (_, n) => `(?:${forma(n).replace(/^\^|\$$/g, '')})`)}/?$`) })
     app.route({
       method: ruta.metodo as 'GET',
       // Los identificadores son números; con otra cosa la ruta no existe, igual que en Laravel.
-      url: ruta.ruta.replace(/\{(\w+)\}/g, (_, n) => `:${n}(${o.formas?.[n] ?? '^\\d{1,15}$'})`),
+      url: ruta.ruta.replace(/\{(\w+)\}/g, (_, n) => `:${n}(${forma(n)})`),
       handler: async (r, respuesta) => {
         const sesion = publica ? undefined : await autenticar(r, o.dosPasos ? 'dos-pasos' : 'acceso', ruta)
         if (o.limite) await limitePorMinuto(o.limite, r.ip, LIMITES[o.limite][0], LIMITES[o.limite][1])

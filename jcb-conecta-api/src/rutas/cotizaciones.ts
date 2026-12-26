@@ -1,11 +1,14 @@
-import { base } from '../base.ts'
+import { base, transaccion } from '../base.ts'
+import { anotar } from '../bitacora.ts'
 import { tasaImpuesto } from '../catalogo.ts'
 import { aceptar, agregarAlCarrito, anular, CANTIDAD_MAXIMA, CARRITO_MAXIMO, CONDICIONES_PAGO, contraofertar, detalle, enviarCarrito, ESTADOS, filaCotizacion, INCOTERMS, itemDelCarrito, listar, MUESTRA_ACCIONES, MUESTRA_ESTADOS, muestras,
   moverMuestra, presentarCarrito, productoPedible, propia, rechazar, recomprar, resolverContraoferta, responder, solicitar, uso } from '../cotizaciones.ts'
 import { aMonto, centavos, cociente, dolares, miles, sumar } from '../dinero.ts'
+import { pdfCotizacion } from '../documentos.ts'
 import { calificaciones, miEmpresa, solo } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
 import { dia } from '../fechas.ts'
+import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { booleano, desde, desdeHoy, entero, fecha, hasta, lista, maximo, mayorQue, minimo, numerico, obligatorio, obligatorioSin, si, texto, uno, validar, type Regla } from '../validar.ts'
@@ -25,6 +28,12 @@ export function rutasCotizaciones({ privada }: ReturnType<typeof creadorDeRutas>
     return { estados: ESTADOS, puede_anular: !usuario.empresa && puede(usuario, 'cotizaciones', 'aprobar'), cotizaciones: filas.map((q) => filaCotizacion(r, q, usuario.empresa?.tipo === 'comprador', tasa)) }
   })
   privada('cotizaciones.show', async (c) => detalle(c, await propia(c, c.id)))
+  privada('cotizaciones.pdf', async (c) => {
+    const q = await propia(c, c.id)
+    const hoja = pdfCotizacion(await detalle(c, q))
+    await transaccion((tx) => anotar(tx, c, `Descargó la cotización ${q.codigo} en PDF`, 'Cotizaciones', ['Cotizacion', q.id]))
+    return entregarPdf(c.respuesta, `Cotizacion ${q.codigo}`, hoja)
+  })
   privada('cotizaciones.uso', async (c) => ({ ...await uso((await miEmpresa(c, 'comprador')).id), incoterms: INCOTERMS }))
   privada('cotizaciones.store', async (c) => {
     const comprador = await miEmpresa(c, 'comprador')

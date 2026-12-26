@@ -3,12 +3,14 @@ import { decidirMovimiento, ingresar, inspeccionesDe, movimiento, pantallaAlmace
 import { entregar as entregarArchivo, FORMULARIO_DOCUMENTO, FORMULARIO_EXPORTACION, reglasExportacion, reglasImagen } from '../archivos.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
+import { pdfConsolidado } from '../documentos.ts'
 import { ErrorApi, errorValidacion } from '../errores.ts'
 import { desdeBase } from '../fechas.ts'
 import { cambiarConsolidado, consolidado, consolidadosDe, crearConsolidado, DOCUMENTOS, eliminarConsolidado, ENTREGADO, estadoEnvio, avanzarTramo, guardarEnvio, pantallaExportacion, seguimiento, subirDocumentoExportacion, VIAS } from '../exportacion.ts'
 import { conFormulario } from '../formulario.ts'
 import { mover } from '../listas.ts'
 import { etapa, filaOrden, LOGISTICA, ordenes, propia, saldoAlmacen, fechaReal, visibles } from '../ordenes.ts'
+import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { booleano, desde, entero, entre, fecha, hasta, hastaHoy, lista, maximo, mayorQue, minimo, noAntesDe, noCero, numerico, obligatorio, obligatorioSin, si, texto, unico, uno, validar, type Datos, type Regla } from '../validar.ts'
@@ -117,10 +119,11 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
     return entregarArchivo(c.r, c.respuesta, e.foto_ruta, e.foto_mime)
   })
 
-  // --- Consolidación y exportación. El packing list es un PDF que todavía genera Laravel: esa dirección pasa por el puente.
+  // --- Consolidación y exportación. El packing list lo genera CONECTA; los demás documentos se suben.
   const DATOS = { bultos: [entero, desde(1), hasta(100000)], peso_kg: [numerico, mayorQue(0), hasta(1000000)], volumen_m3: [numerico, mayorQue(0), hasta(100000)], transportista: [texto, maximo(160)], guia: [texto, maximo(80)], observaciones: [texto, maximo(1000)] }
   const IDS = [lista, minimo(1), maximo(200)]
-  const SUBIDOS = { formas: { tipo: `^(?:${Object.keys(DOCUMENTOS).filter((t) => t !== 'packing_list').join('|')})$` } }
+  const tipos = Object.keys(DOCUMENTOS)
+  const de = (claves: string[]) => ({ formas: { tipo: `^(?:${claves.join('|')})$` } })
   privada('exportacion.index', async ({ usuario }) => ({ puede_editar: puede(usuario, 'exportacion', 'editar'), ...await pantallaExportacion() }))
   privada('exportacion.store', async (c) => {
     const { ordenes: ids, ...d } = await validar(c.r.body, { ...DATOS, via: [obligatorio, uno(VIAS)], destino: [obligatorio, texto, maximo(160)], ordenes: [obligatorio, ...IDS], 'ordenes.*': [entero] }, { mensajes: { 'ordenes.required': 'Selecciona al menos una orden.' }, nombres: { via: 'vía' } })
@@ -144,13 +147,19 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
       await subirDocumentoExportacion(c, c.id, tipo, d.archivo, d.numero ?? null, d.fecha ?? null)
     })
     return { message: `${DOCUMENTOS[tipo]} cargado.` }
-  }, SUBIDOS)
-  privada('exportacion.documento', async ({ r, respuesta, id, ids }) => {
-    await consolidado(id)
+  }, de(tipos.filter((t) => t !== 'packing_list')))
+  privada('exportacion.documento', async (c) => {
+    const { r, respuesta, id, ids } = c
+    const k = await consolidado(id)
+    if (ids[1] === 'packing_list') {
+      const hoja = await pdfConsolidado(k, await ordenes(base, 'o.id IN (SELECT orden_id FROM consolidado_orden WHERE consolidado_id = $1)', [id], ['envio'], 'o.id'))
+      await transaccion((tx) => anotar(tx, c, `Descargó el packing list del consolidado ${k.codigo}`, 'Exportación', ['Consolidado', id]))
+      return entregarPdf(respuesta, `Packing list ${k.codigo}`, hoja)
+    }
     const d = await base.una('SELECT * FROM documentos_exportacion WHERE consolidado_id = $1 AND tipo = $2', [id, ids[1]])
     if (!d) throw new ErrorApi(404, 'El documento aún no se carga.')
     return entregarArchivo(r, respuesta, d.ruta, d.mime, { nombre: d.nombre })
-  }, SUBIDOS)
+  }, de(tipos))
   privada('seguimiento.index', async ({ usuario: u }) => ({ ordenes: u.empresa?.tipo === 'comprador' ? await seguimiento(u.empresa.id) : [] }))
 
   // --- Tramos del tracking por vía y puntos de control, en Configuración. No se borran: se desactivan.

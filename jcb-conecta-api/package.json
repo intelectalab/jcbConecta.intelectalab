@@ -10,6 +10,8 @@
     "dev": "node --env-file=.env --watch src/servidor.ts",
     "start": "node src/servidor.ts",
     "tipos": "tsc --noEmit",
+    "migrar": "node --env-file=.env src/migrar.ts",
+    "crear-admin": "node --env-file=.env src/crearAdmin.ts",
     "preparar-pruebas": "node --env-file=.env herramientas/preparar-pruebas.ts",
     "test": "node --env-file=.env herramientas/probar.ts",
     "comparar": "node --env-file=.env herramientas/comparar.ts"
@@ -22,11 +24,13 @@
     "fastify": "^5.12.10",
     "ioredis": "^6.2.0",
     "nodemailer": "^11.3.0",
+    "pdfmake": "^0.3.16",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/nodemailer": "^8.0.2",
+    "@types/pdfmake": "^0.3.6",
     "@types/pg": "^8.23.1",
     "typescript": "^7.1.2"
   }

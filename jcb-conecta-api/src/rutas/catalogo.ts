@@ -57,7 +57,6 @@ export function rutasCatalogo({ privada, publica }: ReturnType<typeof creadorDeR
   })
   privada('recomendados', async (c) => recomendados(c.r, await comprador(c)))
 
-  // Guardar los pesos sigue en Laravel, con el resto de Configuración: así una sola parte escribe esa tabla.
   privada('recomendaciones.index', async ({ r }) => {
     const { comprador_id: pedido } = await validar(r.query, { comprador_id: [entero] })
     const compradores = await base.filas("SELECT id, razon_social FROM compradores WHERE estado = 'Activo' AND deleted_at IS NULL ORDER BY razon_social, id")

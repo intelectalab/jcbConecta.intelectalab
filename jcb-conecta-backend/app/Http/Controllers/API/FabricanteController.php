@@ -64,7 +64,7 @@ class FabricanteController extends Controller
 
     public function plan(Request $request, Fabricante $fabricante): JsonResponse
     {
-        $datos = $request->validate(['plan_id' => ['required', 'exists:planes,id']]);
+        $datos = $request->validate(['plan_id' => ['required', 'integer', 'exists:planes,id']]);
         $this->empresas->cambiarPlan($fabricante, Plan::findOrFail($datos['plan_id']));
 
         return response()->json(['message' => 'Plan actualizado.']);

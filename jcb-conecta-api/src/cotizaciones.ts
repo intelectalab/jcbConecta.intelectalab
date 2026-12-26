@@ -2,7 +2,7 @@ import type { FastifyRequest } from 'fastify'
 import { ajustes, type Ajustes } from './ajustes.ts'
 import { avisarEmpresa, avisarModulo } from './avisos.ts'
 import { actualizar, base, insertar, transaccion, type Base, type Fila } from './base.ts'
-import { anotar } from './bitacora.ts'
+import { anotar, type Actor } from './bitacora.ts'
 import { escalas, imagenDe, precioDe } from './catalogo.ts'
 import { aMonto, centavos, cociente, conDescuento, dolares, miles, sinImpuesto } from './dinero.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
@@ -374,4 +374,16 @@ export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: s
   const otra = parte === 'comprador' ? 'fabricante' : 'comprador'
   await avisarEmpresa({ tipo: otra, id: m[`${otra}_id`] }, 'muestra', `Muestra ${m.codigo}: ${destino}`, '/muestras')
   return destino
+}
+
+/** P-27: pasa a «Vencida» las respondidas cuya validez ya pasó. La corre la tarea de cada hora. */
+export async function vencerCotizaciones(c: Actor): Promise<number> {
+  return transaccion(async (tx) => {
+    const vencidas = await tx.filas("SELECT id, codigo FROM cotizaciones WHERE estado = 'Respondida' AND vence_el < $1 AND deleted_at IS NULL ORDER BY id FOR UPDATE", [hoy()])
+    for (const q of vencidas) {
+      await actualizar(tx, 'cotizaciones', q.id, { estado: 'Vencida', resuelta_at: paraBase() })
+      await anotar(tx, c, `La cotización ${q.codigo} venció sin aceptarse`, 'Cotizaciones', ['Cotizacion', q.id])
+    }
+    return vencidas.length
+  })
 }

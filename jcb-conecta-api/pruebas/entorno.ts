@@ -1,20 +1,6 @@
 import './variables.ts'
-import { createServer } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { rmSync } from 'node:fs'
 import { DISCO, GRUPO } from './variables.ts'
-
-/** Laravel simulado: devuelve lo que recibió, para comprobar el puente. */
-const laravel = createServer((r, s) => {
-  const partes: Buffer[] = []
-  r.on('data', (p) => partes.push(p))
-  r.on('end', () => {
-    s.writeHead(r.url === '/api/falla' ? 500 : 201, { 'content-type': 'application/json', 'x-de': 'laravel' })
-    s.end(JSON.stringify({ metodo: r.method, ruta: r.url, host: r.headers.host, tipo: r.headers['content-type'], largo: Buffer.concat(partes).length, auth: r.headers.authorization }))
-  })
-})
-await new Promise<void>((listo) => laravel.listen(0, '127.0.0.1', listo))
-process.env.LARAVEL_URL = `http://127.0.0.1:${(laravel.address() as AddressInfo).port}`
 
 const { crearApp } = await import('../src/app.ts')
 const { base, grupo } = await import('../src/base.ts')
@@ -22,7 +8,7 @@ const { crearHuella } = await import('../src/cifrado.ts')
 const { config } = await import('../src/config.ts')
 const { redis } = await import('../src/limites.ts')
 export const { enviados } = await import('../src/correo.ts')
-export { base, DISCO, laravel }
+export { base, DISCO }
 const BASE = GRUPO ? `jcb_conecta_prueba_${GRUPO}` : 'jcb_conecta_prueba'
 const REDIS = 15 - (GRUPO ? GRUPO + 2 : 0)
 if (config.base.database !== BASE) throw new Error('Importa «./variables.ts» antes que cualquier archivo de src: la configuración se leyó sin las variables de prueba.')
@@ -37,7 +23,7 @@ export async function limpiar(): Promise<void> {
   const real = (await base.una('SELECT current_database() AS nombre'))!.nombre
   if (real !== BASE || redis.options.db !== REDIS || config.archivos !== DISCO) throw new Error(`Las pruebas apuntan a «${real}», no a la base de pruebas. No se borró nada.`)
   enviados.length = 0
-  await base.ejecutar('TRUNCATE users, personal_access_tokens, bitacora, notificaciones, preferencias_notificacion, consentimientos, dispositivos, password_reset_tokens, password_creation_tokens, compradores, fabricantes, productos, referidos, empresa_documentos, contrataciones_publicidad, cotizaciones, ordenes, anticipos, cobros, enlaces_pago, cupones, tipos_cambio, consolidados, secuencias CASCADE')
+  await base.ejecutar('TRUNCATE users, personal_access_tokens, bitacora, notificaciones, preferencias_notificacion, consentimientos, dispositivos, password_reset_tokens, password_creation_tokens, compradores, fabricantes, productos, referidos, empresa_documentos, contrataciones_publicidad, cotizaciones, ordenes, anticipos, cobros, enlaces_pago, cupones, tipos_cambio, consolidados, secuencias, tareas_hechas CASCADE')
   await redis.call('FLUSHDB')
 }
 
@@ -97,6 +83,11 @@ export async function pedir(metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     headers: { ...(formulario ? { 'content-type': formulario.headers.get('content-type')! } : {}), ...(p.token ? { authorization: `Bearer ${p.token}` } : {}), ...(p.agente ? { 'user-agent': p.agente } : {}) } })
   return { estado: r.statusCode, datos: r.json(), cabeceras: r.headers }
 }
+/** Descarga un archivo tal como llega. */
+export async function descargar(ruta: string, token?: string, cuerpo?: object) {
+  const r = await app.inject({ method: cuerpo ? 'POST' : 'GET', url: `/api/${ruta}`, payload: cuerpo, headers: token ? { authorization: `Bearer ${token}` } : {} })
+  return { estado: r.statusCode, cabeceras: r.headers, cuerpo: r.rawPayload }
+}
 export const ingresar = (correo: string, password = CLAVE, p: Pedido = {}) => pedir('POST', 'auth/login', { ...p, cuerpo: { correo, password } })
 
 /** Formulario con los nombres que usa la web: «imagenes[]», «variantes[0][color]». */
@@ -119,6 +110,5 @@ export function mp4(segundos: number, nombre = 'video.mp4'): File {
 export async function cerrarTodo(): Promise<void> {
   await app.close()
   await Promise.allSettled([grupo.end(), redis.quit()])
-  laravel.close()
   rmSync(DISCO, { recursive: true, force: true })
 }

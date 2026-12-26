@@ -31,7 +31,9 @@ class FeriadoController extends Controller
             'fecha' => ['required', 'date', Rule::unique('feriados', 'fecha')->whereNull('deleted_at')],
             'descripcion' => ['required', 'string', 'max:120'],
         ], ['fecha.unique' => 'Ya hay un feriado en esa fecha.']);
-        $f = Feriado::create($d);
+        // E67: si ese día ya tuvo un feriado que se quitó, vuelve con la nueva descripción.
+        $f = Feriado::onlyTrashed()->whereDate('fecha', $d['fecha'])->first() ?? new Feriado;
+        $f->fill($d)->forceFill(['deleted_at' => null])->save();
         $this->bitacora->registrar("Agregó el feriado {$f->fecha->format('d/m/Y')} ({$f->descripcion})", 'Configuración', $f);
 
         return response()->json(['message' => 'Feriado agregado.', 'id' => $f->id], 201);

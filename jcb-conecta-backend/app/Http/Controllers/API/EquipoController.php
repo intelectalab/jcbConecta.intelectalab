@@ -38,7 +38,7 @@ class EquipoController extends Controller
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:160'],
             'correo' => ['required', 'email', 'max:160', Rule::unique('users', 'email')],
-            'rol_id' => ['required', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
+            'rol_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
         ]);
         $user = $this->equipo->crear($datos);
 
@@ -48,7 +48,7 @@ class EquipoController extends Controller
     public function update(Request $request, User $usuario): JsonResponse
     {
         $datos = $request->validate([
-            'rol_id' => ['sometimes', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
+            'rol_id' => ['sometimes', 'integer', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
             'activo' => ['sometimes', 'boolean'],
         ]);
         $this->equipo->actualizar($request->user(), $usuario, $datos);
@@ -88,7 +88,7 @@ class EquipoController extends Controller
     public function guardarPermiso(Request $request): JsonResponse
     {
         $d = $request->validate([
-            'rol_id' => ['required', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
+            'rol_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)],
             'modulo' => ['required', 'string', Rule::exists('modulos', 'clave')],
             'nivel' => ['nullable', Rule::in(Rol::NIVELES)],
         ]);

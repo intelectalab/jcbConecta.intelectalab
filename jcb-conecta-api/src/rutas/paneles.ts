@@ -1,4 +1,4 @@
-import { cambiarAjustes, guardarAjustes, olvidarEnLaravel } from '../ajustes.ts'
+import { cambiarAjustes, guardarAjustes } from '../ajustes.ts'
 import { actualizar, base, transaccion } from '../base.ts'
 import { miEmpresa } from '../empresas.ts'
 import { contar } from '../limites.ts'
@@ -36,7 +36,6 @@ export function rutasPaneles({ privada }: ReturnType<typeof creadorDeRutas>): vo
       await guardarAjustes(tx, c, valores)
       for (const p of Object.values(d.premios ?? {}) as { id: number; puntos: number }[]) await actualizar(tx, 'premios', Number(p.id), { puntos: Number(p.puntos) })
     })
-    await olvidarEnLaravel('configuracion:valores')
     return { message: 'Configuración del programa guardada.' }
   })
   privada('recomendaciones.update', async (c) => {

@@ -238,6 +238,10 @@ class EmpresasTest extends TestCase
         $this->assertSame(Fabricante::RECHAZADO, $f->fresh()->estado);
         // Un rechazado no puede suspenderse.
         $this->patchJson("/api/fabricantes/{$f->id}/estado", ['accion' => 'suspender'])->assertStatus(422);
+        // E65: el rubro es opcional. E64: un texto en el plan se rechaza, no da error del servidor.
+        $id = $this->postJson('/api/fabricantes/invitar', ['nombre' => 'Sin Rubro', 'correo' => 'sin@prueba.test'])->assertCreated()->json('id');
+        $this->assertSame('Por definir', Fabricante::find($id)->rubro);
+        $this->patchJson("/api/fabricantes/{$id}/plan", ['plan_id' => 'abc'])->assertStatus(422)->assertJsonValidationErrors('plan_id');
     }
 
     public function test_invitacion_crea_fabricante_invitado_y_el_registro_la_usa(): void
@@ -324,6 +328,9 @@ class EmpresasTest extends TestCase
         $this->postJson('/api/mi-empresa/direcciones', ['nombre' => 'Almacén principal'])->assertCreated();
         $this->getJson('/api/mi-empresa/direcciones')->assertOk()->assertJsonCount(1)->assertJsonPath('0.principal', true);
         $this->patchJson("/api/mi-empresa/direcciones/{$dirB->id}/principal")->assertStatus(404);
+        // E66: marcar la que ya era principal no la deja sin marca.
+        $this->patchJson('/api/mi-empresa/direcciones/'.$a->direcciones()->value('id').'/principal')->assertOk();
+        $this->getJson('/api/mi-empresa/direcciones')->assertJsonPath('0.principal', true);
 
         // Un fabricante no tiene direcciones de entrega.
         $fab = Fabricante::create(['razon_social' => 'F', 'rubro' => 'x', 'plan_id' => Plan::inicial('fabricante')->id, 'estado' => 'Aprobado', 'fecha_alta' => today()]);

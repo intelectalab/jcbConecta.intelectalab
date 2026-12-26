@@ -137,6 +137,9 @@ class ControlInternoPostventaTest extends TestCase
         $this->assertSame('2026-12-10', DiasHabiles::sumar(Carbon::parse('2026-12-04'), 3)->toDateString());
         $this->getJson('/api/papelera/feriados')->assertOk()->assertJsonPath('data.0.titulo', '09/12/2026 · Batalla de Ayacucho');
         $this->getJson('/api/feriados?anio=2026')->assertOk()->assertJsonCount(15, 'feriados');
+        // E67: agregar otra vez ese día recupera el feriado quitado, con la nueva descripción.
+        $this->postJson('/api/feriados', ['fecha' => '2026-12-09', 'descripcion' => 'Ayacucho'])->assertCreated()->assertJsonPath('id', $id);
+        $this->getJson('/api/feriados?anio=2026')->assertJsonCount(16, 'feriados')->assertJsonFragment(['descripcion' => 'Ayacucho']);
     }
 
     public function test_p58_cancelacion_antes_de_la_produccion_reembolsa_todo(): void

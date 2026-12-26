@@ -1,13 +1,16 @@
 import { ajustes, type Ajustes } from '../ajustes.ts'
 import { entregar, reglasEvidencia } from '../archivos.ts'
-import { base, type Fila } from '../base.ts'
+import { base, transaccion, type Fila } from '../base.ts'
+import { anotar } from '../bitacora.ts'
 import { abrirCaso, analizar, aprobarCancelacion, ASUNTOS, casoPropio, cerrarCaso, ESTADOS_CASO, listarCasos, motivoNoAprobar, PRIORIDADES, reembolsoDe, requiereFabricante, responderCancelacion, responderCaso, TIPOS, tiposDisponibles, vencido } from '../casos.ts'
 import { centavos } from '../dinero.ts'
+import { PARA_DOCUMENTOS, pdfOrden } from '../documentos.ts'
 import { ErrorApi } from '../errores.ts'
 import { aceptarTerminos, calificar, expediente, registrarSaldo, resolverSaldo, subirEvidencia } from '../expediente.ts'
 import { diaONulo } from '../fechas.ts'
 import { conFormulario } from '../formulario.ts'
 import { capacidad, avanzarHito, enCurso, entregaPrometida, etapa, ETAPAS, filaOrden, horasIncidencia, indicadoresOrdenes, ordenes, parteDe, propia, riesgo, visibles, type Orden } from '../ordenes.ts'
+import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { aceptado, booleano, desde, entero, entre, existe, hasta, mayorQue, maximo, minimo, numerico, obligatorio, obligatorioCuando, si, texto, uno, validar } from '../validar.ts'
@@ -22,6 +25,13 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
     return { parte, etapas: ETAPAS, indicadores: indicadoresOrdenes(lista, a, parte === 'fabricante' ? 'valor_mercaderia' : 'total_comprador'), ordenes: lista.map((o) => filaOrden(r, o, parte, a)) }
   })
   privada('ordenes.show', async (c) => expediente(c, await propia(c, c.id, ['terminos', 'evidencias', 'recepcion', 'calificacion'])))
+  /** P-34: cada parte descarga solo los documentos que le corresponden. */
+  privada('ordenes.documento', async (c) => {
+    const o = await propia(c, c.id, [...PARA_DOCUMENTOS])
+    const hoja = await pdfOrden(o, c.ids[1]!, parteDe(c.usuario))
+    await transaccion((tx) => anotar(tx, c, `Descargó ${hoja.titulo} de ${o.codigo}`, 'TRADE PROTECT', ['Orden', o.id]))
+    return entregarPdf(c.respuesta, `${hoja.titulo} ${o.codigo}`, hoja)
+  }, { formas: { clave: '^[a-z_]{1,60}$' } })
   privada('ordenes.hito', async (c) => {
     await propia(c, c.id)
     const numero = Number((await validar(c.r.body, { numero: [obligatorio, entero, entre(1, 6)] })).numero)

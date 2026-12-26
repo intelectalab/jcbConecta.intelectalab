@@ -59,7 +59,4 @@ export async function guardarAjustes(tx: Base, c: Contexto, valores: Record<stri
 }
 export async function cambiarAjustes(c: Contexto, valores: Record<string, unknown>): Promise<void> {
   await transaccion((tx) => guardarAjustes(tx, c, valores))
-  await olvidarEnLaravel('configuracion:valores')
 }
-/** Mientras Laravel atienda algo (los PDF y las tareas diarias), hay que borrar su copia guardada de lo que cambia aquí. */
-export const olvidarEnLaravel = (clave: string) => base.ejecutar('DELETE FROM cache WHERE right(key, length($1)) = $1', [clave])

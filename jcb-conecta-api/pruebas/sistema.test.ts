@@ -22,11 +22,8 @@ test('configuración: si un valor no es válido no se guarda ninguno', async () 
   assert.equal(await valor('comision_a'), antes)
   assert.equal((await cambiar('PUT', 'configuracion', { valores: { capacidad_umbral_medio: 90, capacidad_umbral_alto: 80 } })).estado, 422)
   assert.equal((await cambiar('PUT', 'configuracion', { valores: { comision_a: 9 } }, e.finanzas)).estado, 403)
-  // Laravel, que aún genera los PDF, debe dejar de usar su copia guardada.
-  await base.ejecutar("INSERT INTO cache (key, value, expiration) VALUES ('jcb-conecta-cache-configuracion:valores', 'x', 2000000000)")
   bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: 9.5 } }))
   assert.equal(await valor('comision_a'), '9.5')
-  assert.equal((await base.una("SELECT count(*) AS n FROM cache WHERE key = 'jcb-conecta-cache-configuracion:valores'"))!.n, 0)
   bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: antes } }))
 })
 
@@ -119,7 +116,7 @@ test('los paneles dan los mismos números y cada empresa ve solo lo suyo', async
   assert.equal((await pedir('GET', 'publico/privacidad')).estado, 200)
 })
 
-test('feriados: no se repite una fecha y el quitado vuelve desde la papelera', async () => {
+test('feriados: no se repite una fecha; el quitado vuelve desde la papelera o al agregarlo otra vez', async () => {
   const d = { fecha: '2031-05-05', descripcion: 'Prueba' }
   const r = await post(e.admin, 'feriados', d)
   bien(r)
@@ -128,5 +125,8 @@ test('feriados: no se repite una fecha y el quitado vuelve desde la papelera', a
   assert.equal((await ver(e.admin, 'feriados?anio=2031')).feriados.length, 0)
   bien(await post(e.admin, `papelera/feriados/${r.datos.id}/restaurar`))
   assert.equal((await ver(e.admin, 'feriados?anio=2031')).feriados.length, 1)
+  bien(await cambiar('DELETE', `feriados/${r.datos.id}`))
+  assert.equal((await post(e.admin, 'feriados', { ...d, descripcion: 'Otra' })).estado, 201)
+  assert.deepEqual((await ver(e.admin, 'feriados?anio=2031')).feriados, [{ id: r.datos.id, fecha: d.fecha, descripcion: 'Otra' }])
   await base.ejecutar('DELETE FROM feriados WHERE fecha = $1', [d.fecha])
 })

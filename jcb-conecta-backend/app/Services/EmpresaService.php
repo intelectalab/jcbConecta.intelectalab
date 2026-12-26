@@ -27,7 +27,7 @@ class EmpresaService
     {
         [$fabricante, $token] = DB::transaction(function () use ($datos) {
             $fabricante = Fabricante::create([
-                'razon_social' => $datos['nombre'], 'rubro' => $datos['rubro'] ?: 'Por definir', 'correo' => $datos['correo'],
+                'razon_social' => $datos['nombre'], 'rubro' => ($datos['rubro'] ?? null) ?: 'Por definir', 'correo' => $datos['correo'],
                 'plan_id' => Plan::inicial('fabricante')->id, 'estado' => Fabricante::INVITADO, 'fecha_alta' => today(),
             ]);
             $token = Str::random(48);

@@ -91,7 +91,7 @@ class MisProductosController extends Controller
     {
         return [
             'nombre' => ['required', 'string', 'max:160'],
-            'categoria_id' => ['required', Rule::exists('categorias', 'id')->where('activa', true)],
+            'categoria_id' => ['required', 'integer', Rule::exists('categorias', 'id')->where('activa', true)],
             'precio_unitario' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'precio_incluye_impuesto' => ['required', 'boolean'],
             'pedido_minimo' => ['required', 'integer', 'min:1', 'max:1000000'],

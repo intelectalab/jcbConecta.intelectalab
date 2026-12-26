@@ -70,7 +70,10 @@ export function rutasSistema({ privada, publica }: ReturnType<typeof creadorDeRu
       { mensajes: { 'fecha.unique': 'Ya hay un feriado en esa fecha.' } })
     const dia = d.fecha.slice(0, 10)
     const id = await transaccion(async (tx) => {
-      const n = await insertar(tx, 'feriados', { fecha: dia, descripcion: d.descripcion, created_by: c.usuario.id, updated_by: c.usuario.id })
+      // E67: si ese día ya tuvo un feriado que se quitó, vuelve con la nueva descripción.
+      const quitado = await tx.una('SELECT id FROM feriados WHERE fecha = $1 AND deleted_at IS NOT NULL FOR UPDATE', [dia])
+      if (quitado) await actualizar(tx, 'feriados', quitado.id, { descripcion: d.descripcion, deleted_at: null, updated_by: c.usuario.id })
+      const n = quitado?.id ?? await insertar(tx, 'feriados', { fecha: dia, descripcion: d.descripcion, created_by: c.usuario.id, updated_by: c.usuario.id })
       await anotar(tx, c, `Agregó el feriado ${enTexto(dia)} (${d.descripcion})`, AJUSTES, ['Feriado', n])
       return n
     })

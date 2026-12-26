@@ -135,7 +135,7 @@ class CasoController extends Controller
     public function analizar(Request $request, int $id): JsonResponse
     {
         $c = $this->casos->propio($request->user(), $id);
-        $d = $request->validate(['area_rol_id' => ['nullable', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)]]);
+        $d = $request->validate(['area_rol_id' => ['nullable', 'integer', Rule::exists('roles', 'id')->where('tipo', Rol::TIPO_INTERNO)]]);
         $this->casos->analizar($c, $d['area_rol_id'] ?? null, $request->user());
 
         return response()->json(['message' => "Caso {$c->codigo} en análisis."]);

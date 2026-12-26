@@ -107,12 +107,11 @@ test('notificaciones: solo las propias; el teléfono pasa a la cuenta que lo usa
   assert.deepEqual((await base.filas('SELECT user_id FROM dispositivos')).map((d) => d.user_id), [otro.id])
 })
 
-test('puente: lo que no se migró llega entero a Laravel, con archivos, y conserva el estado', async () => {
-  const r = await app.inject({ method: 'POST', url: '/api/productos?x=1', headers: { host: 'conecta.test', authorization: 'Bearer z', 'content-type': 'image/png' }, payload: Buffer.alloc(3_000_000, 7) })
-  assert.equal(r.statusCode, 201)
-  assert.deepEqual(r.json(), { metodo: 'POST', ruta: '/api/productos?x=1', host: 'conecta.test', tipo: 'image/png', largo: 3_000_000, auth: 'Bearer z' })
-  assert.equal((await app.inject('/api/falla')).statusCode, 500)
-  assert.equal((await pedir('DELETE', 'sin-migrar/1', { token, cuerpo: { password: 'x' } })).datos.metodo, 'DELETE')
+test('una dirección que no existe da 404 y otro método en una que existe da 405, siempre en español', async () => {
+  assert.deepEqual((await pedir('GET', 'no-existe')).datos, { message: 'La dirección no existe o está incompleta.' })
+  assert.equal((await pedir('GET', 'ordenes/abc', { token })).estado, 404)
+  const r = await pedir('DELETE', 'menu', { token })
+  assert.deepEqual([r.estado, r.datos.message], [405, 'Esta acción no está disponible.'])
 })
 
 test('si la acción falla, no queda en la bitácora', async () => {

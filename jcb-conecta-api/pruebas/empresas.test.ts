@@ -240,7 +240,7 @@ test('ventana de una empresa: sin operaciones no se abre, salvo un fabricante ap
   assert.deepEqual([v.estado, v.datos.ciudad, v.datos.estado, v.datos.calificacion.promedio], [200, null, null, null])
   assert.equal((await pedir('GET', `empresas/comprador/${c}`, { token: await sesion('fabricante', f) })).estado, 404)
   assert.equal((await pedir('GET', `empresas/comprador/${c}`, { token: await sesion('administrador') })).datos.estado, 'Activo')
-  assert.equal((await pedir('GET', `empresas/usuario/${c}`, { token: comprador })).cabeceras['x-de'], 'laravel')
+  assert.equal((await pedir('GET', `empresas/usuario/${c}`, { token: comprador })).estado, 404)
 })
 
 test('los permisos por módulo se respetan', async () => {

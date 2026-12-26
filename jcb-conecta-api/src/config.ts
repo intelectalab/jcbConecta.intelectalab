@@ -17,11 +17,12 @@ const lista = (v: string | undefined) => (v ?? '').split(',').map((x) => x.trim(
 
 export const config = {
   puerto: numero('PUERTO', 4000),
-  laravelUrl: (env.LARAVEL_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, ''),
+  // Un solo servidor las corre aunque haya varios; se pueden apagar en los que no deban hacerlo.
+  tareas: env.TAREAS !== 'no',
   llave: Buffer.from(obligatoria('APP_KEY').replace(/^base64:/, ''), 'base64'),
-  // Laravel firma los enlaces de fotos y videos con el texto completo de la llave, sin decodificar.
+  // Los enlaces de fotos y videos se firman con el texto completo de la llave, sin decodificar.
   llaveTexto: obligatoria('APP_KEY'),
-  /** Disco privado, compartido con Laravel. */
+  /** Disco privado: documentos, fotos y videos. */
   archivos: resolve(env.ARCHIVOS_RUTA ?? '../jcb-conecta-backend/storage/app/private'),
   nombre: env.APP_NAME ?? 'JCB CONECTA',
   frontend: lista(env.FRONTEND_URL ?? 'http://localhost:3010'),
@@ -53,6 +54,8 @@ export const config = {
     dosPasosExceptuados: lista(env.DOS_PASOS_EXCEPTUADOS).map((c) => c.toLowerCase()),
     rondasClave: numero('BCRYPT_ROUNDS', 12),
   },
+  // Datos de JCB que aparecen en los documentos PDF.
+  jcb: { razon_social: env.JCB_RAZON_SOCIAL || 'JCB CONECTA', ruc: env.JCB_RUC || '', direccion: env.JCB_DIRECCION || '', almacen: env.JCB_ALMACEN || 'Almacén JCB Lima' },
   recuperarMinutos: 60,
   crearClaveMinutos: 72 * 60,
 }
