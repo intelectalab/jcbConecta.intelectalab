@@ -1,6 +1,6 @@
 # Registro de empresas y pagos seguros
 
-Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para crear una empresa, y la revisión de la documentación del 24/12. **Aún no está publicado en el servidor.**
+Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para crear una empresa, y la revisión de la documentación del 24/12. Publicado en el servidor de desarrollo el 25/12/2026, con la app 1.0.2.
 
 ## 1. Registro de empresas (D-32)
 
@@ -45,10 +45,10 @@ Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para cr
 - El Administrador puede hacer solo todos los pasos de un pago. Queda señalado en la bitácora.
 - El pago del saldo lo registra una sola persona; todavía no tiene doble control.
 - El chat también retiene números largos legítimos, como un RUC o un lote de 8 cifras o más. JCB los libera en «Chat · revisión».
-- La app instalada (1.0.1) usa el registro anterior: al publicar hay que entregar una versión nueva.
+- La app 1.0.1 ya no puede crear cuentas: hay que instalar la 1.0.2 desde el mismo enlace.
 - El comprador registrado antes no tiene datos personales separados; se muestran solo si existen.
 
-## 4. Al publicar
+## 4. Al publicar (hecho en el servidor de desarrollo; repetir en producción)
 1. Respaldar la base y ejecutar la migración `2026_12_28_100000_pagos_seguros_y_registro_de_empresas` (o el SQL, cambio 022).
 2. Ejecutar `php artisan pagos:repetidos`: lista los números de operación que ya estaban repetidos, para revisarlos a mano. No cambia nada.
 3. Revisar en «Equipo y permisos» quién tiene «Aprobar» en ADVANCE CONTROL. Finanzas pasa a «Editar» y Compras a «Ver».
@@ -60,10 +60,10 @@ Fecha: 25/12/2026. Origen: la lista de datos y documentos que pidió JCB para cr
 - **App:** registro del comprador, comprobante obligatorio, estado «Observado», enlaces de los avisos y autoayuda.
 
 ## 6. Capturas (`docs/capturas/registro-y-pagos`)
-`01` a `08` registro · `10`, `11` y `17` revisión de la empresa · `12` a `16` anticipo · `18` y `19` pagos al fabricante · `20` y `21` saldo.
+`01` a `08` registro · `10`, `11` y `17` revisión de la empresa · `12` a `16` anticipo · `18` y `19` pagos al fabricante · `20` y `21` saldo · `22` registro en la app.
 
 ## 7. Pruebas
 - **Backend:** 158 de 158 (14 nuevas), más 26 frases de ejemplo para el filtro del chat.
-- **App:** 72 de 72, sin avisos del analizador. Sin probar en un celular.
+- **App:** 72 de 72, sin avisos del analizador. En el emulador, contra el servidor: ingreso, aviso al fabricante y datos personales. Sin probar en un celular ni con sesión iniciada.
 - **Web:** compilación correcta. En el navegador: registro completo de comprador y de fabricante invitado, número de operación repetido, verificación por Finanzas, corrección pedida al comprador, documentos y formularios de pago, sin errores en la consola.
 - **Base de datos:** la migración se aplicó, se revirtió y se volvió a aplicar. El SQL de Workbench se ejecutó dos veces y deja los mismos datos que la migración.

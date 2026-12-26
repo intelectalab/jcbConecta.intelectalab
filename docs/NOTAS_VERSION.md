@@ -1,13 +1,13 @@
 # JCB CONECTA - Notas de versión
 
-## Registro de empresas y pagos seguros (25/12/2026) - sin publicar
+## Registro de empresas y pagos seguros (25/12/2026) - publicado en el servidor de desarrollo
 
 - **Registro:** los datos y documentos que pidió JCB, carta con los datos ya escritos, términos en PDF y tres aceptaciones. Los fabricantes ingresan solo con invitación.
 - **Pagos:** Finanzas verifica y otra persona confirma; número de operación único; no se paga al fabricante más de lo cobrado; la mercadería no sale con saldo pendiente.
 - **Empresas:** no se aprueban sin verificar sus documentos obligatorios.
 - **Chat:** el filtro detecta teléfonos y correos disfrazados.
 - **Avisos:** las solicitudes de cotización y las muestras también envían correo. El primer acceso vale 72 horas.
-- Corrige E52 a E61. Base de datos: SQL cambio 022. La app necesita una versión nueva al publicar.
+- Corrige E52 a E61. Base de datos: SQL cambio 022. **App 1.0.2 para descargar:** la 1.0.1 ya no puede crear cuentas; hay que actualizarla.
 
 Detalle: `docs/cambios/CAMBIOS_REGISTRO_Y_PAGOS.md`.
 
