@@ -320,6 +320,7 @@ tabla(['Qué pasaba', 'Cómo queda'], [
     ['Se podía registrar la salida del almacén con el saldo del comprador pendiente. Solo se bloqueaban la entrega y los envíos consolidados.', 'La salida también se bloquea hasta que el saldo esté pagado y confirmado.'],
     ['Una membresía o una publicidad se podía pagar con un número de operación ya usado.', 'El número repetido se rechaza. Si JCB rechaza el pago o la empresa lo anula, vuelve a quedar libre.'],
     ['Dos pagos a fabricantes podían llevar el mismo número de operación.', 'El número repetido se rechaza.'],
+    ['En «Seguimiento de exportación», una orden ya recibida decía que se consolidaría cuando llegara a JCB.', 'Dice «JCB está preparando su envío», en la web y en la app 1.0.4.'],
 ], [10.0, 7.0])
 
 d.add_heading('Nueva tecnología de la plataforma', 1)
@@ -332,13 +333,14 @@ tabla(['Parte', 'Antes', 'Ahora'], [
 vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos en PDF tienen los mismos datos, con otra letra.',
     '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
     '**Datos:** se copiaron de la base anterior y se compararon fila por fila: todas fueron iguales. La nueva base tiene su propio respaldo diario.',
-    '**Aplicación Android:** la versión 1.0.3 funciona sin actualizarla. Se probó en un emulador.',
+    '**Aplicación Android:** la versión 1.0.3 siguió funcionando sin actualizarla. Se probó en un emulador.',
     '**Falta:** probar el envío real de correos y WhatsApp, y el uso con muchas personas a la vez.')
 fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
 
 d.add_heading('Aplicación Android', 1)
-par('La versión actual es la 1.0.3. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
+par('La versión actual es la 1.0.4. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
 vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
+    '**Quien tenga la 1.0.3 puede seguir usándola:** la 1.0.4 solo corrige un texto del seguimiento de exportación.',
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
@@ -347,7 +349,7 @@ vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
-    '**Formularios de la nueva web:** se probaron pagos, almacén, membresías, compras y trading, publicidad, y consolidación y exportación en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De las pruebas de pagos, almacén y membresías salieron las tres últimas correcciones de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
+    '**Formularios de la nueva web:** se probaron pagos, almacén, membresías, compras y trading, publicidad, y consolidación y exportación en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De las pruebas de pagos, almacén y membresías salieron las tres correcciones de pagos y almacén de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
