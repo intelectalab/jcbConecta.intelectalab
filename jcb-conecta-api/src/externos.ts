@@ -1,6 +1,6 @@
 import { createSign } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { actualizar, base, insertar } from './base.ts'
+import { actualizar, base, insertar, type Fila } from './base.ts'
 import { config } from './config.ts'
 import { redis } from './limites.ts'
 
@@ -45,25 +45,40 @@ async function tokenGoogle(c: { client_email: string; private_key: string; token
   return token
 }
 
-/** Aviso por WhatsApp con la plantilla del evento (D-19 a D-21). En modo «prueba» solo queda registrado como simulado. */
+export const FORMATO_WHATSAPP = /^\+[1-9]\d{7,14}$/
+export const normalizarNumero = (n: string) => n.replace(/[^\d+]/g, '').replace(/^00/, '+')
+export const componer = (plantilla: string, nombre: string, aviso: string) => plantilla.replace(/\{(nombre|aviso)\}/g, (_, k) => (k === 'nombre' ? nombre : aviso))
+
+/** Aviso por WhatsApp con la plantilla del evento (D-19 a D-21), si la persona lo aceptó. */
 export async function whatsapp(u: { id: number; name: string; whatsapp: string | null; whatsapp_aceptado_at: string | null }, evento: string, aviso: string): Promise<void> {
   if (config.whatsappModo === 'apagado' || !u.whatsapp || !u.whatsapp_aceptado_at) return
-  const p = await base.una('SELECT nombre_meta, idioma, texto FROM plantillas_whatsapp WHERE evento = $1 AND activo ORDER BY id LIMIT 1', [evento])
-  if (!p) return
-  const nombre = u.name.trim().split(' ')[0]!
+  const plantilla = await base.una('SELECT evento, nombre_meta, idioma, texto FROM plantillas_whatsapp WHERE evento = $1 AND activo ORDER BY id LIMIT 1', [evento])
+  if (plantilla) await enviarWhatsapp({ telefono: u.whatsapp, nombre: u.name, aviso, plantilla, prueba: false, user_id: u.id })
+}
+interface MensajeWhatsapp { telefono: string; nombre: string; aviso: string; plantilla: Fila; prueba: boolean; user_id?: number; enviado_por?: number }
+/** Registra el mensaje y lo envía sin hacer esperar a nadie. En modo «prueba» solo queda registrado como simulado. */
+export async function enviarWhatsapp(m: MensajeWhatsapp): Promise<{ id: number; estado: string }> {
+  const nombre = m.nombre.trim().split(' ')[0]!
   const meta = config.whatsappModo === 'meta'
+  const listo = Boolean(config.whatsapp.token && config.whatsapp.numeroId)
+  const estado = meta ? 'Fallido' : 'Simulado'
+  const id = await insertar(base, 'mensajes_whatsapp', { user_id: m.user_id, telefono: m.telefono, evento: m.plantilla.evento, texto: corto(componer(m.plantilla.texto, nombre, m.aviso), 1200), prueba: m.prueba, enviado_por: m.enviado_por, estado,
+    error: !meta ? null : listo ? 'Enviando…' : 'Faltan WHATSAPP_TOKEN o WHATSAPP_NUMERO_ID en el servidor.' })
+  if (meta && listo) void enviarMeta(id, m, nombre).catch((e: Error) => console.error('No se pudo guardar el resultado de WhatsApp:', e.message))
+  return { id, estado }
+}
+/** Cloud API de Meta: mensaje de plantilla con dos parámetros, {nombre} y {aviso}. */
+async function enviarMeta(id: number, m: MensajeWhatsapp, nombre: string): Promise<void> {
   const { token, numeroId, version } = config.whatsapp
-  const texto = corto(p.texto.replace(/\{(nombre|aviso)\}/g, (_: string, k: string) => (k === 'nombre' ? nombre : aviso)), 1200)
-  const error = !meta ? null : token && numeroId ? 'Enviando…' : 'Faltan WHATSAPP_TOKEN o WHATSAPP_NUMERO_ID en el servidor.'
-  const id = await insertar(base, 'mensajes_whatsapp', { user_id: u.id, telefono: u.whatsapp, evento, texto, prueba: false, estado: meta ? 'Fallido' : 'Simulado', error })
-  if (!meta || !token || !numeroId) return
-  const parametros = [nombre, aviso].map((text) => ({ type: 'text', text }))
+  const parametros = [nombre, m.aviso].map((text) => ({ type: 'text', text }))
+  let resultado: Fila
   try {
     const r = await fetch(`https://graph.facebook.com/${version}/${numeroId}/messages`, { method: 'POST', signal: plazo(), headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ messaging_product: 'whatsapp', to: u.whatsapp.replace(/^\+/, ''), type: 'template', template: { name: p.nombre_meta, language: { code: p.idioma }, components: [{ type: 'body', parameters: parametros }] } }) })
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: m.telefono.replace(/^\+/, ''), type: 'template', template: { name: m.plantilla.nombre_meta, language: { code: m.plantilla.idioma }, components: [{ type: 'body', parameters: parametros }] } }) })
     const d = await r.json() as { messages?: { id: string }[]; error?: { message?: string } }
-    await actualizar(base, 'mensajes_whatsapp', id, r.ok ? { estado: 'Enviado', error: null, id_meta: d.messages?.[0]?.id } : { error: corto(d.error?.message ?? `Error ${r.status}`, 500) })
+    resultado = r.ok ? { estado: 'Enviado', error: null, id_meta: d.messages?.[0]?.id } : { error: corto(d.error?.message ?? `Error ${r.status}`, 500) }
   } catch (e) {
-    await actualizar(base, 'mensajes_whatsapp', id, { error: corto((e as Error).message, 500) })
+    resultado = { error: corto((e as Error).message, 500) }
   }
+  await actualizar(base, 'mensajes_whatsapp', id, resultado)
 }

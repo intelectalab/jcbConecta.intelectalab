@@ -1,5 +1,6 @@
 import contrato from './contrato.json' with { type: 'json' }
 import { errorValidacion } from './errores.ts'
+import { hoy } from './fechas.ts'
 import { Archivo } from './formulario.ts'
 
 /**
@@ -25,6 +26,8 @@ export const obligatorioSi = (condicion: (d: Datos) => boolean) => sinDato((v, d
 export const obligatorioCuando = (otro: string, valor: string) => sinDato((v, d) => (vacio(v) && d[otro] === valor ? { clave: 'required_if', valores: { other: nombre(otro), value: valor } } : null))
 /** Obligatorio si llegó alguno de los otros campos. */
 export const obligatorioCon = (...otros: string[]) => sinDato((v, d) => (vacio(v) && otros.some((o) => !vacio(d[o])) ? { clave: 'required_with', valores: { values: otros.map((o) => nombre(o)).join(' / ') } } : null))
+/** Obligatorio si falta el otro campo. */
+export const obligatorioSin = (otro: string) => sinDato((v, d) => (vacio(v) && vacio(d[otro]) ? { clave: 'required_without', valores: { values: nombre(otro) } } : null))
 export const aceptado = sinDato((v) => (['yes', 'on', '1', 1, true, 'true'].includes(v as never) ? null : { clave: 'accepted' }))
 export const prohibido: Regla = () => ({ clave: 'prohibited' })
 export const texto: Regla = (v) => (typeof v === 'string' ? null : { clave: 'string' })
@@ -38,6 +41,15 @@ export const maximo = (n: number): Regla => (v) => {
   if (v instanceof Archivo) return v.tamano > n * 1024 ? { clave: 'max.file', valores: { max: n } } : null
   return largo(v) > n ? { clave: Array.isArray(v) ? 'max.array' : 'max.string', valores: { max: n } } : null
 }
+/** Mínimo de letras de un texto o de elementos de una lista. */
+export const minimo = (n: number): Regla => (v) => (largo(v) < n ? { clave: Array.isArray(v) ? 'min.array' : 'min.string', valores: { min: n } } : null)
+const esFecha = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(`${v.slice(0, 10)}T00:00:00Z`).toISOString().startsWith(v.slice(0, 10))
+export const fecha: Regla = (v) => (esFecha(v) ? null : { clave: 'date' })
+export const desdeHoy: Regla = (v) => (esFecha(v) && v.slice(0, 10) >= hoy() ? null : { clave: 'after_or_equal', valores: { date: 'today' } })
+export const hastaHoy: Regla = (v) => (esFecha(v) && v.slice(0, 10) <= hoy() ? null : { clave: 'before_or_equal', valores: { date: 'today' } })
+/** No anterior a otro campo de fecha; sin ese otro dato no hay nada que comparar. */
+export const noAntesDe = (otro: string): Regla => (v, d) => (!esFecha(d[otro]) || (esFecha(v) && v >= d[otro]) ? null : { clave: 'after_or_equal', valores: { date: nombre(otro) } })
+export const noCero: Regla = (v) => (Number(v) === 0 ? { clave: 'not_in' } : null)
 const medida = (v: unknown) => (esNumero(v) ? Number(v) : largo(v))
 export const hasta = (n: number): Regla => (v) => (medida(v) > n ? { clave: 'max.numeric', valores: { max: n } } : null)
 export const desde = (n: number): Regla => (v) => (medida(v) < n ? { clave: 'min.numeric', valores: { min: n } } : null)
@@ -100,7 +112,7 @@ export async function validar(cuerpo: unknown, reglas: Record<string, Regla[]>, 
     for (const [campo, v] of valores(datos, patron)) {
       const fallos: NonNullable<Fallo>[] = []
       const faltaObligatorio = vacio(v) && suyas.includes(obligatorio)
-      const aplican = faltaObligatorio ? [obligatorio] : vacio(v) ? suyas.filter((r) => SIN_DATO.has(r)) : suyas
+      const aplican = faltaObligatorio ? [obligatorio] : vacio(v) && !Array.isArray(v) ? suyas.filter((r) => SIN_DATO.has(r)) : suyas
       for (const r of aplican) { const f = await r(v, datos, campo); if (f) fallos.push(f) }
       if (o.clave === campo && !vacio(v)) fallos.push(...faltasDeClave(v).filter((f) => f !== null))
       if (fallos.length) errores[campo] = fallos.map((f) => mensaje(campo, f, o, patron))

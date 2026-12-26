@@ -24,9 +24,19 @@ export const reglasDocumento: Regla[] = [esArchivo, tipos('mimes', ['application
   (v) => (v instanceof Archivo && v.mime.startsWith('image/') && v.tamano > KB_IMAGEN * 1024 ? { texto: `Las imágenes no deben pesar más de ${KB_IMAGEN / 1024} MB.` } : null)]
 export const reglasImagen: Regla[] = [(v) => (v instanceof Archivo && v.mime.startsWith('image/') ? null : { clave: 'image' }), tipos('mimes', IMAGENES, 'jpg, jpeg, png, webp'), pesa(KB_IMAGEN)]
 export const reglasVideo: Regla[] = [esArchivo, tipos('mimetypes', ['video/mp4', 'video/webm'], 'video/mp4, video/webm'), pesa(KB_VIDEO)]
+const EVIDENCIA = [...IMAGENES, 'video/mp4', 'video/webm', 'application/pdf']
+/** Fotos y videos como los del producto, y el informe en PDF. E34: cada tipo con su límite. */
+export const reglasEvidencia: Regla[] = [esArchivo, tipos('mimetypes', EVIDENCIA, EVIDENCIA.join(', ')), pesa(KB_VIDEO), (v) => {
+  const [quien, kb] = !(v instanceof Archivo) || v.mime.startsWith('video/') ? ['', Infinity] : v.mime === 'application/pdf' ? ['Los PDF', KB_PDF] : v.mime.startsWith('image/') ? ['Las imágenes', KB_IMAGEN] : ['', Infinity]
+  return (v as Archivo).tamano > kb * 1024 ? { texto: `${quien} no deben pesar más de ${kb / 1024} MB.` } : null
+}]
+export const reglasPdf: Regla[] = [esArchivo, tipos('mimes', ['application/pdf'], 'pdf'), pesa(KB_PDF)]
+/** Documento de exportación: PDF o imagen, hasta 20 MB. */
+export const reglasExportacion: Regla[] = [esArchivo, tipos('mimes', ['application/pdf', 'image/jpeg', 'image/png'], 'pdf, jpg, jpeg, png'), pesa(20480)]
 
 /** Tamaño máximo de cada formulario: por archivo y en total. */
 export const FORMULARIO_DOCUMENTO = { archivoMb: 10, totalMb: 11 }
+export const FORMULARIO_EXPORTACION = { archivoMb: 20, totalMb: 21 }
 export const FORMULARIO_REGISTRO = { archivoMb: 10, totalMb: 60 }
 export const FORMULARIO_PRODUCTO = { archivoMb: 100, totalMb: 125 }
 
@@ -37,8 +47,9 @@ function enDisco(ruta: string): string {
   return r
 }
 
+export type Guardar = (a: Archivo, carpeta: string) => Promise<string>
 /** Copias hechas durante una acción: si la acción falla, se borran para no dejar archivos sueltos. */
-export async function conArchivos<T>(hacer: (guardar: (a: Archivo, carpeta: string) => Promise<string>) => Promise<T>): Promise<T> {
+export async function conArchivos<T>(hacer: (guardar: Guardar) => Promise<T>): Promise<T> {
   const nuevas: string[] = []
   try {
     return await hacer(async (a, carpeta) => {
@@ -53,6 +64,11 @@ export async function conArchivos<T>(hacer: (guardar: (a: Archivo, carpeta: stri
     await Promise.allSettled(nuevas.map((r) => rm(r, { force: true })))
     throw e
   }
+}
+
+/** Datos de un archivo adjunto a un registro: «comprobante_ruta», «comprobante_mime» y «comprobante_nombre». */
+export async function adjuntar(guardar: Guardar, a: Archivo | undefined, carpeta: string, campo: string): Promise<Record<string, string>> {
+  return a ? { [`${campo}_ruta`]: await guardar(a, carpeta), [`${campo}_mime`]: a.mime, [`${campo}_nombre`]: [...a.nombre].slice(0, 200).join('') } : {}
 }
 
 /** Entrega un archivo privado. Admite partes (Range), que los videos necesitan para adelantar. */
@@ -78,7 +94,7 @@ export function disposicion(original: string): string {
 
 const firmar = (url: string) => createHmac('sha256', config.llaveTexto).update(url).digest('hex')
 // Sin el puerto estándar, igual que Laravel.
-const sitio = (r: FastifyRequest) => `${r.protocol}://${r.host.replace(r.protocol === 'https' ? /:443$/ : /:80$/, '')}`
+export const sitio = (r: FastifyRequest) => `${r.protocol}://${r.host.replace(r.protocol === 'https' ? /:443$/ : /:80$/, '')}`
 
 /** Enlace temporal de una foto o un video (60 minutos). Vale en los dos sistemas: es la misma firma de Laravel. */
 export function enlaceFirmado(r: FastifyRequest, tipo: 'imagenes' | 'videos' | 'evidencias', id: number): string {

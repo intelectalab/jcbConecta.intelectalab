@@ -2,7 +2,7 @@ import './variables.ts'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { rmSync } from 'node:fs'
-import { DISCO } from './variables.ts'
+import { DISCO, GRUPO } from './variables.ts'
 
 /** Laravel simulado: devuelve lo que recibió, para comprobar el puente. */
 const laravel = createServer((r, s) => {
@@ -23,7 +23,9 @@ const { config } = await import('../src/config.ts')
 const { redis } = await import('../src/limites.ts')
 export const { enviados } = await import('../src/correo.ts')
 export { base, DISCO, laravel }
-if (config.base.database !== 'jcb_conecta_prueba') throw new Error('Importa «./variables.ts» antes que cualquier archivo de src: la configuración se leyó sin las variables de prueba.')
+const BASE = GRUPO ? `jcb_conecta_prueba_${GRUPO}` : 'jcb_conecta_prueba'
+const REDIS = 15 - (GRUPO ? GRUPO + 2 : 0)
+if (config.base.database !== BASE) throw new Error('Importa «./variables.ts» antes que cualquier archivo de src: la configuración se leyó sin las variables de prueba.')
 export const app = await crearApp({ registro: false })
 
 export const CLAVE = 'Clave-Prueba-123'
@@ -33,9 +35,9 @@ let n = 0
 /** Vacía la base de pruebas. Antes comprueba a qué base, Redis y disco está conectada: nunca borra los de trabajo. */
 export async function limpiar(): Promise<void> {
   const real = (await base.una('SELECT current_database() AS nombre'))!.nombre
-  if (real !== 'jcb_conecta_prueba' || redis.options.db !== 15 || config.archivos !== DISCO) throw new Error(`Las pruebas apuntan a «${real}», no a la base de pruebas. No se borró nada.`)
+  if (real !== BASE || redis.options.db !== REDIS || config.archivos !== DISCO) throw new Error(`Las pruebas apuntan a «${real}», no a la base de pruebas. No se borró nada.`)
   enviados.length = 0
-  await base.ejecutar('TRUNCATE users, personal_access_tokens, bitacora, notificaciones, preferencias_notificacion, consentimientos, dispositivos, password_reset_tokens, password_creation_tokens, compradores, fabricantes, productos, referidos, empresa_documentos, contrataciones_publicidad CASCADE')
+  await base.ejecutar('TRUNCATE users, personal_access_tokens, bitacora, notificaciones, preferencias_notificacion, consentimientos, dispositivos, password_reset_tokens, password_creation_tokens, compradores, fabricantes, productos, referidos, empresa_documentos, contrataciones_publicidad, cotizaciones, ordenes, anticipos, cobros, enlaces_pago, cupones, tipos_cambio, consolidados, secuencias CASCADE')
   await redis.call('FLUSHDB')
 }
 
@@ -54,9 +56,37 @@ export async function crearFabricante(estado = 'Aprobado'): Promise<number> {
 export async function crearComprador(estado = 'Activo'): Promise<number> {
   return (await base.una("INSERT INTO compradores (razon_social, rif, pais, ciudad, contacto, plan_id, estado, codigo_referido, fecha_alta, created_at) VALUES ('Compradora', $3, 'Venezuela', 'Caracas', 'Ana', (SELECT min(id) FROM planes WHERE tipo = 'comprador'), $1, $2, now(), now()) RETURNING id", [estado, `C${++n}`, `J-${n}`]))!.id
 }
+export async function crearProducto(fabricante: number, precio = '4.80', nombre = 'Polo piqué'): Promise<number> {
+  return (await base.una("INSERT INTO productos (fabricante_id, categoria_id, nombre, precio_unitario, precio_incluye_impuesto, pedido_minimo, estado) VALUES ($1, (SELECT min(id) FROM categorias WHERE activa), $2, $3, false, 100, 'Publicado') RETURNING id", [fabricante, nombre, precio]))!.id
+}
+/** Las sesiones y la mercadería de un caso completo: comprador, fabricante, JCB y Finanzas. */
+export async function escenario() {
+  const [fab, com] = [await crearFabricante(), await crearComprador()]
+  await base.ejecutar('UPDATE planes SET limite_cotizaciones_mes = NULL')
+  return { fab, com, producto: await crearProducto(fab), fabricante: await sesion('fabricante', fab), comprador: await sesion('comprador', com), admin: await sesion('administrador'), finanzas: await sesion('finanzas') }
+}
+export type Escenario = Awaited<ReturnType<typeof escenario>>
+/** Respuesta de fabricante con US$ 5.00 por unidad, sin impuesto. */
+export const OFERTA = { escalas: [{ desde: 1, precio: 5 }], plazo_dias: 30, validez_dias: 10, condicion_pago: '50 % anticipo · 50 % contra despacho', precio_incluye_impuesto: false }
+/** Orden de 200 u. por la vía normal (cotizar, responder y aceptar), llevada al hito indicado con los términos aceptados. */
+export async function crearOrden(e: Escenario, modalidad: 'A' | 'B' = 'A', hito = 0, extra: object = {}): Promise<{ id: number; codigo: string; total: number; valor: number }> {
+  await pedir('POST', 'cotizaciones', { token: e.comprador, cuerpo: { producto_id: e.producto, cantidad: 200, ...extra } })
+  const q = (await base.una('SELECT max(id) AS id FROM cotizaciones'))!.id
+  await pedir('POST', `cotizaciones/${q}/responder`, { token: e.fabricante, cuerpo: OFERTA })
+  const r = await pedir('POST', `cotizaciones/${q}/aceptar`, { token: e.comprador, cuerpo: { modalidad } })
+  if (r.estado >= 300) throw new Error(JSON.stringify(r.datos))
+  const o = (await base.una('SELECT id, codigo, total_comprador::float8 AS total, valor_mercaderia::float8 AS valor FROM ordenes WHERE cotizacion_id = $1', [q]))!
+  await base.ejecutar("INSERT INTO orden_terminos (orden_id, parte, user_id, aceptado_at) SELECT $1, p, (SELECT min(id) FROM users), now() FROM unnest(array['comprador', 'fabricante']) p", [o.id])
+  await base.ejecutar('UPDATE ordenes SET hito_actual = $2 WHERE id = $1', [o.id, hito])
+  await base.ejecutar('UPDATE orden_hitos SET fecha_real = now() WHERE orden_id = $1 AND numero <= $2', [o.id, hito])
+  return o as { id: number; codigo: string; total: number; valor: number }
+}
+/** Da por pagado el saldo del comprador. */
+export const saldar = (id: number) => base.ejecutar("UPDATE ordenes SET saldo_monto = total_comprador, saldo_pagado_at = now(), saldo_registrado_at = now(), saldo_referencia = 'S' || id WHERE id = $1", [id])
+
 /** Crea un usuario y devuelve su sesión. */
 export async function sesion(rol: string, empresa?: number): Promise<string> {
-  const u = await crearUsuario(rol, { empresa, ...(['comprador', 'fabricante'].includes(rol) ? {} : { email: 'prueba.compartida@prueba.local' }) })
+  const u = await crearUsuario(rol, { empresa, ...(['comprador', 'fabricante'].includes(rol) ? {} : { email: ['finanzas', 'gerencia'].includes(rol) ? `${rol}@prueba.local` : 'prueba.compartida@prueba.local' }) })
   return (await ingresar(u.email)).datos.token
 }
 

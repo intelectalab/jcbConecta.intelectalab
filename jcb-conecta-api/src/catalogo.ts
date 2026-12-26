@@ -1,9 +1,10 @@
 import type { FastifyRequest } from 'fastify'
-import { ajustes } from './ajustes.ts'
+import { ajustes, type Ajustes } from './ajustes.ts'
 import { enlaceFirmado } from './archivos.ts'
-import { base, type Fila } from './base.ts'
+import { base, parecido, type Fila } from './base.ts'
 import { conDescuento, miles, sinImpuesto } from './dinero.ts'
-import { calificacionDe, calificaciones, hoy } from './empresas.ts'
+import { calificacionDe, calificaciones } from './empresas.ts'
+import { hoy } from './fechas.ts'
 
 /** Consultas y presentación del catálogo: tarjetas, ficha, recomendaciones y publicidad. */
 export const PRODUCTOS = `SELECT p.id, p.nombre, p.fabricante_id, p.categoria_id, p.precio_unitario, p.precio_incluye_impuesto, p.pedido_minimo, p.video_duracion_segundos, p.estado, p.motivo_rechazo,
@@ -47,8 +48,7 @@ export interface Filtros { q?: string; categoria?: number; fabricante?: number; 
 /** Catálogo del comprador: texto (producto o fabricante), categoría, fabricante, precio máximo, favoritos y orden. */
 export async function buscar(r: FastifyRequest, compradorId: number, f: Filtros) {
   const [tasa, favoritos] = await Promise.all([tasaImpuesto(), favoritosDe(compradorId)])
-  const igual = (c: string) => `unaccent(${c}::text COLLATE "default") ILIKE unaccent($1)`
-  let productos = await base.filas(`${PRODUCTOS} AND ${VISIBLE} AND ($1::text IS NULL OR ${igual('p.nombre')} OR ${igual('f.razon_social')})
+  let productos = await base.filas(`${PRODUCTOS} AND ${VISIBLE} AND ($1::text IS NULL OR ${parecido('p.nombre', 1)} OR ${parecido('f.razon_social', 1)})
     AND ($2::bigint IS NULL OR p.categoria_id = $2) AND ($3::bigint IS NULL OR p.fabricante_id = $3) AND ($4::bigint[] IS NULL OR p.id = ANY($4)) ORDER BY p.id`,
   [f.q ? `%${f.q}%` : null, f.categoria ?? null, f.fabricante ?? null, f.soloFavoritos ? [...favoritos] : null])
   if (f.precioMax) productos = productos.filter((p) => precioDe(p, tasa) <= f.precioMax!)
@@ -75,6 +75,14 @@ export async function opcionesFiltro() {
   return { categorias, fabricantes }
 }
 
+/** Escalas referenciales de precio por volumen (parámetros en Configuración). */
+export function escalas(precio: number, minimo: number, a: Ajustes): { desde: number; hasta: number | null; precio: number }[] {
+  const desde2 = Math.trunc(a.numero('escala2_desde', 3)) * minimo
+  const desde3 = Math.trunc(a.numero('escala3_desde', 8)) * minimo
+  return [{ desde: minimo, hasta: desde2 - 1, precio }, { desde: desde2, hasta: desde3 - 1, precio: conDescuento(precio, a.decimal('escala2_descuento', '4')) },
+    { desde: desde3, hasta: null, precio: conDescuento(precio, a.decimal('escala3_descuento', '8')) }]
+}
+
 /** Ficha completa. Con comprador: marca sus favoritos. */
 export async function ficha(r: FastifyRequest, id: number, compradorId?: number) {
   const [p, tasa, a] = await Promise.all([
@@ -90,23 +98,19 @@ export async function ficha(r: FastifyRequest, id: number, compradorId?: number)
     'Capacidad mensual': p.capacidad_mensual ? `hasta ${miles(p.capacidad_mensual)} u.` : null, 'Tiempo de producción': p.dias_produccion ? `${p.dias_produccion} días` : null }).filter(([, v]) => v && v !== '0')
   const unicos = (k: string) => [...new Set(variantes.map((v) => v[k]))]
   const moq = p.pedido_minimo
-  const desde2 = Math.trunc(a.numero('escala2_desde', 3)) * moq
-  const desde3 = Math.trunc(a.numero('escala3_desde', 8)) * moq
   return {
     id, nombre: p.nombre, categoria: p.categoria, categoria_id: p.categoria_id, estado: p.estado, motivo_rechazo: p.motivo_rechazo, precio, pedido_minimo: moq, tallas: p.tallas,
     imagenes: imagenes.map((i) => ({ id: i.id, url: imagenDe(r, i.id) })), video: p.video_ruta ? { url: enlaceFirmado(r, 'videos', id), segundos: p.video_duracion_segundos } : null,
     video_max_plan: p.video_max_segundos, plan_fabricante: p.plan, favorito: favoritos.has(id),
     fabricante: { id: p.fabricante_id, razon_social: p.razon_social, rubro: p.rubro, plan: p.plan, calificacion },
     variantes: variantes.length ? { colores: unicos('color'), tallas: unicos('talla'), stock: Object.fromEntries(variantes.map((v) => [`${v.color}|${v.talla}`, v.stock])) } : null,
-    // Escalas referenciales de precio por volumen (parámetros en Configuración).
-    escalas: [{ desde: moq, hasta: desde2 - 1, precio }, { desde: desde2, hasta: desde3 - 1, precio: conDescuento(precio, a.decimal('escala2_descuento', '4')) },
-      { desde: desde3, hasta: null, precio: conDescuento(precio, a.decimal('escala3_descuento', '8')) }],
+    escalas: escalas(precio, moq, a),
     especificaciones: especificaciones.length ? Object.fromEntries(especificaciones) : [],
     similares: similares.map((x) => tarjeta(r, x, tasa, favoritos)),
   }
 }
 
-// --- Publicidad (la contratación sigue en Laravel; aquí solo se muestra) -----------------------------------------
+// --- Publicidad (se contrata en «publicidad.ts»; aquí solo se muestra) ------------------------------------------
 
 /** Contrataciones vigentes de un espacio: primero las de orden fijo y el resto al azar, una por marca. */
 async function vigentes(ubicacion: 'banner' | 'categoria' | 'busqueda', categoriaId?: number): Promise<Fila[]> {

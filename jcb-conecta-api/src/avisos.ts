@@ -12,7 +12,7 @@ const sinRomper = (p: Promise<void>) => void p.catch((e: Error) => console.error
  * Avisa según las preferencias de cada persona. Se llama después de guardar la acción, nunca dentro de su transacción.
  * Los avisos sin evento configurable (null) siempre se muestran en la app y no van por correo.
  */
-async function avisar(personas: Destino[], evento: string | null, texto: string, enlace: string | null): Promise<void> {
+async function avisar(personas: Destino[], evento: string | null, texto: string, enlace: string | null, enlaceCorreo = enlace): Promise<void> {
   if (!personas.length) return
   const prefs = new Map(evento ? (await base.filas('SELECT user_id, app, correo, whatsapp FROM preferencias_notificacion WHERE evento = $1 AND user_id = ANY($2)', [evento, personas.map((p) => p.id)])).map((p) => [p.user_id, p]) : [])
   for (const u of personas) {
@@ -23,15 +23,21 @@ async function avisar(personas: Destino[], evento: string | null, texto: string,
     }
     if (evento && (p?.correo ?? true)) {
       sinRomper(enviarCorreo({ para: u.email, asunto: `${config.nombre}: ${[...texto].slice(0, 80).join('')}`, nombre: u.name, lineas: [texto],
-        ...(enlace ? { boton: { texto: `Ver en ${config.nombre}`, url: config.frontend[0] + enlace } } : {}) }))
+        ...(enlaceCorreo ? { boton: { texto: `Ver en ${config.nombre}`, url: config.frontend[0] + enlaceCorreo } } : {}) }))
     }
     if (evento && p?.whatsapp) sinRomper(whatsapp(u, evento, texto))
   }
 }
 
-/** A todos los usuarios de una empresa. */
-export const avisarEmpresa = async (e: Pick<Empresa, 'tipo' | 'id'>, evento: string, texto: string, enlace: string | null = null) =>
-  avisar(await base.filas<Destino>(`${DATOS} WHERE u.${e.tipo}_id = $1 AND u.deleted_at IS NULL ORDER BY u.id`, [e.id]), evento, texto, enlace)
+/** A todos los usuarios de una empresa, menos a quien hizo la acción si se indica. El correo puede llevar otro enlace (D-37). */
+export const avisarEmpresa = async (e: Pick<Empresa, 'tipo' | 'id'>, evento: string, texto: string, enlace: string | null = null, menos = 0, enlaceCorreo = enlace) =>
+  avisar(await base.filas<Destino>(`${DATOS} WHERE u.${e.tipo}_id = $1 AND u.id <> $2 AND u.deleted_at IS NULL ORDER BY u.id`, [e.id, menos]), evento, texto, enlace, enlaceCorreo)
+/** Solo a las cuentas activas de una empresa (comunicados). */
+export const avisarCuentas = async (e: Pick<Empresa, 'tipo' | 'id'>, evento: string, texto: string) =>
+  avisar(await base.filas<Destino>(`${DATOS} WHERE u.${e.tipo}_id = $1 AND u.activo AND u.deleted_at IS NULL ORDER BY u.id`, [e.id]), evento, texto, null)
+/** A una sola persona. */
+export const avisarUsuario = async (id: number, evento: string | null, texto: string, enlace: string | null = null) =>
+  avisar(await base.filas<Destino>(`${DATOS} WHERE u.id = $1 AND u.deleted_at IS NULL`, [id]), evento, texto, enlace)
 
 /** Al personal activo de JCB que tiene acceso a un módulo. */
 export const avisarModulo = async (modulo: string, texto: string, enlace: string | null = null) =>

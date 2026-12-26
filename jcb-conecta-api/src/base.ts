@@ -44,8 +44,11 @@ export async function transaccion<T>(hacer: (tx: Base) => Promise<T>): Promise<T
   }
 }
 
+/** «contiene», sin distinguir mayúsculas ni tildes. `n` es el número del valor, que lleva los «%». */
+export const parecido = (columna: string, n: number) => `unaccent((${columna})::text COLLATE "default") ILIKE unaccent($${n})`
+
 /** Los nombres de tabla y columna salen del código, nunca de la solicitud; se comprueba por si acaso. */
-const columna = (n: string) => { if (!/^[a-z_]+$/.test(n)) throw new Error(`Nombre no válido: ${n}`); return n }
+const columna = (n: string) => { if (!/^[a-z][a-z0-9_]*$/.test(n)) throw new Error(`Nombre no válido: ${n}`); return n }
 
 /** Inserta una fila con sus fechas y devuelve su id. */
 export async function insertar(tx: Base, tabla: string, datos: Fila): Promise<number> {

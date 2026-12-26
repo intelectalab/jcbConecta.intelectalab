@@ -112,7 +112,7 @@ test('puente: lo que no se migró llega entero a Laravel, con archivos, y conser
   assert.equal(r.statusCode, 201)
   assert.deepEqual(r.json(), { metodo: 'POST', ruta: '/api/productos?x=1', host: 'conecta.test', tipo: 'image/png', largo: 3_000_000, auth: 'Bearer z' })
   assert.equal((await app.inject('/api/falla')).statusCode, 500)
-  assert.equal((await pedir('DELETE', 'cuenta', { token, cuerpo: { password: 'x' } })).datos.metodo, 'DELETE')
+  assert.equal((await pedir('DELETE', 'sin-migrar/1', { token, cuerpo: { password: 'x' } })).datos.metodo, 'DELETE')
 })
 
 test('si la acción falla, no queda en la bitácora', async () => {

@@ -2,8 +2,7 @@ import { entregar, FORMULARIO_DOCUMENTO, reglasDocumento } from '../archivos.ts'
 import { avisarModulo } from '../avisos.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
-import { sinImpuesto } from '../dinero.ts'
-import { ajustes } from '../ajustes.ts'
+import { presentarPlanes } from '../cobros.ts'
 import {
   ACCIONES, calificacionDe, calificaciones, cambiarEstado, cambiarPlan, criteriosDe, CUENTA, documentoDe, empresa, ENTIDAD, EVALUACION, evaluacionDe, evaluar, existePlan,
   existeTipoDocumento, expediente, marcarDocumento, miEmpresa, motivoNoAprobable, PERSONA, planesDe, puedePasar, reglasAprobacion, sinVerificar, solo, subirDocumento, TABLA, type Tipo,
@@ -115,7 +114,7 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
     const propio = e.tipo === 'fabricante'
       ? { identificador: e.ruc, etiqueta_identificador: 'RUC', rubro: e.rubro, punto_produccion: e.punto_produccion, cuenta: solo(e, CUENTA) }
       : { identificador: e.rif, etiqueta_identificador: 'RIF', pais: e.pais }
-    return { ...solo(e, ['tipo', 'razon_social', 'contacto', 'contacto_cargo', 'correo', 'telefono', 'ciudad', 'estado', 'fecha_alta']), plan: await plan(e.plan_id), ...propio, documentos: await expediente(e.tipo, e.id) }
+    return { ...solo(e, ['tipo', 'razon_social', 'contacto', 'contacto_cargo', 'correo', 'telefono', 'ciudad', 'estado', 'fecha_alta']), plan: (await presentarPlanes(null, e.plan_id))[0], ...propio, documentos: await expediente(e.tipo, e.id) }
   })
   privada('mi-empresa.update', async (c) => {
     const e = await miEmpresa(c)
@@ -208,13 +207,6 @@ async function documentosComprador(id: number) {
   const [faltan, documentos] = await Promise.all([sinVerificar('comprador', id), expediente('comprador', id)])
   return { comprador: solo(e, ['id', 'razon_social', 'rif', 'estado']), persona: solo(e, PERSONA), direccion: e.direccion, rubro: e.rubro, faltan, documentos }
 }
-async function plan(id: number): Promise<Fila> {
-  const { precio_mensual: precio, precio_incluye_impuesto: incluye, ...p } = (await base.una(`SELECT id, tipo, nombre, precio_mensual, precio_incluye_impuesto, moneda, limite_cotizaciones_mes, limite_productos,
-    video_max_segundos, nivel_recomendacion, recomendaciones, capacidad_mensual, descripcion FROM planes WHERE id = $1`, [id]))!
-  const tasa = (await ajustes()).decimal('impuesto_tasa', '0')
-  return { precio_sin_impuesto: precio === null ? null : sinImpuesto(precio, incluye, tasa), ...p, precio_mensual: precio, precio_incluye_impuesto: incluye }
-}
-
 const ETAPAS = ['Pendiente de anticipo', 'Anticipo confirmado', 'Producción iniciada', 'Control de calidad', 'Despachado desde Gamarra', 'Recibido en JCB', 'Entregado al comprador']
 const VEN_ORDENES = ['ordenes', 'advance', 'recepcion', 'planificacion', 'almacen', 'envios', 'pagos_fabricante', 'trading']
 /**

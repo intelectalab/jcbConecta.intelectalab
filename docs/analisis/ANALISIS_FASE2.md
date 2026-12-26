@@ -399,6 +399,8 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-41 La web actual queda congelada (25/12/2026):** hasta publicar la de Next.js, `jcb-conecta-frontend` solo recibe correcciones, y cada una se aplica también en `jcb-conecta-web`. Las funciones nuevas van solo en lo nuevo.
 - **D-42 Archivos compartidos durante el cambio (25/12/2026):** Laravel y Node usan la misma carpeta privada y la misma firma de enlaces, para no copiar archivos ni romper enlaces ya entregados.
 - **D-43 Qué queda en Laravel de empresas y catálogo (25/12/2026):** los PDF del registro, porque dependen de sus plantillas, y guardar los pesos de Recomendaciones, porque comparten tabla con Configuración y una sola parte debe escribirla. La bitácora, los avisos y el plan de cada empresa los escriben ambos hasta terminar el cambio. Los correos y avisos salen después de guardar: si fallan, no se pierde lo guardado.
+- **D-44 Qué queda en Laravel hasta retirarlo (26/12/2026):** siete rutas de PDF, porque dependen de sus plantillas, y las tareas programadas, para que no corran dos veces. Reemplaza lo que D-43 dejaba en Laravel sobre los pesos de Recomendaciones: la configuración ya la escribe solo Node. Al cambiarla o al cambiar un permiso, Node borra la copia que guarda Laravel, para que sus PDF usen el valor nuevo.
+- **D-45 Dinero en centavos exactos (26/12/2026):** Node calcula con enteros o decimales de la base, nunca con números flotantes. Si difiere un centavo de Laravel, vale el de Node.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

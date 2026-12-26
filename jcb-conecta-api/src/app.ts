@@ -9,11 +9,19 @@ import { puente } from './puente.ts'
 import { creadorDeRutas, migradas } from './ruta.ts'
 import { rutasAcceso } from './rutas/acceso.ts'
 import { rutasCatalogo } from './rutas/catalogo.ts'
+import { rutasComunicacion } from './rutas/comunicacion.ts'
+import { rutasCotizaciones } from './rutas/cotizaciones.ts'
 import { rutasCuenta } from './rutas/cuenta.ts'
 import { rutasEmpresas } from './rutas/empresas.ts'
 import { rutasInicio } from './rutas/inicio.ts'
+import { rutasLogistica } from './rutas/logistica.ts'
+import { rutasMembresias } from './rutas/membresias.ts'
+import { rutasOrdenes } from './rutas/ordenes.ts'
+import { rutasPagos } from './rutas/pagos.ts'
+import { rutasPaneles } from './rutas/paneles.ts'
 import { rutasProductos } from './rutas/productos.ts'
 import { rutasRegistro } from './rutas/registro.ts'
+import { rutasSistema } from './rutas/sistema.ts'
 
 const MENSAJES: Record<number, string> = {
   405: 'Esta acción no está disponible.', 413: 'El archivo es demasiado grande.', 429: 'Demasiadas solicitudes. Espera un momento.',
@@ -58,6 +66,14 @@ export async function crearApp(o: { registro?: boolean } = {}): Promise<FastifyI
   rutasRegistro(rutas)
   rutasProductos(rutas)
   rutasCatalogo(rutas)
+  rutasCotizaciones(rutas)
+  rutasOrdenes(rutas)
+  rutasPagos(rutas)
+  rutasMembresias(rutas)
+  rutasLogistica(rutas)
+  rutasComunicacion(rutas)
+  rutasPaneles(rutas)
+  rutasSistema(rutas)
   await app.register(puente)
   return app
 }

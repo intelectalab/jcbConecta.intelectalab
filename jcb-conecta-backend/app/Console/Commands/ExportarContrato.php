@@ -27,6 +27,7 @@ class ExportarContrato extends Command
             'validacion' => ['mensajes' => Arr::dot($mensajes), 'nombres' => __('validation.attributes')],
             'eventos' => config('notificaciones.eventos'),
             'privacidad' => config('jcb.privacidad'),
+            'privacidad_publica' => config('privacidad'),
             'terminos_version' => config('jcb.terminos.version'),
             'documentos_empresa' => collect(config('documentos_empresa'))->map(fn ($d) => ['indicaciones' => $d['indicaciones'], 'formato' => $d['formato'] ?? null]),
             'documentos_persona' => ['por_pais' => RegistroService::DOCUMENTOS_POR_PAIS, 'ayuda' => RegistroService::AYUDA_DOCUMENTO,

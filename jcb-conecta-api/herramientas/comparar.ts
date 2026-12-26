@@ -4,6 +4,7 @@ import contrato from '../src/contrato.json' with { type: 'json' }
 /**
  * Manda las mismas solicitudes a dos servidores y muestra las diferencias. Solo consulta: no guarda nada.
  * FILTRO (opcional): expresión para comparar solo las rutas que la cumplan.
+ * IDS (opcional): registros que se piden en las rutas con «{id}».
  * Uso: TOKENS="etiqueta=token,etiqueta=token" npm run comparar -- http://127.0.0.1:8001 http://127.0.0.1:4000
  */
 const [a, b] = process.argv.slice(2)
@@ -34,8 +35,9 @@ function diferencias(x: any, y: any, donde = ''): string[] {
   return Object.is(x, y) ? [] : [`${donde || 'cuerpo'}: ${JSON.stringify(x)?.slice(0, 90)} | ${JSON.stringify(y)?.slice(0, 90)}`]
 }
 
+const IDS = (process.env.IDS ?? '1,2,99999').split(',')
 const rutas: [string, string, string?][] = contrato.rutas.filter((r) => r.metodo === 'GET' && !r.ruta.includes('media/'))
-  .flatMap((r): [string, string][] => (r.ruta.includes('{') ? (/\{(id|orden|comprador|fabricante|usuario|producto)\}/.test(r.ruta) ? ['1', '2', '99999'] : []) : ['']).map((id) => [r.metodo, r.ruta.replace(/\{tipo\}/, 'comprador').replace(/\{\w+\}/, id)]))
+  .flatMap((r): [string, string][] => (r.ruta.includes('{') ? (/\{(id|orden|comprador|fabricante|usuario|producto)\}/.test(r.ruta) ? IDS : []) : ['']).map((id) => [r.metodo, r.ruta.replace(/\{tipo\}/, 'comprador').replace(/\{\w+\}/, id)]))
 rutas.push(['PUT', '/api/cuenta/perfil', '{}'], ['PUT', '/api/cuenta/password', '{"password_actual":"x","password":"abc"}'], ['PUT', '/api/cuenta/preferencias', '{"preferencias":[{"evento":"x","app":"q"}]}'],
   ['PUT', '/api/cuenta/whatsapp', '{"numero":"123"}'], ['DELETE', '/api/cuenta/sesiones/999999'], ['POST', '/api/notificaciones/dispositivo', '{"plataforma":"x"}'], ['POST', '/api/cuenta/dos-pasos/confirmar', '{}'],
   ['GET', '/api/no-existe'], ['GET', '/api/cuenta/sesiones/abc'], ['PATCH', '/api/menu'])

@@ -5,15 +5,17 @@ import { comprobarClave, crearHuella } from '../cifrado.ts'
 import { config } from '../config.ts'
 import { confirmar, desactivar, prepararConfiguracion, verificar } from '../dosPasos.ts'
 import { ErrorApi, errorValidacion } from '../errores.ts'
+import { eliminarCuenta, pendientes } from '../eliminarCuenta.ts'
+import { FORMATO_WHATSAPP, normalizarNumero } from '../externos.ts'
 import { paraBase } from '../fechas.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { activas, cerrarDe, cerrarTodas } from '../sesion.ts'
-import { dosPasosObligatorio } from '../usuario.ts'
+import { dosPasosObligatorio, esInterno } from '../usuario.ts'
 import { aceptado, booleano, claveNueva, distinto, lista, maximo, obligatorio, texto, uno, validar, type Regla } from '../validar.ts'
 
 const EVENTOS = Object.entries(contrato.eventos)
 
-/** Mi cuenta y seguridad. Eliminar la cuenta sigue en Laravel, porque depende de órdenes y pagos. */
+/** Mi cuenta y seguridad. */
 export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): void {
   /** Anota en la bitácora una acción sobre la propia cuenta, dentro de su transacción. */
   const anotar = (tx: Parameters<typeof registrar>[0], { r, usuario, token }: Contexto, accion: string, modulo = 'Mi cuenta') =>
@@ -67,8 +69,8 @@ export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): voi
   privada('cuenta.whatsapp.aceptar', async (c) => {
     const d = await validar(c.r.body, { numero: [obligatorio, texto, maximo(25)], acepto: [aceptado] },
       { mensajes: { 'acepto.accepted': 'Debes aceptar recibir mensajes por WhatsApp.' }, nombres: { numero: 'número de WhatsApp' } })
-    const numero = String(d.numero).replace(/[^\d+]/g, '').replace(/^00/, '+')
-    if (!/^\+[1-9]\d{7,14}$/.test(numero)) throw errorValidacion({ numero: 'Escribe el número con el código de país, por ejemplo +58 412 1234567.' })
+    const numero = normalizarNumero(d.numero)
+    if (!FORMATO_WHATSAPP.test(numero)) throw errorValidacion({ numero: 'Escribe el número con el código de país, por ejemplo +58 412 1234567.' })
     const ahora = paraBase()
     await transaccion(async (tx) => {
       await tx.ejecutar('UPDATE users SET whatsapp = $2, whatsapp_aceptado_at = $3, updated_at = $3 WHERE id = $1', [c.usuario.id, numero, ahora])
@@ -135,5 +137,19 @@ export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): voi
       if (nuevo) await registrar(tx, { accion: `Aceptó la política de privacidad (versión ${contrato.privacidad.version})`, modulo: 'Mi cuenta', usuario: c.usuario, token: c.token, entidad: ['User', c.usuario.id], ip: c.r.ip })
     })
     return { message: 'Política de privacidad aceptada.', aceptado_at: await aceptadaAt(c.usuario.id) }
+  })
+
+  /** P-79: qué falta cerrar antes de eliminar la cuenta. */
+  privada('cuenta.eliminar.estado', async ({ usuario }) => {
+    const lista = await pendientes(usuario)
+    return { puede: !lista.length, pendientes: lista }
+  })
+  privada('cuenta.eliminar', async (c) => {
+    const escribe = 'Escribe ELIMINAR para confirmar.'
+    await validar(c.r.body, { password: [obligatorio, claveActual(c)], confirmacion: [obligatorio, texto, uno(['ELIMINAR'])] },
+      { mensajes: { 'password.current_password': 'La contraseña no es correcta.', 'confirmacion.in': escribe, 'confirmacion.required': escribe } })
+    if (esInterno(c.usuario)) throw errorValidacion({ password: 'La cuenta del personal de JCB la da de baja el administrador.' })
+    await transaccion((tx) => eliminarCuenta(tx, c))
+    return { message: 'Tu cuenta fue eliminada. Se cerraron todas tus sesiones.' }
   })
 }

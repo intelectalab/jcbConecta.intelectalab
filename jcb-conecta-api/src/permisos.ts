@@ -4,7 +4,7 @@ import { ErrorApi } from './errores.ts'
 import type { Usuario } from './usuario.ts'
 
 export type Nivel = 'ver' | 'editar' | 'aprobar'
-const NIVELES: Nivel[] = ['ver', 'editar', 'aprobar']
+export const NIVELES: Nivel[] = ['ver', 'editar', 'aprobar']
 /** Un fabricante aún no aprobado solo completa su expediente (E3). */
 const MODULOS_SIN_APROBAR = ['verificacion', 'cuenta']
 
@@ -24,10 +24,17 @@ export async function nivelesDe(u: Usuario): Promise<Map<string, Nivel>> {
 
 const alcanza = (tiene: Nivel | undefined, pide: Nivel) => tiene !== undefined && NIVELES.indexOf(tiene) >= NIVELES.indexOf(pide)
 
+/** ¿Puede usar el módulo con al menos ese nivel? Los niveles se leen al entrar a la ruta. */
+export function puede(u: Usuario, modulo: string, nivel: Nivel = 'ver'): boolean {
+  if (!u.niveles) throw new Error('Los permisos de la persona no se leyeron.')
+  return alcanza(u.niveles.get(modulo), nivel)
+}
+
 /** Aplica el permiso declarado de la ruta. Una ruta sin declarar se rechaza. */
 export async function exigirPermiso(ruta: RutaContrato, u: Usuario | undefined): Promise<void> {
   if (ruta.permiso === null) throw new ErrorApi(403, 'Ruta no declarada en permisos.')
-  if (ruta.permiso === 'publica' || ruta.permiso === 'autenticado') return
+  if (ruta.permiso === 'publica') return
+  if (ruta.permiso === 'autenticado') { if (u) await nivelesDe(u); return }
   const modulos = [ruta.permiso].flat()
   const niveles = u ? await nivelesDe(u) : new Map<string, Nivel>()
   if (modulos.some((m) => alcanza(niveles.get(m), ruta.nivel))) return

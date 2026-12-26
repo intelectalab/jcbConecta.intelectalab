@@ -1,6 +1,6 @@
 import contrato from './contrato.json' with { type: 'json' }
 import { ajustes } from './ajustes.ts'
-import { conArchivos } from './archivos.ts'
+import { conArchivos, type Guardar } from './archivos.ts'
 import { avisarEmpresa } from './avisos.ts'
 import { actualizar, base, insertar, transaccion, type Base, type Fila } from './base.ts'
 import { anotar, type Actor } from './bitacora.ts'
@@ -29,7 +29,6 @@ const PASOS: Record<Tipo, Record<string, string[]>> = {
 export const puedePasar = (tipo: Tipo, de: string, a: string) => PASOS[tipo][de]?.includes(a) ?? false
 
 export const solo = (f: Fila, campos: string[]): Fila => Object.fromEntries(campos.map((c) => [c, f[c]]))
-export const hoy = () => paraBase().slice(0, 10)
 
 /** Empresa completa por su id; 404 si no existe. Con `bloquear`, nadie más la cambia hasta terminar la transacción. */
 export async function empresa(tipo: Tipo, id: number, tx: Base = base, bloquear = false): Promise<Fila> {
@@ -79,7 +78,6 @@ export async function sinVerificar(tipo: Tipo, id: number, tx: Base = base): Pro
 }
 export const existeTipoDocumento = (tipo: Tipo) => (clave: string) => base.una('SELECT 1 FROM tipos_documento WHERE clave = $1 AND aplica_a = $2', [clave, tipo])
 
-type Guardar = Parameters<Parameters<typeof conArchivos>[0]>[0]
 /** Guarda un documento. El anterior de ese tipo va a la papelera. */
 export async function guardarDocumento(tx: Base, guardar: Guardar, c: Actor, tipo: Tipo, e: Fila, doc: { id: number; nombre: string }, a: Archivo): Promise<void> {
   const ruta = await guardar(a, `documentos/${tipo}/${e.id}`)
@@ -131,7 +129,7 @@ async function sincronizarAcceso(tx: Base, tipo: Tipo, e: Fila, estado: string, 
   return correos
 }
 /** D-33: enlace para crear la contraseña por primera vez. Vence en 72 horas. */
-async function enlaceCreacion(tx: Base, u: { name: string; email: string }): Promise<() => void> {
+export async function enlaceCreacion(tx: Base, u: { name: string; email: string }): Promise<() => void> {
   const codigo = codigoEnlace()
   await tx.ejecutar(`INSERT INTO password_creation_tokens (email, token, created_at) VALUES ($1, $2, $3)
     ON CONFLICT (email) DO UPDATE SET token = excluded.token, created_at = excluded.created_at`, [u.email, await crearHuella(codigo), paraBase()])

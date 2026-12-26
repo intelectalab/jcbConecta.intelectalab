@@ -11,7 +11,7 @@
     "start": "node src/servidor.ts",
     "tipos": "tsc --noEmit",
     "preparar-pruebas": "node --env-file=.env herramientas/preparar-pruebas.ts",
-    "test": "node --env-file=.env --test --test-concurrency=1 \"pruebas/*.test.ts\"",
+    "test": "node --env-file=.env herramientas/probar.ts",
     "comparar": "node --env-file=.env herramientas/comparar.ts"
   },
   "dependencies": {

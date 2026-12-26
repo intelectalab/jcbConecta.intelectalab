@@ -1,5 +1,14 @@
 # JCB CONECTA - Notas de versión
 
+## Cambio de tecnología, tercera a séptima parte (26/12/2026) - sin publicar
+
+- **API en Node:** cotizaciones, órdenes, casos, carrito, anticipos, pagos, membresías, trading, almacén, envíos, exportación, chat, WhatsApp, asistente, paneles, reportes, equipo, configuración, referidos y papelera. **Van 256 de 263 rutas.**
+- **Sin cambios a la vista:** mismas pantallas, reglas y mensajes que con Laravel.
+- **Sigue en Laravel:** siete rutas de PDF y las tareas programadas.
+- Se encontró E67: no se puede volver a agregar un feriado en la fecha de uno quitado; hay que restaurarlo desde la Papelera.
+
+Detalle: `docs/cambios/CAMBIO_DE_TECNOLOGIA.md`.
+
 ## Cambio de tecnología, segunda parte: empresas y catálogo (25/12/2026) - sin publicar
 
 - **API en Node:** registro, fabricantes, evaluación, compradores, Mi empresa, Mis productos, moderación, catálogo, favoritos, recomendados y entrega de documentos, fotos y videos (75 de 263 rutas).

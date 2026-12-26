@@ -19,3 +19,29 @@ export const sinImpuesto = (precio: string, incluye: boolean, tasa: string): num
 export const conDescuento = (precio: number, porcentaje: string): number =>
   aNumero(dividir(aEntero(precio.toFixed(2), 2) * (CIEN - aEntero(porcentaje)), CIEN))
 export const miles = (n: number) => n.toLocaleString('en-US')
+
+/** Montos en centavos enteros: así se suman y comparan sin error de redondeo. «12.50» es 1250. */
+export function centavos(v: string | number | null | undefined): number {
+  if (v === null || v === undefined || v === '') return 0
+  return /e/i.test(String(v)) ? Math.round(Number(v) * 100) : Number(redondear(String(v)))
+}
+/** Texto con más de dos decimales: mitad hacia arriba. */
+function redondear(v: string): bigint {
+  const n = aEntero(v, 6)
+  return n < 0n ? -dividir(-n, ESCALA) : dividir(n, ESCALA)
+}
+export const aMonto = (c: number) => c / 100
+/** Suma en centavos de un campo de varias filas. */
+export const sumar = <T>(filas: T[], campo: (f: T) => string | number | null) => filas.reduce((t, f) => t + centavos(campo(f)), 0)
+/** Porcentaje de un monto en centavos. El porcentaje admite cuatro decimales. */
+export const porciento = (c: number, porcentaje: string | number): number => Number(dividir(BigInt(c) * aEntero(porcentaje), CIEN))
+/** a / b con los decimales pedidos. Los dos deben ser enteros y b mayor que cero. */
+export function cociente(a: number | bigint, b: number | bigint, decimales: number): number {
+  const n = BigInt(a) * 10n ** BigInt(decimales)
+  const r = n < 0n ? -dividir(-n, BigInt(b)) : dividir(n, BigInt(b))
+  return Number(r) / 10 ** decimales
+}
+/** «US$ 1,234.50», igual en avisos, bitácora y mensajes (E25). */
+export const dolares = (c: number) => `US$ ${(c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** Porcentaje como número para la pantalla. */
+export const numero = (v: string | number | null) => (v === null ? null : Number(v))
