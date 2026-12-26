@@ -333,7 +333,7 @@ vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos 
     '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
     '**Datos:** se copiaron de la base anterior y se compararon fila por fila: todas fueron iguales. La nueva base tiene su propio respaldo diario.',
     '**Aplicación Android:** la versión 1.0.3 funciona sin actualizarla. Se probó en un emulador.',
-    '**Falta:** probar en pantalla los formularios de compras y trading, publicidad, y consolidación y exportación; el envío real de correos y WhatsApp; y el uso con muchas personas a la vez.')
+    '**Falta:** probar el envío real de correos y WhatsApp, y el uso con muchas personas a la vez.')
 fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
 
 d.add_heading('Aplicación Android', 1)
@@ -347,7 +347,7 @@ vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
-    '**Formularios de la nueva web:** se probaron pagos, almacén y membresías en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De ahí salieron las tres últimas correcciones de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
+    '**Formularios de la nueva web:** se probaron pagos, almacén, membresías, compras y trading, publicidad, y consolidación y exportación en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De las pruebas de pagos, almacén y membresías salieron las tres últimas correcciones de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)

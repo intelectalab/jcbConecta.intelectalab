@@ -1,5 +1,11 @@
 # JCB CONECTA - Notas de versión
 
+## Formularios de trading, publicidad y exportación probados en la web nueva (26/12/2026) - sin cambios de código
+
+- **Probados en el navegador, con una copia local de la base:** los cinco pasos de Compras y trading con sus facturas; contratar, cancelar, aprobar, rechazar y ordenar publicidad, y editar sus espacios; crear, editar y eliminar consolidados, sus documentos, el packing list, el tracking hasta la entrega y los tramos por vía. También los rechazos: archivos falsos, pasos fuera de orden, fechas ocupadas, operación repetida y salida con saldo pendiente o por confirmar. Sin errores de página.
+- **Por aprobar, E73 (menor):** en varias pantallas, algunos desplegables no están enlazados con su etiqueta. Se ven y funcionan bien, pero un lector de pantalla no dice qué son. Viene del componente `Campo` de la web anterior.
+- **Por aprobar, E74 (menor):** en «Seguimiento de exportación», una orden ya recibida en JCB dice «Se consolidará cuando llegue a JCB». También en la app.
+
 ## Salida con saldo pendiente y operaciones repetidas (26/12/2026) - correcciones E70, E71 y E72
 
 - **E70:** la mercadería ya no sale del almacén de JCB si el comprador debe el saldo o si su pago está por confirmar. Vale para «Registrar salida» en Almacén y para la fecha de salida en Embalaje y envío. Antes solo se bloqueaban la entrega y los consolidados. Una ficha que ya tenía fecha de salida se puede seguir corrigiendo.
