@@ -38,6 +38,11 @@ const COTIZACIONES = `SELECT q.*, c.razon_social AS comprador, c.ciudad, f.razon
 /** Las de su empresa, o todas si es de JCB con el módulo. */
 export const visibles = (u: Usuario) => (u.empresa ? `q.${u.empresa.tipo}_id = ${Number(u.empresa.id)}` : puede(u, 'cotizaciones') ? 'true' : 'false')
 export const listar = (u: Usuario, estado: string | null) => base.filas(`${COTIZACIONES} AND ${visibles(u)} AND ($1::text IS NULL OR q.estado = $1) ORDER BY q.id DESC`, [estado])
+/** Lo justo para filtrar, contar y paginar (E78); las filas completas de la página se piden con `lasDe`. */
+export const livianas = (u: Usuario) => base.filas(`SELECT q.id, q.codigo, q.estado, c.razon_social AS comprador, f.razon_social AS fabricante, p.nombre AS producto,
+    (SELECT o.codigo FROM ordenes o WHERE o.cotizacion_id = q.id AND o.deleted_at IS NULL ORDER BY o.id LIMIT 1) AS orden
+  FROM cotizaciones q JOIN compradores c ON c.id = q.comprador_id JOIN fabricantes f ON f.id = q.fabricante_id JOIN productos p ON p.id = q.producto_id WHERE q.deleted_at IS NULL AND ${visibles(u)} ORDER BY q.id DESC`)
+export const lasDe = (u: Usuario, ids: number[]) => base.filas(`${COTIZACIONES} AND ${visibles(u)} AND q.id = ANY($1) ORDER BY q.id DESC`, [ids])
 /** La cotización, si la persona puede verla y, si se indica, si es esa parte. */
 export async function propia({ usuario }: Contexto, id: number, parte?: 'comprador' | 'fabricante'): Promise<Fila> {
   const q = await base.una(`${COTIZACIONES} AND ${visibles(usuario)} AND q.id = $1`, [id])

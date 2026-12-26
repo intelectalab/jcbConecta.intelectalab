@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, Link2, Wallet } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import ModalVincular from '../../components/anticipos/ModalVincular'
 import SaldosPorConfirmar from '../../components/anticipos/SaldosPorConfirmar'
 import TablaAnticipos from '../../components/anticipos/TablaAnticipos'
@@ -10,10 +10,8 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { ModalTexto } from '../../components/ordenes/ModalesOrden'
-import useAnticipos from '../../hooks/useAnticipos'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
+import { useAdvanceControl } from '../../hooks/useAnticipos'
 import { mes, monto } from '../../utils/formato'
-import { ANTICIPO } from '../../utils/estados'
 
 const MENSAJES = {
   verificar: 'Confirma que revisaste el pago en el banco y coincide con el comprobante. Después lo confirma otra persona con nivel «Aprobar».',
@@ -23,42 +21,28 @@ const MENSAJES = {
   cerrar_reembolsado: 'El anticipo reembolsado se cerrará.',
 }
 
-/* Filtros y tarjetas dinámicas: la API envía todos los anticipos y se filtran en el navegador.
-   Las tarjetas suman montos con las mismas reglas que IndicadoresService::anticipos. */
-const mesPago = (a) => a.fecha_pago?.slice(0, 7)
-const FILTROS_BASE = [
-  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (a) => a.estado },
-  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (a) => a.comprador },
-  { clave: 'orden', etiqueta: 'Orden', todos: 'Con y sin orden', valor: (a) => (a.orden ? 'con' : 'sin'),
-    opciones: [{ value: 'sin', label: 'Sin orden vinculada' }, { value: 'con', label: 'Vinculados a una orden' }] },
-]
-const porVerificar = (a) => a.estado === ANTICIPO.PENDIENTE || a.estado === ANTICIPO.EN_VERIFICACION
-const TARJETAS = [
-  { clave: 'por_verificar', prueba: porVerificar, suma: (a) => a.monto },
-  { clave: 'por_verificar_n', prueba: porVerificar },
-  { clave: 'disponibles', prueba: (a) => a.estado === ANTICIPO.CONFIRMADO, suma: (a) => a.monto },
-  { clave: 'comprometidos', prueba: (a) => a.estado === ANTICIPO.COMPROMETIDO, suma: (a) => a.monto },
-  { clave: 'aplicados', prueba: (a) => a.estado === ANTICIPO.APLICADO, suma: (a) => a.monto },
-]
-const TEXTO = (a) => [a.codigo, a.comprador, a.referencia, a.orden, a.orden_sugerida]
+/* Filtros y tarjetas dinámicas: la API los aplica sobre todos los anticipos y suma los montos con las reglas de sus indicadores. */
+const LISTA = {
+  filtros: [
+    { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados' },
+    { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores' },
+    { clave: 'orden', etiqueta: 'Orden', todos: 'Con y sin orden',
+      opciones: [{ value: 'sin', label: 'Sin orden vinculada' }, { value: 'con', label: 'Vinculados a una orden' }] },
+    { clave: 'mes', etiqueta: 'Mes de pago', todos: 'Todos los meses', rotulo: mes, alReves: true },
+  ],
+  tarjetas: ['por_verificar', 'por_verificar_n', 'disponibles', 'comprometidos', 'aplicados'],
+}
 
 /** ADVANCE CONTROL (JCB): verificación, confirmación, vínculo con la orden, reembolso y cierre de anticipos. */
 export default function AdvanceControl() {
-  const a = useAnticipos()
+  const a = useAdvanceControl(LISTA)
   const [vinculando, setVinculando] = useState(null)
   const [confirmando, setConfirmando] = useState(null) // { anticipo, accion, etiqueta }
   const [observando, setObservando] = useState(null)
   const [enviando, setEnviando] = useState(false)
   const d = a.lista.datos
-  const filas = d?.anticipos
-  // Estados en el orden del proceso y meses de pago presentes, del más reciente al más antiguo.
-  const filtros = useMemo(() => [
-    { ...FILTROS_BASE[0], opciones: (d?.estados ?? []).map((e) => ({ value: e, label: e })) },
-    ...FILTROS_BASE.slice(1),
-    { clave: 'mes', etiqueta: 'Mes de pago', todos: 'Todos los meses', valor: mesPago,
-      opciones: [...new Set((filas ?? []).map(mesPago).filter(Boolean))].sort().reverse().map((m) => ({ value: m, label: mes(m) })) },
-  ], [d, filas])
-  const f = useFiltrosLista(filas, { filtros, tarjetas: TARJETAS, texto: TEXTO })
+  // Los estados van en el orden del proceso.
+  const f = { ...a.lista.f, filtros: a.lista.f.filtros.map((x) => (x.clave === 'estado' ? { ...x, opciones: (d?.estados ?? []).map((e) => ({ value: e, label: e })) } : x)) }
   const tarjeta = (clave) => ({ valor: d ? monto(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const alAccion = (anticipo, accion, etiqueta) => {
@@ -87,7 +71,7 @@ export default function AdvanceControl() {
           </div>
           <SaldosPorConfirmar saldos={d?.saldos_por_confirmar} alResolver={a.resolverSaldo} />
           <BarraFiltros f={f} placeholder="Buscar anticipo, comprador, referencia u orden" />
-          <TablaAnticipos jcb filas={f.filtrados} cargando={a.lista.cargando} alAccion={alAccion} alComprobante={a.verComprobante}
+          <TablaAnticipos jcb filas={d?.anticipos} cargando={a.lista.cargando} paginacion={a.lista.paginacion} alCambiarPagina={a.lista.irAPagina} alAccion={alAccion} alComprobante={a.verComprobante}
             vacio={f.activos ? 'Ningún anticipo coincide con los filtros.' : 'Aún no hay anticipos registrados.'} />
         </>
       )}

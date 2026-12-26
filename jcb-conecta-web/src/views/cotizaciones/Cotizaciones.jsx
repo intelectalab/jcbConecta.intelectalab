@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, Download, MessageSquareReply, XCircle } from 'lucide-react'
 import { useState } from 'react'
+import toast from 'react-hot-toast'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
@@ -9,44 +10,43 @@ import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import DetalleCotizacion from '../../components/cotizaciones/DetalleCotizacion'
 import ModalAnular from '../../components/cotizaciones/ModalAnular'
 import TablaCotizaciones from '../../components/cotizaciones/TablaCotizaciones'
-import useCotizaciones from '../../hooks/useCotizaciones'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
-import { COTIZACION } from '../../utils/estados'
+import { useCotizacionesJcb } from '../../hooks/useCotizaciones'
 import { exportarExcel } from '../../utils/exportarExcel'
 
-/* Filtros y tarjetas dinámicas (la lista llega completa y se filtra en el navegador). */
-const FILTROS = [
-  { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados', valor: (q) => q.estado },
-  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (q) => q.comprador },
-  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (q) => q.fabricante },
-]
-const TARJETAS = [
-  { clave: 'por_responder', prueba: (q) => q.estado === COTIZACION.SOLICITADA },
-  { clave: 'por_aceptar', prueba: (q) => q.estado === COTIZACION.RESPONDIDA },
-  { clave: 'aceptadas', prueba: (q) => q.estado === COTIZACION.ACEPTADA },
-  { clave: 'cerradas', prueba: (q) => [COTIZACION.RECHAZADA, COTIZACION.VENCIDA, COTIZACION.ANULADA].includes(q.estado) },
-]
-const TEXTO = (q) => [q.codigo, q.comprador, q.fabricante, q.producto, q.orden]
+/* Filtros y tarjetas dinámicas: los aplica y los cuenta la API. */
+const LISTA = {
+  filtros: [
+    { clave: 'estado', etiqueta: 'Estado', todos: 'Todos los estados' },
+    { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores' },
+    { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes' },
+  ],
+  tarjetas: ['por_responder', 'por_aceptar', 'aceptadas', 'cerradas'],
+}
 
 /** Cotizaciones (JCB): seguimiento del motor comercial. */
 export default function Cotizaciones() {
-  const cot = useCotizaciones()
+  const cot = useCotizacionesJcb(LISTA)
   const [anulando, setAnulando] = useState(null)
-  const filas = cot.lista.datos?.cotizaciones ?? []
-  const f = useFiltrosLista(filas, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const [exportando, setExportando] = useState(false)
+  const { f } = cot.lista
   const tarjeta = (clave) => ({ valor: cot.lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
-  const exportar = () => exportarExcel('cotizaciones-jcb-conecta', 'Cotizaciones', [
+  const exportar = async () => {
+    setExportando(true)
+    try { await aExcel((await cot.lista.exportar()).cotizaciones) } catch { toast.error('No se pudo exportar.') }
+    setExportando(false)
+  }
+  const aExcel = (filas) => exportarExcel('cotizaciones-jcb-conecta', 'Cotizaciones', [
     { titulo: 'N.º', valor: (q) => q.codigo }, { titulo: 'Fecha', valor: (q) => new Date(q.fecha) },
     { titulo: 'Comprador', valor: (q) => q.comprador, ancho: 28 }, { titulo: 'Fabricante', valor: (q) => q.fabricante, ancho: 28 },
     { titulo: 'Producto', valor: (q) => q.producto, ancho: 28 }, { titulo: 'Cantidad', valor: (q) => q.cantidad },
     { titulo: 'Precio US$ (sin impuesto)', valor: (q) => q.precio }, { titulo: 'Total US$', valor: (q) => q.total },
     { titulo: 'Plazo (días)', valor: (q) => q.plazo_dias }, { titulo: 'Estado', valor: (q) => q.estado }, { titulo: 'Orden', valor: (q) => q.orden },
-  ], f.filtrados)
+  ], filas)
 
   return (
     <div>
       <EncabezadoPagina titulo="Cotizaciones" descripcion="Seguimiento del motor comercial: cotización, aceptación y orden con la modalidad A o B bloqueada."
-        acciones={<><BotonActualizar alActualizar={cot.lista.recargar} cargando={cot.lista.cargando} /><Boton variante="secundario" icono={Download} disabled={!f.filtrados.length} onClick={exportar}>Exportar Excel</Boton></>} />
+        acciones={<><BotonActualizar alActualizar={cot.lista.recargar} cargando={cot.lista.cargando} /><Boton variante="secundario" icono={Download} cargando={exportando} disabled={!f.coincidencias} onClick={exportar}>Exportar Excel</Boton></>} />
       {cot.lista.error ? <MensajeError mensaje={cot.lista.error} alReintentar={cot.lista.recargar} /> : (
         <>
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -56,7 +56,7 @@ export default function Cotizaciones() {
             <TarjetaIndicador etiqueta="Rechazadas, vencidas o anuladas" icono={XCircle} detalle="Sin orden" {...tarjeta('cerradas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar cotización, empresa u orden" />
-          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="jcb" alAbrir={cot.abrir} alPdf={cot.pdf}
+          <TablaCotizaciones filas={cot.lista.datos?.cotizaciones} cargando={cot.lista.cargando} paginacion={cot.lista.paginacion} alCambiarPagina={cot.lista.irAPagina} ver="jcb" alAbrir={cot.abrir} alPdf={cot.pdf}
             alAnular={cot.puedeAnular ? setAnulando : undefined}
             vacio={f.activos ? 'Ninguna cotización coincide con los filtros.' : 'Sin cotizaciones.'} />
         </>

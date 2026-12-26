@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
 import Cargando from './Cargando'
 import EstadoVacio from './EstadoVacio'
+import Paginacion from './Paginacion'
 
 /**
  * Tabla de datos.
@@ -38,15 +39,7 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
           </tbody>
         </table>
       </div>
-      {paginacion && paginacion.last_page > 1 && (
-        <nav className="mt-3 flex items-center justify-between text-sm text-texto-suave" aria-label="Paginación">
-          <span>{paginacion.total} registro(s) · página {paginacion.current_page} de {paginacion.last_page}</span>
-          <div className="flex gap-2">
-            <button type="button" className="rounded-control border border-borde px-3 py-1 disabled:opacity-50" disabled={paginacion.current_page <= 1} onClick={() => alCambiarPagina(paginacion.current_page - 1)}>Anterior</button>
-            <button type="button" className="rounded-control border border-borde px-3 py-1 disabled:opacity-50" disabled={paginacion.current_page >= paginacion.last_page} onClick={() => alCambiarPagina(paginacion.current_page + 1)}>Siguiente</button>
-          </div>
-        </nav>
-      )}
+      <Paginacion paginacion={paginacion} alCambiar={alCambiarPagina} />
     </div>
   )
 }

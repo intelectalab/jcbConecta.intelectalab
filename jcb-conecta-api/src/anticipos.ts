@@ -40,9 +40,13 @@ export async function anticipo(id: number, tx: Base = base): Promise<Fila> {
   if (!a) throw new ErrorApi(404, 'El anticipo no existe.')
   return a
 }
-export const listarAnticipos = (compradorId: number | null) => base.filas(`SELECT a.*, c.razon_social AS comprador, o.codigo AS orden, s.codigo AS orden_sugerida, v.name AS verificador, k.name AS confirmador
+export const listarAnticipos = (compradorId: number | null, ids: number[] | null = null) => base.filas(`SELECT a.*, c.razon_social AS comprador, o.codigo AS orden, s.codigo AS orden_sugerida, v.name AS verificador, k.name AS confirmador
   FROM anticipos a JOIN compradores c ON c.id = a.comprador_id LEFT JOIN ordenes o ON o.id = a.orden_id AND o.deleted_at IS NULL LEFT JOIN ordenes s ON s.id = a.orden_sugerida_id AND s.deleted_at IS NULL
   LEFT JOIN users v ON v.id = a.verificado_por AND v.deleted_at IS NULL LEFT JOIN users k ON k.id = a.confirmado_por AND k.deleted_at IS NULL
+  WHERE a.deleted_at IS NULL AND ($1::bigint IS NULL OR a.comprador_id = $1) AND ($2::bigint[] IS NULL OR a.id = ANY($2)) ORDER BY a.id DESC`, [compradorId, ids])
+/** Lo justo para filtrar, contar y paginar (E78). */
+export const anticiposLivianos = (compradorId: number | null) => base.filas(`SELECT a.id, a.codigo, a.estado, a.monto, a.referencia, a.fecha_pago, c.razon_social AS comprador, o.codigo AS orden, s.codigo AS orden_sugerida
+  FROM anticipos a JOIN compradores c ON c.id = a.comprador_id LEFT JOIN ordenes o ON o.id = a.orden_id AND o.deleted_at IS NULL LEFT JOIN ordenes s ON s.id = a.orden_sugerida_id AND s.deleted_at IS NULL
   WHERE a.deleted_at IS NULL AND ($1::bigint IS NULL OR a.comprador_id = $1) ORDER BY a.id DESC`, [compradorId])
 /** Montos por estado, con la misma regla en ADVANCE CONTROL, Mis anticipos y los paneles. */
 export function indicadoresAnticipos(lista: Fila[]) {

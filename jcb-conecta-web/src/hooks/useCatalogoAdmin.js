@@ -1,9 +1,11 @@
 import * as api from '../services/catalogo'
-import useOperacion from './useOperacion'
+import useListaPaginada from './useListaPaginada'
+import useOperacion, { useAcciones } from './useOperacion'
 
 /** Moderación del catálogo (JCB): pendientes, todos los productos y publicar o rechazar. */
-export function useModeracion() {
-  const { lista, ejecutar } = useOperacion(api.listarModeracion)
+export function useModeracion(config) {
+  const lista = useListaPaginada(api.listarModeracion, config)
+  const { ejecutar } = useAcciones(lista.recargar)
   /** Publica o rechaza el producto. Devuelve true si salió bien. */
   const moderar = async (id, decision, motivo) => (await ejecutar(() => api.moderarProducto(id, decision, motivo))).ok
   return { ...lista, moderar }

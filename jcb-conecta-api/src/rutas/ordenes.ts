@@ -3,13 +3,15 @@ import { entregar, reglasEvidencia } from '../archivos.ts'
 import { base, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
 import { abrirCaso, analizar, aprobarCancelacion, ASUNTOS, casoPropio, cerrarCaso, ESTADOS_CASO, listarCasos, motivoNoAprobar, PRIORIDADES, reembolsoDe, requiereFabricante, responderCancelacion, responderCaso, TIPOS, tiposDisponibles, vencido } from '../casos.ts'
+import { imagenDe } from '../catalogo.ts'
 import { centavos } from '../dinero.ts'
 import { PARA_DOCUMENTOS, pdfOrden } from '../documentos.ts'
 import { ErrorApi } from '../errores.ts'
 import { aceptarTerminos, calificar, expediente, registrarSaldo, resolverSaldo, subirEvidencia } from '../expediente.ts'
-import { diaONulo } from '../fechas.ts'
+import { diaONulo, hoy, sumarDias } from '../fechas.ts'
 import { conFormulario } from '../formulario.ts'
-import { capacidad, avanzarHito, enCurso, entregaPrometida, etapa, ETAPAS, filaOrden, horasIncidencia, indicadoresOrdenes, ordenes, parteDe, propia, riesgo, visibles, type Orden } from '../ordenes.ts'
+import { capacidad, cargar, avanzarHito, datosOrden, enCurso, entregaPrometida, etapa, ETAPAS, filaOrden, horasIncidencia, indicadoresOrdenes, ordenes, ordenesLivianas, parteDe, propia, riesgo, visibles, type Orden } from '../ordenes.ts'
+import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
@@ -17,12 +19,39 @@ import { aceptado, booleano, desde, entero, entre, existe, hasta, mayorQue, maxi
 
 const FORMULARIO_EVIDENCIA = { archivoMb: 100, totalMb: 101 }
 
+/** Tarjetas del tablero por etapa. */
+const POR_COLUMNA = 20
+const activa = (o: DatosOrden) => !o.cancelada && o.hito < 6
+type DatosOrden = ReturnType<typeof datosOrden> & { imagen_id: number | null }
+const LISTA: Definicion<DatosOrden> = {
+  filtros: { etapa: (o) => o.etapa, comprador: (o) => o.comprador, fabricante: (o) => o.fabricante, modalidad: (o) => o.modalidad, riesgo: (o) => o.riesgo.tipo },
+  tarjetas: { en_curso: { prueba: activa, suma: (o) => o.total }, activas: { prueba: activa }, atrasadas: { prueba: (o) => activa(o) && o.riesgo.tipo === 'atrasada' }, entregadas: { prueba: (o) => !o.cancelada && o.hito === 6 },
+    con_reclamo: { prueba: (o) => !o.cancelada && o.casos_en_curso > 0 } },
+  texto: (o) => [o.codigo, o.producto, o.comprador, o.fabricante],
+  orden: { codigo: (o) => o.codigo, comprador: (o) => o.comprador, fabricante: (o) => o.fabricante, producto: (o) => o.producto, cantidad: (o) => o.cantidad, total: (o) => o.total, modalidad: (o) => o.modalidad, avance: (o) => o.hito,
+    entrega: (o) => o.entrega_prometida ?? '', riesgo: (o) => o.riesgo.dias },
+}
+const PLANIFICACION: Definicion<{ o: Orden; riesgo: string; entrega: string | null; comprador: string | null }> = {
+  filtros: { fabricante: (f) => f.o.fabricante, comprador: (f) => f.comprador, etapa: (f) => etapa(f.o), riesgo: (f) => f.riesgo, mes: (f) => f.entrega?.slice(0, 7) },
+  tarjetas: { activas: { prueba: () => true }, atrasadas: { prueba: (f) => f.riesgo === 'atrasada' }, en_riesgo: { prueba: (f) => f.riesgo === 'riesgo' },
+    entregan: { prueba: (f) => f.entrega !== null && f.entrega >= hoy() && f.entrega <= sumarDias(hoy(), 7) } },
+  texto: (f) => [f.o.codigo, f.o.producto, f.o.fabricante, f.comprador],
+}
+
 /** Órdenes TRADE PROTECT, planificación y casos de postventa. La misma API para JCB (todas), el comprador y el fabricante (las suyas). */
 export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): void {
   privada('ordenes.index', async ({ r, usuario }) => {
     const parte = parteDe(usuario)
-    const [lista, a] = await Promise.all([ordenes(base, visibles(usuario)), ajustes()])
-    return { parte, etapas: ETAPAS, indicadores: indicadoresOrdenes(lista, a, parte === 'fabricante' ? 'valor_mercaderia' : 'total_comprador'), ordenes: lista.map((o) => filaOrden(r, o, parte, a)) }
+    const pedido = await paginaPedida(r, LISTA)
+    const [lista, a] = await Promise.all([pedido ? ordenesLivianas(visibles(usuario)) : ordenes(base, visibles(usuario)), ajustes()])
+    const comun = { parte, etapas: ETAPAS, indicadores: indicadoresOrdenes(lista, a, parte === 'fabricante' ? 'valor_mercaderia' : 'total_comprador') }
+    if (!pedido) return { ...comun, ordenes: lista.map((o) => filaOrden(r, o, parte, a)) }
+    // El tablero muestra las primeras de cada etapa y cuántas hay en total.
+    const tablero = (r.query as Fila).tablero === '1'
+    const p = paginaDe({ ...pedido, exportar: pedido.exportar || tablero }, lista.map((o) => ({ ...datosOrden(o, parte, a), imagen_id: o.imagen_id as number | null })), LISTA)
+    const columnas = Map.groupBy(p.filas, (o) => o.hito)
+    const filas = tablero ? [...columnas.values()].flatMap((l) => l.slice(0, POR_COLUMNA)) : p.filas
+    return { ...comun, ordenes: filas.map(({ imagen_id, ...o }) => ({ ...o, imagen: imagenDe(r, imagen_id) })), lista: p.lista, ...(tablero && { por_etapa: ETAPAS.map((_, i) => columnas.get(i)?.length ?? 0) }) }
   })
   privada('ordenes.show', async (c) => expediente(c, await propia(c, c.id, ['terminos', 'evidencias', 'recepcion', 'calificacion'])))
   /** P-34: cada parte descarga solo los documentos que le corresponden. */
@@ -73,14 +102,19 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
   })
 
   /** Cronograma por hitos (plan y real), capacidad del mes y próximas entregas. JCB: todas; fabricante: las suyas. */
-  privada('planificacion.index', async ({ usuario }) => {
+  privada('planificacion.index', async ({ r, usuario }) => {
     const parte = parteDe(usuario)
-    const [lista, a] = await Promise.all([ordenes(base, `${visibles(usuario)} AND o.cancelada_at IS NULL`, [], [], 'o.id'), ajustes()])
+    const pedido = await paginaPedida(r, PLANIFICACION)
+    const vigentes = `${visibles(usuario)} AND o.cancelada_at IS NULL`
+    const [lista, a] = await Promise.all([pedido ? ordenesLivianas(vigentes, 'o.id') : ordenes(base, vigentes, [], [], 'o.id'), ajustes()])
     const activas = lista.filter((o) => o.hito_actual < 6)
     const talleres = parte === 'fabricante' ? [usuario.empresa!.id] : [...new Set(activas.map((o) => o.fabricante_id as number))]
     const planes = await base.filas('SELECT f.id, f.razon_social, p.nombre AS plan, p.capacidad_mensual FROM fabricantes f JOIN planes p ON p.id = f.plan_id WHERE f.id = ANY($1) ORDER BY array_position($1, f.id)', [talleres])
-    const porEntrega = [...activas].sort((x, y) => String(entregaPrometida(x) ?? '').localeCompare(String(entregaPrometida(y) ?? '')))
-    return { parte, etapas: ETAPAS,
+    const todas = [...activas].sort((x, y) => String(entregaPrometida(x) ?? '').localeCompare(String(entregaPrometida(y) ?? '')))
+    // Por páginas, el cronograma y el calendario muestran las mismas órdenes, de la entrega más próxima a la más lejana.
+    const pagina = pedido && paginaDe(pedido, todas.map((o) => ({ o, riesgo: riesgo(o, a).tipo, entrega: entregaPrometida(o), comprador: parte === 'fabricante' ? null : o.comprador })), PLANIFICACION)
+    const porEntrega = pagina ? await cargar(base, pagina.filas.map((f) => f.o), ['hitos']) : todas
+    return { parte, etapas: ETAPAS, ...(pagina && { lista: pagina.lista }),
       cronograma: porEntrega.map((o) => ({ id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, comprador: parte === 'fabricante' ? null : o.comprador, fabricante: o.fabricante, fabricante_id: o.fabricante_id, hito: o.hito_actual, riesgo: riesgo(o, a),
         hitos: o.hitos.map((h) => ({ numero: h.numero, plan: h.fecha_plan, real: diaONulo(h.fecha_real) })) })),
       capacidad: planes.map((f) => ({ fabricante: f.razon_social, plan: f.plan, ...capacidad(lista.filter((o) => o.fabricante_id === f.id), f.capacidad_mensual, a) })),

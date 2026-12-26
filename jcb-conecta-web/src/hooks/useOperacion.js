@@ -4,12 +4,10 @@ import { erroresCampos, mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
 /**
- * Pantalla con datos y acciones: carga con useRecurso y ejecutar(fn) avisa, recarga y devuelve
- * { ok, errores } para que el formulario muestre los errores por campo.
+ * Acciones de una pantalla: ejecutar(fn) avisa, recarga y devuelve { ok, errores } para que el formulario muestre
+ * los errores por campo. recargar debe ser estable, para no perder la memoria de ejecutar en cada render.
  */
-export default function useOperacion(cargador, dependencias = []) {
-  const lista = useRecurso(cargador, dependencias)
-  const { recargar } = lista // estable: la memoria de ejecutar no se pierde en cada render
+export function useAcciones(recargar) {
   const ejecutar = useCallback(async (fn) => {
     try {
       const r = await fn()
@@ -22,5 +20,11 @@ export default function useOperacion(cargador, dependencias = []) {
     }
   }, [recargar])
   const abrir = useCallback((fn) => fn().catch((e) => toast.error(mensajeError(e))), [])
-  return { lista, ejecutar, abrir }
+  return { ejecutar, abrir }
+}
+
+/** Pantalla con datos y acciones: carga con useRecurso. */
+export default function useOperacion(cargador, dependencias = []) {
+  const lista = useRecurso(cargador, dependencias)
+  return { lista, ...useAcciones(lista.recargar) }
 }

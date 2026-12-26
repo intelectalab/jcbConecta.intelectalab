@@ -6,11 +6,13 @@ import pg from 'pg'
 const e = process.env
 const MODELO = 'jcb_conecta_prueba'
 const GRUPOS = 4
+/** `npm test -- paginas pagos` corre solo esos archivos. */
+const pedidos = process.argv.slice(2)
 const c = new pg.Client({ host: e.PG_HOST, port: Number(e.PG_PUERTO), user: e.PG_USUARIO, password: e.PG_CLAVE ?? '', database: 'postgres' })
 await c.connect()
 // Los archivos más grandes se reparten primero, cada uno al grupo con menos trabajo.
 const grupos = Array.from({ length: GRUPOS }, (_, i) => ({ n: i + 1, peso: 0, archivos: [] as string[] }))
-for (const a of readdirSync('pruebas').filter((f) => f.endsWith('.test.ts')).map((f) => ({ f: `pruebas/${f}`, peso: statSync(`pruebas/${f}`).size })).sort((x, y) => y.peso - x.peso)) {
+for (const a of readdirSync('pruebas').filter((f) => f.endsWith('.test.ts') && (!pedidos.length || pedidos.includes(f.slice(0, -8)))).map((f) => ({ f: `pruebas/${f}`, peso: statSync(`pruebas/${f}`).size })).sort((x, y) => y.peso - x.peso)) {
   const g = grupos.sort((x, y) => x.peso - y.peso)[0]!
   g.peso += a.peso; g.archivos.push(a.f)
 }

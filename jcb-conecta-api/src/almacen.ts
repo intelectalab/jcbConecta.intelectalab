@@ -176,40 +176,63 @@ const aplicados = (o: Orden, tipo: string) => o.movimientos!.filter((m) => m.est
 export const indicadoresAlmacen = (lista: Orden[]) => ({ unidades: lista.reduce((t, o) => t + saldoAlmacen(o), 0), ordenes_con_mercaderia: lista.filter((o) => saldoAlmacen(o) > 0).length,
   ingresos: lista.reduce((t, o) => t + aplicados(o, 'Ingreso').length, 0), salidas: lista.reduce((t, o) => t + aplicados(o, 'Salida a despacho').length, 0) })
 
-/** Kardex por orden y variante. Valor solo para la mercadería de JCB (modalidad B desde «Propiedad de JCB»), a precio de compra. */
-export async function pantallaAlmacen(u: Usuario, lista: Orden[]) {
-  const movimientos = lista.flatMap((o) => o.movimientos!)
-  const [pedidas, sitios, personas] = await Promise.all([variantesPedidas(lista), base.filas('SELECT id, codigo FROM ubicaciones'),
-    base.filas('SELECT id, name FROM users WHERE id = ANY($1) AND deleted_at IS NULL', [movimientos.flatMap((m) => [m.registrado_por, m.decidido_por]).filter(Boolean)])])
-  const sitio = new Map(sitios.map((s) => [s.id, s.codigo as string]))
+/** Una fila del Kardex: los movimientos de una variante de una orden. Valor solo para la mercadería de JCB (modalidad B desde «Propiedad de JCB»), a precio de compra. */
+export interface Grupo { o: Orden; clave: string; movimientos: (Fila & Linea)[]; variante: string; saldo: number; por_aprobar: number; valor: number | null }
+export const gruposKardex = (lista: Orden[]): Grupo[] => lista.flatMap((o) => [...Map.groupBy(o.movimientos as unknown as (Fila & Linea)[], clave)].map(([k, movimientos]) => {
+  const saldo = movimientos.reduce((t, m) => t + efecto(m), 0)
+  return { o, clave: `${o.id}|${k}`, movimientos, variante: nombreVariante(movimientos[0]!), saldo, por_aprobar: movimientos.filter((m) => m.estado === 'Por aprobar').length, valor: o.modalidad === 'B' && o.nacional?.propiedad_at ? aMonto(saldo * precioUnitario(o)) : null }
+}))
+const nombresDeSitios = async () => new Map((await base.filas('SELECT id, codigo FROM ubicaciones')).map((s) => [s.id, s.codigo as string]))
+/** Filas completas del Kardex, con cada movimiento y su saldo acumulado. */
+export async function filasKardex(u: Usuario, grupos: Grupo[]) {
+  const [sitio, personas] = await Promise.all([nombresDeSitios(),
+    base.filas('SELECT id, name FROM users WHERE id = ANY($1) AND deleted_at IS NULL', [grupos.flatMap((g) => g.movimientos).flatMap((m) => [m.registrado_por, m.decidido_por]).filter(Boolean)])])
   const persona = new Map(personas.map((p) => [p.id, p.name as string]))
-  const codigos = new Map(movimientos.map((m) => [m.id, m.codigo as string]))
   const aprueba = puede(u, 'almacen', 'aprobar')
-  const kardex = lista.flatMap((o) => [...Map.groupBy(o.movimientos as unknown as (Fila & Linea)[], clave)].map(([k, grupo]) => {
+  return grupos.map(({ o, clave, movimientos: grupo, variante, saldo: total, por_aprobar, valor }) => {
     let saldo = 0
     const movs = grupo.map((m) => {
       const reverso = grupo.find((x) => x.revierte_id === m.id && x.estado !== 'Rechazado')
       return { id: m.id, codigo: m.codigo, fecha: m.fecha, tipo: m.tipo, estado: m.estado, cantidad: m.signo * m.cantidad, saldo: saldo += efecto(m), detalle: m.detalle, motivo: m.motivo, ubicacion: sitio.get(m.ubicacion_id) ?? null,
-        registrado_por: persona.get(m.registrado_por) ?? null, decidido_por: persona.get(m.decidido_por) ?? null, decidido_at: m.decidido_at ? conZona(m.decidido_at) : null, motivo_rechazo: m.motivo_rechazo, revierte: codigos.get(m.revierte_id) ?? null,
+        registrado_por: persona.get(m.registrado_por) ?? null, decidido_por: persona.get(m.decidido_por) ?? null, decidido_at: m.decidido_at ? conZona(m.decidido_at) : null, motivo_rechazo: m.motivo_rechazo, revierte: o.movimientos!.find((x) => x.id === m.revierte_id)?.codigo ?? null,
         revertido_por: reverso?.codigo ?? null, reverso_estado: reverso?.estado ?? null, puede_revertir: m.estado === 'Aplicado' && m.tipo !== 'Reverso' && !reverso, propio: m.registrado_por === u.id, puedo_decidir: m.estado === 'Por aprobar' && aprueba && m.registrado_por !== u.id }
     })
     const suma = (tipo: string) => totalDe(grupo.filter((m) => m.estado === 'Aplicado' && m.tipo === tipo))
-    return { clave: `${o.id}|${k}`, orden_id: o.id, orden: o.codigo, modalidad: o.modalidad, producto: o.producto, producto_id: o.producto_id, color: grupo[0]!.color, talla: grupo[0]!.talla, variante: nombreVariante(grupo[0]!), lote: o.recepcion?.lote ?? null, fabricante: o.fabricante, fabricante_id: o.fabricante_id,
-      ingresos: suma('Ingreso'), salidas: suma('Salida a despacho'), saldo, por_aprobar: grupo.filter((m) => m.estado === 'Por aprobar').length, valor: o.modalidad === 'B' && o.nacional?.propiedad_at ? aMonto(saldo * precioUnitario(o)) : null, movimientos: movs }
-  }))
-  return {
-    indicadores: { ...indicadoresAlmacen(lista), variantes_con_saldo: kardex.filter((k) => k.saldo > 0).length, por_aprobar: kardex.reduce((t, k) => t + k.por_aprobar, 0), valor_jcb: aMonto(kardex.reduce((t, k) => t + Math.round((k.valor ?? 0) * 100), 0)) },
-    ordenes: lista.map((o) => {
-      const suyos = saldos(o)
-      const ingresos = aplicados(o, 'Ingreso')
-      return { id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, lote: o.recepcion?.lote ?? null, ubicacion: sitio.get(o.movimientos!.findLast((m) => m.tipo === 'Ingreso')?.ubicacion_id) ?? null,
-        ingresado: totalDe(ingresos), despachado: totalDe(aplicados(o, 'Salida a despacho')), saldo: saldoAlmacen(o), con_envio: Boolean(o.envio), puede_ingresar: Boolean(o.recepcion) && o.hito_actual < 6,
-        variantes: pedidas.get(o.id)!.map((v) => ({ ...v, saldo: suyos.get(clave(v)) ?? 0, ingresado: totalDe(ingresos.filter((m) => clave(m) === clave(v))) })) }
-    }),
-    kardex,
-    movimientos: lista.flatMap((o) => o.movimientos!.map((m): Fila => ({ ...m, orden: o.codigo }))).sort((a, b) => b.id - a.id).slice(0, 50).map((m) => ({ id: m.id, codigo: m.codigo, fecha: m.fecha, orden: m.orden, tipo: m.tipo, estado: m.estado,
-      variante: nombreVariante(m as unknown as Linea), ubicacion: sitio.get(m.ubicacion_id), cantidad: m.signo * m.cantidad, detalle: m.motivo || m.detalle })),
-  }
+    return { clave, orden_id: o.id, orden: o.codigo, modalidad: o.modalidad, producto: o.producto, producto_id: o.producto_id, color: grupo[0]!.color, talla: grupo[0]!.talla, variante, lote: o.recepcion?.lote ?? null, fabricante: o.fabricante, fabricante_id: o.fabricante_id,
+      ingresos: suma('Ingreso'), salidas: suma('Salida a despacho'), saldo: total, por_aprobar, valor, movimientos: movs }
+  })
+}
+/** Saldo de cada orden, sin sus variantes. */
+export async function saldosPorOrden(lista: Orden[]) {
+  const sitio = await nombresDeSitios()
+  return lista.map((o) => ({ id: o.id, codigo: o.codigo, producto: o.producto as string, producto_id: o.producto_id as number, cantidad: o.cantidad, lote: (o.recepcion?.lote ?? null) as string | null, ubicacion: sitio.get(o.movimientos!.findLast((m) => m.tipo === 'Ingreso')?.ubicacion_id) ?? null,
+    ingresado: totalDe(aplicados(o, 'Ingreso')), despachado: totalDe(aplicados(o, 'Salida a despacho')), saldo: saldoAlmacen(o), con_envio: Boolean(o.envio), puede_ingresar: Boolean(o.recepcion) && o.hito_actual < 6 }))
+}
+export type SaldoDeOrden = Awaited<ReturnType<typeof saldosPorOrden>>[number]
+/** Agrega lo pedido, ingresado y disponible de cada variante. */
+export async function conVariantes(filas: SaldoDeOrden[], lista: Orden[]) {
+  const porId = new Map(lista.map((o) => [o.id, o]))
+  const suyas = filas.map((f) => porId.get(f.id)!)
+  const pedidas = await variantesPedidas(suyas)
+  return filas.map((f, i) => {
+    const disponible = saldos(suyas[i]!)
+    const ingresos = aplicados(suyas[i]!, 'Ingreso')
+    return { ...f, variantes: pedidas.get(f.id)!.map((v) => ({ ...v, saldo: disponible.get(clave(v)) ?? 0, ingresado: totalDe(ingresos.filter((m) => clave(m) === clave(v))) })) }
+  })
+}
+/** Los últimos 50 movimientos de todas las órdenes. */
+export async function movimientosRecientes(lista: Orden[]) {
+  const sitio = await nombresDeSitios()
+  return lista.flatMap((o) => o.movimientos!.map((m): Fila => ({ ...m, orden: o.codigo }))).sort((a, b) => b.id - a.id).slice(0, 50).map((m) => ({ id: m.id, codigo: m.codigo, fecha: m.fecha, orden: m.orden, tipo: m.tipo, estado: m.estado,
+    variante: nombreVariante(m as unknown as Linea), ubicacion: sitio.get(m.ubicacion_id), cantidad: m.signo * m.cantidad, detalle: m.motivo || m.detalle }))
+}
+export const indicadoresKardex = (lista: Orden[], grupos: Grupo[]) => ({ ...indicadoresAlmacen(lista), variantes_con_saldo: grupos.filter((g) => g.saldo > 0).length, por_aprobar: grupos.reduce((t, g) => t + g.por_aprobar, 0),
+  valor_jcb: aMonto(grupos.reduce((t, g) => t + Math.round((g.valor ?? 0) * 100), 0)) })
+/** Todo a la vez: saldo por orden, Kardex y movimientos. */
+export async function pantallaAlmacen(u: Usuario, lista: Orden[]) {
+  const grupos = gruposKardex(lista)
+  const [ordenes, kardex, movimientos] = await Promise.all([saldosPorOrden(lista).then((filas) => conVariantes(filas, lista)), filasKardex(u, grupos), movimientosRecientes(lista)])
+  return { indicadores: indicadoresKardex(lista, grupos), ordenes, kardex, movimientos }
 }
 
 // --- Recepción con inspección (P-53) ----------------------------------------------------------------------------

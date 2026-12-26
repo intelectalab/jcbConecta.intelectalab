@@ -4,12 +4,13 @@ const CONTROL = 'h-9 rounded-control border border-borde bg-superficie px-3 text
 
 /**
  * Barra de filtros de una lista: búsqueda, desplegables y «Limpiar filtros».
- * f: el resultado de useFiltrosLista. extra: controles propios de la pantalla (por ejemplo, un rango de fechas).
+ * f: el resultado de useFiltrosLista o el `f` de useListaPaginada. extra: controles propios de la pantalla (por ejemplo, un rango de fechas).
  * servidor: { activos, limpiar } cuando parte de los filtros los aplica la API (búsqueda, categoría...);
  * «Limpiar filtros» aparece si hay alguno activo y también los borra.
  */
 export default function BarraFiltros({ f, placeholder = 'Buscar', extra, conBusqueda = true, servidor }) {
   const hayFiltros = f.activos > 0 || Boolean(servidor?.activos)
+  const hay = f.coincidencias ?? f.filtrados.length
   const limpiar = () => { f.limpiar(); servidor?.limpiar() }
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2" role="search">
@@ -33,7 +34,7 @@ export default function BarraFiltros({ f, placeholder = 'Buscar', extra, conBusq
           <X className="size-4" aria-hidden />Limpiar filtros
         </button>
       )}
-      <span className="ml-auto text-xs text-texto-suave" aria-live="polite">{f.filtrados.length === f.total ? `${f.total} en total` : `${f.filtrados.length} de ${f.total}`}</span>
+      <span className="ml-auto text-xs text-texto-suave" aria-live="polite">{hay === f.total ? `${f.total} en total` : `${hay} de ${f.total}`}</span>
     </div>
   )
 }

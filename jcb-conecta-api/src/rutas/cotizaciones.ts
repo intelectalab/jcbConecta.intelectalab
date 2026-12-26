@@ -1,13 +1,14 @@
-import { base, transaccion } from '../base.ts'
+import { base, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
 import { tasaImpuesto } from '../catalogo.ts'
-import { aceptar, agregarAlCarrito, anular, CANTIDAD_MAXIMA, CARRITO_MAXIMO, CONDICIONES_PAGO, contraofertar, detalle, enviarCarrito, ESTADOS, filaCotizacion, INCOTERMS, itemDelCarrito, listar, MUESTRA_ACCIONES, MUESTRA_ESTADOS, muestras,
+import { aceptar, agregarAlCarrito, anular, CANTIDAD_MAXIMA, CARRITO_MAXIMO, CONDICIONES_PAGO, contraofertar, detalle, enviarCarrito, ESTADOS, filaCotizacion, INCOTERMS, itemDelCarrito, lasDe, listar, livianas, MUESTRA_ACCIONES, MUESTRA_ESTADOS, muestras,
   moverMuestra, presentarCarrito, productoPedible, propia, rechazar, recomprar, resolverContraoferta, responder, solicitar, uso } from '../cotizaciones.ts'
 import { aMonto, centavos, cociente, dolares, miles, sumar } from '../dinero.ts'
 import { pdfCotizacion } from '../documentos.ts'
 import { calificaciones, miEmpresa, solo } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
 import { dia } from '../fechas.ts'
+import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
@@ -19,13 +20,22 @@ const ENTREGA = { incoterm: [uno(INCOTERMS)], fecha_requerida: [fecha, desdeHoy]
 const FECHA_REQUERIDA = { mensajes: { 'fecha_requerida.after_or_equal': 'La fecha requerida no puede ser anterior a hoy.' }, nombres: { fecha_requerida: 'fecha requerida' } }
 const itemCarrito = (nuevo: boolean): Record<string, Regla[]> => ({ cantidad: [...(nuevo ? [obligatorioSin('variantes')] : []), ...cantidad], indicaciones: [texto, maximo(1000)], solicita_muestra: [booleano], ...VARIANTES })
 
+const LISTA: Definicion<Fila> = {
+  filtros: { estado: (q) => q.estado, comprador: (q) => q.comprador, fabricante: (q) => q.fabricante },
+  tarjetas: { por_responder: { prueba: (q) => q.estado === 'Solicitada' }, por_aceptar: { prueba: (q) => q.estado === 'Respondida' }, aceptadas: { prueba: (q) => q.estado === 'Aceptada' },
+    cerradas: { prueba: (q) => ['Rechazada', 'Vencida', 'Anulada'].includes(q.estado) } },
+  texto: (q) => [q.codigo, q.comprador, q.fabricante, q.producto, q.orden],
+}
+
 /** Cotizaciones, carrito, muestras y las relaciones comerciales de cada empresa. La misma API para JCB, el comprador y el fabricante. */
 export function rutasCotizaciones({ privada }: ReturnType<typeof creadorDeRutas>): void {
   privada('cotizaciones.index', async ({ r, usuario }) => {
     const { estado } = await validar(r.query, { estado: [uno(ESTADOS)] })
-    const [filas, tasa] = await Promise.all([listar(usuario, estado ?? null), tasaImpuesto()])
+    const pedido = await paginaPedida(r, LISTA)
+    const pagina = pedido && paginaDe(pedido, await livianas(usuario), LISTA)
+    const [filas, tasa] = await Promise.all([pagina ? lasDe(usuario, pagina.filas.map((q) => q.id)) : listar(usuario, estado ?? null), tasaImpuesto()])
     // E44: JCB con nivel «Aprobar» en Cotizaciones puede anular las que no tienen orden.
-    return { estados: ESTADOS, puede_anular: !usuario.empresa && puede(usuario, 'cotizaciones', 'aprobar'), cotizaciones: filas.map((q) => filaCotizacion(r, q, usuario.empresa?.tipo === 'comprador', tasa)) }
+    return { estados: ESTADOS, puede_anular: !usuario.empresa && puede(usuario, 'cotizaciones', 'aprobar'), cotizaciones: filas.map((q) => filaCotizacion(r, q, usuario.empresa?.tipo === 'comprador', tasa)), ...(pagina && { lista: pagina.lista }) }
   })
   privada('cotizaciones.show', async (c) => detalle(c, await propia(c, c.id)))
   privada('cotizaciones.pdf', async (c) => {

@@ -22,12 +22,19 @@ import { monto, serieMensual } from '../../utils/formato'
 /** Reportes (JCB): indicadores de la operación con rango de fechas y exportación a Excel. */
 export default function Reportes() {
   const [rango, setRango] = useState({ desde: '', hasta: '' })
+  const [exportando, setExportando] = useState(false)
   const r = useReportes(rango.desde, rango.hasta)
   const d = r.datos
   const modalidad = d ? [{ nombre: 'A · Intermediación', valor: d.modalidad.A, monto: d.fase2.modalidad.A.valor, color: 'var(--color-info)' },
     { nombre: 'B · Trading', valor: d.modalidad.B, monto: d.fase2.modalidad.B.valor, color: 'var(--color-aviso)' }] : []
 
-  const exportar = () => exportarExcel('Reporte de operaciones', 'Órdenes', [
+  // Las órdenes una por una solo se piden al exportar.
+  const exportar = async () => {
+    setExportando(true)
+    try { await aExcel(await r.conDetalle()) } catch { toast.error('No se pudo exportar.') }
+    setExportando(false)
+  }
+  const aExcel = (d) => exportarExcel('Reporte de operaciones', 'Órdenes', [
     { titulo: 'Orden', valor: (o) => o.codigo }, { titulo: 'Fecha', valor: (o) => o.fecha },
     { titulo: 'Comprador', valor: (o) => o.comprador, ancho: 28 }, { titulo: 'Fabricante', valor: (o) => o.fabricante, ancho: 28 },
     { titulo: 'Modalidad', valor: (o) => o.modalidad }, { titulo: 'Valor US$', valor: (o) => o.valor },
@@ -38,12 +45,11 @@ export default function Reportes() {
     ['Periodo', rango.desde || rango.hasta ? `${rango.desde || 'inicio'} a ${rango.hasta || 'hoy'}` : 'Todo', ''],
     ['Volumen operado', d.indicadores.volumen, `${d.indicadores.ordenes} órdenes`], ['Ingreso JCB estimado', d.indicadores.ingreso_jcb, 'Comisión + margen'],
     ['Conversión cotización a orden', `${d.indicadores.conversion} %`, `${d.indicadores.cotizaciones} cotizaciones`], ...filasFase2(d.fase2)] }])
-    .catch(() => toast.error('No se pudo exportar.'))
 
   return (
     <div>
       <EncabezadoPagina titulo="Reportes" descripcion="Indicadores de la operación y de la Fase 2. Filtra por la fecha de creación de las órdenes y cotizaciones (los cobros y las consultas, por su fecha)."
-        acciones={<><BotonActualizar alActualizar={r.recargar} cargando={r.cargando} /><Boton variante="secundario" icono={Download} disabled={!d?.detalle.length} onClick={exportar}>Exportar</Boton></>} />
+        acciones={<><BotonActualizar alActualizar={r.recargar} cargando={r.cargando} /><Boton variante="secundario" icono={Download} cargando={exportando} disabled={!d || !(d.indicadores.ordenes + d.indicadores.canceladas)} onClick={exportar}>Exportar</Boton></>} />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Campo etiqueta="Desde" type="date" value={rango.desde} onChange={(e) => setRango((x) => ({ ...x, desde: e.target.value }))} />
         <Campo etiqueta="Hasta" type="date" value={rango.hasta} min={rango.desde || undefined} onChange={(e) => setRango((x) => ({ ...x, hasta: e.target.value }))} />

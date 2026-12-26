@@ -2,7 +2,8 @@ import api from '../api/axios'
 
 export const obtenerContadores = () => api.get('/menu/contadores').then((r) => r.data)
 export const obtenerCentroControl = () => api.get('/centro-control').then((r) => r.data)
-export const obtenerReportes = (desde, hasta) => api.get('/reportes', { params: { desde: desde || undefined, hasta: hasta || undefined } }).then((r) => r.data)
+/** detalle: con las órdenes una por una; solo hace falta para exportar. */
+export const obtenerReportes = (desde, hasta, detalle = false) => api.get('/reportes', { params: { desde: desde || undefined, hasta: hasta || undefined, detalle: detalle ? undefined : 'no' } }).then((r) => r.data)
 export const obtenerInicio = () => api.get('/inicio').then((r) => r.data)
 
 // Referidos

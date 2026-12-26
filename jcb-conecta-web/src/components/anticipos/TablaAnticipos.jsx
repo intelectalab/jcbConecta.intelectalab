@@ -8,7 +8,7 @@ import { NombreEmpresa, NombreOrden } from '../vida/Enlaces'
 const SECUNDARIAS = ['reembolsar', 'observar', 'cerrar_aplicado', 'cerrar_reembolsado']
 
 /** Tabla de anticipos. jcb: muestra comprador y acciones por estado. */
-export default function TablaAnticipos({ filas, cargando, jcb, alAccion, alComprobante, vacio }) {
+export default function TablaAnticipos({ filas, cargando, jcb, alAccion, alComprobante, vacio, paginacion, alCambiarPagina }) {
   const columnas = [
     { clave: 'codigo', titulo: 'Anticipo', render: (a) => <><b>{a.codigo}</b><div className="text-xs text-texto-suave">Registrado {fecha(a.fecha)}</div></> },
     ...(jcb ? [{ clave: 'comprador', titulo: 'Comprador', render: (a) => <NombreEmpresa tipo="comprador" id={a.comprador_id}>{a.comprador}</NombreEmpresa> }] : []),
@@ -33,5 +33,5 @@ export default function TablaAnticipos({ filas, cargando, jcb, alAccion, alCompr
       ),
     }] : []),
   ]
-  return <Tabla columnas={columnas} filas={filas} cargando={cargando} vacio={vacio} />
+  return <Tabla columnas={columnas} filas={filas} cargando={cargando} vacio={vacio} paginacion={paginacion} alCambiarPagina={alCambiarPagina} />
 }

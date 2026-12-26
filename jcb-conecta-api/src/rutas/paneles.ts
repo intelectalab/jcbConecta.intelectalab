@@ -12,8 +12,10 @@ import { desde, entero, existe, fecha, hasta, lista, maximo, noAntesDe, obligato
 export function rutasPaneles({ privada }: ReturnType<typeof creadorDeRutas>): void {
   privada('centro-control', () => centroControl())
   privada('reportes', async ({ r }) => {
-    const d = await validar(r.query, { desde: [fecha], hasta: [fecha, noAntesDe('desde')] }, { mensajes: { 'hasta.after_or_equal': 'La fecha final no puede ser anterior a la inicial.' } })
-    return reportes(d.desde?.slice(0, 10) ?? null, d.hasta?.slice(0, 10) ?? null)
+    const d = await validar(r.query, { desde: [fecha], hasta: [fecha, noAntesDe('desde')], detalle: [uno(['no'])] }, { mensajes: { 'hasta.after_or_equal': 'La fecha final no puede ser anterior a la inicial.' } })
+    // E78: la pantalla pide el detalle de las órdenes solo al exportar.
+    const { detalle, ...resto } = await reportes(d.desde?.slice(0, 10) ?? null, d.hasta?.slice(0, 10) ?? null)
+    return d.detalle ? resto : { ...resto, detalle }
   })
   privada('inicio', async (c) => {
     if (!c.usuario.empresa) throw new ErrorApi(403, 'El inicio es para compradores y fabricantes.')

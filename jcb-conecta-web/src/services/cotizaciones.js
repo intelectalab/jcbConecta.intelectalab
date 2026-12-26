@@ -1,6 +1,6 @@
 import api from '../api/axios'
 
-export const listarCotizaciones = (estado) => api.get('/cotizaciones', { params: { estado: estado || undefined } }).then((r) => r.data)
+export const listarCotizaciones = (params) => api.get('/cotizaciones', { params }).then((r) => r.data)
 export const detalleCotizacion = (id) => api.get(`/cotizaciones/${id}`).then((r) => r.data)
 export const usoCotizaciones = () => api.get('/cotizaciones/uso').then((r) => r.data)
 export const solicitarCotizacion = (datos) => api.post('/cotizaciones', datos).then((r) => r.data)

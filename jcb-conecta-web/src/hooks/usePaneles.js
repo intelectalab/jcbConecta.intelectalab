@@ -13,5 +13,6 @@ export function useInicio() {
 
 /** Reportes del rango de fechas indicado (vacío = sin límite). */
 export function useReportes(desde, hasta) {
-  return useRecurso(() => api.obtenerReportes(desde, hasta), [desde, hasta])
+  const r = useRecurso(() => api.obtenerReportes(desde, hasta), [desde, hasta])
+  return { ...r, conDetalle: () => api.obtenerReportes(desde, hasta, true) }
 }

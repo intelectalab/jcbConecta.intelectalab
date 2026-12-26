@@ -1,9 +1,10 @@
-import { accionesDe, ACCIONES_ANTICIPO, anticipo, cubre, estadoCuenta, ESTADOS_ANTICIPO, indicadoresAnticipos, listarAnticipos, moverAnticipo, registrarAnticipo, sinPago, vinculables } from '../anticipos.ts'
+import { accionesDe, ACCIONES_ANTICIPO, anticipo, anticiposLivianos, cubre, estadoCuenta, ESTADOS_ANTICIPO, indicadoresAnticipos, listarAnticipos, moverAnticipo, registrarAnticipo, sinPago, vinculables } from '../anticipos.ts'
 import { entregar, FORMULARIO_DOCUMENTO, reglasDocumento, reglasPdf } from '../archivos.ts'
 import { base, type Fila } from '../base.ts'
-import { aMonto, centavos } from '../dinero.ts'
+import { aMonto, centavos, sumar } from '../dinero.ts'
 import { CUENTA, miEmpresa, solo } from '../empresas.ts'
 import { pdfEstadoCuenta } from '../documentos.ts'
+import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { ErrorApi } from '../errores.ts'
 import { dia, diaONulo } from '../fechas.ts'
@@ -22,18 +23,45 @@ const DOCUMENTOS: Record<string, string[]> = {
 }
 const COMPROBANTE = { 'comprobante.mimes': 'El comprobante debe ser PDF o imagen (JPG, PNG o WEBP).' }
 
+const enEstado = (...estados: string[]) => (a: Fila) => estados.includes(a.estado)
+const montoDe = (a: Fila) => Number(a.monto)
+const ANTICIPOS: Definicion<Fila> = {
+  filtros: { estado: (a) => a.estado, comprador: (a) => a.comprador, orden: (a) => (a.orden ? 'con' : 'sin'), mes: (a) => a.fecha_pago?.slice(0, 7) },
+  tarjetas: { por_verificar: { prueba: enEstado('Pendiente', 'En verificación'), suma: montoDe }, por_verificar_n: { prueba: enEstado('Pendiente', 'En verificación') }, disponibles: { prueba: enEstado('Confirmado'), suma: montoDe },
+    comprometidos: { prueba: enEstado('Comprometido'), suma: montoDe }, aplicados: { prueba: enEstado('Aplicado'), suma: montoDe } },
+  texto: (a) => [a.codigo, a.comprador, a.referencia, a.orden, a.orden_sugerida],
+}
+const porPagar = ({ o }: { o: Orden }) => aMonto(sumar(o.solicitudes!.filter((s) => s.estado === 'Aprobado'), (s) => s.monto))
+const PAGOS: Definicion<ReturnType<typeof filaPago> & { o: Orden }> = {
+  filtros: { fabricante: (f) => f.fabricante, modalidad: (f) => f.modalidad, estado_pago: (f) => f.estado_pago, etapa: (f) => f.etapa },
+  tarjetas: { por_aprobar: { prueba: ({ o }) => [...o.solicitudes!, ...o.ajustes!].some((x) => x.estado === 'Solicitado') }, por_pagar: { prueba: (f) => porPagar(f) > 0, suma: porPagar }, saldo: { prueba: (f) => f.saldo > 0, suma: (f) => f.saldo },
+    con_saldo: { prueba: (f) => f.saldo > 0 }, pagado: { prueba: (f) => f.pagado > 0, suma: (f) => f.pagado } },
+  texto: (f) => [f.codigo, f.fabricante, f.etapa],
+}
+type Cadena = Awaited<ReturnType<typeof resumenTrading>>[number]
+const TRADING: Definicion<Cadena> = {
+  clave: (o) => o.id,
+  filtros: { siguiente: (o) => o.siguiente ?? (o.cancelada ? 'Cancelada' : 'Completa'), comprador: (o) => o.comprador, fabricante: (o) => o.fabricante, duenio: (o) => o.duenio },
+  tarjetas: { sin_orden: { prueba: (o) => !o.cancelada && o.pasos_hechos === 0 }, en_curso: { prueba: (o) => !o.cancelada && o.pasos_hechos > 0 && o.pasos_hechos < PASOS.length }, completas: { prueba: (o) => o.pasos_hechos === PASOS.length },
+    margen: { prueba: (o) => !o.cancelada, suma: (o) => o.margen } },
+  texto: (o) => [o.codigo, o.comprador, o.fabricante, o.orden_nacional, o.factura_exportacion?.numero],
+}
+
 /** Dinero de las órdenes: anticipos, estado de cuenta, pagos al fabricante y la cadena de compras y trading. */
 export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void {
   // --- ADVANCE CONTROL (JCB) y Mis anticipos (comprador)
-  privada('anticipos.index', async ({ usuario }) => {
+  privada('anticipos.index', async ({ r, usuario }) => {
     const comprador = usuario.empresa?.tipo === 'comprador' ? usuario.empresa.id : null
-    const [lista, saldos, pendientes] = await Promise.all([listarAnticipos(comprador),
+    const pedido = await paginaPedida(r, ANTICIPOS)
+    const [lista, saldos, pendientes] = await Promise.all([pedido ? anticiposLivianos(comprador) : listarAnticipos(comprador),
       comprador ? null : base.filas(`SELECT o.*, c.razon_social AS comprador, u.name AS registro FROM ordenes o JOIN compradores c ON c.id = o.comprador_id LEFT JOIN users u ON u.id = o.saldo_registrado_por AND u.deleted_at IS NULL
         WHERE o.deleted_at IS NULL AND o.cancelada_at IS NULL AND o.saldo_registrado_at IS NOT NULL AND o.saldo_pagado_at IS NULL ORDER BY o.saldo_registrado_at, o.id`),
       comprador ? sinPago(comprador) : null])
+    const pagina = pedido && paginaDe(pedido, lista, ANTICIPOS)
+    const filas = pagina ? await listarAnticipos(comprador, pagina.filas.map((a) => a.id)) : lista
     return {
-      estados: ESTADOS_ANTICIPO, indicadores: indicadoresAnticipos(lista),
-      anticipos: lista.map((a) => ({ ...solo(a, ['id', 'codigo', 'comprador', 'comprador_id', 'moneda', 'referencia', 'fecha_pago', 'estado', 'orden', 'orden_id', 'orden_sugerida', 'orden_sugerida_id', 'comprobante_nombre', 'motivo_observacion']),
+      ...(pagina && { lista: pagina.lista }), estados: ESTADOS_ANTICIPO, indicadores: indicadoresAnticipos(lista),
+      anticipos: filas.map((a) => ({ ...solo(a, ['id', 'codigo', 'comprador', 'comprador_id', 'moneda', 'referencia', 'fecha_pago', 'estado', 'orden', 'orden_id', 'orden_sugerida', 'orden_sugerida_id', 'comprobante_nombre', 'motivo_observacion']),
         monto: Number(a.monto), comprobante: a.comprobante_ruta !== null, acciones: comprador ? {} : accionesDe(a, usuario), fecha: a.created_at,
         // Quién revisó el pago lo ve solo JCB.
         verificado_por: comprador ? null : a.verificador, confirmado_por: comprador ? null : a.confirmador })),
@@ -74,12 +102,15 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
   privada('estado-cuenta.pdf', async (c) => entregarPdf(c.respuesta, 'Estado de cuenta', pdfEstadoCuenta(await estadoCuenta(await miEmpresa(c, 'comprador')))))
 
   // --- Pagos al fabricante y registro económico (JCB)
-  privada('pagos-fabricante.index', async ({ usuario }) => {
-    const lista = await ordenes(base, `${visibles(usuario)} AND o.hito_actual >= 1`, [], PARA_PAGAR)
+  privada('pagos-fabricante.index', async ({ r, usuario }) => {
+    const pedido = await paginaPedida(r, PAGOS)
+    const lista = await ordenes(base, `${visibles(usuario)} AND o.hito_actual >= 1`, [], PARA_PAGAR, 'o.id DESC', ['anticipo', 'casos'])
+    const pagina = pedido && paginaDe(pedido, lista.map((o) => ({ o, ...filaPago(o) })), PAGOS)
     const nombres = await personasDe(lista)
     const de = (o: Orden) => ({ orden: o.id, codigo_orden: o.codigo, fabricante: o.fabricante })
     return {
-      indicadores: indicadoresPagos(lista), puede_aprobar: puede(usuario, 'pagos_fabricante', 'aprobar'), puede_editar: puede(usuario, 'pagos_fabricante', 'editar'), ordenes: lista.map(filaPago),
+      indicadores: indicadoresPagos(lista), puede_aprobar: puede(usuario, 'pagos_fabricante', 'aprobar'), puede_editar: puede(usuario, 'pagos_fabricante', 'editar'),
+      ordenes: pagina ? pagina.filas.map(({ o, ...f }) => f) : lista.map(filaPago), ...(pagina && { lista: pagina.lista }),
       // Bandeja de aprobación y de pago: lo pendiente de todas las órdenes.
       solicitudes: lista.flatMap((o) => o.solicitudes!.filter((s) => SOLICITUD_PENDIENTE.includes(s.estado)).map((s) => ({ ...solicitud(s, usuario, nombres), ...de(o) }))),
       ajustes: lista.flatMap((o) => o.ajustes!.filter((a) => a.estado === 'Solicitado').map((a) => ({ ...ajuste(a, usuario, nombres, o), ...de(o) }))),
@@ -156,7 +187,14 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
   })
 
   // --- Compras y trading (JCB, modalidad B)
-  privada('trading.index', async ({ usuario }) => ({ puede_editar: puede(usuario, 'trading', 'editar'), pasos: PASOS, ordenes: await resumenTrading(await enTrading()) }))
+  privada('trading.index', async ({ r, usuario }) => {
+    const pedido = await paginaPedida(r, TRADING)
+    const comun = { puede_editar: puede(usuario, 'trading', 'editar'), pasos: PASOS }
+    const todas = await resumenTrading(await enTrading())
+    if (!pedido) return { ...comun, ordenes: todas }
+    const { filas, lista, elegida } = paginaDe(pedido, todas, TRADING)
+    return { ...comun, ordenes: filas, lista, elegida }
+  })
   privada('trading.emitir', async (c) => {
     await ordenTrading(c.id)
     const codigo = await emitir(c, c.id)

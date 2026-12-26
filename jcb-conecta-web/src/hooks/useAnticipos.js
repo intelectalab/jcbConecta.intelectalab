@@ -1,30 +1,36 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import * as api from '../services/ordenes'
 import { mensajeError } from '../utils/errores'
+import useListaPaginada from './useListaPaginada'
 import useRecurso from './useRecurso'
 
-/** ADVANCE CONTROL y Mis anticipos: lista, filtro por estado y acciones. */
+/** Mis anticipos (comprador): todos los suyos y sus acciones. */
 export default function useAnticipos() {
-  const lista = useRecurso(api.listarAnticipos)
-  const [estado, setEstado] = useState('')
+  return useAccionesAnticipo(useRecurso(api.listarAnticipos))
+}
 
-  const filas = useMemo(() => (lista.datos?.anticipos ?? []).filter((a) => !estado || a.estado === estado), [lista.datos, estado])
+/** ADVANCE CONTROL (JCB): los anticipos de todos los compradores, por páginas. */
+export function useAdvanceControl(config) {
+  return useAccionesAnticipo(useListaPaginada(api.listarAnticipos, config))
+}
 
+function useAccionesAnticipo(lista) {
+  const { recargar } = lista
   const ejecutar = useCallback(async (fn) => {
     try {
       const r = await fn()
       toast.success(r.message)
-      await lista.recargar()
+      await recargar()
       return true
     } catch (e) {
       toast.error(mensajeError(e))
       return false
     }
-  }, [lista])
+  }, [recargar])
 
   return {
-    lista, filas, estado, setEstado,
+    lista,
     registrar: (datos) => ejecutar(() => api.registrarAnticipo(datos)),
     accion: (id, accion, ordenId) => ejecutar(() => api.accionAnticipo(id, accion, { orden_id: ordenId })),
     observar: (id, motivo) => ejecutar(() => api.accionAnticipo(id, 'observar', { motivo })),

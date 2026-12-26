@@ -17,7 +17,7 @@ export const alternarPausa = (id) => api.patch(`/mis-productos/${id}/pausa`).the
 export const eliminarProducto = (id) => api.delete(`/mis-productos/${id}`).then((r) => r.data)
 
 // Catálogo y videos (JCB)
-export const listarModeracion = () => api.get('/catalogo-admin').then((r) => r.data)
+export const listarModeracion = (params) => api.get('/catalogo-admin', { params }).then((r) => r.data)
 export const fichaAdmin = (id) => api.get(`/catalogo-admin/${id}`).then((r) => r.data)
 export const moderarProducto = (id, decision, motivo) => api.patch(`/catalogo-admin/${id}/moderar`, { decision, motivo }).then((r) => r.data)
 

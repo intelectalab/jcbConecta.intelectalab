@@ -4,12 +4,20 @@ import toast from 'react-hot-toast'
 import * as api from '../services/cotizaciones'
 import { descargarArchivo } from '../services/archivos'
 import { erroresCampos, mensajeError } from '../utils/errores'
+import useListaPaginada from './useListaPaginada'
 import useRecurso from './useRecurso'
 
-/** Lista de cotizaciones (filtrada por la API según el usuario) y acciones sobre ellas. */
+/** Las cotizaciones de la empresa (Mis cotizaciones y Solicitudes) y las acciones sobre ellas. */
 export default function useCotizaciones() {
-  const [estado, setEstado] = useState('')
-  const lista = useRecurso(() => api.listarCotizaciones(estado), [estado])
+  return useAccionesCotizacion(useRecurso(api.listarCotizaciones))
+}
+
+/** Las de todas las empresas (JCB), por páginas. */
+export function useCotizacionesJcb(config) {
+  return useAccionesCotizacion(useListaPaginada(api.listarCotizaciones, config))
+}
+
+function useAccionesCotizacion(lista) {
   const [detalle, setDetalle] = useState(null)
 
   const abrir = useCallback((id) => api.detalleCotizacion(id).then(setDetalle).catch((e) => toast.error(mensajeError(e))), [])
@@ -32,7 +40,7 @@ export default function useCotizaciones() {
   const seguro = (fn) => async (...a) => { try { return await fn(...a) } catch (e) { toast.error(mensajeError(e)); return null } }
 
   return {
-    lista, estado, setEstado, detalle, abrir, cerrar: () => setDetalle(null),
+    lista, detalle, abrir, cerrar: () => setDetalle(null),
     responder: (id, datos) => accion(() => api.responderCotizacion(id, datos), id),
     aceptar: seguro((id, modalidad) => accion(() => api.aceptarCotizacion(id, modalidad), id, true)),
     rechazar: seguro((id) => accion(() => api.rechazarCotizacion(id), id, true)),

@@ -406,6 +406,7 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-48 Estructura de la base en archivos SQL numerados (26/12/2026):** `jcb-conecta-api/base`. La API aplica los que falten al arrancar y reconoce una base creada con Laravel.
 - **D-49 Un número de operación, un solo pago (26/12/2026, E71 y E72):** los pagos que recibe JCB (anticipos, saldos, membresías y publicidad) comparten el control de repetidos. Los pagos a fabricantes tienen el suyo, porque salen de JCB.
 - **D-50 Una transacción, una conexión (26/12/2026, E75):** dentro de `transaccion` todo se lee y se guarda con `tx`; usar `base` ahí hace fallar las pruebas. Las tareas programadas son la excepción (`aparte`), porque corren de a una. Toda relación nueva lleva su índice (E77).
+- **D-51 Listas por páginas (26/12/2026, E78):** con `?pagina=N` la API filtra, ordena y cuenta en el servidor (`src/paginas.ts`) y devuelve una página más `lista` con totales, tarjetas y opciones de los filtros. Sin `pagina` responde la lista completa, porque la app 1.0.4 la usa así. Una lista nueva de JCB se hace con `paginaPedida` y `paginaDe` en la API y `useListaPaginada` en la web.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

@@ -13,7 +13,6 @@ import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { BarraAvance } from '../../components/ordenes/Avance'
 import { useAuth } from '../../context/AuthContext'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
 import useRecepcion from '../../hooks/useRecepcion'
 import { fecha, monto } from '../../utils/formato'
 import { RECEPCION } from '../../utils/estados'
@@ -21,27 +20,23 @@ import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vid
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
-/* Filtros y tarjetas dinámicas (la API envía todas las órdenes despachadas; se filtran en el navegador). Hitos: 4 despachada, 5 recibida en JCB, 6 entregada. */
-const FILTROS = [
-  { clave: 'logistica', etiqueta: 'Estado logístico', todos: 'Todos los estados', valor: (o) => o.logistica },
-  { clave: 'recepcion', etiqueta: 'Recepción', todos: 'Toda recepción', valor: (o) => o.recepcion?.estado ?? 'Sin recepción' },
-  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
-  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (o) => o.comprador },
-]
-const TARJETAS = [
-  { clave: 'por_recibir', prueba: (o) => o.hito === 4 },
-  { clave: 'en_almacen', prueba: (o) => o.hito === 5 },
-  { clave: 'entregadas', prueba: (o) => o.hito === 6 },
-  { clave: 'con_observaciones', prueba: (o) => o.recepcion?.estado === RECEPCION.CON_OBSERVACIONES },
-]
-const TEXTO = (o) => [o.codigo, o.fabricante, o.comprador, o.producto]
+/* Filtros y tarjetas dinámicas: los aplica y los cuenta la API sobre todas las órdenes despachadas. */
+const LISTA = {
+  filtros: [
+    { clave: 'logistica', etiqueta: 'Estado logístico', todos: 'Todos los estados' },
+    { clave: 'recepcion', etiqueta: 'Recepción', todos: 'Toda recepción' },
+    { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes' },
+    { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores' },
+  ],
+  tarjetas: ['por_recibir', 'en_almacen', 'entregadas', 'con_observaciones'],
+}
 
 /** Recepción e inspección (JCB, F2-3): órdenes despachadas por recibir, su inspección y el estado logístico de cada orden. */
 export default function Recepcion() {
-  const rec = useRecepcion()
+  const rec = useRecepcion(LISTA)
   const r = rec.lista
   const [orden, setOrden] = useState(null)
-  const f = useFiltrosLista(r.datos?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const { f } = r
   const tarjeta = (clave) => ({ valor: r.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
@@ -68,7 +63,7 @@ export default function Recepcion() {
             <TarjetaIndicador etiqueta="Con observaciones" icono={AlertTriangle} detalle="Faltan unidades o un control no conforme" {...tarjeta('con_observaciones')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, empresa o producto" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={r.cargando}
+          <Tabla columnas={columnas} filas={r.datos?.ordenes} cargando={r.cargando} paginacion={r.paginacion} alCambiarPagina={r.irAPagina}
             vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes despachadas.'} />
         </>
       )}

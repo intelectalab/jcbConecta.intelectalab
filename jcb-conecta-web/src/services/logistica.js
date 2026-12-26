@@ -5,7 +5,7 @@ import { abrirArchivo } from './archivos'
 const formulario = aFormData
 
 // Almacén
-export const obtenerAlmacen = () => api.get('/almacen').then((r) => r.data)
+export const obtenerAlmacen = (params) => api.get('/almacen', { params }).then((r) => r.data)
 export const registrarIngreso = (datos) => api.post('/almacen/ingresos', datos).then((r) => r.data)
 export const registrarSalida = (id, datos) => api.post(`/almacen/${id}/salida`, datos).then((r) => r.data)
 export const solicitarAjusteKardex = (datos) => api.post('/almacen/ajustes', datos).then((r) => r.data)
@@ -14,12 +14,12 @@ export const aprobarMovimiento = (id) => api.post(`/almacen/movimientos/${id}/ap
 export const rechazarMovimiento = (id, motivo) => api.post(`/almacen/movimientos/${id}/rechazar`, { motivo }).then((r) => r.data)
 
 // Embalaje y envío
-export const listarEnvios = () => api.get('/envios').then((r) => r.data)
+export const listarEnvios = (params) => api.get('/envios', { params }).then((r) => r.data)
 export const guardarEnvio = (id, datos) => api.post(`/envios/${id}`, formulario(datos)).then((r) => r.data)
 export const abrirFotoEnvio = (id) => abrirArchivo(`/envios/${id}/foto`, 'embalaje')
 
 // Pagos al fabricante
-export const listarPagosFabricante = () => api.get('/pagos-fabricante').then((r) => r.data)
+export const listarPagosFabricante = (params) => api.get('/pagos-fabricante', { params }).then((r) => r.data)
 export const detallePagosFabricante = (id) => api.get(`/pagos-fabricante/${id}`).then((r) => r.data)
 export const solicitarPagoFabricante = (id, datos) => api.post(`/pagos-fabricante/${id}/solicitudes`, datos).then((r) => r.data)
 export const aprobarSolicitudPago = (s) => api.post(`/pagos-fabricante/solicitudes/${s}/aprobar`).then((r) => r.data)
@@ -31,7 +31,7 @@ export const rechazarAjusteFabricante = (a, motivo) => api.post(`/pagos-fabrican
 export const listarMisPagos = () => api.get('/mis-pagos').then((r) => r.data)
 
 // Compras y trading (modalidad B)
-export const listarTrading = () => api.get('/trading').then((r) => r.data)
+export const listarTrading = (params) => api.get('/trading', { params }).then((r) => r.data)
 export const pasoTrading = (id, paso, datos) => api.post(`/trading/${id}/${paso}`, datos ? formulario(datos) : undefined).then((r) => r.data)
 export const abrirDocumentoTrading = (id, tipo, nombre) => abrirArchivo(`/trading/${id}/documentos/${tipo}`, nombre)
 export const abrirComprobantePago = (pago, nombre) => abrirArchivo(`/pagos-fabricante/comprobantes/${pago}`, nombre)

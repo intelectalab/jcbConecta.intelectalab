@@ -14,7 +14,6 @@ import Pestanas from '../../components/common/Pestanas'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalMotivo from '../../components/pagos/ModalMotivo'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { usePagosFabricante } from '../../hooks/useLogistica'
 import { AJUSTE, ESTADO_PAGO, SOLICITUD_PAGO } from '../../utils/estados'
 import { fecha, monto } from '../../utils/formato'
@@ -25,21 +24,20 @@ const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Li
 const conSigno = (v) => (v > 0 ? `+ ${monto(v)}` : v < 0 ? `− ${monto(-v)}` : monto(0))
 const SENTIDOS = [{ value: '-1', label: 'Descuento al fabricante' }, { value: '1', label: 'A favor del fabricante' }]
 
-/* Filtros y tarjetas dinámicas sobre las órdenes con anticipo confirmado (la API las envía todas).
-   «Por aprobar» y «Aprobado, por pagar» salen de la bandeja de pendientes que envía la API. */
-const FILTROS = [
-  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
-  { clave: 'modalidad', etiqueta: 'Modalidad', todos: 'Todas las modalidades', valor: (o) => o.modalidad,
-    opciones: [{ value: 'A', label: 'Intermediación (A)' }, { value: 'B', label: 'Trading (B)' }] },
-  { clave: 'estado_pago', etiqueta: 'Estado del pago', todos: 'Todo estado de pago', valor: (o) => o.estado_pago,
-    opciones: Object.values(ESTADO_PAGO).map((e) => ({ value: e, label: e })) },
-  { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas', valor: (o) => o.etapa },
-]
-const TEXTO = (o) => [o.codigo, o.fabricante, o.etapa]
+/* Filtros y tarjetas dinámicas: los aplica y los cuenta la API sobre las órdenes con anticipo confirmado. */
+const LISTA = {
+  filtros: [
+    { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes' },
+    { clave: 'modalidad', etiqueta: 'Modalidad', todos: 'Todas las modalidades', opciones: [{ value: 'A', label: 'Intermediación (A)' }, { value: 'B', label: 'Trading (B)' }] },
+    { clave: 'estado_pago', etiqueta: 'Estado del pago', todos: 'Todo estado de pago', opciones: Object.values(ESTADO_PAGO).map((e) => ({ value: e, label: e })) },
+    { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas' },
+  ],
+  tarjetas: ['por_aprobar', 'por_pagar', 'saldo', 'con_saldo', 'pagado'],
+}
 
 /** Pagos y registro económico (JCB, F2-2): solicitud → aprobación (otra persona, nivel «Aprobar») → pago con comprobante. */
 export default function PagosFabricante() {
-  const p = usePagosFabricante()
+  const p = usePagosFabricante(LISTA)
   const { lista } = p
   const d = lista.datos
   const [orden, setOrden] = useState(null)
@@ -49,19 +47,7 @@ export default function PagosFabricante() {
     ...(d?.solicitudes ?? []).map((s) => ({ ...s, tipo: 'pago' })),
     ...(d?.ajustes ?? []).map((a) => ({ ...a, tipo: 'ajuste' })),
   ], [d])
-  const tarjetas = useMemo(() => {
-    const porAprobar = new Set(pendientes.filter((x) => x.estado === SOLICITUD_PAGO.SOLICITADO).map((x) => x.orden))
-    const aprobadas = (d?.solicitudes ?? []).filter((s) => s.estado === SOLICITUD_PAGO.APROBADO)
-    const porPagar = (o) => aprobadas.filter((s) => s.orden === o.id).reduce((t, s) => t + s.monto, 0)
-    return [
-      { clave: 'por_aprobar', prueba: (o) => porAprobar.has(o.id) },
-      { clave: 'por_pagar', prueba: (o) => porPagar(o) > 0, suma: porPagar },
-      { clave: 'saldo', prueba: (o) => o.saldo > 0, suma: (o) => o.saldo },
-      { clave: 'con_saldo', prueba: (o) => o.saldo > 0 },
-      { clave: 'pagado', prueba: (o) => o.pagado > 0, suma: (o) => o.pagado },
-    ]
-  }, [d, pendientes])
-  const f = useFiltrosLista(d?.ordenes, { filtros: FILTROS, tarjetas, texto: TEXTO })
+  const { f } = lista
   const listo = Boolean(d)
   const tarjeta = (clave, formato = (v) => v) => ({ valor: listo ? formato(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
@@ -96,7 +82,7 @@ export default function PagosFabricante() {
               alAprobar={(x) => (x.tipo === 'pago' ? p.aprobar(x.id) : p.aprobarAjuste(x.id))} alRechazar={setRechazo} />
           )}
           <BarraFiltros f={f} placeholder="Buscar orden o fabricante" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+          <Tabla columnas={columnas} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
             vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes con anticipo confirmado.'} />
         </>
       )}

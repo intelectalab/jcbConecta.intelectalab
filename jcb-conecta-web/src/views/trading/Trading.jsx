@@ -11,7 +11,6 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useTrading } from '../../hooks/useLogistica'
 import useRutas from '../../hooks/useRutas'
 import { fecha, monto } from '../../utils/formato'
@@ -19,33 +18,29 @@ import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
 
 const TOTAL_PASOS = 5
-const vigente = (o) => !o.cancelada
 
-/* La API envía todas las órdenes de modalidad B con anticipo confirmado: tarjetas y filtros en el navegador. */
-const FILTROS = [
-  { clave: 'siguiente', etiqueta: 'Siguiente paso', todos: 'Todos los pasos', valor: (o) => o.siguiente ?? (o.cancelada ? 'Cancelada' : 'Completa') },
-  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (o) => o.comprador },
-  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
-  { clave: 'duenio', etiqueta: 'Dueño de la mercadería', todos: 'Cualquier dueño', valor: (o) => o.duenio },
-]
-const TARJETAS = [
-  { clave: 'sin_orden', prueba: (o) => vigente(o) && o.pasos_hechos === 0 },
-  { clave: 'en_curso', prueba: (o) => vigente(o) && o.pasos_hechos > 0 && o.pasos_hechos < TOTAL_PASOS },
-  { clave: 'completas', prueba: (o) => o.pasos_hechos === TOTAL_PASOS },
-  { clave: 'margen', prueba: vigente, suma: (o) => o.margen },
-]
-const TEXTO = (o) => [o.codigo, o.comprador, o.fabricante, o.orden_nacional, o.factura_exportacion?.numero]
+/* Tarjetas y filtros: los aplica y los cuenta la API sobre todas las órdenes de modalidad B con anticipo confirmado. */
+const LISTA = {
+  filtros: [
+    { clave: 'siguiente', etiqueta: 'Siguiente paso', todos: 'Todos los pasos' },
+    { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores' },
+    { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes' },
+    { clave: 'duenio', etiqueta: 'Dueño de la mercadería', todos: 'Cualquier dueño' },
+  ],
+  tarjetas: ['sin_orden', 'en_curso', 'completas', 'margen'],
+}
 
 /** Compras y trading (JCB, F2-2): en la modalidad B, JCB compra al fabricante y vende al comprador, en 5 pasos. */
 export default function Trading() {
-  const t = useTrading()
+  const [abierta, setAbierta] = useState(null)
+  const t = useTrading(LISTA, abierta)
   const { lista } = t
   const d = lista.datos
-  const [abierta, setAbierta] = useState(null)
-  const f = useFiltrosLista(d?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
+  const { f } = lista
   const listo = Boolean(d)
   const tarjeta = (clave, formato = (v) => v) => ({ valor: listo ? formato(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
-  const orden = abierta && d?.ordenes.find((o) => o.id === abierta)
+  // La orden abierta puede salir de la página al avanzar un paso: la API la envía aparte.
+  const orden = abierta && [d?.elegida, ...(d?.ordenes ?? [])].find((o) => o?.id === abierta)
 
   const columnas = [
     { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave">{o.orden_nacional ?? 'Sin orden de compra nacional'}</div></> },
@@ -72,7 +67,7 @@ export default function Trading() {
             <TarjetaIndicador etiqueta="Margen de JCB" icono={Percent} detalle="Venta menos costo, órdenes vigentes" {...tarjeta('margen', monto)} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, empresa o factura" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+          <Tabla columnas={columnas} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
             vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes en modalidad B con anticipo confirmado.'} />
         </>
       )}

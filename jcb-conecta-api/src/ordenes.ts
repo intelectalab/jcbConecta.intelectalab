@@ -49,13 +49,32 @@ export async function cargar<T extends Fila>(tx: Base, ordenes: T[], relaciones:
   return ordenes
 }
 
-/** Órdenes con lo que usa toda la plataforma: partes, producto, foto, hitos, casos y anticipo. La condición sale del código. */
-export async function ordenes(tx: Base, condicion: string, valores: unknown[] = [], mas: Relacion[] = [], orden = 'o.id DESC'): Promise<Orden[]> {
+const SIEMPRE: Relacion[] = ['hitos', 'casos', 'anticipo']
+/**
+ * Órdenes con lo que usa toda la plataforma: partes, producto, foto, hitos, casos y anticipo. La condición sale del código. Las listas por
+ * páginas piden menos en `siempre` y completan con `cargar` solo las filas que muestran.
+ */
+export async function ordenes(tx: Base, condicion: string, valores: unknown[] = [], mas: Relacion[] = [], orden = 'o.id DESC', siempre: Relacion[] = SIEMPRE): Promise<Orden[]> {
   const filas = await tx.filas<Orden>(`SELECT o.*, c.razon_social AS comprador, c.ciudad, f.razon_social AS fabricante, f.rubro, p.nombre AS producto, q.codigo AS cotizacion,
       (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id
     FROM ordenes o JOIN compradores c ON c.id = o.comprador_id JOIN fabricantes f ON f.id = o.fabricante_id JOIN productos p ON p.id = o.producto_id JOIN cotizaciones q ON q.id = o.cotizacion_id
     WHERE o.deleted_at IS NULL AND ${condicion} ORDER BY ${orden}`, valores)
-  return cargar(tx, filas, ['hitos', 'casos', 'anticipo', ...mas])
+  return cargar(tx, filas, [...siempre, ...mas])
+}
+/**
+ * Lo justo para listar, filtrar y calcular el riesgo de muchas órdenes (E78): de los hitos trae solo el siguiente y la entrega, y de los
+ * casos, los que siguen en curso. Quien necesite el resto lo completa con `cargar` en las filas que muestra.
+ */
+export async function ordenesLivianas(condicion: string, orden = 'o.id DESC'): Promise<Orden[]> {
+  const [lista, hitos, casos] = await Promise.all([base.filas<Orden>(`SELECT o.id, o.codigo, o.created_at, o.comprador_id, o.fabricante_id, o.producto_id, o.cantidad, o.total_comprador, o.valor_mercaderia, o.modalidad, o.hito_actual, o.cancelada_at,
+      c.razon_social AS comprador, f.razon_social AS fabricante, p.nombre AS producto, (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id
+    FROM ordenes o JOIN compradores c ON c.id = o.comprador_id JOIN fabricantes f ON f.id = o.fabricante_id JOIN productos p ON p.id = o.producto_id WHERE o.deleted_at IS NULL AND ${condicion} ORDER BY ${orden}`),
+  base.filas(`SELECT h.orden_id, h.numero, h.fecha_plan FROM orden_hitos h JOIN ordenes o ON o.id = h.orden_id WHERE o.deleted_at IS NULL AND ${condicion} AND h.numero IN (6, o.hito_actual + 1)`),
+  base.filas(`SELECT k.orden_id, k.estado FROM casos k JOIN ordenes o ON o.id = k.orden_id WHERE o.deleted_at IS NULL AND ${condicion} AND k.deleted_at IS NULL AND k.estado = ANY($1)`, [CASO_EN_CURSO])])
+  const porId = new Map(lista.map((o) => [o.id, Object.assign(o, { hitos: [], casos: [] }) as Orden]))
+  for (const h of hitos) porId.get(h.orden_id)?.hitos.push(h)
+  for (const k of casos) porId.get(k.orden_id)?.casos.push(k)
+  return lista
 }
 /** La misma orden, bloqueada: nadie más la cambia hasta terminar la transacción. */
 export async function bloquearOrden(tx: Base, id: number, mas: Relacion[] = []): Promise<Orden> {
@@ -107,8 +126,10 @@ export function riesgo(o: Orden, a: Ajustes) {
 }
 
 /** Fila de la lista de órdenes: el comprador y JCB ven lo que paga el comprador; el fabricante, el valor de su mercadería (P-34). */
-export const filaOrden = (r: FastifyRequest, o: Orden, parte: Parte, a: Ajustes) => ({
-  id: o.id, codigo: o.codigo, fecha: o.created_at, comprador: o.comprador, comprador_id: o.comprador_id, fabricante: o.fabricante, fabricante_id: o.fabricante_id, producto: o.producto, producto_id: o.producto_id, imagen: imagenDe(r, o.imagen_id),
+export const filaOrden = (r: FastifyRequest, o: Orden, parte: Parte, a: Ajustes) => ({ ...datosOrden(o, parte, a), imagen: imagenDe(r, o.imagen_id) })
+/** Lo mismo sin la foto, que lleva un enlace firmado: sirve para filtrar y contar. */
+export const datosOrden = (o: Orden, parte: Parte, a: Ajustes) => ({
+  id: o.id, codigo: o.codigo, fecha: o.created_at, comprador: o.comprador, comprador_id: o.comprador_id, fabricante: o.fabricante, fabricante_id: o.fabricante_id, producto: o.producto, producto_id: o.producto_id,
   cantidad: o.cantidad, total: Number(parte === 'fabricante' ? o.valor_mercaderia : o.total_comprador), modalidad: o.modalidad, hito: o.hito_actual, etapa: etapa(o), entrega_prometida: entregaPrometida(o),
   riesgo: riesgo(o, a), casos_en_curso: o.casos.filter(enCurso).length, cancelada: Boolean(o.cancelada_at),
 })

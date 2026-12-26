@@ -26,7 +26,7 @@ Tiempo para abrir una pantalla, en segundos: mediana / 95 % de los casos.
 
 ## Estado de los hallazgos
 
-E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 sigue pendiente. Con la API corregida, sobre el volumen grande:
+E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 se corrigió ese mismo día y falta publicarlo. Con la API corregida, sobre el volumen grande:
 
 | Ingresos a la vez | Antes | Después |
 |---|---|---|
@@ -34,6 +34,28 @@ E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 sigue pendiente. C
 | 12, 20 y 60 | La API se congelaba | Todos ingresan; otra persona espera hasta 0.09 s |
 
 Con 60 ingresos a la vez, el último entra a los 10 segundos. La navegación no se volvió a medir en condiciones comparables, porque el equipo estaba ocupado con otros programas; el procesador que usa cada consulta es igual al de la versión anterior. Los tiempos con índices de la tabla son de la primera medición.
+
+### E78: listas por páginas
+
+Un usuario a la vez, con el volumen grande. Tamaños antes de comprimir. «Antes» es la versión con E75 a E77 corregidos.
+
+| Lista | Antes | Una página |
+|---|---|---|
+| Cotizaciones | 3,556 KB, 288 ms | 20 KB, 43 ms |
+| Almacén, saldo | 3,146 KB, 496 ms | 21 KB, 215 ms |
+| Almacén, Kardex | 3,146 KB, 547 ms | 78 KB, 183 ms |
+| Recepción | 2,175 KB, 421 ms | 31 KB, 87 ms |
+| Órdenes, tabla | 1,744 KB, 502 ms | 11 KB, 58 ms |
+| Órdenes, tablero | 1,744 KB, 451 ms | 87 KB, 64 ms |
+| ADVANCE CONTROL | 1,430 KB, 100 ms | 17 KB, 33 ms |
+| Embalaje y envío | 1,424 KB, 437 ms | 21 KB, 112 ms |
+| Compras y trading | 1,419 KB, 446 ms | 27 KB, 314 ms |
+| Pagos al fabricante | 1,158 KB, 540 ms | 12 KB, 311 ms |
+| Planificación | 739 KB, 388 ms | 31 KB, 68 ms |
+| Catálogo y videos | 496 KB, 33 ms | 10 KB, 20 ms |
+| Reportes | 708 KB, 465 ms | 1 KB, 453 ms |
+
+Pagos, Trading y Reportes envían mucho menos, pero el servidor todavía calcula sobre todas las órdenes. No se repitió la prueba con muchas personas a la vez. El Centro de control no se cambió: 265 KB.
 
 ## Hallazgos
 
@@ -44,7 +66,7 @@ Con 60 ingresos a la vez, el último entra a los 10 segundos. La navegación no 
 - **E77, alto cuando crezcan los datos: faltan 133 índices.** MySQL crea un índice por cada relación entre tablas y PostgreSQL no; se perdieron en el cambio de base. El catálogo pasa de 350 a 7 milisegundos en la base al agregarlos.
   - Corrección: una migración que los crea.
 - **E78, medio cuando crezcan los datos: las listas de JCB envían todos los registros.** Con el volumen grande, Cotizaciones pesa 3.5 MB, Almacén 3.1 MB, Recepción 2.1 MB y Órdenes 1.7 MB antes de comprimir. Después de E77 es lo que más limita.
-  - Corrección: páginas en el servidor, con sus filtros. Cambia la API, la web y la app, por lo que conviene hacerla aparte.
+  - Corrección: páginas en el servidor, con sus filtros. Cambian la API y la web; la app sigue recibiendo la lista completa (D-51).
 
 ## Qué no cubre
 

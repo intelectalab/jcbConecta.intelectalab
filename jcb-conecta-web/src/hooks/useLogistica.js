@@ -1,16 +1,27 @@
+import { useCallback } from 'react'
 import toast from 'react-hot-toast'
 import * as api from '../services/logistica'
 import { mensajeError } from '../utils/errores'
-import useOperacion from './useOperacion'
+import useListaPaginada from './useListaPaginada'
+import useOperacion, { useAcciones } from './useOperacion'
 
 /**
  * Almacén y Kardex (JCB, F2-3): saldo por orden y variante, movimientos; ingresos, salidas a despacho, ajustes y reversos
  * (los dos últimos esperan la aprobación de otra persona con nivel «Aprobar»).
+ * lista trae el saldo por orden, las tarjetas, lo pendiente y los movimientos; kardex se pide aparte, solo si hace falta:
+ * verKardex es la pestaña abierta y fila, la clave de la variante que la persona está viendo.
  */
-export function useAlmacen() {
-  const { lista, ejecutar } = useOperacion(api.obtenerAlmacen)
+export function useAlmacen(saldos, variantes, { verKardex, fila }) {
+  const lista = useListaPaginada(api.obtenerAlmacen, saldos)
+  const kardex = useListaPaginada(api.obtenerAlmacen, variantes, verKardex || fila ? { lista: 'kardex', ver: fila } : null)
+  const { recargar } = lista
+  const { recargar: recargarKardex } = kardex
+  const todo = useCallback(() => Promise.all([recargar(), recargarKardex()]), [recargar, recargarKardex])
+  const { ejecutar } = useAcciones(todo)
   return {
-    lista,
+    lista, kardex, recargar: todo,
+    /** Órdenes que admiten un ingreso, con sus variantes. Si falla avisa y devuelve una lista vacía. */
+    ordenesPorIngresar: () => api.obtenerAlmacen({ pagina: 1, lista: 'ingreso' }).then((r) => r.ordenes).catch((e) => { toast.error(mensajeError(e)); return [] }),
     registrarIngreso: (datos) => ejecutar(() => api.registrarIngreso(datos)),
     registrarSalida: (id, datos) => ejecutar(() => api.registrarSalida(id, datos)),
     ajustar: (datos) => ejecutar(() => api.solicitarAjusteKardex(datos)),
@@ -21,8 +32,9 @@ export function useAlmacen() {
 }
 
 /** Embalaje y envío (JCB): fichas por orden, guardado y foto del embalaje. */
-export function useEnvios() {
-  const { lista, ejecutar, abrir } = useOperacion(api.listarEnvios)
+export function useEnvios(config) {
+  const lista = useListaPaginada(api.listarEnvios, config)
+  const { ejecutar, abrir } = useAcciones(lista.recargar)
   return {
     lista,
     guardar: (id, datos) => ejecutar(() => api.guardarEnvio(id, datos)),
@@ -35,8 +47,9 @@ export function useEnvios() {
  * ajustes al saldo y registro del pago con comprobante.
  * Las acciones sobre el detalle devuelven { ok, errores }; el que llama recarga el detalle si ok.
  */
-export function usePagosFabricante() {
-  const { lista, ejecutar, abrir } = useOperacion(api.listarPagosFabricante)
+export function usePagosFabricante(config) {
+  const lista = useListaPaginada(api.listarPagosFabricante, config)
+  const { ejecutar, abrir } = useAcciones(lista.recargar)
   return {
     lista,
     /** Detalle de pagos de la orden. Si falla avisa y devuelve null. */
@@ -58,9 +71,10 @@ export function useMisPagos() {
   return { lista, verComprobante: (pago, nombre) => abrir(() => api.abrirComprobantePago(pago, nombre)) }
 }
 
-/** Compras y trading (JCB, modalidad B): cadena de 5 pasos por orden y sus documentos. */
-export function useTrading() {
-  const { lista, ejecutar, abrir } = useOperacion(api.listarTrading)
+/** Compras y trading (JCB, modalidad B): cadena de 5 pasos por orden y sus documentos. abierta: la orden que se está viendo. */
+export function useTrading(config, abierta) {
+  const lista = useListaPaginada(api.listarTrading, config, { ver: abierta ?? undefined })
+  const { ejecutar, abrir } = useAcciones(lista.recargar)
   return {
     lista,
     /** paso: emitir, factura-fabricante, propiedad, inventario o factura-exportacion. */

@@ -1,5 +1,5 @@
 import { ajustes } from '../ajustes.ts'
-import { decidirMovimiento, ingresar, inspeccionesDe, movimiento, pantallaAlmacen, pedirAjuste, pedirReverso, puntosActivos, recibir, responsables, salir, ubicaciones, variantesPedidas } from '../almacen.ts'
+import { conVariantes, decidirMovimiento, filasKardex, gruposKardex, indicadoresKardex, ingresar, inspeccionesDe, movimiento, movimientosRecientes, pantallaAlmacen, saldosPorOrden, type Grupo, type SaldoDeOrden, pedirAjuste, pedirReverso, puntosActivos, recibir, responsables, salir, ubicaciones, variantesPedidas } from '../almacen.ts'
 import { entregar as entregarArchivo, FORMULARIO_DOCUMENTO, FORMULARIO_EXPORTACION, reglasExportacion, reglasImagen } from '../archivos.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
@@ -9,7 +9,8 @@ import { desdeBase } from '../fechas.ts'
 import { cambiarConsolidado, consolidado, consolidadosDe, crearConsolidado, DOCUMENTOS, eliminarConsolidado, ENTREGADO, estadoEnvio, avanzarTramo, guardarEnvio, pantallaExportacion, seguimiento, subirDocumentoExportacion, VIAS } from '../exportacion.ts'
 import { conFormulario } from '../formulario.ts'
 import { mover } from '../listas.ts'
-import { etapa, filaOrden, LOGISTICA, ordenes, propia, saldoAlmacen, fechaReal, visibles } from '../ordenes.ts'
+import { cargar, etapa, filaOrden, LOGISTICA, ordenes, type Orden, propia, saldoAlmacen, fechaReal, visibles } from '../ordenes.ts'
+import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
@@ -21,17 +22,43 @@ const LINEAS = { ...variantes('lineas'), cantidad: [obligatorioSin('lineas'), ..
 const filas = (v: unknown): Fila[] | null => (v ? Object.values(v as object) : null)
 const numero = (v: unknown) => (v == null ? null : Number(v))
 
+const RECEPCION: Definicion<Orden> = {
+  filtros: { logistica: (o) => LOGISTICA[o.hito_actual], recepcion: (o) => o.recepcion?.estado ?? 'Sin recepción', fabricante: (o) => o.fabricante, comprador: (o) => o.comprador },
+  tarjetas: { por_recibir: { prueba: (o) => o.hito_actual === 4 }, en_almacen: { prueba: (o) => o.hito_actual === 5 }, entregadas: { prueba: (o) => o.hito_actual === 6 }, con_observaciones: { prueba: (o) => o.recepcion?.estado === 'Con observaciones' } },
+  texto: (o) => [o.codigo, o.fabricante, o.comprador, o.producto],
+}
+const SALDOS: Definicion<SaldoDeOrden> = {
+  filtros: { ubicacion: (o) => o.ubicacion ?? 'Sin ubicación', envio: (o) => (o.con_envio ? 'Con ficha de envío' : 'Sin ficha de envío') },
+  tarjetas: { unidades: { prueba: (o) => o.saldo > 0, suma: (o) => o.saldo }, sin_envio: { prueba: (o) => o.saldo > 0 && !o.con_envio }, sin_ingreso: { prueba: (o) => o.ingresado === 0 } },
+  texto: (o) => [o.codigo, o.producto, o.ubicacion, o.lote],
+}
+const KARDEX: Definicion<Grupo> = {
+  clave: (g) => g.clave,
+  filtros: { producto: (g) => g.o.producto, orden: (g) => g.o.codigo, saldo: (g) => (g.saldo > 0 ? 'Con saldo' : 'Sin saldo') },
+  texto: (g) => [g.o.codigo, g.o.producto, g.variante, g.o.recepcion?.lote, g.o.fabricante],
+}
+const ENVIOS: Definicion<Orden> = {
+  filtros: { estado: (o) => estadoEnvio(o.envio), etapa, via: (o) => o.envio?.via || 'Sin vía', comprador: (o) => o.comprador },
+  tarjetas: { sin_ficha: { prueba: (o) => !o.envio }, por_despachar: { prueba: (o) => o.hito_actual === 5 && ['Sin datos', 'Embalada'].includes(estadoEnvio(o.envio)) }, en_transito: { prueba: (o) => estadoEnvio(o.envio) === 'En tránsito' },
+    entregadas: { prueba: (o) => estadoEnvio(o.envio) === 'Entregada' } },
+  texto: (o) => [o.codigo, o.comprador, o.producto, o.envio?.destino, o.envio?.transportista, o.envio?.guia],
+}
+
 /** Recepción, almacén, envíos y exportación: la mercadería desde que llega a JCB hasta que la recibe el comprador. */
 export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): void {
   // --- Recepción e inspección
   privada('recepcion.index', async ({ r, usuario }) => {
-    const [todas, a, sitios, puntos, personas] = await Promise.all([ordenes(base, `${visibles(usuario)} AND o.hito_actual >= 4`, [], ['recepcion']), ajustes(), ubicaciones(), puntosActivos(), responsables()])
-    const [pedidas, inspecciones] = await Promise.all([variantesPedidas(todas), inspeccionesDe(todas.flatMap((o) => o.recepcion?.id ?? []))])
+    const pedido = await paginaPedida(r, RECEPCION)
+    const [todas, a, sitios, puntos, personas] = await Promise.all([ordenes(base, `${visibles(usuario)} AND o.hito_actual >= 4`, [], ['recepcion'], 'o.id DESC', pedido ? [] : undefined), ajustes(), ubicaciones(), puntosActivos(), responsables()])
+    const pagina = pedido && paginaDe(pedido, todas, RECEPCION)
+    const suyas = pagina ? await cargar(base, pagina.filas, ['hitos', 'casos']) : todas
+    const [pedidas, inspecciones] = await Promise.all([variantesPedidas(suyas), inspeccionesDe(suyas.flatMap((o) => o.recepcion?.id ?? []))])
     const enHito = (n: number) => todas.filter((o) => o.hito_actual === n).length
     return {
       indicadores: { por_recibir: enHito(4), en_almacen: enHito(5), entregadas: enHito(6), con_observaciones: todas.filter((o) => o.recepcion?.estado === 'Con observaciones').length },
       estados: ['Conforme', 'Con observaciones'], ubicaciones: sitios, puntos_control: puntos, responsables: personas,
-      ordenes: todas.map((o) => ({ ...filaOrden(r, o, null, a), logistica: LOGISTICA[o.hito_actual], despacho: fechaReal(o, 4),
+      ...(pagina && { lista: pagina.lista }),
+      ordenes: suyas.map((o) => ({ ...filaOrden(r, o, null, a), logistica: LOGISTICA[o.hito_actual], despacho: fechaReal(o, 4),
         recepcion: o.recepcion ? { lote: o.recepcion.lote, fecha: desdeBase(o.recepcion.fecha), bultos: o.recepcion.bultos, peso_kg: o.recepcion.peso_kg, estado: o.recepcion.estado, observaciones: o.recepcion.observaciones } : null,
         inspeccion: inspecciones.get(o.recepcion?.id) ?? null, variantes: pedidas.get(o.id), puede_recibir: o.hito_actual === 4, puede_entregar: o.hito_actual === 5 && puede(usuario, 'ordenes') })),
     }
@@ -48,9 +75,26 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
   })
 
   // --- Almacén y Kardex
-  privada('almacen.index', async ({ usuario }) => {
-    const [todas, sitios] = await Promise.all([ordenes(base, `${visibles(usuario)} AND (EXISTS (SELECT 1 FROM recepciones x WHERE x.orden_id = o.id AND x.deleted_at IS NULL) OR EXISTS (SELECT 1 FROM almacen_movimientos m WHERE m.orden_id = o.id AND m.deleted_at IS NULL))`, [], ['movimientos', 'recepcion', 'envio', 'nacional']), ubicaciones()])
-    return { ...await pantallaAlmacen(usuario, todas), ubicaciones: sitios, puede_editar: puede(usuario, 'almacen', 'editar'), puede_aprobar: puede(usuario, 'almacen', 'aprobar') }
+  privada('almacen.index', async ({ r, usuario }) => {
+    // Por páginas, la pantalla pide cada pestaña aparte: saldo (con las tarjetas y lo pendiente), kardex o ingreso (las órdenes que lo admiten).
+    const porPaginas = (r.query as Fila).pagina !== undefined
+    const cual = porPaginas ? (await validar(r.query, { lista: [uno(['saldo', 'kardex', 'ingreso'])] })).lista ?? 'saldo' : null
+    const pedido = porPaginas ? await (cual === 'kardex' ? paginaPedida(r, KARDEX) : paginaPedida(r, SALDOS)) : null
+    const [todas, sitios] = await Promise.all([ordenes(base, `${visibles(usuario)} AND (EXISTS (SELECT 1 FROM recepciones x WHERE x.orden_id = o.id AND x.deleted_at IS NULL) OR EXISTS (SELECT 1 FROM almacen_movimientos m WHERE m.orden_id = o.id AND m.deleted_at IS NULL))`, [], ['movimientos', 'recepcion', 'envio', 'nacional'], 'o.id DESC', []), ubicaciones()])
+    const comun = { ubicaciones: sitios, puede_editar: puede(usuario, 'almacen', 'editar'), puede_aprobar: puede(usuario, 'almacen', 'aprobar') }
+    if (!pedido) return { ...await pantallaAlmacen(usuario, todas), ...comun }
+    if (cual === 'kardex') {
+      const p = paginaDe(pedido, gruposKardex(todas), KARDEX)
+      const [kardex, elegida] = await Promise.all([filasKardex(usuario, p.filas), p.elegida ? filasKardex(usuario, [p.elegida]) : []])
+      return { ...comun, kardex, lista: p.lista, elegida: elegida[0] ?? null }
+    }
+    const saldos = await saldosPorOrden(todas)
+    const ingresables = saldos.filter((o) => o.puede_ingresar)
+    if (cual === 'ingreso') return { ...comun, ordenes: await conVariantes(ingresables, todas) }
+    const grupos = gruposKardex(todas)
+    const p = paginaDe(pedido, saldos, SALDOS)
+    const [suyas, porAprobar, movimientos] = await Promise.all([conVariantes(p.filas, todas), filasKardex(usuario, grupos.filter((g) => g.por_aprobar > 0)), movimientosRecientes(todas)])
+    return { ...comun, indicadores: { ...indicadoresKardex(todas, grupos), con_valor: grupos.some((g) => g.valor !== null) }, ordenes: suyas, lista: p.lista, por_aprobar: porAprobar, movimientos, admite_ingresos: ingresables.length > 0 }
   })
   privada('almacen.ingreso', async (c) => {
     const d = await validar(c.r.body, { ...variantes('lineas'), orden_id: [obligatorio, entero], cantidad: LINEAS.cantidad, ubicacion_id: [obligatorio, entero], detalle: [texto, maximo(255)] }, { nombres: { orden_id: 'orden', ubicacion_id: 'ubicación', cantidad: 'unidades' } })
@@ -94,10 +138,13 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
   })
 
   // --- Embalaje y envío
-  privada('envios.index', async ({ usuario }) => {
-    const todas = await ordenes(base, `${visibles(usuario)} AND o.cancelada_at IS NULL AND o.hito_actual >= 3`, [], ['envio', 'movimientos'])
+  privada('envios.index', async ({ r, usuario }) => {
+    const pedido = await paginaPedida(r, ENVIOS)
+    const lista = await ordenes(base, `${visibles(usuario)} AND o.cancelada_at IS NULL AND o.hito_actual >= 3`, [], ['envio'], 'o.id DESC', [])
+    const pagina = pedido && paginaDe(pedido, lista, ENVIOS)
+    const todas = await cargar(base, pagina ? pagina.filas : lista, ['movimientos'])
     const suyos = await consolidadosDe(todas.map((o) => o.id))
-    return { vias: VIAS, ordenes: todas.map((o) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, hito: o.hito_actual, etapa: etapa(o), saldo_almacen: saldoAlmacen(o),
+    return { vias: VIAS, ...(pagina && { lista: pagina.lista }), ordenes: todas.map((o) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, hito: o.hito_actual, etapa: etapa(o), saldo_almacen: saldoAlmacen(o),
       estado: estadoEnvio(o.envio), consolidado: suyos.get(o.id)?.codigo ?? null, envio: o.envio ? ficha(o.envio) : null })) }
   })
   privada('envios.guardar', async (c) => {

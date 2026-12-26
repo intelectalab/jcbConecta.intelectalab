@@ -1,14 +1,21 @@
 import { enlaceFirmado, FORMULARIO_PRODUCTO, reglasImagen, reglasVideo } from '../archivos.ts'
-import { base } from '../base.ts'
+import { base, type Fila } from '../base.ts'
 import { ficha, imagenDe, precioDe, PRODUCTOS, tasaImpuesto } from '../catalogo.ts'
 import { miEmpresa, solo } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
 import { conFormulario } from '../formulario.ts'
 import { alternarPausa, crearProducto, editarProducto, eliminarProducto, MAX_IMAGENES, moderar, propio, usoPlan } from '../productos.ts'
+import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { booleano, desde, entero, existe, hasta, lista, maximo, mayorQue, numerico, obligatorio, prohibido, texto, uno, validar, type Regla } from '../validar.ts'
 
 const categoriaActiva = existe((v) => (/^\d{1,15}$/.test(String(v)) ? base.una('SELECT 1 FROM categorias WHERE id = $1 AND activa', [v]) : Promise.resolve(null)))
+const enEstado = (estado: string) => ({ prueba: (p: Fila) => p.estado === estado })
+const MODERACION: Definicion<Fila> = {
+  filtros: { estado: (p) => p.estado, fabricante: (p) => p.razon_social, categoria: (p) => p.categoria },
+  tarjetas: { en_revision: enEstado('En revisión'), publicados: enEstado('Publicado'), rechazados: enEstado('Rechazado'), pausados: enEstado('Pausado') },
+  texto: (p) => [p.nombre, p.categoria, p.razon_social],
+}
 const reglas = (nuevo: boolean): Record<string, Regla[]> => ({
   nombre: [obligatorio, texto, maximo(160)], categoria_id: [obligatorio, categoriaActiva], precio_unitario: [obligatorio, numerico, mayorQue(0), hasta(100000)], precio_incluye_impuesto: [obligatorio, booleano],
   pedido_minimo: [obligatorio, entero, desde(1), hasta(1000000)], tallas: [texto, maximo(60)], composicion: [texto, maximo(160)], gramaje: [texto, maximo(60)], tejido: [texto, maximo(80)], cuidado: [texto, maximo(160)],
@@ -63,8 +70,10 @@ export function rutasProductos({ privada }: ReturnType<typeof creadorDeRutas>): 
 
   privada('catalogo-admin.index', async ({ r }) => {
     const [tasa, todos] = await Promise.all([tasaImpuesto(), base.filas(`${PRODUCTOS} ORDER BY p.id DESC`)])
-    const productos = todos.map((p) => ({ ...solo(p, ['id', 'nombre', 'categoria', 'fabricante_id', 'pedido_minimo', 'estado']), fabricante: p.razon_social, precio: precioDe(p, tasa), video_segundos: p.video_duracion_segundos, imagen: imagenDe(r, p.imagen_id) }) as Record<string, unknown>)
-    return { pendientes: productos.filter((p) => p.estado === 'En revisión'), productos }
+    const pedido = await paginaPedida(r, MODERACION)
+    const pagina = pedido && paginaDe(pedido, todos, MODERACION)
+    const fila = (p: Fila) => ({ ...solo(p, ['id', 'nombre', 'categoria', 'fabricante_id', 'pedido_minimo', 'estado']), fabricante: p.razon_social, precio: precioDe(p, tasa), video_segundos: p.video_duracion_segundos, imagen: imagenDe(r, p.imagen_id) })
+    return { pendientes: todos.filter((p) => p.estado === 'En revisión').map(fila), productos: (pagina ? pagina.filas : todos).map(fila), ...(pagina && { lista: pagina.lista }) }
   })
   const exigirProducto = async (id: number) => { if (!(await base.una('SELECT 1 FROM productos WHERE id = $1 AND deleted_at IS NULL', [id]))) throw new ErrorApi(404, 'El registro no existe.') }
   privada('catalogo-admin.show', async ({ r, id }) => { await exigirProducto(id); return ficha(r, id) })

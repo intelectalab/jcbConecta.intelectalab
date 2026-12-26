@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Listas de JCB por páginas (26/12/2026) - corrección E78, sin publicar en licoria
+
+- **E78:** Cotizaciones, Órdenes, Planificación, Recepción, Almacén, Embalaje y envío, ADVANCE CONTROL, Pagos, Trading y Catálogo cargan una página a la vez. Con 3,000 órdenes y 6,000 cotizaciones, Cotizaciones baja de 3,556 a 20 KB y Almacén de 3,146 a 21 KB.
+- La búsqueda, los filtros, las tarjetas y el orden se aplican en el servidor sobre todos los registros, no solo sobre la página visible. «Exportar» sigue descargando todo lo filtrado.
+- El tablero de Órdenes muestra hasta 20 por etapa e indica el total de cada una.
+- Reportes pide el detalle solo al exportar.
+- La app 1.0.4 y las pantallas de compradores y fabricantes no cambian: sin pedir página, la API responde lo mismo que antes.
+- **Pruebas:** 125 pruebas de la API aprobadas, 18 nuevas. Se recorrieron las diez listas y Reportes en el navegador con el volumen grande.
+- El Centro de control sigue enviando todas sus alertas (265 KB con ese volumen). Cambian la API y la web; no hay migraciones.
+
 ## Ingresos simultáneos, contraseñas e índices (26/12/2026) - correcciones E75, E76 y E77
 
 - **E75:** la plataforma ya no se congela cuando muchas personas ingresan a la vez. Cada acción usa una sola conexión a la base. Se corrigió en el ingreso y también en cobros de membresías, publicidad, contraofertas, carrito, muestras, casos, calificaciones y referidos. Quien no consigue conexión en 15 segundos recibe un error, en lugar de esperar para siempre.

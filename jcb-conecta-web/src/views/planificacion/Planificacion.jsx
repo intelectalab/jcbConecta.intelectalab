@@ -7,11 +7,11 @@ import Cargando from '../../components/common/Cargando'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import MensajeError from '../../components/common/MensajeError'
+import Paginacion from '../../components/common/Paginacion'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { InsigniaRiesgo } from '../../components/ordenes/Avance'
 import { useMenu } from '../../context/MenuContext'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { usePlanificacion } from '../../hooks/useOrdenes'
 import { COLOR_NIVEL, fecha, mes } from '../../utils/formato'
 
@@ -19,51 +19,32 @@ const DIA = 86400000
 const dia = (s) => Date.parse(`${s}T00:00:00Z`)
 const hoyUtc = () => dia(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }))
 
-/* Filtros y tarjetas dinámicas sobre el cronograma (la API envía todas las órdenes activas). */
+/* Filtros y tarjetas dinámicas sobre el cronograma (los aplica y los cuenta la API sobre todas las órdenes activas). */
 const RIESGOS = [['en_plazo', 'En plazo'], ['riesgo', 'En riesgo'], ['atrasada', 'Atrasada'], ['anticipo', 'Pendiente de anticipo'],
   ['reclamo', 'Reclamo en curso']].map(([value, label]) => ({ value, label }))
-const FILTROS_BASE = [
-  { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes', valor: (o) => o.fabricante },
-  { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores', valor: (o) => o.comprador },
-  { clave: 'riesgo', etiqueta: 'Riesgo', todos: 'Todos los riesgos', valor: (o) => o.riesgo.tipo, opciones: RIESGOS },
-  { clave: 'mes', etiqueta: 'Mes de entrega', todos: 'Todos los meses', valor: (o) => o.entrega?.slice(0, 7) },
-]
-const enDias = (o, n) => o.entrega && dia(o.entrega) >= hoyUtc() && dia(o.entrega) <= hoyUtc() + n * DIA
-const TARJETAS = [
-  { clave: 'activas', prueba: () => true },
-  { clave: 'atrasadas', prueba: (o) => o.riesgo.tipo === 'atrasada' },
-  { clave: 'en_riesgo', prueba: (o) => o.riesgo.tipo === 'riesgo' },
-  { clave: 'entregan', prueba: (o) => enDias(o, 7) },
-]
-const TEXTO = (o) => [o.codigo, o.producto, o.fabricante, o.comprador]
+const LISTA = {
+  filtros: [
+    { clave: 'fabricante', etiqueta: 'Fabricante', todos: 'Todos los fabricantes' },
+    { clave: 'comprador', etiqueta: 'Comprador', todos: 'Todos los compradores' },
+    { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas' },
+    { clave: 'riesgo', etiqueta: 'Riesgo', todos: 'Todos los riesgos', opciones: RIESGOS },
+    { clave: 'mes', etiqueta: 'Mes de entrega', todos: 'Todos los meses', rotulo: mes },
+  ],
+  tarjetas: ['activas', 'atrasadas', 'en_riesgo', 'entregan'],
+}
 
 /** Planificación (JCB: todas las órdenes activas; fabricante: las suyas y su capacidad). */
 export default function Planificacion() {
-  const r = usePlanificacion()
+  const r = usePlanificacion(LISTA)
   const d = r.datos
   const esFabricante = d?.parte === 'fabricante'
-  // Cada orden del cronograma con su entrega prometida (viene en «entregas»).
-  const filas = useMemo(() => {
-    if (!d) return null
-    const entrega = Object.fromEntries(d.entregas.map((e) => [e.id, e.fecha]))
-    return d.cronograma.map((o) => ({ ...o, entrega: entrega[o.id] ?? null }))
-  }, [d])
-  // El fabricante solo ve lo suyo: sin desplegables de empresa. Etapas en el orden del proceso; meses con su nombre.
-  const filtros = useMemo(() => {
-    const presentes = (valor) => new Set((filas ?? []).map(valor).filter(Boolean))
-    const etapas = presentes((o) => d?.etapas[o.hito])
-    const meses = [...presentes((o) => o.entrega?.slice(0, 7))].sort()
-    return [
-      ...FILTROS_BASE.slice(0, esFabricante ? 0 : 2),
-      { clave: 'etapa', etiqueta: 'Etapa', todos: 'Todas las etapas', valor: (o) => d?.etapas[o.hito],
-        opciones: (d?.etapas ?? []).filter((e) => etapas.has(e)).map((e) => ({ value: e, label: e })) },
-      FILTROS_BASE[2],
-      { ...FILTROS_BASE[3], opciones: meses.map((m) => ({ value: m, label: mes(m) })) },
-    ]
-  }, [d, filas, esFabricante])
-  const f = useFiltrosLista(filas, { filtros, tarjetas: TARJETAS, texto: TEXTO })
+  // El fabricante solo ve lo suyo: sin desplegables de empresa. Las etapas van en el orden del proceso.
+  const f = {
+    ...r.f,
+    filtros: r.f.filtros.filter((x) => !esFabricante || !['fabricante', 'comprador'].includes(x.clave)).map((x) => (x.clave === 'etapa'
+      ? { ...x, opciones: (d?.etapas ?? []).filter((e) => x.opciones.some((op) => op.value === e)).map((e) => ({ value: e, label: e })) } : x)),
+  }
   const tarjeta = (clave) => ({ valor: d ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
-  const ids = new Set(f.filtrados.map((o) => o.id))
   const fabricante = f.filtros.find((x) => x.clave === 'fabricante')?.valor
 
   return (
@@ -82,14 +63,15 @@ export default function Planificacion() {
             <BarraFiltros f={f} placeholder="Buscar orden, producto o empresa" />
           </div>
           <Tarjeta titulo="Cronograma de órdenes activas">
-            <Gantt ordenes={f.filtrados} etapas={d.etapas} esFabricante={esFabricante} vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'No hay órdenes activas.'} />
+            <Gantt ordenes={d.cronograma} etapas={d.etapas} esFabricante={esFabricante} vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'No hay órdenes activas.'} />
+            <Paginacion paginacion={r.paginacion} alCambiar={r.irAPagina} />
           </Tarjeta>
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Capacidad mensual">
               <Capacidad filas={fabricante ? d.capacidad.filter((c) => c.fabricante === fabricante) : d.capacidad} />
             </Tarjeta>
             <Tarjeta titulo="Calendario de entregas">
-              <Entregas entregas={d.entregas.filter((e) => ids.has(e.id))} />
+              <Entregas entregas={d.entregas} />
             </Tarjeta>
           </div>
         </div>

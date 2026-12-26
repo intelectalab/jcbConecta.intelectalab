@@ -19,7 +19,7 @@ const BITACORA = 'Compras y trading'
 const RELACIONES: Relacion[] = ['nacional', 'pagos', 'ajustes']
 
 /** Órdenes de modalidad B con anticipo confirmado. */
-export const enTrading = () => ordenes(base, "o.modalidad = 'B' AND o.hito_actual >= 1", [], RELACIONES)
+export const enTrading = () => ordenes(base, "o.modalidad = 'B' AND o.hito_actual >= 1", [], RELACIONES, 'o.id DESC', [])
 export async function ordenTrading(id: number): Promise<Orden> {
   const [o] = await ordenes(base, "o.id = $1 AND o.modalidad = 'B' AND o.hito_actual >= 1", [id], RELACIONES)
   if (!o) throw new ErrorApi(404, 'La orden no está en trading (modalidad B con anticipo confirmado).')

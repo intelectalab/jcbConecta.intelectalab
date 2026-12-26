@@ -24,25 +24,21 @@ const claveVariante = (v) => `${v.color ?? ''}|${v.talla ?? ''}`
 const nombreVariante = (v) => (v.color || v.talla ? [v.color, v.talla].filter(Boolean).join(' · ') : 'Sin variante')
 const conSigno = (n) => (n > 0 ? `+${n.toLocaleString('es-PE')}` : `−${Math.abs(n).toLocaleString('es-PE')}`)
 
-/* Saldo por orden: la API envía todas las órdenes con recepción o movimientos; se filtran en el navegador. */
-const FILTROS = [
-  { clave: 'ubicacion', etiqueta: 'Ubicación', todos: 'Todas las ubicaciones', valor: (o) => o.ubicacion ?? 'Sin ubicación' },
-  { clave: 'envio', etiqueta: 'Ficha de envío', todos: 'Con y sin ficha de envío', valor: (o) => (o.con_envio ? 'Con ficha de envío' : 'Sin ficha de envío') },
-]
-const TARJETAS = [
-  { clave: 'unidades', prueba: (o) => o.saldo > 0, suma: (o) => o.saldo },
-  { clave: 'sin_envio', prueba: (o) => o.saldo > 0 && !o.con_envio },
-  { clave: 'sin_ingreso', prueba: (o) => o.ingresado === 0 },
-]
-const TEXTO = (o) => [o.codigo, o.producto, o.ubicacion, o.lote]
-
-/* Kardex: una fila por orden y variante (talla y color), con su lote. */
-const FILTROS_KARDEX = [
-  { clave: 'producto', etiqueta: 'Producto', todos: 'Todos los productos', valor: (k) => k.producto },
-  { clave: 'orden', etiqueta: 'Pedido', todos: 'Todos los pedidos', valor: (k) => k.orden },
-  { clave: 'saldo', etiqueta: 'Saldo', todos: 'Con y sin saldo', valor: (k) => (k.saldo > 0 ? 'Con saldo' : 'Sin saldo') },
-]
-const TEXTO_KARDEX = (k) => [k.orden, k.producto, k.variante, k.lote, k.fabricante]
+/* Saldo por orden y Kardex (una fila por orden y variante, con su lote): la API filtra, cuenta y envía una página de cada uno. */
+const SALDOS = {
+  filtros: [
+    { clave: 'ubicacion', etiqueta: 'Ubicación', todos: 'Todas las ubicaciones' },
+    { clave: 'envio', etiqueta: 'Ficha de envío', todos: 'Con y sin ficha de envío' },
+  ],
+  tarjetas: ['unidades', 'sin_envio', 'sin_ingreso'],
+}
+const KARDEX = {
+  filtros: [
+    { clave: 'producto', etiqueta: 'Producto', todos: 'Todos los productos' },
+    { clave: 'orden', etiqueta: 'Pedido', todos: 'Todos los pedidos' },
+    { clave: 'saldo', etiqueta: 'Saldo', todos: 'Con y sin saldo' },
+  ],
+}
 
 /* Movimientos recientes (la API envía los últimos 50). */
 const FILTROS_MOV = [
@@ -54,23 +50,25 @@ const TEXTO_MOV = (m) => [m.codigo, m.orden, m.variante, m.detalle]
 
 /** Almacén e inventario (JCB, F2-3): saldo por orden, Kardex por variante y lote, ajustes y reversos con aprobación. */
 export default function Almacen() {
-  const alm = useAlmacen()
-  const { lista } = alm
   const [pestana, setPestana] = useState('saldo')
   const [modal, setModal] = useState(null) // { tipo: 'ingreso' | 'salida' | 'ajuste' | 'kardex' | 'revertir' | 'rechazar', ... }
+  const abierta = modal?.tipo === 'kardex' ? modal.clave : undefined
+  const alm = useAlmacen(SALDOS, KARDEX, { verKardex: pestana === 'kardex', fila: abierta })
+  const { lista, kardex } = alm
   const d = lista.datos
   const ind = d?.indicadores
-  const f = useFiltrosLista(d?.ordenes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
-  const fk = useFiltrosLista(d?.kardex, { filtros: FILTROS_KARDEX, texto: TEXTO_KARDEX })
+  const { f } = lista
+  const { f: fk } = kardex
   const fm = useFiltrosLista(d?.movimientos, { filtros: FILTROS_MOV, texto: TEXTO_MOV })
-  const pendientes = useMemo(() => (d?.kardex ?? []).flatMap((k) => k.movimientos.filter((m) => m.estado === MOVIMIENTO_ESTADO.POR_APROBAR)
+  const pendientes = useMemo(() => (d?.por_aprobar ?? []).flatMap((k) => k.movimientos.filter((m) => m.estado === MOVIMIENTO_ESTADO.POR_APROBAR)
     .map((m) => ({ ...m, fila: k }))), [d])
   const tarjeta = (clave) => ({
     valor: d ? f.conteos[clave].toLocaleString('es-PE') : '—', activa: pestana === 'saldo' && f.tarjeta === clave,
     alSeleccionar: () => { setPestana('saldo'); f.elegirTarjeta(clave) },
   })
-  const filaKardex = modal?.tipo === 'kardex' ? d?.kardex.find((k) => k.clave === modal.clave) : null
-  const conValor = d?.kardex.some((k) => k.valor !== null)
+  // La variante abierta puede no estar en la página: la API la envía aparte, siempre al día.
+  const filaKardex = abierta && [kardex.datos?.elegida, ...(kardex.datos?.kardex ?? []), ...(d?.por_aprobar ?? [])].find((k) => k?.clave === abierta)
+  const conValor = ind?.con_valor
 
   const columnasSaldo = [
     { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b>{o.lote && <div className="text-xs text-texto-suave">Lote {o.lote}</div>}</> },
@@ -118,8 +116,8 @@ export default function Almacen() {
     <div>
       <EncabezadoPagina titulo="Almacén e inventario"
         descripcion="Mercadería recibida en JCB por pedido, talla, color y lote. Cada movimiento queda en el Kardex; los ajustes piden motivo y se pueden revertir, y los aprueba otra persona con nivel «Aprobar»."
-        acciones={<><BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />
-          <Boton icono={Plus} disabled={!d?.ordenes.some((o) => o.puede_ingresar)} onClick={() => setModal({ tipo: 'ingreso' })}>Registrar ingreso</Boton></>} />
+        acciones={<><BotonActualizar alActualizar={alm.recargar} cargando={lista.cargando} />
+          <Boton icono={Plus} disabled={!d?.admite_ingresos} onClick={() => setModal({ tipo: 'ingreso' })}>Registrar ingreso</Boton></>} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -138,15 +136,19 @@ export default function Almacen() {
           {pestana === 'saldo' && (
             <Tarjeta titulo="Saldo por orden">
               <BarraFiltros f={f} placeholder="Buscar orden, producto, ubicación o lote" />
-              <Tabla columnas={columnasSaldo} filas={f.filtrados} cargando={lista.cargando}
+              <Tabla columnas={columnasSaldo} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
                 vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Sin mercadería en almacén.'} />
             </Tarjeta>
           )}
           {pestana === 'kardex' && (
             <Tarjeta titulo="Kardex por talla, color y lote">
-              <BarraFiltros f={fk} placeholder="Buscar pedido, producto, talla, color o lote" />
-              <Tabla columnas={columnasKardex} filas={fk.filtrados} claveFila="clave" cargando={lista.cargando}
-                vacio={fk.activos ? 'Ninguna variante coincide con los filtros.' : 'Aún no hay movimientos en el Kardex.'} />
+              {kardex.error ? <MensajeError mensaje={kardex.error} alReintentar={kardex.recargar} /> : (
+                <>
+                  <BarraFiltros f={fk} placeholder="Buscar pedido, producto, talla, color o lote" />
+                  <Tabla columnas={columnasKardex} filas={kardex.datos?.kardex} claveFila="clave" cargando={kardex.cargando || !kardex.datos} paginacion={kardex.paginacion} alCambiarPagina={kardex.irAPagina}
+                    vacio={fk.activos ? 'Ninguna variante coincide con los filtros.' : 'Aún no hay movimientos en el Kardex.'} />
+                </>
+              )}
             </Tarjeta>
           )}
           {pestana === 'aprobar' && (
@@ -165,7 +167,7 @@ export default function Almacen() {
         </div>
       )}
       {(modal?.tipo === 'ingreso' || modal?.tipo === 'salida') && (
-        <ModalMovimiento modal={modal} datos={d} alCerrar={() => setModal(null)}
+        <ModalMovimiento modal={modal} datos={d} cargarOrdenes={alm.ordenesPorIngresar} alCerrar={() => setModal(null)}
           alEnviar={(v) => (modal.tipo === 'ingreso' ? alm.registrarIngreso(v) : alm.registrarSalida(modal.orden.id, v))} />
       )}
       {modal?.tipo === 'ajuste' && <ModalAjuste fila={modal.fila} alCerrar={() => setModal(null)} alEnviar={alm.ajustar} />}
@@ -283,18 +285,26 @@ function ModalAjuste({ fila, alCerrar, alEnviar }) {
 }
 
 /** Ingreso adicional o salida a despacho, con las unidades de cada talla y color. */
-function ModalMovimiento({ modal, datos, alCerrar, alEnviar }) {
+function ModalMovimiento({ modal, datos, cargarOrdenes, alCerrar, alEnviar }) {
+  const [ordenes, setOrdenes] = useState(null) // null: cargando
   const [v, setV] = useState({})
   const [lineas, setLineas] = useState({})
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
   const ingreso = modal.tipo === 'ingreso'
-  const ordenes = datos?.ordenes.filter((o) => o.puede_ingresar) ?? []
-  const orden = ingreso ? ordenes.find((o) => String(o.id) === String(v.orden_id)) : modal.orden
+  const orden = ingreso ? ordenes?.find((o) => String(o.id) === String(v.orden_id)) : modal.orden
 
   useEffect(() => {
     setErrores({})
-    setV(ingreso ? { orden_id: ordenes[0]?.id ?? '', ubicacion_id: datos?.ubicaciones[0]?.id ?? '', detalle: '' } : { detalle: '' })
+    setV(ingreso ? { orden_id: '', ubicacion_id: datos?.ubicaciones[0]?.id ?? '', detalle: '' } : { detalle: '' })
+    if (!ingreso) return undefined
+    let vigente = true
+    cargarOrdenes().then((l) => {
+      if (!vigente) return
+      setOrdenes(l)
+      setV((x) => ({ ...x, orden_id: l[0]?.id ?? '' }))
+    })
+    return () => { vigente = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal])
   useEffect(() => {
@@ -314,13 +324,14 @@ function ModalMovimiento({ modal, datos, alCerrar, alEnviar }) {
 
   return (
     <Modal abierto titulo={ingreso ? 'Registrar ingreso a almacén' : `Salida a despacho · ${modal.orden.codigo}`} alCerrar={alCerrar}
-      pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton type="submit" form="form-movimiento" cargando={enviando}>{ingreso ? 'Registrar' : 'Registrar salida'}</Boton></>}>
+      pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton><Boton type="submit" form="form-movimiento" cargando={enviando} disabled={ingreso && !orden}>{ingreso ? 'Registrar' : 'Registrar salida'}</Boton></>}>
       <form id="form-movimiento" onSubmit={enviar} className="flex flex-col gap-3">
         {ingreso ? (
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta="Orden" error={errores.orden_id}>
               <select className={select} value={v.orden_id ?? ''} onChange={cambiar('orden_id')}>
-                {ordenes.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.producto}</option>)}
+                {!ordenes && <option value="">Cargando…</option>}
+                {ordenes?.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.producto}</option>)}
               </select>
             </Campo>
             <Campo etiqueta="Ubicación" error={errores.ubicacion_id}>

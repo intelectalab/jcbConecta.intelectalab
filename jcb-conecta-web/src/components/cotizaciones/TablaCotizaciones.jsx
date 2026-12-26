@@ -24,7 +24,7 @@ function BotonIcono({ titulo, icono: Icono, peligro, onClick }) {
  * E44: la fila entera abre el detalle y la columna Acciones tiene Ver, PDF (si ya tiene precio) y, para JCB con
  * nivel «Aprobar», Anular (alAnular).
  */
-export default function TablaCotizaciones({ filas, cargando, ver, alAbrir, alPdf, alAnular, vacio }) {
+export default function TablaCotizaciones({ filas, cargando, ver, alAbrir, alPdf, alAnular, vacio, paginacion, alCambiarPagina }) {
   const columnas = [
     { clave: 'n', titulo: 'N.º', render: (q) => <><b className="text-primario underline-offset-2 hover:underline">{q.codigo}</b><div className="text-xs text-texto-suave">{fecha(q.fecha)}</div></> },
     ...(ver !== 'comprador' ? [{ clave: 'comprador', titulo: 'Comprador', render: (q) => <><NombreEmpresa tipo="comprador" id={q.comprador_id}>{q.comprador}</NombreEmpresa><div className="text-xs text-texto-suave">{q.ciudad}</div></> }] : []),
@@ -51,5 +51,5 @@ export default function TablaCotizaciones({ filas, cargando, ver, alAbrir, alPdf
       ),
     },
   ]
-  return <Tabla columnas={columnas} filas={filas} cargando={cargando} vacio={vacio} alFila={(q) => alAbrir(q.id)} />
+  return <Tabla columnas={columnas} filas={filas} cargando={cargando} vacio={vacio} paginacion={paginacion} alCambiarPagina={alCambiarPagina} alFila={(q) => alAbrir(q.id)} />
 }
