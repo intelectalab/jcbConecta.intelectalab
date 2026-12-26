@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AjusteFabricante;
+use App\Models\Caso;
 use App\Models\Categoria;
 use App\Models\Comprador;
 use App\Models\Cotizacion;
@@ -49,7 +50,7 @@ class PagosTradingTest extends TestCase
         Sanctum::actingAs($u, ['acceso']);
     }
 
-    /** Orden de 600 x 5 = 3000 de mercadería, con anticipo confirmado (hito 1). */
+    /** Orden de 600 x 5 = 3000 de mercadería, con anticipo confirmado (hito 1), todo cobrado y términos aceptados. */
     private function orden(string $modalidad): Orden
     {
         $this->como($this->userComp);
@@ -61,6 +62,8 @@ class PagosTradingTest extends TestCase
         $this->postJson("/api/cotizaciones/{$id}/aceptar", ['modalidad' => $modalidad])->assertOk();
         $o = Orden::latest('id')->firstOrFail();
         $o->update(['hito_actual' => 1]);
+        $this->cobrar($o);
+        $this->aceptarTerminos($o);
 
         return $o;
     }
@@ -135,7 +138,7 @@ class PagosTradingTest extends TestCase
     {
         $o = $this->orden('A');
         $otra = $this->orden('A');
-        $caso = \App\Models\Caso::create(['codigo' => 'RC-9001', 'tipo' => 'Reclamo', 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id,
+        $caso = Caso::create(['codigo' => 'RC-9001', 'tipo' => 'Reclamo', 'orden_id' => $o->id, 'comprador_id' => $o->comprador_id,
             'fabricante_id' => $o->fabricante_id, 'abierto_por' => 'comprador', 'motivo' => 'Faltan unidades', 'plazo_at' => today()->addDays(7), 'estado' => 'Abierto']);
         $this->actuarComo('compras');
         $this->postJson("/api/pagos-fabricante/{$otra->id}/ajustes", ['monto' => -50, 'motivo' => 'Penalidad', 'detalle' => 'x', 'caso_id' => $caso->id])

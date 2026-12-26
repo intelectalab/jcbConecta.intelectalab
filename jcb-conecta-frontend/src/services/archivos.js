@@ -37,10 +37,10 @@ export async function abrirArchivo(ruta, nombre = 'documento') {
 
 export const abrirDocumento = (id, nombre) => abrirArchivo(`/archivos/documentos/${id}`, nombre)
 
-/** Descarga un archivo privado de la API con su nombre (E45: PDF de la cotización). */
-export async function descargarArchivo(ruta, nombre) {
+/** Descarga un archivo privado de la API con su nombre (E45: PDF de la cotización). Con datos, los envía por POST. */
+export async function descargarArchivo(ruta, nombre, datos = null) {
   try {
-    const r = await api.get(ruta, { responseType: 'blob' })
+    const r = await (datos ? api.post(ruta, datos, { responseType: 'blob' }) : api.get(ruta, { responseType: 'blob' }))
     const url = URL.createObjectURL(r.data)
     const a = document.createElement('a')
     a.href = url

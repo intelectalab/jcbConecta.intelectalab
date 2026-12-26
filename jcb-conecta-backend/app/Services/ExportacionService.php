@@ -124,6 +124,8 @@ class ExportacionService
             Consolidado::whereKey($c->id)->lockForUpdate()->first();
             if ($sale) {
                 foreach ($c->ordenes as $o) {
+                    // E57: la mercadería no deja el almacén de JCB con saldo pendiente.
+                    $o->exigirSaldoPagado('tramo');
                     $this->salidaDeOrden($c, $o, $fecha, $user);
                 }
             }

@@ -17,5 +17,11 @@ export const decidirFabricante = (id, decision) => api.post(`/evaluacion/${id}/d
 export const listarCompradores = () => api.get('/compradores').then((r) => r.data)
 export const documentosComprador = (id) => api.get(`/compradores/${id}/documentos`).then((r) => r.data)
 export const verificarDocumentoComprador = (id, docId, verificado) => api.patch(`/compradores/${id}/documentos/${docId}`, { verificado }).then((r) => r.data)
+export const subirDocumentoComprador = (id, tipo, archivo) => {
+  const fd = new FormData()
+  fd.append('tipo', tipo)
+  fd.append('archivo', archivo)
+  return api.post(`/compradores/${id}/documentos`, fd).then((r) => r.data)
+}
 export const accionComprador = (id, accion) => api.patch(`/compradores/${id}/estado`, { accion }).then((r) => r.data)
 export const planComprador = (id, planId) => api.patch(`/compradores/${id}/plan`, { plan_id: planId }).then((r) => r.data)

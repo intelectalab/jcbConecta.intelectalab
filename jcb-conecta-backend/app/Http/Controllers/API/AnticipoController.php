@@ -7,8 +7,10 @@ use App\Models\Anticipo;
 use App\Models\Comprador;
 use App\Models\Orden;
 use App\Services\AnticipoService;
+use App\Services\DocumentoService;
 use App\Services\IndicadoresService;
 use App\Services\MediaService;
+use App\Support\Descarga;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -25,7 +27,7 @@ class AnticipoController extends Controller
     {
         $c = $request->user()->empresa();
         $esComprador = $c instanceof Comprador;
-        $lista = Anticipo::with(['comprador:id,razon_social', 'orden:id,codigo', 'ordenSugerida:id,codigo'])
+        $lista = Anticipo::with(['comprador:id,razon_social', 'orden:id,codigo', 'ordenSugerida:id,codigo', 'verificador:id,name', 'confirmador:id,name'])
             ->when($esComprador, fn ($q) => $q->where('comprador_id', $c->id))
             ->latest('id')->get();
 
@@ -37,7 +39,10 @@ class AnticipoController extends Controller
                 'moneda' => $a->moneda, 'referencia' => $a->referencia, 'fecha_pago' => $a->fecha_pago->toDateString(), 'estado' => $a->estado,
                 'orden' => $a->orden?->codigo, 'orden_id' => $a->orden_id, 'orden_sugerida' => $a->ordenSugerida?->codigo, 'orden_sugerida_id' => $a->orden_sugerida_id,
                 'comprobante' => $a->comprobante_ruta !== null, 'comprobante_nombre' => $a->comprobante_nombre,
-                'acciones' => $esComprador ? [] : $a->accionesDisponibles(), 'fecha' => $a->created_at,
+                'acciones' => $esComprador ? (object) [] : (object) $a->accionesDisponibles($request->user()), 'fecha' => $a->created_at,
+                'motivo_observacion' => $a->motivo_observacion,
+                // Quién revisó el pago lo ve solo JCB.
+                'verificado_por' => $esComprador ? null : $a->verificador?->name, 'confirmado_por' => $esComprador ? null : $a->confirmador?->name,
             ]),
             // El comprador elige a qué orden corresponde el pago; el monto se sugiere según la condición de pago.
             'ordenes_pendientes' => $esComprador ? Orden::where('comprador_id', $c->id)->vigentes()->where('hito_actual', 0)->whereDoesntHave('anticipo')
@@ -61,10 +66,10 @@ class AnticipoController extends Controller
             'fecha_pago' => ['required', 'date', 'before_or_equal:today'],
             'orden_id' => ['nullable', 'integer'],
             // E34: el mismo límite que los documentos (PDF hasta 10 MB e imágenes hasta 5 MB).
-            'comprobante' => ['nullable', ...\App\Services\DocumentoService::reglasArchivo()],
-        ], ['fecha_pago.before_or_equal' => 'La fecha del pago no puede ser futura.', 'monto.gt' => 'Indica un monto válido.',
+            'comprobante' => ['required', ...DocumentoService::reglasArchivo()],
+        ], ['fecha_pago.before_or_equal' => 'La fecha del pago no puede ser futura.', 'monto.gt' => 'Indica un monto válido.', 'comprobante.required' => 'Adjunta el comprobante del pago.',
             'comprobante.mimes' => 'El comprobante debe ser PDF o imagen (JPG, PNG o WEBP).'],
-            ['fecha_pago' => 'fecha del pago', 'referencia' => 'referencia de la transferencia']);
+            ['fecha_pago' => 'fecha del pago', 'referencia' => 'número de operación']);
         $a = $this->anticipos->registrar($c, $d, $request->file('comprobante'));
 
         return response()->json(['message' => "Anticipo {$a->codigo} registrado. JCB verificará el pago.", 'id' => $a->id], 201);
@@ -73,13 +78,10 @@ class AnticipoController extends Controller
     public function accion(Request $request, int $id): JsonResponse
     {
         $a = Anticipo::find($id) ?? throw new NotFoundHttpException('El anticipo no existe.');
-        $d = $request->validate(['accion' => ['required', Rule::in(array_keys(Anticipo::ACCIONES))], 'orden_id' => ['required_if:accion,vincular', 'nullable', 'integer']],
-            ['orden_id.required_if' => 'Elige la orden a la que se vincula el anticipo.']);
-        // P-47: devolver dinero es una aprobación.
-        if (in_array($d['accion'], Anticipo::ACCIONES_APROBAR, true) && ! $request->user()->puede('advance', 'aprobar')) {
-            throw new AccessDeniedHttpException('Reembolsar un anticipo requiere el nivel «Aprobar» en ADVANCE CONTROL.');
-        }
-        $a = $this->anticipos->ejecutar($a, $d['accion'], isset($d['orden_id']) ? (int) $d['orden_id'] : null);
+        $d = $request->validate(['accion' => ['required', Rule::in(array_keys(Anticipo::ACCIONES))], 'orden_id' => ['required_if:accion,vincular', 'nullable', 'integer'],
+            'motivo' => ['required_if:accion,observar', 'nullable', 'string', 'max:300']],
+            ['orden_id.required_if' => 'Elige la orden a la que se vincula el anticipo.', 'motivo.required_if' => 'Escribe qué debe corregir el comprador.']);
+        $a = $this->anticipos->ejecutar($a, $d['accion'], isset($d['orden_id']) ? (int) $d['orden_id'] : null, $request->user(), $d['motivo'] ?? null);
 
         return response()->json(['message' => "Anticipo {$a->codigo}: {$a->estado}."]);
     }
@@ -103,6 +105,6 @@ class AnticipoController extends Controller
         }
         $ruta = $media->ruta($a->comprobante_ruta) ?? throw new NotFoundHttpException('El anticipo no tiene comprobante.');
 
-        return \App\Support\Descarga::archivo($ruta, $a->comprobante_mime, $a->comprobante_nombre);
+        return Descarga::archivo($ruta, $a->comprobante_mime, $a->comprobante_nombre);
     }
 }

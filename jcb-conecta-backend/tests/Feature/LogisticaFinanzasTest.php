@@ -10,6 +10,7 @@ use App\Models\Fabricante;
 use App\Models\Orden;
 use App\Models\Plan;
 use App\Models\Producto;
+use App\Models\SolicitudPagoFabricante;
 use App\Models\Ubicacion;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -130,6 +131,9 @@ class LogisticaFinanzasTest extends TestCase
         $this->getJson('/api/envios')->assertJsonPath('ordenes.0.estado', 'En tránsito');
         $this->postJson("/api/almacen/{$this->orden->id}/salida", ['cantidad' => 600])->assertCreated();
         $this->postJson("/api/envios/{$this->orden->id}", $ficha + ['fecha_entrega' => today()->addDay()->toDateString()])->assertStatus(422);
+        $this->postJson("/api/envios/{$this->orden->id}", $ficha + ['fecha_entrega' => today()->toDateString()])->assertStatus(422)
+            ->assertJsonPath('errors.fecha_entrega.0', "La orden {$this->orden->codigo} tiene un saldo pendiente de US$ 3,180.00. Registra su pago antes de continuar.");
+        $this->cobrar($this->orden);
         $this->postJson("/api/envios/{$this->orden->id}", $ficha + ['fecha_entrega' => today()->toDateString()])->assertOk();
         $this->assertSame(6, $this->orden->fresh()->hito_actual);
         $this->getJson('/api/envios')->assertJsonPath('ordenes.0.estado', 'Entregada');
@@ -143,6 +147,8 @@ class LogisticaFinanzasTest extends TestCase
         $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 100, 'concepto' => 'Adelanto al taller'])->assertNotFound();
 
         $this->orden->update(['hito_actual' => 1]);
+        $this->cobrar($this->orden);
+        $this->aceptarTerminos($this->orden);
         $this->getJson("/api/pagos-fabricante/{$this->orden->id}")->assertOk()
             ->assertJsonPath('saldo', 3000)->assertJsonPath('documentos.0', 'Contrato de intermediación');
         // F2-2: cada pago es una solicitud que aprueba otra persona; no se puede pedir más que el saldo.
@@ -150,7 +156,7 @@ class LogisticaFinanzasTest extends TestCase
         $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 1200.01, 'concepto' => 'Saldo'])
             ->assertStatus(422)->assertJsonValidationErrors('monto');
         $this->postJson("/api/pagos-fabricante/{$this->orden->id}/solicitudes", ['monto' => 1200, 'concepto' => 'Saldo'])->assertCreated();
-        $ids = \App\Models\SolicitudPagoFabricante::orderBy('id')->pluck('id');
+        $ids = SolicitudPagoFabricante::orderBy('id')->pluck('id');
 
         $this->actuarComo('finanzas');
         foreach ($ids as $id) {
@@ -175,8 +181,8 @@ class LogisticaFinanzasTest extends TestCase
     public function test_estado_de_cuenta_solo_suma_anticipos_validos(): void
     {
         $this->como($this->userComp);
-        $an = $this->postJson('/api/anticipos', ['monto' => 1590, 'referencia' => 'TRF-1', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id])->json('id');
-        $this->postJson('/api/anticipos', ['monto' => 50, 'referencia' => 'TRF-2', 'fecha_pago' => today()->toDateString()])->assertCreated();
+        $an = $this->postJson('/api/anticipos', ['monto' => 1590, 'referencia' => 'TRF-1', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->image('a.jpg')])->json('id');
+        $this->postJson('/api/anticipos', ['monto' => 50, 'referencia' => 'TRF-2', 'fecha_pago' => today()->toDateString(), 'comprobante' => UploadedFile::fake()->image('b.jpg')])->assertCreated();
 
         $this->getJson('/api/estado-cuenta')->assertOk()
             ->assertJsonPath('indicadores.ordenes', 3180)->assertJsonPath('indicadores.anticipos_confirmados', 0)
@@ -184,7 +190,7 @@ class LogisticaFinanzasTest extends TestCase
             ->assertJsonPath('movimientos.0.estado', 'Pendiente de anticipo');
 
         Anticipo::whereKey($an)->update(['estado' => Anticipo::CONFIRMADO]);
-        $this->orden->update(['hito_actual' => 4, 'saldo_pagado_at' => now(), 'saldo_referencia' => 'TRF-3']);
+        $this->orden->update(['hito_actual' => 4, 'saldo_pagado_at' => now(), 'saldo_monto' => 1590, 'saldo_referencia' => 'TRF-3']);
         $r = $this->getJson('/api/estado-cuenta')->assertJsonPath('indicadores.anticipos_confirmados', 1590)->assertJsonPath('indicadores.saldo_por_pagar', 0);
         $this->assertSame([1590, 1590], collect($r->json('movimientos'))->where('abono', '>', 0)->pluck('abono')->values()->all());
         $this->get('/api/estado-cuenta/pdf')->assertOk()->assertHeader('content-type', 'application/pdf');

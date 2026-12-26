@@ -45,9 +45,8 @@ class EliminarCuentaService
 
         // Orden en curso: no cancelada y sin entregar, o entregada con saldo por pagar (comprador).
         $ordenes = Orden::vigentes()->where($llave, $empresa->id)
-            ->where(fn ($q) => $q->where('hito_actual', '<', 6)
-                ->when($esComprador, fn ($q) => $q->orWhereNull('saldo_pagado_at')))
-            ->count();
+            ->when(! $esComprador, fn ($q) => $q->where('hito_actual', '<', 6))->with('anticipo')->get()
+            ->filter(fn (Orden $o) => $o->hito_actual < 6 || ($esComprador && $o->pendienteComprador() > 0))->count();
 
         $casos = Caso::where($llave, $empresa->id)->whereIn('estado', Caso::EN_CURSO)->count();
         $lista = [

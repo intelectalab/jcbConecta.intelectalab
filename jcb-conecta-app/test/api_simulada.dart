@@ -845,8 +845,14 @@ Map<String, (int, Object?)> apiRegistro() => {
         'comprador': {
           'pais': 'Venezuela',
           'identificador': 'RIF',
+          'documentos_persona': {
+            'Perú': ['DNI', 'Pasaporte'],
+            'Venezuela': ['Cédula', 'Pasaporte'],
+          },
+          'ayuda_documento': {'Cédula': 'Escribe la cédula con V o E, por ejemplo V-12345678.'},
           'documentos': [
-            {'clave': 'rif', 'nombre': 'RIF', 'obligatorio': false},
+            {'clave': 'carta_comprador', 'nombre': 'Carta de responsabilidad de servicios', 'obligatorio': true, 'modelo': '/registro/plantillas/carta_comprador'},
+            {'clave': 'foto_local', 'nombre': 'Foto de la tienda o local', 'obligatorio': false},
           ],
         },
         'fabricante': {
@@ -857,5 +863,7 @@ Map<String, (int, Object?)> apiRegistro() => {
           ],
         },
       }),
+      'POST /registro/carta': (200, 'pdf'),
+      'GET /registro/terminos': (200, 'pdf'),
       'POST /registro': (201, {'message': 'Solicitud enviada. JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.'}),
     };

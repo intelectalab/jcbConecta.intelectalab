@@ -407,6 +407,7 @@ class Expediente {
 class EstadoAnticipo {
   static const pendiente = 'Pendiente';
   static const enVerificacion = 'En verificación';
+  static const observado = 'Observado';
   static const confirmado = 'Confirmado';
   static const comprometido = 'Comprometido';
   static const aplicado = 'Aplicado';
@@ -428,6 +429,7 @@ class Anticipo {
     this.ordenSugerida,
     this.comprobante = false,
     this.comprobanteNombre,
+    this.motivoObservacion,
   });
 
   factory Anticipo.desdeJson(Map<String, dynamic> j) => Anticipo(
@@ -443,8 +445,10 @@ class Anticipo {
         ordenSugerida: j['orden_sugerida'] as String?,
         comprobante: j['comprobante'] == true,
         comprobanteNombre: j['comprobante_nombre'] as String?,
+        motivoObservacion: _texto(j['motivo_observacion']),
       );
 
+  final String? motivoObservacion; // qué pidió corregir JCB
   final int id;
   final String codigo;
   final double monto;

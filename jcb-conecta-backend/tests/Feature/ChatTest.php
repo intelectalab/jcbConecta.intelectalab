@@ -74,7 +74,7 @@ class ChatTest extends TestCase
         $this->postJson("/api/chat-revision/mensajes/{$m->id}/revisar", ['aprobar' => true])->assertOk();
 
         Sanctum::actingAs($this->userFab, ['acceso']);
-        $this->getJson("/api/chat/hilos/{$h}")->assertJsonPath('mensajes.0.texto', 'Escríbeme al WhatsApp [dato oculto]');
+        $this->getJson("/api/chat/hilos/{$h}")->assertJsonPath('mensajes.0.texto', '[dato oculto]');
     }
 
     public function test_apelacion_de_un_mensaje_bloqueado(): void

@@ -130,6 +130,7 @@ class _PantallaAnticiposState extends ConsumerState<PantallaAnticipos> {
                     Text('${a.referencia} · pago del ${fecha(a.fechaPago)}'),
                     Text(a.orden != null ? 'Orden ${a.orden}' : (a.ordenSugerida != null ? 'Orden ${a.ordenSugerida} (indicada)' : 'Sin orden'),
                         style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
+                    if (a.motivoObservacion != null) Text('Corregir: ${a.motivoObservacion}', style: t.bodySmall?.copyWith(color: Colores.peligro)),
                     const SizedBox(height: 4),
                     Row(children: [
                       Insignia(a.estado),

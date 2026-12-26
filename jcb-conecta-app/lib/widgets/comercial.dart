@@ -20,7 +20,7 @@ Tono tonoDe(String estado) => switch (estado) {
       'Aceptada' || 'Aprobada' || 'Publicado' || 'Recibida' || 'Aprobado' || 'Activo' || 'Verificado' || 'Calificado' || 'Resuelto' || 'Pagado' || 'Aplicado' || 'Completado' || 'Entregado al comprador' => Tono.exito,
       'Respondida' || 'Enviada' || 'En análisis' || 'Confirmado' || 'Comprometido' || 'Solicitado' || 'En curso' => Tono.info,
       'Solicitada' || 'Pendiente' || 'En revisión' || 'Abierto' || 'En verificación' || 'Por pagar' || 'Por cobrar' || 'Pendiente de anticipo' => Tono.aviso,
-      'Rechazada' || 'Vencida' || 'Anulada' || 'Bloqueado' || 'Rechazado' || 'Cancelada' => Tono.peligro,
+      'Rechazada' || 'Observado' || 'Vencida' || 'Anulada' || 'Bloqueado' || 'Rechazado' || 'Cancelada' => Tono.peligro,
       _ => Tono.neutro,
     };
 

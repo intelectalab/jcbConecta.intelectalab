@@ -3,14 +3,16 @@
 use App\Http\Controllers\API\AlmacenController;
 use App\Http\Controllers\API\AnticipoController;
 use App\Http\Controllers\API\ArchivoController;
+use App\Http\Controllers\API\AsistenteController;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\BitacoraController;
 use App\Http\Controllers\API\BusquedaController;
+use App\Http\Controllers\API\CasoController;
 use App\Http\Controllers\API\CatalogoAdminController;
 use App\Http\Controllers\API\CatalogoController;
-use App\Http\Controllers\API\CasoController;
 use App\Http\Controllers\API\ChatController;
 use App\Http\Controllers\API\ChatRevisionController;
-use App\Http\Controllers\API\BitacoraController;
+use App\Http\Controllers\API\CobroController;
 use App\Http\Controllers\API\CompradorController;
 use App\Http\Controllers\API\ConfiguracionController;
 use App\Http\Controllers\API\CotizacionController;
@@ -26,23 +28,27 @@ use App\Http\Controllers\API\MediaController;
 use App\Http\Controllers\API\MembresiaController;
 use App\Http\Controllers\API\MenuController;
 use App\Http\Controllers\API\MiEmpresaController;
+use App\Http\Controllers\API\MiPublicidadController;
 use App\Http\Controllers\API\MisProductosController;
 use App\Http\Controllers\API\MuestraController;
 use App\Http\Controllers\API\NotificacionController;
 use App\Http\Controllers\API\OrdenController;
 use App\Http\Controllers\API\PagoFabricanteController;
-use App\Http\Controllers\API\TradingController;
 use App\Http\Controllers\API\PanelController;
-use App\Http\Controllers\API\ReferidoController;
-use App\Http\Controllers\API\SoporteController;
 use App\Http\Controllers\API\PapeleraController;
 use App\Http\Controllers\API\PlanificacionController;
+use App\Http\Controllers\API\PublicidadController;
 use App\Http\Controllers\API\PuntoControlController;
 use App\Http\Controllers\API\RecepcionController;
 use App\Http\Controllers\API\RecomendacionesController;
+use App\Http\Controllers\API\ReferidoController;
 use App\Http\Controllers\API\RegistroController;
 use App\Http\Controllers\API\SeguimientoController;
+use App\Http\Controllers\API\SoporteController;
+use App\Http\Controllers\API\TradingController;
 use App\Http\Controllers\API\TramoExportacionController;
+use App\Http\Controllers\API\VerComoController;
+use App\Http\Controllers\API\WhatsappController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,6 +70,8 @@ Route::middleware(['permiso'])->group(function () {
     Route::middleware('throttle:formatos')->group(function () {
         Route::get('registro/carta-responsabilidad', [RegistroController::class, 'plantilla'])->name('registro.carta'); // dirección anterior
         Route::get('registro/plantillas/{clave}', [RegistroController::class, 'plantilla'])->where('clave', '[a-z_]+')->name('registro.plantilla');
+        Route::get('registro/terminos', [RegistroController::class, 'terminos'])->name('registro.terminos');
+        Route::post('registro/carta', [RegistroController::class, 'carta'])->name('registro.carta.llena');
     });
 });
 
@@ -81,9 +89,9 @@ Route::middleware(['auth:sanctum', 'ability:dos-pasos', 'throttle:publica', 'per
 // Autenticadas
 Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'permiso'])->group(function () {
     // V5: ver la plataforma como otro usuario (administrador, solo de consulta)
-    Route::get('ver-como', [\App\Http\Controllers\API\VerComoController::class, 'index'])->name('ver-como.index');
-    Route::post('ver-como/terminar', [\App\Http\Controllers\API\VerComoController::class, 'terminar'])->name('ver-como.terminar');
-    Route::post('ver-como/{usuario}', [\App\Http\Controllers\API\VerComoController::class, 'iniciar'])->whereNumber('usuario')->name('ver-como.iniciar');
+    Route::get('ver-como', [VerComoController::class, 'index'])->name('ver-como.index');
+    Route::post('ver-como/terminar', [VerComoController::class, 'terminar'])->name('ver-como.terminar');
+    Route::post('ver-como/{usuario}', [VerComoController::class, 'iniciar'])->whereNumber('usuario')->name('ver-como.iniciar');
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('auth/yo', [AuthController::class, 'yo'])->name('auth.yo');
     Route::get('menu', [MenuController::class, 'index'])->name('menu');
@@ -157,6 +165,7 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
     Route::prefix('compradores')->name('compradores.')->whereNumber(['comprador', 'documento'])->group(function () {
         Route::get('/', [CompradorController::class, 'index'])->name('index');
         Route::get('{comprador}/documentos', [CompradorController::class, 'documentos'])->name('documentos');
+        Route::post('{comprador}/documentos', [CompradorController::class, 'subirDocumento'])->name('documentos.subir');
         Route::patch('{comprador}/documentos/{documento}', [CompradorController::class, 'verificarDocumento'])->name('documentos.verificar');
         Route::patch('{comprador}/estado', [CompradorController::class, 'estado'])->name('estado');
         Route::patch('{comprador}/plan', [CompradorController::class, 'plan'])->name('plan');
@@ -180,36 +189,36 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
 
     // Publicidad (JCB, F2-5, P-48)
     Route::prefix('publicidad')->name('publicidad.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\API\PublicidadController::class, 'index'])->name('index');
-        Route::put('espacios/{espacio}', [\App\Http\Controllers\API\PublicidadController::class, 'actualizarEspacio'])->whereNumber('espacio')->name('espacios.update');
-        Route::post('{contratacion}/aprobar', [\App\Http\Controllers\API\PublicidadController::class, 'aprobar'])->whereNumber('contratacion')->name('aprobar');
-        Route::post('{contratacion}/rechazar', [\App\Http\Controllers\API\PublicidadController::class, 'rechazar'])->whereNumber('contratacion')->name('rechazar');
-        Route::patch('{contratacion}/orden', [\App\Http\Controllers\API\PublicidadController::class, 'ordenar'])->whereNumber('contratacion')->name('orden');
+        Route::get('/', [PublicidadController::class, 'index'])->name('index');
+        Route::put('espacios/{espacio}', [PublicidadController::class, 'actualizarEspacio'])->whereNumber('espacio')->name('espacios.update');
+        Route::post('{contratacion}/aprobar', [PublicidadController::class, 'aprobar'])->whereNumber('contratacion')->name('aprobar');
+        Route::post('{contratacion}/rechazar', [PublicidadController::class, 'rechazar'])->whereNumber('contratacion')->name('rechazar');
+        Route::patch('{contratacion}/orden', [PublicidadController::class, 'ordenar'])->whereNumber('contratacion')->name('orden');
     });
 
     // Asistente de ayuda (F2-6): las empresas preguntan desde «Ayuda y soporte»; JCB edita la base.
     Route::prefix('asistente')->name('asistente.')->group(function () {
-        Route::get('temas', [\App\Http\Controllers\API\AsistenteController::class, 'temas'])->name('temas');
-        Route::post('preguntar', [\App\Http\Controllers\API\AsistenteController::class, 'preguntar'])->middleware('throttle:60,1')->name('preguntar');
-        Route::post('consultas/{consulta}/valorar', [\App\Http\Controllers\API\AsistenteController::class, 'valorar'])->whereNumber('consulta')->name('valorar');
-        Route::post('consultas/{consulta}/derivar', [\App\Http\Controllers\API\AsistenteController::class, 'derivar'])->whereNumber('consulta')->name('derivar');
-        Route::get('base', [\App\Http\Controllers\API\AsistenteController::class, 'base'])->name('base');
-        Route::post('base', [\App\Http\Controllers\API\AsistenteController::class, 'crear'])->name('base.store');
-        Route::put('base/{conocimiento}', [\App\Http\Controllers\API\AsistenteController::class, 'actualizar'])->whereNumber('conocimiento')->name('base.update');
-        Route::delete('base/{conocimiento}', [\App\Http\Controllers\API\AsistenteController::class, 'eliminar'])->whereNumber('conocimiento')->name('base.destroy');
-        Route::post('probar', [\App\Http\Controllers\API\AsistenteController::class, 'probar'])->name('probar');
-        Route::get('consultas', [\App\Http\Controllers\API\AsistenteController::class, 'consultas'])->name('consultas');
+        Route::get('temas', [AsistenteController::class, 'temas'])->name('temas');
+        Route::post('preguntar', [AsistenteController::class, 'preguntar'])->middleware('throttle:60,1')->name('preguntar');
+        Route::post('consultas/{consulta}/valorar', [AsistenteController::class, 'valorar'])->whereNumber('consulta')->name('valorar');
+        Route::post('consultas/{consulta}/derivar', [AsistenteController::class, 'derivar'])->whereNumber('consulta')->name('derivar');
+        Route::get('base', [AsistenteController::class, 'base'])->name('base');
+        Route::post('base', [AsistenteController::class, 'crear'])->name('base.store');
+        Route::put('base/{conocimiento}', [AsistenteController::class, 'actualizar'])->whereNumber('conocimiento')->name('base.update');
+        Route::delete('base/{conocimiento}', [AsistenteController::class, 'eliminar'])->whereNumber('conocimiento')->name('base.destroy');
+        Route::post('probar', [AsistenteController::class, 'probar'])->name('probar');
+        Route::get('consultas', [AsistenteController::class, 'consultas'])->name('consultas');
     });
 
     // WhatsApp Business (JCB, F2-6)
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\API\WhatsappController::class, 'index'])->name('index');
-        Route::put('plantillas/{plantilla}', [\App\Http\Controllers\API\WhatsappController::class, 'actualizar'])->whereNumber('plantilla')->name('plantillas.update');
-        Route::post('prueba', [\App\Http\Controllers\API\WhatsappController::class, 'prueba'])->middleware('throttle:10,1')->name('prueba');
+        Route::get('/', [WhatsappController::class, 'index'])->name('index');
+        Route::put('plantillas/{plantilla}', [WhatsappController::class, 'actualizar'])->whereNumber('plantilla')->name('plantillas.update');
+        Route::post('prueba', [WhatsappController::class, 'prueba'])->middleware('throttle:10,1')->name('prueba');
     });
 
     // Voucher de un cobro (el controlador verifica que sea de la empresa o que el usuario de JCB tenga el módulo).
-    Route::get('cobros/{cobro}/comprobante', [\App\Http\Controllers\API\CobroController::class, 'comprobante'])->whereNumber('cobro')->name('cobros.comprobante');
+    Route::get('cobros/{cobro}/comprobante', [CobroController::class, 'comprobante'])->whereNumber('cobro')->name('cobros.comprobante');
 
     // Portal de la empresa (comprador o fabricante)
     Route::get('mi-empresa', [MiEmpresaController::class, 'show'])->name('mi-empresa.show');
@@ -225,10 +234,10 @@ Route::middleware(['auth:sanctum', 'ability:acceso', 'sesion', 'ver-como', 'perm
     Route::post('mi-membresia/pagos/{cobro}/anular', [MiEmpresaController::class, 'anularCobro'])->whereNumber('cobro')->name('mi-membresia.anular');
 
     // Mi publicidad (fabricante, F2-5)
-    Route::get('mi-publicidad', [\App\Http\Controllers\API\MiPublicidadController::class, 'index'])->name('mi-publicidad.index');
-    Route::post('mi-publicidad/calcular', [\App\Http\Controllers\API\MiPublicidadController::class, 'calcular'])->name('mi-publicidad.calcular');
-    Route::post('mi-publicidad', [\App\Http\Controllers\API\MiPublicidadController::class, 'solicitar'])->name('mi-publicidad.store');
-    Route::post('mi-publicidad/{contratacion}/cancelar', [\App\Http\Controllers\API\MiPublicidadController::class, 'cancelar'])->whereNumber('contratacion')->name('mi-publicidad.cancelar');
+    Route::get('mi-publicidad', [MiPublicidadController::class, 'index'])->name('mi-publicidad.index');
+    Route::post('mi-publicidad/calcular', [MiPublicidadController::class, 'calcular'])->name('mi-publicidad.calcular');
+    Route::post('mi-publicidad', [MiPublicidadController::class, 'solicitar'])->name('mi-publicidad.store');
+    Route::post('mi-publicidad/{contratacion}/cancelar', [MiPublicidadController::class, 'cancelar'])->whereNumber('contratacion')->name('mi-publicidad.cancelar');
 
     // Archivos privados (el controlador verifica el permiso sobre cada archivo)
     Route::get('archivos/documentos/{documento}', [ArchivoController::class, 'documento'])->whereNumber('documento')->name('archivos.documento');

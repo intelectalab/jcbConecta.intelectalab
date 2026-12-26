@@ -19,8 +19,8 @@ export default function Pagos({ o, alRegistrarAnticipo, alRegistrarSaldo }) {
     </>}>
       <Tabla columnas={columnas} filas={o.pagos.filas} claveFila="concepto" />
       <p className="mt-3 text-xs text-texto-suave">
-        Total de la orden {monto(o.montos.total_comprador)} · cubierto por anticipo {monto(o.pagos.cubierto)} · pendiente {monto(o.pagos.pendiente)}.
-        Un anticipo se aplica a una sola orden.
+        Total de la orden {monto(o.montos.total_comprador)} · cubierto por anticipo {monto(o.pagos.cubierto)} · pendiente {monto(o.pagos.pendiente)}{o.pagos.a_favor > 0 && ` · a favor del comprador ${monto(o.pagos.a_favor)}`}.
+        Un anticipo se aplica a una sola orden. La mercadería no sale ni se entrega con saldo pendiente.
       </p>
     </Tarjeta>
   )

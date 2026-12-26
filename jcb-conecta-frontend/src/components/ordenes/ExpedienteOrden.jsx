@@ -20,7 +20,7 @@ import Pagos from './expediente/Pagos'
 import Produccion from './expediente/Produccion'
 import Resumen from './expediente/Resumen'
 import Terminos from './expediente/Terminos'
-import { ModalCalificar, ModalTexto } from './ModalesOrden'
+import { ModalCalificar, ModalSaldo } from './ModalesOrden'
 import Par from '../common/Par'
 
 /** Expediente 360° de la orden. Las pestañas y acciones dependen de lo que la API permite a cada parte (P-34). */
@@ -99,8 +99,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
         mensaje={p.hito_siguiente ? `Se registrará «${p.hito_siguiente.nombre}» con la fecha de hoy y se avisará a las partes.` : ''} textoConfirmar="Marcar hito" />
       <ModalNuevoCaso abierto={modal?.tipo === 'caso'} ordenFija={{ id: o.id, codigo: o.codigo, tipos: p.casos }} alCerrar={cerrar}
         alCreado={(idCaso) => (rutaCasos ? navegar(`${rutaCasos}/${idCaso}`) : e.exp.recargar())} />
-      <ModalTexto abierto={modal?.tipo === 'saldo'} titulo="Registrar pago del saldo" etiqueta="Referencia del pago" multilinea={false} maximo={120} textoBoton="Registrar"
-        alEnviar={e.registrarSaldo} alCerrar={cerrar} />
+      <ModalSaldo abierto={modal?.tipo === 'saldo'} saldo={o.pagos?.saldo} alEnviar={e.registrarSaldo} alCerrar={cerrar} />
       <ModalCalificar abierto={modal?.tipo === 'calificar'} fabricante={o.fabricante.razon_social} alEnviar={e.calificar} alCerrar={cerrar} />
       <ModalRegistrarAnticipo abierto={modal?.tipo === 'anticipo'} ordenFija={o.id} alCerrar={cerrar} alEnviar={e.registrarAnticipo}
         ordenes={[{ id: o.id, codigo: o.codigo, producto: o.producto.nombre, sugerido: o.anticipo_sugerido, porcentaje: o.porcentaje_anticipo }]} />

@@ -116,7 +116,7 @@ export default {
     preguntas: [
       {
         pregunta: '¿Qué necesita un fabricante para ser aprobado?',
-        respuesta: 'Al menos 4 documentos verificados, los cuatro criterios evaluados y un puntaje promedio de 3,0 o más. Estos mínimos se ajustan en Configuración, «Reglas de operación».',
+        respuesta: 'Todos sus documentos obligatorios verificados (al menos 4), los cuatro criterios evaluados y un puntaje promedio de 3,0 o más. Estos mínimos se ajustan en Configuración, «Reglas de operación».',
       },
       {
         pregunta: '¿Cuáles son los criterios de evaluación?',
@@ -153,9 +153,17 @@ export default {
         titulo: 'Aprobar a un comprador nuevo',
         pasos: [
           'Ubica al comprador con estado «Pendiente».',
-          'Haz clic en «Documentos» y revisa cada archivo con el ícono del ojo.',
+          'Haz clic en «Documentos», revisa los datos del representante y abre cada archivo con el ícono del ojo.',
           'Activa el interruptor de los documentos que verificaste y cierra la ventana.',
           'Haz clic en «Aprobar» y confirma.',
+        ],
+      },
+      {
+        titulo: 'Reemplazar un documento que llegó mal',
+        pasos: [
+          'Pide el documento corregido al comprador: mientras está pendiente no puede ingresar.',
+          'Haz clic en «Documentos» y pulsa «Reemplazar» en ese documento.',
+          'Revisa el archivo nuevo y activa su interruptor.',
         ],
       },
       {
@@ -177,7 +185,7 @@ export default {
     preguntas: [
       {
         pregunta: '¿Qué pasa cuando apruebo a un comprador?',
-        respuesta: 'Su cuenta queda «Activo», recibe un aviso y un correo para crear su contraseña. Desde ese momento puede cotizar en el catálogo.',
+        respuesta: 'Su cuenta queda «Activo», recibe un aviso y un correo para crear su contraseña; ese enlace vale 72 horas. Desde ese momento puede cotizar en el catálogo.',
       },
       {
         pregunta: '¿Puede ingresar un comprador pendiente?',
@@ -189,7 +197,7 @@ export default {
       },
       {
         pregunta: '¿Es obligatorio verificar los documentos antes de aprobar?',
-        respuesta: 'El sistema no lo exige, pero es la práctica esperada: revisa el registro mercantil o RIF y la cédula del representante antes de aprobar.',
+        respuesta: 'Sí. No se aprueba hasta verificar el registro mercantil y RIF, el documento del representante y la carta de responsabilidad. A quien se registró antes de que se pidiera un documento no se le exige.',
       },
     ],
   },

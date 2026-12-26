@@ -53,7 +53,7 @@ class ExpedienteService
 
         return [
             'id' => $o->id, 'codigo' => $o->codigo, 'fecha' => $o->created_at, 'parte' => $parte,
-            'cotizacion' => $o->cotizacion->codigo, 'cotizacion_id' => $o->cotizacion_id,'producto' => ['nombre' => $o->producto->nombre, 'categoria' => $o->producto->categoria?->nombre,
+            'cotizacion' => $o->cotizacion->codigo, 'cotizacion_id' => $o->cotizacion_id, 'producto' => ['nombre' => $o->producto->nombre, 'categoria' => $o->producto->categoria?->nombre,
                 'tallas' => $o->producto->tallas, 'imagen' => ($i = $o->producto->imagenes->first()) ? $this->media->urlImagen($i) : null],
             'comprador' => ['razon_social' => $o->comprador->razon_social, 'ciudad' => $o->comprador->ciudad, 'plan' => $o->comprador->plan->nombre],
             'fabricante' => ['razon_social' => $o->fabricante->razon_social, 'rubro' => $o->fabricante->rubro, 'calificacion' => $this->calificaciones->de($o->fabricante_id)],
@@ -119,17 +119,20 @@ class ExpedienteService
         $pct = $o->porcentajeAnticipo();
         $an = $this->anticipoDe($o);
         $filas = [[
-            'concepto' => "Anticipo ({$pct} %)", 'vence' => $o->created_at->copy()->addDays(2)->toDateString(), 'monto' => $o->anticipoSugerido(),
+            'concepto' => "Anticipo ({$pct} %)", 'vence' => $o->created_at->copy()->addDays(2)->toDateString(), 'monto' => $o->anticipoRecibido() ?: $o->anticipoSugerido(),
             'estado' => $an?->estado ?? Anticipo::PENDIENTE, 'detalle' => $an ? "{$an->codigo} · {$an->referencia}" : null,
         ]];
         if ($pct < 100) {
-            $filas[] = ['concepto' => 'Saldo contra despacho ('.(100 - $pct).' %)', 'vence' => $o->hitos->firstWhere('numero', 4)?->fecha_plan?->toDateString(),
+            $pagado = $o->saldo_pagado_at || ($o->anticipoRecibido() && $o->montoSaldo() <= 0);
+            $filas[] = ['concepto' => 'Saldo contra despacho', 'vence' => $o->hitos->firstWhere('numero', 4)?->fecha_plan?->toDateString(),
                 'monto' => $o->montoSaldo(),
-                'estado' => $o->saldo_pagado_at ? Orden::SALDO_PAGADO : ($o->hito_actual >= 4 ? Orden::SALDO_POR_COBRAR : Orden::SALDO_PROGRAMADO), 'detalle' => $o->saldo_referencia];
+                'estado' => $pagado ? Orden::SALDO_PAGADO : ($o->hito_actual >= 4 ? Orden::SALDO_POR_COBRAR : Orden::SALDO_PROGRAMADO), 'detalle' => $o->saldo_referencia];
         }
-        $cubierto = $an && in_array($an->estado, Anticipo::VALIDOS, true) ? (float) $an->monto : 0;
+        $cubierto = $an?->recibido() ? (float) $an->monto : 0;
 
-        return ['filas' => $filas, 'cubierto' => $cubierto, 'pendiente' => max(0, round((float) $o->total_comprador - $cubierto - ($o->saldo_pagado_at ? $o->montoSaldo() : 0), 2))];
+        $neto = round((float) $o->total_comprador - $cubierto - ($o->saldo_pagado_at ? $o->montoSaldo() : 0), 2);
+
+        return ['filas' => $filas, 'cubierto' => $cubierto, 'pendiente' => max(0, $neto), 'a_favor' => max(0, -$neto), 'saldo' => $o->montoSaldo()];
     }
 
     /**
@@ -159,7 +162,7 @@ class ExpedienteService
         $docs = [
             ['clave' => 'proforma', 'nombre' => "Proforma de la cotización {$o->cotizacion->codigo}", 'disponible' => $parte !== 'fabricante', 'tipo' => 'pdf'],
             ['clave' => 'orden_compra', 'nombre' => "Orden de compra {$o->codigo}", 'disponible' => $parte !== 'comprador', 'tipo' => 'pdf'],
-            ['clave' => 'comprobante_anticipo', 'nombre' => 'Comprobante de anticipo', 'disponible' => $parte !== 'fabricante' && $an?->comprobante_ruta !== null && in_array($an->estado, Anticipo::VALIDOS, true), 'tipo' => 'anticipo', 'anticipo_id' => $an?->id],
+            ['clave' => 'comprobante_anticipo', 'nombre' => 'Comprobante de anticipo', 'disponible' => $parte !== 'fabricante' && $an?->comprobante_ruta !== null && $an->recibido(), 'tipo' => 'anticipo', 'anticipo_id' => $an?->id],
             ['clave' => 'evidencias', 'nombre' => 'Fotos y video de producción ('.$o->evidencias->whereIn('tipo', ['foto', 'video'])->count().')', 'disponible' => $o->evidencias->whereIn('tipo', ['foto', 'video'])->isNotEmpty(), 'tipo' => 'evidencias'],
             ['clave' => 'informe_calidad', 'nombre' => 'Informe de control de calidad', 'disponible' => $o->evidencias->where('tipo', 'documento')->isNotEmpty(), 'tipo' => 'evidencias'],
             ['clave' => 'acta_recepcion', 'nombre' => 'Acta de recepción en JCB', 'disponible' => $o->recepcion !== null && $parte !== 'fabricante', 'tipo' => 'pdf'],
@@ -237,7 +240,7 @@ class ExpedienteService
             'casos' => $this->casos->tiposDisponibles($o, $user),
             'registrar_anticipo' => $parte === 'comprador' && ! $cancelada && $o->anticipo === null && $o->hito_actual === 0
                 && ! Anticipo::where('orden_sugerida_id', $o->id)->whereIn('estado', [Anticipo::PENDIENTE, Anticipo::EN_VERIFICACION, Anticipo::CONFIRMADO])->exists(),
-            'registrar_saldo' => $parte === null && $user->puede('advance', 'editar') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && $o->porcentajeAnticipo() < 100,
+            'registrar_saldo' => $parte === null && $user->puede('advance', 'editar') && $o->hito_actual >= 4 && ! $o->saldo_pagado_at && ! $cancelada && $o->montoSaldo() > 0,
             'calificar' => $parte === 'comprador' && $o->hito_actual === 6 && $o->calificacion === null,
             'chat' => $parte !== null,
         ];

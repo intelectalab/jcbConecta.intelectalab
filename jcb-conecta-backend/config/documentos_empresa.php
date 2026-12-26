@@ -23,10 +23,10 @@ return [
         'Si tienes varias fotos, júntalas en un solo PDF.',
     ]],
     'carta_responsabilidad' => [
-        'formato' => 'Carta de responsabilidad', 'vista' => 'pdf.carta_responsabilidad', 'subtitulo' => 'Modelo para firmar', 'titulo' => 'Carta de responsabilidad del fabricante',
+        'formato' => 'Carta de responsabilidad', 'vista' => 'pdf.carta_responsabilidad', 'subtitulo' => 'Modelo para firmar', 'titulo' => 'Carta de responsabilidad de servicios',
         'indicaciones' => [
-            'Usa el formato de JCB, sin cambiar el texto.',
-            'Todos los espacios llenos y la firma del representante legal.',
+            'Descárgala con tus datos ya escritos, fírmala y adjúntala. No cambies el texto.',
+            'Lleva la ciudad, la fecha y la firma del representante legal.',
             'La misma persona del documento de identidad que adjuntas.',
         ],
     ],
@@ -74,6 +74,18 @@ return [
     ],
 
     // Comprador
+    'carta_comprador' => [
+        'formato' => 'Carta de responsabilidad', 'vista' => 'pdf.carta_responsabilidad', 'subtitulo' => 'Modelo para firmar', 'titulo' => 'Carta de responsabilidad de servicios',
+        'indicaciones' => [
+            'Descárgala con tus datos ya escritos, fírmala y adjúntala. No cambies el texto.',
+            'Lleva la ciudad, la fecha y la firma del representante legal.',
+            'La misma persona del documento de identidad que adjuntas.',
+        ],
+    ],
+    'foto_local' => ['indicaciones' => [
+        'Foto actual y propia de tu tienda, depósito u oficina.',
+        'Se ve la fachada con el letrero o el número.',
+    ]],
     'registro_mercantil' => ['indicaciones' => [
         'Registro mercantil completo, con sus sellos, y el RIF vigente, en un solo PDF.',
         'La razón social y el RIF son los mismos que escribiste en el registro.',

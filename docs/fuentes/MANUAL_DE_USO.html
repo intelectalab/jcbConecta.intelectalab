@@ -232,7 +232,7 @@ li { margin: 0.6mm 0; }
 </tr>
 <tr>
 <td>Anticipo</td>
-<td>Pendiente → En verificación → Confirmado → Comprometido → Aplicado; también Reembolsado y Cerrado</td>
+<td>Pendiente → En verificación → Confirmado → Comprometido → Aplicado; también Observado, Reembolsado y Cerrado</td>
 </tr>
 <tr>
 <td>Caso (reclamo, devolución o cancelación)</td>
@@ -570,7 +570,7 @@ li { margin: 0.6mm 0; }
 <ul>
 <li><strong>Ver:</strong> solo consulta. Si intentas una acción, verás «Tu nivel en este módulo es solo de consulta».</li>
 <li><strong>Editar:</strong> registra y modifica.</li>
-<li><strong>Aprobar:</strong> además autoriza decisiones de dinero: aprobar o rechazar cancelaciones, reembolsar anticipos, aprobar pagos y ajustes al fabricante.</li>
+<li><strong>Aprobar:</strong> además autoriza decisiones de dinero: aprobar o rechazar cancelaciones, confirmar, vincular y reembolsar anticipos, aprobar pagos y ajustes al fabricante.</li>
 </ul>
 <p>El Administrador siempre tiene <strong>Aprobar</strong> en todo. Los demás niveles los cambia el administrador en <strong>Equipo y permisos</strong> (ver <a href="#526-equipo-y-permisos">5.2.6</a>). La tabla muestra la configuración inicial:</p>
 <table>
@@ -642,8 +642,8 @@ li { margin: 0.6mm 0; }
 <td>A</td>
 <td>A</td>
 <td></td>
-<td>A</td>
-<td>A</td>
+<td>E</td>
+<td>V</td>
 <td></td>
 <td></td>
 </tr>
@@ -1064,7 +1064,7 @@ li { margin: 0.6mm 0; }
 <li>En <strong>Evaluación (1 a 5)</strong>, puntúa Capacidad productiva, Calidad de acabados, Cumplimiento legal y laboral, y Referencias del mercado. Revisa el <strong>Puntaje promedio</strong>.</li>
 <li>Decide con <strong>Aprobar</strong>, <strong>Pedir más información</strong> o <strong>Rechazar</strong>.</li>
 </ol>
-<p>Para aprobar se necesitan al menos 4 documentos verificados, los cuatro criterios y un promedio de 3,0 o más (valores configurables). Si falta algo, un aviso amarillo lo indica. <strong>Pedir más información</strong> deja al fabricante «En revisión», le avisa y le permite ingresar solo a Mi verificación y Mi cuenta para completar su expediente. Un rechazo se puede revertir con <strong>Pedir más información</strong>. Cada documento que la empresa adjunta o reemplaza vuelve a «Pendiente».</p>
+<p>Para aprobar se necesitan todos los documentos obligatorios verificados (al menos 4), los cuatro criterios y un promedio de 3,0 o más (valores configurables). Si falta algo, un aviso amarillo lo indica. <strong>Pedir más información</strong> deja al fabricante «En revisión», le avisa y le permite ingresar solo a Mi verificación y Mi cuenta para completar su expediente. Un rechazo se puede revertir con <strong>Pedir más información</strong>. Cada documento que la empresa adjunta o reemplaza vuelve a «Pendiente».</p>
 <figure><img src="../capturas/e1/12-evaluacion-regla.jpg" alt="La regla impide aprobar con 3 documentos"><figcaption>La regla impide aprobar con 3 documentos</figcaption></figure>
 <figure><img src="../capturas/e1/13-evaluacion-aprobado.jpg" alt="Fabricante aprobado"><figcaption>Fabricante aprobado</figcaption></figure>
 <h4 id="536-compradores">5.3.6 Compradores</h4>
@@ -1144,7 +1144,7 @@ li { margin: 0.6mm 0; }
 </tr>
 <tr>
 <td>Pagos</td>
-<td>Cronograma de anticipo y saldo; <strong>Registrar pago del saldo</strong> (JCB, desde el despacho, si el anticipo no cubrió el total).</td>
+<td>Cronograma de anticipo y saldo; <strong>Registrar pago del saldo</strong> (JCB, desde el despacho, si el anticipo no cubrió el total), con el monto recibido y su número de operación. La mercadería no sale con saldo pendiente.</td>
 <td>Comprador y JCB</td>
 </tr>
 <tr>
@@ -1189,7 +1189,7 @@ li { margin: 0.6mm 0; }
 <h4 id="551-advance-control">5.5.1 ADVANCE CONTROL</h4>
 <p>Controla los anticipos de los compradores. <strong>Tarjetas:</strong> Por verificar, Disponibles, Comprometidos y Aplicados.</p>
 <ol>
-<li><strong>Verificar y confirmar:</strong> en «Pendiente», pulsa <strong>Ver</strong> en Comprobante, luego <strong>Verificar pago</strong> mientras lo revisas en el banco y <strong>Confirmar</strong> cuando el dinero esté recibido.</li>
+<li><strong>Verificar y confirmar:</strong> en «Pendiente», pulsa <strong>Ver</strong> en Comprobante, búscalo en el banco y pulsa <strong>Verificar pago</strong>. Otra persona, con nivel Aprobar, pulsa <strong>Confirmar</strong>. Si el pago tiene un error, pulsa <strong>Pedir corrección</strong> y escribe el motivo: queda «Observado» y el comprador lo registra de nuevo.</li>
 <li><strong>Vincular a orden:</strong> en un anticipo «Confirmado», pulsa <strong>Vincular a orden</strong>, elige la orden (la que indicó el comprador aparece marcada) y pulsa <strong>Vincular</strong>. El anticipo pasa a «Comprometido», la orden registra el hito 1 y se avisa al fabricante. Solo aparecen órdenes del mismo comprador, sin anticipo y sin iniciar; una orden se deshabilita si el anticipo no cubre el porcentaje de su condición de pago.</li>
 <li><strong>Reembolsar:</strong> solo anticipos «Confirmado» y con nivel Aprobar. No se puede deshacer. Los reembolsos por cancelación se aprueban en Reclamos y casos.</li>
 <li><strong>Cerrar:</strong> en «Aplicado» o «Reembolsado», pulsa <strong>Cerrar</strong> y confirma.</li>
@@ -1339,7 +1339,7 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/e4/02-expediente-comprador.jpg" alt="Expediente del comprador"><figcaption>Expediente del comprador</figcaption></figure>
 <p><strong>Aceptar los términos:</strong> pulsa <strong>Revisar términos</strong> o la pestaña <strong>Términos</strong>, marca <strong>Leí y acepto los términos de esta orden</strong> y pulsa <strong>Aceptar términos</strong>. La producción empieza cuando JCB confirma tu anticipo y tú y el fabricante aceptan los términos.</p>
 <figure><img src="../capturas/e4/04-terminos-comprador.jpg" alt="Términos aceptados por el comprador"><figcaption>Términos aceptados por el comprador</figcaption></figure>
-<p><strong>Registrar el anticipo:</strong> en la pestaña <strong>Pagos</strong>, pulsa <strong>Registrar anticipo</strong>, revisa el <strong>monto sugerido</strong> (el porcentaje de tu condición de pago), escribe la referencia y la fecha de la transferencia, adjunta el comprobante (PDF o imagen de hasta 5 MB) y pulsa <strong>Registrar</strong>.</p>
+<p><strong>Registrar el anticipo:</strong> en la pestaña <strong>Pagos</strong>, pulsa <strong>Registrar anticipo</strong>, revisa el <strong>monto sugerido</strong> (el porcentaje de tu condición de pago), escribe el número de operación y la fecha de la transferencia, adjunta el comprobante (obligatorio; PDF de hasta 10 MB o imagen de hasta 5 MB) y pulsa <strong>Registrar</strong>.</p>
 <figure><img src="../capturas/e4/03-registrar-anticipo.jpg" alt="Registrar anticipo"><figcaption>Registrar anticipo</figcaption></figure>
 <p><strong>Seguir la producción:</strong> la pestaña <strong>Producción</strong> muestra los hitos con fecha plan y real, y las fotos, videos o informes que carga el fabricante.</p>
 <p><strong>Documentos</strong> (se habilitan a medida que avanza la orden; los que aún no aplican dicen «Pendiente»): proforma, comprobante de anticipo, fotos y video de producción, informe de control de calidad, acta de recepción en JCB, guía de remisión Gamarra, packing list, factura comercial (informativa) y constancia de entrega.</p>
@@ -1356,7 +1356,8 @@ li { margin: 0.6mm 0; }
 <ol>
 <li>Pulsa <strong>Registrar anticipo</strong>.</li>
 <li>Elige la orden si ya la tienes (es opcional: JCB puede vincularlo después). Solo aparecen órdenes sin anticipo y sin iniciar.</li>
-<li>Revisa el monto sugerido, escribe referencia y fecha, adjunta el comprobante y pulsa <strong>Registrar</strong>.</li>
+<li>Revisa el monto sugerido, escribe el número de operación y la fecha, adjunta el comprobante (obligatorio) y pulsa <strong>Registrar</strong>. Cada número de operación se usa una sola vez.</li>
+<li>Si queda «Observado», lee qué debes corregir y regístralo de nuevo.</li>
 </ol>
 <p>Estados: Pendiente (registrado), En verificación (JCB revisa), Confirmado (pago válido), Comprometido (vinculado a una orden), Aplicado (orden entregada). <strong>Ver</strong> en Comprobante abre el archivo.</p>
 <h3 id="68-reclamos-y-devoluciones">6.8 Reclamos y devoluciones</h3>
@@ -1565,19 +1566,19 @@ li { margin: 0.6mm 0; }
 <hr>
 <h2 id="8-registro-de-empresas">8. Registro de empresas</h2>
 <h3 id="81-crear-cuenta">8.1 Crear cuenta</h3>
-<p><strong>Quién:</strong> compradores y fabricantes nuevos.</p>
+<p><strong>Quién:</strong> compradores nuevos y fabricantes con invitación de JCB (ver 8.3).</p>
 <ol>
 <li>En la pantalla de ingreso, abre la pestaña <strong>Crear cuenta</strong>.</li>
-<li><strong>Tipo de cuenta:</strong> elige <strong>Comprador</strong> o <strong>Fabricante</strong> y pulsa <strong>Continuar</strong>.</li>
-<li><strong>Datos de la empresa:</strong> razón social, RUC/RIF, ciudad, persona de contacto y correo (con ese correo ingresarás). El fabricante también indica su rubro principal y su punto de producción. El país lo fija la plataforma.</li>
-<li><strong>Documentos:</strong> adjunta los obligatorios y, si quieres, los opcionales (ver 8.2).</li>
-<li><strong>Confirmar:</strong> revisa el resumen, marca <strong>Acepto los términos de uso, la política de privacidad y las reglas de la plataforma (chat protegido, anticipos y TRADE PROTECT)</strong> y pulsa <strong>Enviar solicitud</strong>.</li>
+<li><strong>Tipo de cuenta:</strong> elige <strong>Comprador</strong> y pulsa <strong>Continuar</strong>. <strong>Fabricante</strong> solo continúa desde el enlace de la invitación.</li>
+<li><strong>Datos personales:</strong> país, documento, nombres, apellidos, cargo, teléfono y correo de quien representa a la empresa. Con ese correo ingresarás.</li>
+<li><strong>Datos de la empresa:</strong> RUC o RIF, razón social, dirección, ciudad y rubro (opcional). El fabricante también indica su cuenta bancaria y su cuenta de detracciones.</li>
+<li><strong>Documentos y responsabilidades:</strong> descarga la carta con tus datos, fírmala y adjúntala con los demás documentos (ver 8.2). Abre los términos, marca las tres aceptaciones y pulsa <strong>Enviar solicitud</strong>.</li>
 <li>Verás <strong>Solicitud enviada</strong>: «JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.».</li>
 </ol>
 <p><strong>Atrás</strong> vuelve al paso anterior sin perder lo escrito.</p>
-<figure><img src="../capturas/e1/01-registro-datos-validacion.jpg" alt="Datos de la empresa sin completar"><figcaption>Datos de la empresa sin completar</figcaption></figure>
-<figure><img src="../capturas/e1/02-registro-documentos-validacion.jpg" alt="Documentos obligatorios sin adjuntar"><figcaption>Documentos obligatorios sin adjuntar</figcaption></figure>
-<figure><img src="../capturas/e1/03-registro-confirmar.jpg" alt="Confirmar y aceptar los términos"><figcaption>Confirmar y aceptar los términos</figcaption></figure>
+<figure><img src="../capturas/registro-y-pagos/02-datos-personales.jpg" alt="Datos personales"><figcaption>Datos personales</figcaption></figure>
+<figure><img src="../capturas/registro-y-pagos/03-errores.jpg" alt="Datos de la empresa sin completar"><figcaption>Datos de la empresa sin completar</figcaption></figure>
+<figure><img src="../capturas/registro-y-pagos/06-documentos.jpg" alt="Documentos y responsabilidades"><figcaption>Documentos y responsabilidades</figcaption></figure>
 <h3 id="82-documentos">8.2 Documentos</h3>
 <p>Formatos: PDF (hasta 10 MB) o imagen JPG, PNG o WEBP (hasta 5 MB).</p>
 <table>
@@ -1597,27 +1598,19 @@ li { margin: 0.6mm 0; }
 <td>Documento del representante (obligatorio)</td>
 </tr>
 <tr>
-<td>Referencias comerciales (opcional)</td>
-<td>Fotos del taller y maquinaria (opcional)</td>
+<td>Carta de responsabilidad de servicios (obligatorio)</td>
+<td>Foto del local o fábrica (obligatorio)</td>
 </tr>
 <tr>
-<td></td>
-<td>Muestras de producto (opcional)</td>
-</tr>
-<tr>
-<td></td>
-<td>Referencias comerciales (opcional)</td>
-</tr>
-<tr>
-<td></td>
-<td>Declaración de cumplimiento (opcional)</td>
+<td>Foto de la tienda o local (opcional)</td>
+<td>Carta de responsabilidad de servicios (obligatorio)</td>
 </tr>
 </tbody>
 </table>
-<p>Para que JCB apruebe a un fabricante se necesitan al menos 4 documentos verificados: conviene adjuntar también los opcionales.</p>
+<p>Los demás documentos del fabricante (constancias, marca, muestras, referencias, declaración y logo) se adjuntan después, en <strong>Mi verificación</strong>. JCB no aprueba a una empresa hasta verificar sus documentos obligatorios.</p>
 <h3 id="83-registro-por-invitacion">8.3 Registro por invitación</h3>
 <p>Cuando JCB invita a un fabricante, este recibe un enlace (válido 14 días). Al abrirlo, la pantalla <strong>Crear cuenta</strong> indica «Registro por invitación de JCB para …», con el tipo Fabricante fijo y los datos precargados. Sigue los mismos pasos.</p>
-<figure><img src="../capturas/e1/11-registro-por-invitacion.jpg" alt="Registro por invitación"><figcaption>Registro por invitación</figcaption></figure>
+<figure><img src="../capturas/registro-y-pagos/01-fabricante-invitacion.jpg" alt="Registro por invitación"><figcaption>Registro por invitación</figcaption></figure>
 <h3 id="84-registro-con-codigo-de-recomendacion">8.4 Registro con código de recomendación</h3>
 <p>Si llegas con el enlace de una empresa que te recomendó, la pantalla indica «Te registras con el código de recomendación …». Al completar el registro, esa empresa ve tu avance en Recomienda y gana.</p>
 <h3 id="85-que-pasa-despues">8.5 Qué pasa después</h3>
@@ -1644,7 +1637,7 @@ li { margin: 0.6mm 0; }
 </table>
 <ul>
 <li>Mientras tanto, al intentar ingresar verás «Tu solicitud está en evaluación por JCB...».</li>
-<li>Al aprobarte, recibes el aviso y el correo para <strong>crear tu contraseña</strong> (ver <a href="#25-crear-tu-contrasena-desde-el-enlace">2.5</a>). Mientras el correo no esté configurado, comunícate con JCB para recibir el enlace.</li>
+<li>Al aprobarte, recibes el aviso y el correo para <strong>crear tu contraseña</strong>; ese enlace vale 72 horas (ver <a href="#25-crear-tu-contrasena-desde-el-enlace">2.5</a>). Mientras el correo no esté configurado, comunícate con JCB para recibir el enlace.</li>
 <li>El fabricante empieza con el plan Básico y el comprador con el plan Starter, salvo que JCB asigne otro.</li>
 </ul>
 <hr>

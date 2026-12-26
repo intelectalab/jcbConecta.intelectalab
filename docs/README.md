@@ -67,6 +67,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Pedidos de la reunión del 22/12 (V1 a V4): registro, ficha del producto, reclamos, tickets e historial | `cambios/CAMBIOS_REUNION_22_12.md` | `capturas/reunion-22-12` |
 | Pedidos de la reunión del 22/12 (V5, V6 y V8): ver como otro usuario, menú del usuario y tarjetas con enlaces | `cambios/CAMBIOS_REUNION_22_12_V5_V8.md` | `capturas/reunion-22-12-v5-v8` |
 | Plantillas e indicaciones para los documentos de las empresas | `cambios/CAMBIOS_PLANTILLAS_DOCUMENTOS.md` | `capturas/plantillas-documentos` |
+| Registro de empresas y pagos seguros (E52 a E61) | `cambios/CAMBIOS_REGISTRO_Y_PAGOS.md` | `capturas/registro-y-pagos` |
 
 ## 5. Fuentes y cómo regenerar (`fuentes/`)
 

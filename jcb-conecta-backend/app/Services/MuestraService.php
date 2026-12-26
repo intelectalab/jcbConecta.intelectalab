@@ -43,7 +43,7 @@ class MuestraService
         });
         $this->bitacora->registrar("Muestra {$m->codigo} ({$q->codigo}): {$destino}", 'Muestras', $m);
         $contraparte = $parte === 'comprador' ? $q->fabricante : $q->comprador;
-        $this->notificaciones->enviar($contraparte->usuarios()->get(), null, "Muestra {$m->codigo}: {$destino}", '/muestras');
+        $this->notificaciones->enviar($contraparte->usuarios()->get(), 'muestra', "Muestra {$m->codigo}: {$destino}", '/muestras');
 
         return $m;
     }

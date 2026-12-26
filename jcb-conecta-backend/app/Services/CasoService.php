@@ -256,9 +256,17 @@ class CasoService
         if ($error = $this->motivoNoAprobar($caso, $user)) {
             throw ValidationException::withMessages(['caso' => $error]);
         }
-        $r = $this->reembolsoCancelacion($caso, $o);
 
-        DB::transaction(function () use ($caso, $o, $r, $resolucion, $user) {
+        $r = DB::transaction(function () use ($caso, $o, $resolucion, $user) {
+            // E52: mismo orden de bloqueo que ADVANCE CONTROL y los pagos (orden, luego anticipo); el reembolso se calcula con los datos bloqueados.
+            Orden::whereKey($o->id)->lockForUpdate()->first();
+            Anticipo::where('orden_id', $o->id)->lockForUpdate()->get();
+            $o->refresh();
+            $caso->refresh()->setRelation('orden', $o);
+            if ($error = $this->motivoNoAprobar($caso, $user)) {
+                throw ValidationException::withMessages(['caso' => $error]);
+            }
+            $r = $this->reembolsoCancelacion($caso, $o);
             $o->update(['cancelada_at' => now()]);
             $this->pagos->alCancelarOrden($o, $user);
             if ($r['anticipo']) {
@@ -267,12 +275,14 @@ class CasoService
             $caso->update(['monto_reembolso' => $r['reembolso']]);
             $this->finalizar($caso, Caso::RESUELTO, $resolucion, $user, false);
             $this->bitacora->registrar("Canceló la orden {$o->codigo} ({$caso->codigo}). Reembolso: ".Formato::monto($r['reembolso']), 'Reclamos y casos', $o);
+
+            return $r;
         });
         $texto = "La orden {$o->codigo} quedó cancelada".($r['anticipo'] ? '. Reembolso del anticipo: '.Formato::monto($r['reembolso']) : '').'.';
         $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'caso', $texto, "/mis-casos/{$caso->id}");
         $this->notificaciones->enviar($o->fabricante->usuarios()->get(), 'caso', "La orden {$o->codigo} quedó cancelada.", "/mis-casos/{$caso->id}");
         if ($r['anticipo']) {
-            $this->notificaciones->aModulo('advance', "Devolver ".Formato::monto($r['reembolso'])." del anticipo {$r['anticipo']} por la cancelación de {$o->codigo}", '/advance-control');
+            $this->notificaciones->aModulo('advance', 'Devolver '.Formato::monto($r['reembolso'])." del anticipo {$r['anticipo']} por la cancelación de {$o->codigo}", '/advance-control');
         }
     }
 

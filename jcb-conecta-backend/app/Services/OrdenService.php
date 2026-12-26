@@ -10,6 +10,8 @@ use App\Models\OrdenEvidencia;
 use App\Models\OrdenHito;
 use App\Models\Recepcion;
 use App\Models\User;
+use App\Support\Formato;
+use App\Support\Operacion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -161,16 +163,33 @@ class OrdenService
         if ($o->hito_actual !== 5) {
             throw ValidationException::withMessages(['fecha_entrega' => 'Solo se entrega una orden recibida en JCB.']);
         }
+        $o->exigirSaldoPagado('fecha_entrega');
         $this->registrarHito($o, 6, $user);
     }
 
-    public function registrarPagoSaldo(Orden $o, string $referencia): void
+    /** E55, E56: JCB escribe el monto que recibió; debe cubrir el saldo y su número de operación no puede repetirse. */
+    public function registrarPagoSaldo(Orden $o, string $referencia, float $monto): void
     {
-        if ($o->hito_actual < 4 || $o->saldo_pagado_at) {
-            throw ValidationException::withMessages(['referencia' => 'El saldo se registra cuando la orden fue despachada y aún no está pagado.']);
-        }
-        $o->update(['saldo_pagado_at' => now(), 'saldo_referencia' => $referencia]);
-        $this->bitacora->registrar("Saldo de {$o->codigo} registrado como pagado ({$referencia})", 'ADVANCE CONTROL', $o);
+        $o = DB::transaction(function () use ($o, $referencia, $monto) {
+            $o = Orden::whereKey($o->id)->lockForUpdate()->first();
+            $o->exigirVigente('referencia');
+            if ($o->hito_actual < 4 || $o->saldo_pagado_at) {
+                throw ValidationException::withMessages(['referencia' => 'El saldo se registra cuando la orden fue despachada y aún no está pagado.']);
+            }
+            $saldo = $o->montoSaldo();
+            if ($saldo <= 0) {
+                throw ValidationException::withMessages(['monto' => 'La orden no tiene saldo pendiente: el anticipo cubrió el total.']);
+            }
+            if (round($monto, 2) < $saldo) {
+                throw ValidationException::withMessages(['monto' => 'El monto recibido no cubre el saldo de '.Formato::monto($saldo).'.']);
+            }
+            $this->secuencias->bloquear('AN');
+            $o->update(['saldo_pagado_at' => now(), 'saldo_monto' => round($monto, 2), 'saldo_referencia' => $referencia,
+                'saldo_referencia_clave' => Operacion::exigirNueva($referencia)]);
+            $this->bitacora->registrar("Saldo de {$o->codigo} registrado como pagado: ".Formato::monto($monto)." ({$referencia})", 'ADVANCE CONTROL', $o);
+
+            return $o;
+        });
         $this->notificaciones->enviar($o->comprador->usuarios()->get(), 'anticipo_confirmado', "Registramos el pago del saldo de {$o->codigo}", "/mis-ordenes/{$o->id}");
     }
 

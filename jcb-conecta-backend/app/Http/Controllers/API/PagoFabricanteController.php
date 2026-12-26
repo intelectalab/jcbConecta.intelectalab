@@ -5,14 +5,17 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\AjusteFabricante;
 use App\Models\Caso;
+use App\Models\Fabricante;
 use App\Models\Orden;
 use App\Models\PagoFabricante;
 use App\Models\SolicitudPagoFabricante;
 use App\Models\User;
+use App\Services\DocumentoService;
 use App\Services\IndicadoresService;
 use App\Services\MediaService;
 use App\Services\OrdenService;
 use App\Services\PagoFabricanteService;
+use App\Support\Descarga;
 use App\Support\Formato;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class PagoFabricanteController extends Controller
 {
-    private const RELACIONES = ['pagosFabricante', 'solicitudesPagoFabricante.solicitante:id,name', 'solicitudesPagoFabricante.decisor:id,name',
+    private const RELACIONES = ['anticipo', 'terminos', 'ordenCompraNacional', 'pagosFabricante', 'solicitudesPagoFabricante.solicitante:id,name', 'solicitudesPagoFabricante.decisor:id,name',
         'ajustesFabricante.solicitante:id,name', 'ajustesFabricante.decisor:id,name', 'ajustesFabricante.caso:id,codigo'];
 
     public function __construct(private readonly OrdenService $ordenes, private readonly PagoFabricanteService $pagos) {}
@@ -60,7 +63,7 @@ class PagoFabricanteController extends Controller
             'puede_aprobar' => $user->puede('pagos_fabricante', 'aprobar'),
             'puede_editar' => $user->puede('pagos_fabricante', 'editar'),
             // La orden trae al fabricante sin su cuenta (visiblesPara): se consulta aparte.
-            'cuenta' => \App\Models\Fabricante::find($o->fabricante_id)?->only(\App\Models\Fabricante::CUENTA),
+            'cuenta' => Fabricante::find($o->fabricante_id)?->only(Fabricante::CUENTA),
             'conceptos' => SolicitudPagoFabricante::CONCEPTOS,
             'motivos' => AjusteFabricante::MOTIVOS,
             'casos' => $o->casos->map(fn (Caso $c) => ['id' => $c->id, 'codigo' => $c->codigo, 'tipo' => $c->tipo, 'estado' => $c->estado])->values(),
@@ -107,7 +110,7 @@ class PagoFabricanteController extends Controller
             'fecha' => ['required', 'date', 'before_or_equal:today'],
             'referencia' => ['required', 'string', 'max:120'],
             // E34: el mismo límite que los documentos (PDF hasta 10 MB e imágenes hasta 5 MB).
-            'comprobante' => ['nullable', ...\App\Services\DocumentoService::reglasArchivo()],
+            'comprobante' => ['nullable', ...DocumentoService::reglasArchivo()],
         ], ['fecha.before_or_equal' => 'La fecha del pago no puede ser futura.', 'comprobante.mimes' => 'El comprobante debe ser PDF o imagen (JPG, PNG o WEBP).'],
             ['referencia' => 'comprobante u operación']);
         $p = $this->pagos->registrarPago($s, $d, $request->file('comprobante'), $request->user());
@@ -179,7 +182,7 @@ class PagoFabricanteController extends Controller
         $this->ordenes->propia($request->user(), $p->orden_id);
         $ruta = $media->ruta($p->comprobante_ruta) ?? throw new NotFoundHttpException('El pago no tiene comprobante.');
 
-        return \App\Support\Descarga::archivo($ruta, $p->comprobante_mime, $p->comprobante_nombre);
+        return Descarga::archivo($ruta, $p->comprobante_mime, $p->comprobante_nombre);
     }
 
     private function fila(Orden $o): array
@@ -189,7 +192,9 @@ class PagoFabricanteController extends Controller
             'modalidad_nombre' => Orden::MODALIDADES[$o->modalidad], 'etapa' => $o->etapa(), 'cancelada' => $o->estaCancelada(),
             'valor' => (float) $o->valor_mercaderia, 'monto_jcb' => (float) $o->monto_jcb, 'ajustes_aprobados' => $o->ajustesAprobados(),
             'total' => $o->totalFabricante(), 'pagado' => $o->pagadoFabricante(), 'saldo' => $o->saldoFabricante(),
-            'comprometido' => $o->comprometidoFabricante(), 'disponible' => $o->disponibleParaSolicitar(),
+            'comprometido' => $o->comprometidoFabricante(), 'disponible' => $o->motivoNoPagable() ? 0.0 : $o->disponibleParaSolicitar(),
+            // D-31: el tope de lo que se paga es lo que el comprador ya pagó.
+            'cobrado' => $o->cobrado(), 'motivo_no_pagable' => $o->estaCancelada() ? null : $o->motivoNoPagable(),
             'estado_pago' => PagoFabricanteService::estadoPago($o),
         ];
     }

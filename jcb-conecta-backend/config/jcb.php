@@ -30,6 +30,9 @@ return [
         'almacen' => env('JCB_ALMACEN', 'Almacén JCB Lima'),
     ],
 
+    // D-32: versión del documento de términos que se acepta al registrarse (pdf/terminos). Subirla si cambia el texto.
+    'terminos' => ['version' => '2'],
+
     'privacidad' => [
         'version' => '1',
         'texto' => 'Política de tratamiento de datos personales de JCB CONECTA: finalidad, conservación de la información (expedientes por 5 años) y acceso a conversaciones solo por revisión de incidencias, con derecho de apelación.',

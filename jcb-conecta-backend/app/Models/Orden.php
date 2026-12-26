@@ -4,8 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\BorradoLogicoEnCascada;
 use App\Models\Concerns\RegistraAutor;
+use App\Support\Formato;
+use App\Support\Reglas;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
@@ -37,12 +41,16 @@ class Orden extends Model
 
     /** Estados de cada hito en el expediente (E23). */
     public const HITO_COMPLETADO = 'Completado';
+
     public const HITO_EN_CURSO = 'En curso';
+
     public const HITO_PENDIENTE = 'Pendiente';
 
     /** Estados del saldo contra despacho (E23): pagado, por cobrar (desde el despacho, hito 4) o programado. */
     public const SALDO_PAGADO = 'Pagado';
+
     public const SALDO_POR_COBRAR = 'Por cobrar';
+
     public const SALDO_PROGRAMADO = 'Programado';
 
     public const TERMINOS = [
@@ -56,7 +64,7 @@ class Orden extends Model
     /** Plazo para reportar incidencias: el congelado al crear la orden (las órdenes sin él usan el vigente). */
     public function horasIncidencia(): int
     {
-        return (int) ($this->horas_incidencia ?? \App\Support\Reglas::valor('incidencia_horas'));
+        return (int) ($this->horas_incidencia ?? Reglas::valor('incidencia_horas'));
     }
 
     /** Términos de la orden con su plazo de incidencias (E22): no cambian si después se modifica la configuración. */
@@ -71,13 +79,13 @@ class Orden extends Model
 
     protected $fillable = ['codigo', 'cotizacion_id', 'comprador_id', 'fabricante_id', 'producto_id', 'cantidad', 'precio_unitario',
         'precio_incluye_impuesto', 'modalidad', 'porcentaje_jcb', 'valor_mercaderia', 'monto_jcb', 'total_comprador',
-        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'cancelada_at', 'saldo_pagado_at', 'saldo_referencia'];
+        'condicion_pago', 'incoterm', 'plazo_dias', 'horas_incidencia', 'hito_actual', 'cancelada_at', 'saldo_pagado_at', 'saldo_monto', 'saldo_referencia', 'saldo_referencia_clave'];
 
     protected function casts(): array
     {
         return ['precio_unitario' => 'decimal:2', 'precio_incluye_impuesto' => 'boolean', 'porcentaje_jcb' => 'decimal:2',
             'valor_mercaderia' => 'decimal:2', 'monto_jcb' => 'decimal:2', 'total_comprador' => 'decimal:2', 'hito_actual' => 'integer', 'horas_incidencia' => 'integer', 'cancelada_at' => 'datetime',
-            'saldo_pagado_at' => 'datetime'];
+            'saldo_pagado_at' => 'datetime', 'saldo_monto' => 'decimal:2'];
     }
 
     /** Regla 6: al llegar a "Entregado al comprador", el anticipo comprometido pasa a "Aplicado" (P-07). */
@@ -131,7 +139,7 @@ class Orden extends Model
     }
 
     /** P-58: órdenes no canceladas (las que cuentan en valores, carga y cronogramas). */
-    public function scopeVigentes(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    public function scopeVigentes(Builder $q): Builder
     {
         return $q->whereNull('cancelada_at');
     }
@@ -158,7 +166,7 @@ class Orden extends Model
     }
 
     /** F2-4: consolidado de exportación en el que viaja la orden (uno como máximo). */
-    public function consolidados(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    public function consolidados(): BelongsToMany
     {
         return $this->belongsToMany(Consolidado::class, 'consolidado_orden')->withTimestamps();
     }
@@ -203,10 +211,45 @@ class Orden extends Model
         return $this->cantidad > 0 ? round((float) $this->valor_mercaderia / $this->cantidad, 2) : 0.0;
     }
 
-    /** Monto del saldo contra despacho que paga el comprador: total menos el anticipo de la condición de pago. */
+    /** Anticipo de la orden ya confirmado por JCB (0 si aún no lo está). */
+    public function anticipoRecibido(): float
+    {
+        $a = $this->anticipo;
+
+        return $a?->recibido() ? (float) $a->monto : 0.0;
+    }
+
+    /**
+     * Saldo contra despacho: el recibido, si ya se registró; si no, el total menos el anticipo realmente pagado (E55) o,
+     * mientras no haya anticipo, el de la condición de pago. Sin negativos: un pago de más es saldo a favor.
+     */
     public function montoSaldo(): float
     {
-        return round((float) $this->total_comprador - $this->anticipoSugerido(), 2);
+        if ($this->saldo_pagado_at) {
+            return (float) $this->saldo_monto;
+        }
+
+        return max(0, round((float) $this->total_comprador - ($this->anticipoRecibido() ?: $this->anticipoSugerido()), 2));
+    }
+
+    /** Lo que el comprador ya pagó por esta orden: anticipo confirmado más el saldo registrado. */
+    public function cobrado(): float
+    {
+        return round($this->anticipoRecibido() + ($this->saldo_pagado_at ? (float) $this->saldo_monto : 0), 2);
+    }
+
+    /** Lo que al comprador le falta pagar por esta orden. */
+    public function pendienteComprador(): float
+    {
+        return max(0, round((float) $this->total_comprador - $this->cobrado(), 2));
+    }
+
+    /** E57: la mercadería no sale de JCB ni se entrega con saldo pendiente. */
+    public function exigirSaldoPagado(string $campo): void
+    {
+        if ($this->pendienteComprador() > 0) {
+            throw ValidationException::withMessages([$campo => "La orden {$this->codigo} tiene un saldo pendiente de ".Formato::monto($this->pendienteComprador()).'. Registra su pago antes de continuar.']);
+        }
     }
 
     /** Unidades en almacén: ingresos menos salidas (regla 4.4). Usa los movimientos cargados si los hay. */
@@ -260,10 +303,27 @@ class Orden extends Model
         return round((float) $s->whereIn('estado', SolicitudPagoFabricante::PENDIENTES)->sum('monto'), 2);
     }
 
-    /** Lo que todavía se puede pedir en una solicitud nueva: el saldo menos lo ya solicitado. */
+    /** E53: lo que JCB puede pagar hoy al fabricante: su saldo, sin pasar de lo que el comprador ya pagó. */
+    public function pagableFabricante(): float
+    {
+        return max(0, round(min($this->saldoFabricante(), $this->cobrado() - $this->pagadoFabricante()), 2));
+    }
+
+    /** Lo que todavía se puede pedir en una solicitud nueva: lo pagable menos lo ya solicitado. */
     public function disponibleParaSolicitar(): float
     {
-        return max(0, round($this->saldoFabricante() - $this->comprometidoFabricante(), 2));
+        return max(0, round($this->pagableFabricante() - $this->comprometidoFabricante(), 2));
+    }
+
+    /** E54: por qué todavía no se le paga al fabricante (null si se puede). */
+    public function motivoNoPagable(): ?string
+    {
+        return match (true) {
+            $this->hito_actual < 1 => 'Se paga al fabricante desde «Anticipo confirmado».',
+            ! $this->terminosCompletos() => 'Se paga al fabricante cuando él y el comprador aceptaron los términos de la orden.',
+            $this->modalidad === 'B' && ! $this->ordenCompraNacional => 'En modalidad B, emite primero la orden de compra nacional al fabricante.',
+            default => null,
+        };
     }
 
     /** P-58: ¿tiene un reclamo, devolución o cancelación en curso? (requiere la relación casos cargada) */
@@ -296,7 +356,7 @@ class Orden extends Model
 
     public function terminosCompletos(): bool
     {
-        return $this->terminos()->count() === 2;
+        return ($this->relationLoaded('terminos') ? $this->terminos : $this->terminos())->count() === 2;
     }
 
     /** Porcentaje de anticipo que pide la condición de pago (P-06). */

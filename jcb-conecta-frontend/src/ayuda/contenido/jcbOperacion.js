@@ -200,7 +200,7 @@ export default {
       },
       {
         pregunta: '¿Cómo registro el pago del saldo del comprador?',
-        respuesta: 'En la pestaña «Pagos» pulsa «Registrar pago del saldo» e indica la referencia. Se habilita desde el despacho, si el anticipo no cubrió el total, y requiere nivel Editar en ADVANCE CONTROL.',
+        respuesta: 'En la pestaña «Pagos» pulsa «Registrar pago del saldo» y escribe el monto recibido y su número de operación. El monto debe cubrir el saldo y el número no puede repetirse. Se habilita desde el despacho, si el anticipo no cubrió el total, y requiere nivel Editar en ADVANCE CONTROL.',
       },
       {
         pregunta: '¿Qué reclamos puedo abrir desde la orden?',
@@ -327,15 +327,23 @@ export default {
   },
 
   advance: {
-    proposito: 'Controla los anticipos que pagan los compradores: los verificas, los confirmas y los vinculas a una orden para que pueda iniciar. También gestionas reembolsos y cierres.',
+    proposito: 'Controla los anticipos que pagan los compradores: Finanzas los verifica y otra persona, con nivel «Aprobar», los confirma y los vincula a una orden para que pueda iniciar. También gestionas reembolsos y cierres.',
     tareas: [
       {
         titulo: 'Verificar y confirmar un anticipo',
         pasos: [
           'Elige la pestaña «Pendiente».',
           'Pulsa «Ver» en la columna Comprobante para revisar el pago.',
-          'Pulsa «Verificar pago» mientras lo revisas en el banco.',
-          'Pulsa «Confirmar» cuando el dinero esté recibido.',
+          'Búscalo en el banco y pulsa «Verificar pago» si coincide.',
+          'Otra persona, con nivel «Aprobar», pulsa «Confirmar».',
+        ],
+      },
+      {
+        titulo: 'Pedir que corrijan un pago',
+        pasos: [
+          'Pulsa «Pedir corrección» en un anticipo pendiente o en verificación.',
+          'Escribe qué debe corregir el comprador y pulsa «Enviar al comprador».',
+          'El anticipo queda «Observado» y su número de operación se puede registrar otra vez.',
         ],
       },
       {
@@ -376,6 +384,10 @@ export default {
       {
         pregunta: '¿Cuándo un anticipo pasa a «Aplicado»?',
         respuesta: 'Automáticamente, cuando la orden llega a «Entregado al comprador». No hay un botón para hacerlo a mano.',
+      },
+      {
+        pregunta: '¿Por qué no veo «Verificar» o «Confirmar»?',
+        respuesta: 'Verificar es de quien tiene nivel «Editar» (Finanzas); confirmar, vincular y reembolsar, de quien tiene «Aprobar» (Gerencia). Quien verificó un pago no lo confirma. El Administrador puede hacer ambas cosas y queda anotado en la bitácora.',
       },
       {
         pregunta: '¿Por qué no puedo reembolsar?',
@@ -442,7 +454,7 @@ export default {
       },
       {
         pregunta: '¿Puedo pedir más que el saldo?',
-        respuesta: 'No. Una solicitud nueva no puede superar el saldo menos lo que ya está solicitado o aprobado y sin pagar. Si te equivocaste, pide que rechacen la solicitud y crea otra.',
+        respuesta: 'No. Una solicitud nueva no puede superar el saldo menos lo que ya está solicitado, ni lo que el comprador ya pagó por la orden. Si te equivocaste, pide que rechacen la solicitud y crea otra.',
       },
       {
         pregunta: '¿Por qué no se aprueba un ajuste de descuento?',
@@ -454,7 +466,7 @@ export default {
       },
       {
         pregunta: '¿Desde cuándo puedo pagar al fabricante?',
-        respuesta: 'Desde que la orden llega a «Anticipo confirmado». Las órdenes anteriores a ese hito no aparecen en la lista.',
+        respuesta: 'Desde «Anticipo confirmado», cuando el comprador y el fabricante aceptaron los términos. En modalidad B, además, después de emitir la orden de compra nacional.',
       },
     ],
   },
@@ -666,7 +678,7 @@ export default {
       },
       {
         pregunta: '¿Por qué no se acepta la fecha de entrega?',
-        respuesta: 'Necesita una fecha de salida, no puede ser anterior a ella ni futura, y no deben quedar unidades de la orden en el almacén.',
+        respuesta: 'Necesita una fecha de salida, no puede ser anterior a ella ni futura, no deben quedar unidades de la orden en el almacén y el comprador debe haber pagado el saldo.',
       },
       {
         pregunta: '¿Qué pasa al registrar la entrega?',
@@ -716,7 +728,7 @@ export default {
       },
       {
         pregunta: '¿Qué pasa en la salida?',
-        respuesta: 'Al pasar del primer tramo al siguiente, cada orden recibe su ficha de envío (consignatario, destino, vía, transportista, guía y fecha de salida) y se despacha todo su saldo del almacén. Por eso se exigen bultos, peso, transportista y guía.',
+        respuesta: 'Al pasar del primer tramo al siguiente, cada orden recibe su ficha de envío (consignatario, destino, vía, transportista, guía y fecha de salida) y se despacha todo su saldo del almacén. Por eso se exigen bultos, peso, transportista y guía. Si una orden tiene saldo pendiente del comprador, el consolidado no sale: registra el pago o retira la orden.',
       },
       {
         pregunta: '¿Qué pasa en «Entregado al comprador»?',

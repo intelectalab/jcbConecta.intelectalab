@@ -9,7 +9,7 @@ use App\Models\Orden;
 /**
  * Estado de cuenta del comprador (regla 5, una sola consulta para la pantalla, el Excel y el PDF):
  *  - Cargos: el total de cada orden (valor + comisión o margen, P-02); estado = etapa de la orden (P-16).
- *  - Abonos: anticipos Confirmado, Comprometido o Aplicado y el pago del saldo registrado por JCB.
+ *  - Abonos: anticipos Confirmado, Comprometido, Aplicado o cerrado tras aplicarse (E60), y el pago del saldo registrado por JCB.
  *    Los anticipos en otros estados se listan sin abono (Pendiente, En verificación, Reembolsado, Cerrado sin aplicar).
  *  - Saldo por pagar = cargos - abonos, sin negativos; si los abonos superan a los cargos, la diferencia es saldo a favor.
  */
@@ -31,7 +31,7 @@ class EstadoCuentaService
             }
         }
         foreach ($anticipos as $a) {
-            $valido = in_array($a->estado, Anticipo::VALIDOS, true);
+            $valido = $a->recibido();
             $mov->push(['fecha' => $a->fecha_pago->toDateString(), 'orden' => 1, 'concepto' => "Anticipo {$a->codigo} · {$a->referencia}",
                 'estado' => $a->estado, 'cargo' => 0.0, 'abono' => $valido ? (float) $a->monto : 0.0, 'no_suma' => ! $valido]);
         }
@@ -47,7 +47,7 @@ class EstadoCuentaService
         return [
             'comprador' => $c->razon_social,
             'indicadores' => [
-                'anticipos_confirmados' => round((float) $anticipos->whereIn('estado', Anticipo::VALIDOS)->sum('monto'), 2),
+                'anticipos_confirmados' => round((float) $anticipos->filter->recibido()->sum('monto'), 2),
                 'ordenes' => round((float) $ordenes->sum('total_comprador'), 2),
                 'cantidad_ordenes' => $ordenes->count(),
                 'saldo_por_pagar' => max(0, $saldo),

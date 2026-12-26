@@ -20,6 +20,7 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  *  1. Compras solicita un pago (adelanto al taller o saldo) sin superar lo que queda por pedir.
  *  2. Alguien con nivel «Aprobar» en Pagos lo aprueba o lo rechaza; nunca quien lo solicitó (P-47).
  *  3. Finanzas registra el pago aprobado con su comprobante; el fabricante recibe el aviso.
+ * D-31: nunca se paga más de lo que el comprador ya pagó (E53), ni antes de que ambas partes acepten los términos (E54).
  * Saldo = valor de la mercadería ± ajustes aprobados − pagos (P-51). Los ajustes también se aprueban.
  */
 class PagoFabricanteService
@@ -37,12 +38,15 @@ class PagoFabricanteService
     public function solicitar(Orden $o, array $d, User $user): SolicitudPagoFabricante
     {
         $this->exigirNivel($user, 'editar');
-        $this->exigirPagable($o, 'monto');
+        $this->exigirPagable($o, 'monto', true);
         $s = DB::transaction(function () use ($o, $d, $user) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
             $disponible = $o->disponibleParaSolicitar();
             if ((float) $d['monto'] > $disponible + 0.001) {
-                throw ValidationException::withMessages(['monto' => 'Supera lo que queda por solicitar para esta orden ('.Formato::monto($disponible).').']);
+                // Se dice cuál de los dos topes manda, para saber qué hacer.
+                throw ValidationException::withMessages(['monto' => $o->pagableFabricante() < $o->saldoFabricante()
+                    ? 'Supera lo que el comprador ya pagó por esta orden: hoy puedes solicitar hasta '.Formato::monto($disponible).'.'
+                    : 'Supera lo que queda por solicitar para esta orden ('.Formato::monto($disponible).').']);
             }
             $s = $o->solicitudesPagoFabricante()->create(['codigo' => $this->secuencias->solicitudPago(), 'concepto' => $d['concepto'],
                 'monto' => round((float) $d['monto'], 2), 'nota' => $d['nota'] ?? null, 'estado' => SolicitudPagoFabricante::SOLICITADO,
@@ -61,15 +65,15 @@ class PagoFabricanteService
         $this->exigirNivel($user, 'aprobar');
         $this->exigirDecidible($s->estado, SolicitudPagoFabricante::SOLICITADO, $s->solicitado_por, $user, 'solicitud');
         $o = $s->orden;
-        $this->exigirPagable($o, 'solicitud');
+        $this->exigirPagable($o, 'solicitud', true);
         DB::transaction(function () use ($s, $o, $user) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
             // Se vuelve a leer con bloqueo: no se aprueba una solicitud que otro acaba de rechazar.
             $s = SolicitudPagoFabricante::whereKey($s->id)->lockForUpdate()->first();
             $this->exigirDecidible($s->estado, SolicitudPagoFabricante::SOLICITADO, $s->solicitado_por, $user, 'solicitud');
             // Un ajuste aprobado después de la solicitud pudo bajar el saldo: lo comprometido no puede superarlo.
-            if ($o->comprometidoFabricante() > $o->saldoFabricante() + 0.001) {
-                throw ValidationException::withMessages(['solicitud' => 'Las solicitudes pendientes superan el saldo del fabricante ('.Formato::monto($o->saldoFabricante()).'). Rechaza esta y pide el monto correcto.']);
+            if ($o->comprometidoFabricante() > $o->pagableFabricante() + 0.001) {
+                throw ValidationException::withMessages(['solicitud' => 'Las solicitudes pendientes superan lo que hoy se puede pagar al fabricante ('.Formato::monto($o->pagableFabricante()).'). Rechaza esta y pide el monto correcto.']);
             }
             $s->update(['estado' => SolicitudPagoFabricante::APROBADO, 'decidido_por' => $user->id, 'decidido_at' => now()]);
             $this->bitacora->registrar("Aprobó el pago {$s->codigo} de ".Formato::monto($s->monto)." por {$o->codigo}", self::BITACORA, $s);
@@ -104,7 +108,7 @@ class PagoFabricanteService
             throw ValidationException::withMessages(['solicitud' => 'Solo se paga una solicitud aprobada.']);
         }
         $o = $s->orden;
-        $this->exigirPagable($o, 'solicitud');
+        $this->exigirPagable($o, 'solicitud', true);
 
         $p = DB::transaction(function () use ($s, $o, $d, $comprobante) {
             $o = Orden::whereKey($o->id)->lockForUpdate()->first();
@@ -113,8 +117,8 @@ class PagoFabricanteService
             if ($s->estado !== SolicitudPagoFabricante::APROBADO) {
                 throw ValidationException::withMessages(['solicitud' => 'Solo se paga una solicitud aprobada.']);
             }
-            if ((float) $s->monto > $o->saldoFabricante() + 0.001) {
-                throw ValidationException::withMessages(['solicitud' => 'El pago supera el saldo por pagar al fabricante ('.Formato::monto($o->saldoFabricante()).').']);
+            if ((float) $s->monto > $o->pagableFabricante() + 0.001) {
+                throw ValidationException::withMessages(['solicitud' => 'El pago supera lo que hoy se puede pagar al fabricante ('.Formato::monto($o->pagableFabricante()).'): su saldo o lo que el comprador ya pagó.']);
             }
             $datos = ['fecha' => $d['fecha'], 'monto' => $s->monto, 'referencia' => $d['referencia'], 'concepto' => "{$s->concepto} ({$s->codigo})"];
             if ($comprobante) {
@@ -179,7 +183,7 @@ class PagoFabricanteService
         });
         $signo = (float) $a->monto >= 0 ? 'a tu favor' : 'en descuento';
         $this->notificaciones->enviar($o->fabricante->usuarios()->get(), 'avance_orden',
-            "JCB aplicó un ajuste de ".Formato::monto(abs((float) $a->monto))." {$signo} en {$o->codigo}: {$a->motivo}", '/mis-pagos');
+            'JCB aplicó un ajuste de '.Formato::monto(abs((float) $a->monto))." {$signo} en {$o->codigo}: {$a->motivo}", '/mis-pagos');
     }
 
     public function rechazarAjuste(AjusteFabricante $a, string $motivo, User $user): void
@@ -215,11 +219,13 @@ class PagoFabricanteService
         };
     }
 
-    private function exigirPagable(Orden $o, string $campo): void
+    /** $pago: true para dinero que sale; los ajustes solo exigen el anticipo confirmado. */
+    private function exigirPagable(Orden $o, string $campo, bool $pago = false): void
     {
         $o->exigirVigente($campo);
-        if ($o->hito_actual < 1) {
-            throw ValidationException::withMessages([$campo => 'Se paga al fabricante desde «Anticipo confirmado».']);
+        $motivo = $pago ? $o->motivoNoPagable() : ($o->hito_actual < 1 ? 'Se paga al fabricante desde «Anticipo confirmado».' : null);
+        if ($motivo) {
+            throw ValidationException::withMessages([$campo => $motivo]);
         }
     }
 

@@ -27,6 +27,8 @@ class PushService
     /** Envía el aviso a todos los teléfonos del usuario. */
     public function enviar(User $user, string $texto, ?string $enlace = null, ?int $notificacionId = null): void
     {
+        // La app abre el módulo; el registro exacto (?abrir=) lo usa solo la web.
+        $enlace = $enlace === null ? null : strtok($enlace, '?');
         $modo = config('services.fcm.modo');
         if ($modo === 'apagado') {
             return;

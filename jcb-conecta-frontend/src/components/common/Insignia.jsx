@@ -21,7 +21,7 @@ const TONO_POR_ESTADO = {
   // Casos de postventa y órdenes canceladas (F2-1)
   Abierto: 'aviso', 'En análisis': 'info', Resuelto: 'exito', Cancelada: 'neutro',
   // Anticipos, órdenes, recepción y pagos (E4)
-  'En verificación': 'aviso', Confirmado: 'info', Comprometido: 'info', Aplicado: 'exito', Reembolsado: 'neutro', Cerrado: 'neutro',
+  'En verificación': 'aviso', Observado: 'peligro', Confirmado: 'info', Comprometido: 'info', Aplicado: 'exito', Reembolsado: 'neutro', Cerrado: 'neutro',
   Conforme: 'exito', 'Con observaciones': 'aviso',
   Completado: 'exito', 'En curso': 'aviso', Programado: 'neutro', 'Por cobrar': 'aviso', Pagado: 'exito',
   // Almacén y envíos (E5)

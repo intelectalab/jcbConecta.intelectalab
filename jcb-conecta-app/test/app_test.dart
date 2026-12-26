@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -692,13 +694,16 @@ void main() {
     /// Archivos que la app abrió con el menú del teléfono (nombre → tamaño).
     late Map<String, int> abiertos;
 
-    Future<ApiSimulada> abrir(WidgetTester tester, {bool fabricante = false, Map<String, dynamic>? detalle}) {
+    Future<ApiSimulada> abrir(WidgetTester tester, {bool fabricante = false, Map<String, dynamic>? detalle, String? archivo}) {
       abiertos = {};
       return abrirApp(
         tester,
         apiOperacion(fabricante: fabricante, detalle: detalle),
         token: 't-1',
-        overrides: [compartirArchivoProvider.overrideWithValue((bytes, nombre) async => abiertos[nombre] = bytes.length)],
+        overrides: [
+          compartirArchivoProvider.overrideWithValue((bytes, nombre) async => abiertos[nombre] = bytes.length),
+          if (archivo != null) selectorDocumentoProvider.overrideWithValue(() async => ArchivoElegido(ruta: archivo, nombre: 'voucher.pdf')),
+        ],
       );
     }
 
@@ -757,7 +762,8 @@ void main() {
     });
 
     testWidgets('expediente: registra el anticipo con el monto sugerido', (tester) async {
-      final api = await abrir(tester);
+      final archivo = File('${Directory.systemTemp.path}/voucher_prueba.pdf')..writeAsStringSync('pdf');
+      final api = await abrir(tester, archivo: archivo.path);
       await abrirOrden(tester);
       await tester.tap(find.text('Pagos'));
       await tester.pumpAndSettle();
@@ -766,8 +772,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1621.80'), findsOneWidget);
       expect(find.textContaining('Sugerido: US\$ 1,621.80 (50 %'), findsOneWidget);
-      await tester.enterText(find.widgetWithText(TextField, 'Referencia de la transferencia'), 'BCP-123');
+      await tester.enterText(find.widgetWithText(TextField, 'Número de operación'), 'BCP-123');
+      // El comprobante es obligatorio.
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Registrar'));
       await tester.tap(find.widgetWithText(FilledButton, 'Registrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Adjunta el comprobante del pago.'), findsOneWidget);
+      await tester.tap(find.text('Elegir archivo'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Registrar'));
+      await tester.runAsync(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Registrar'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
       await tester.pumpAndSettle();
       final campos = camposDe(api.pedidos.firstWhere((p) => p.method == 'POST' && p.path == '/anticipos'));
       expect(campos['monto'], '1621.8');
@@ -1237,71 +1254,111 @@ void main() {
       expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/cuenta/whatsapp').data, {'numero': '+58 412 1234567', 'acepto': true});
     });
 
-    testWidgets('crear cuenta: cuatro pasos, validación y solicitud enviada', (tester) async {
-      final api = await abrirApp(tester, apiRegistro());
+    testWidgets('crear cuenta: datos personales, empresa, carta con los datos y tres aceptaciones', (tester) async {
+      final archivo = File('${Directory.systemTemp.path}/carta_prueba.pdf')..writeAsStringSync('pdf');
+      final descargas = <String>[];
+      final api = await abrirApp(tester, apiRegistro(), overrides: [
+        selectorDocumentoProvider.overrideWithValue(() async => ArchivoElegido(ruta: archivo.path, nombre: 'carta firmada.pdf')),
+        compartirArchivoProvider.overrideWithValue((bytes, nombre) async => descargas.add(nombre)),
+      ]);
+      Future<void> pulsar(String texto) async {
+        await bajarHasta(tester, find.text(texto));
+        await tester.tap(find.text(texto));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> llenar(Map<String, String> campos) async {
+        // El formulario es más largo que la pantalla: se vuelve arriba antes de llenarlo.
+        await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await tester.pumpAndSettle();
+        for (final e in campos.entries) {
+          await bajarHasta(tester, find.widgetWithText(TextField, e.key));
+          await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
+        }
+      }
+
       await tester.ensureVisible(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
       expect(find.text('Tu solicitud será evaluada por JCB antes de activarse.'), findsOneWidget);
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Datos de la empresa'), findsOneWidget);
-      await bajarHasta(tester, find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
+      await pulsar('Continuar');
+      expect(find.text('Datos personales'), findsOneWidget);
+      expect(find.text('Cédula'), findsOneWidget);
+      await pulsar('Continuar');
       expect(find.text('Revisa los datos marcados.'), findsOneWidget);
-      final campos = {
-        'Razón social': 'Moda Caribe C.A.',
-        'RIF': 'J-98765432-1',
-        'Ciudad': 'Maracaibo',
-        'Persona de contacto': 'Luis Rojas',
+      await llenar({
+        'Número de documento': 'V-12345678',
+        'Nombres': 'Luis',
+        'Apellidos': 'Rojas',
+        'Cargo': 'Gerente',
         'Teléfono': '+58 412 1234567',
-        'Correo': 'luis@modacaribe',
-      };
-      // El formulario es más largo que la pantalla: se vuelve arriba antes de llenarlo.
-      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
-      await tester.pumpAndSettle();
-      for (final e in campos.entries) {
-        await bajarHasta(tester, find.widgetWithText(TextField, e.key));
-        await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
-      }
-      await bajarHasta(tester, find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
+        'Correo electrónico': 'luis@modacaribe',
+      });
+      await pulsar('Continuar');
       expect(find.text('Escribe un correo válido.'), findsOneWidget);
+      await llenar({'Correo electrónico': 'luis@modacaribe.test'});
+      await pulsar('Continuar');
+
+      expect(find.text('Datos de la empresa'), findsOneWidget);
+      // El rubro es opcional.
+      await llenar({'RIF': 'J-98765432-1', 'Razón social': 'Moda Caribe C.A.', 'Dirección': 'Av. Bolívar 20', 'Ciudad': 'Maracaibo'});
+      await pulsar('Continuar');
+
+      expect(find.text('Documentos y responsabilidades'), findsOneWidget);
+      await pulsar('Enviar solicitud');
+      expect(find.text('Falta adjuntar: Carta de responsabilidad de servicios.'), findsOneWidget);
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
-      await bajarHasta(tester, find.widgetWithText(TextField, 'Correo'));
-      await tester.enterText(find.widgetWithText(TextField, 'Correo'), 'luis@modacaribe.test');
-      await bajarHasta(tester, find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
+      await tester.tap(find.text('Descargar con mis datos'));
       await tester.pumpAndSettle();
-      expect(find.text('RIF (opcional)'), findsOneWidget);
-      await tester.tap(find.text('Continuar'));
+      expect((api.pedidos.firstWhere((p) => p.path == '/registro/carta').data as Map)['contacto_nombres'], 'Luis');
+      await tester.tap(find.text('Adjuntar').first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Comprador · RIF J-98765432-1 · Maracaibo, Venezuela'), findsOneWidget);
-      await tester.tap(find.text('Enviar solicitud'));
+      expect(find.text('carta firmada.pdf'), findsOneWidget);
+      // Los términos se aceptan después de abrirlos.
+      await bajarHasta(tester, find.text('Leí y acepto los términos y condiciones.'));
+      expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).onChanged, isNull);
+      await tester.dragUntilVisible(find.text('Abrir los términos y condiciones'), find.byType(ListView).first, const Offset(0, 100));
+      await tester.tap(find.text('Abrir los términos y condiciones'));
       await tester.pumpAndSettle();
-      expect(find.text('Debes aceptar los términos y la política de privacidad.'), findsOneWidget);
-      await tester.tap(find.byType(Checkbox));
-      await tester.tap(find.text('Enviar solicitud'));
+      expect(descargas, ['Carta de responsabilidad.pdf', 'Términos y condiciones.pdf']);
+      await pulsar('Leí y acepto los términos y condiciones.');
+      await pulsar('Autorizo el uso de mis datos personales según la política de privacidad.');
+      await pulsar('Enviar solicitud');
+      expect(find.text('Marca las tres aceptaciones para enviar tu solicitud.'), findsOneWidget);
+      await tester.dragUntilVisible(find.textContaining('Declaro que represento a Moda Caribe C.A.'), find.byType(ListView).first, const Offset(0, 100));
+      await tester.tap(find.textContaining('Declaro que represento a Moda Caribe C.A.'));
+      await tester.pumpAndSettle();
+      await bajarHasta(tester, find.text('Enviar solicitud'));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Enviar solicitud'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
       await tester.pumpAndSettle();
       expect(camposDe(api.pedidos.firstWhere((p) => p.path == '/registro')), {
         'tipo': 'comprador',
-        'razon_social': 'Moda Caribe C.A.',
-        'identificador': 'J-98765432-1',
-        'ciudad': 'Maracaibo',
-        'contacto': 'Luis Rojas',
+        'contacto_pais': 'Venezuela',
+        'contacto_tipo_documento': 'Cédula',
+        'contacto_documento': 'V-12345678',
+        'contacto_nombres': 'Luis',
+        'contacto_apellidos': 'Rojas',
+        'contacto_cargo': 'Gerente',
         'telefono': '+58 412 1234567',
         'correo': 'luis@modacaribe.test',
-        'acepta': '1',
+        'identificador': 'J-98765432-1',
+        'razon_social': 'Moda Caribe C.A.',
+        'direccion': 'Av. Bolívar 20',
+        'ciudad': 'Maracaibo',
+        'acepta_terminos': '1',
+        'acepta_datos': '1',
+        'acepta_veracidad': '1',
       });
       expect(find.text('Solicitud enviada'), findsOneWidget);
       expect(find.textContaining('Te avisaremos por correo'), findsOneWidget);
     });
 
-    testWidgets('crear cuenta de fabricante: pide rubro, punto de producción y documentos obligatorios', (tester) async {
+    testWidgets('crear cuenta de fabricante: pide la invitación de JCB y no continúa', (tester) async {
       await abrirApp(tester, apiRegistro());
       await tester.ensureVisible(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
@@ -1309,36 +1366,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fabricante'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      // El fabricante tiene RUC, rubro y punto de producción (el comprador no).
-      expect(find.widgetWithText(TextField, 'RUC'), findsOneWidget);
-      for (final e in {
-        'Razón social': 'Taller Sol SAC',
-        'RUC': '2011',
-        'Ciudad': 'Lima',
-        'Rubro principal': 'Polos',
-        'Punto de producción': 'Jr. Gamarra 1240',
-        'Persona de contacto': 'Rosa Quispe',
-        'Teléfono': '+51 987654321',
-        'Correo': 'rosa@tallersol.test',
-      }.entries) {
-        await bajarHasta(tester, find.widgetWithText(TextField, e.key));
-        await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
-      }
-      await bajarHasta(tester, find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      // V1: el RUC se valida y la cuenta es opcional, pero completa.
-      expect(find.text('Revisa los datos marcados.'), findsOneWidget);
-      await tester.dragUntilVisible(find.widgetWithText(TextField, 'RUC'), find.byType(ListView).first, const Offset(0, 300));
-      await tester.enterText(find.widgetWithText(TextField, 'RUC'), '20111111111');
-      await bajarHasta(tester, find.text('Continuar'));
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Continuar'));
-      await tester.pumpAndSettle();
-      expect(find.text('Falta adjuntar: Ficha RUC.'), findsOneWidget);
+      expect(find.text('Necesitas la invitación de JCB'), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continuar')).onPressed, isNull);
     });
   });
 

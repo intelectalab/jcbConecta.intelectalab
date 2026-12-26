@@ -14,6 +14,7 @@ use App\Models\PagoFabricante;
 use App\Models\Plan;
 use App\Models\Producto;
 use App\Models\Rol;
+use App\Models\SolicitudPagoFabricante;
 use App\Models\User;
 use App\Support\DiasHabiles;
 use Illuminate\Support\Carbon;
@@ -111,13 +112,15 @@ class ControlInternoPostventaTest extends TestCase
         $this->putJson('/api/equipo/permisos', ['rol_id' => $almacen->id, 'modulo' => 'pagos_fabricante', 'nivel' => null])->assertOk();
         $this->assertFalse(User::latest('id')->first()->puedeUsarModulo('pagos_fabricante'));
 
-        // Reembolsar un anticipo es una aprobación: Compras queda con "editar" y no puede.
+        // Reembolsar un anticipo es una aprobación: Compras y Finanzas quedan con «editar» y no pueden (D-31).
         $compras = Rol::where('clave', 'compras')->firstOrFail();
         $this->putJson('/api/equipo/permisos', ['rol_id' => $compras->id, 'modulo' => 'advance', 'nivel' => 'editar'])->assertOk();
         $a = Anticipo::create(['codigo' => 'AN-0009', 'comprador_id' => $this->comp->id, 'monto' => 100, 'referencia' => 'X', 'fecha_pago' => today(), 'estado' => Anticipo::CONFIRMADO]);
         $this->actuarComo('compras');
         $this->postJson("/api/anticipos/{$a->id}/accion", ['accion' => 'reembolsar'])->assertForbidden();
         $this->actuarComo('finanzas');
+        $this->postJson("/api/anticipos/{$a->id}/accion", ['accion' => 'reembolsar'])->assertForbidden();
+        $this->actuarComo('gerencia');
         $this->postJson("/api/anticipos/{$a->id}/accion", ['accion' => 'reembolsar'])->assertOk();
     }
 
@@ -177,7 +180,7 @@ class ControlInternoPostventaTest extends TestCase
         $this->orden->update(['hito_actual' => 2]);
         PagoFabricante::create(['orden_id' => $this->orden->id, 'fecha' => today(), 'monto' => 500, 'referencia' => 'P-1', 'concepto' => 'Adelanto']);
         // F2-2: una solicitud de pago pendiente se rechaza sola al cancelar la orden.
-        $pendiente = \App\Models\SolicitudPagoFabricante::create(['codigo' => 'SP-9001', 'orden_id' => $this->orden->id, 'concepto' => 'Saldo',
+        $pendiente = SolicitudPagoFabricante::create(['codigo' => 'SP-9001', 'orden_id' => $this->orden->id, 'concepto' => 'Saldo',
             'monto' => 400, 'estado' => 'Solicitado']);
         $caso = $this->pedirCancelacion();
 

@@ -78,6 +78,8 @@ return [
     'registro.invitacion' => 'publica',
     'registro.carta' => 'publica',
     'registro.plantilla' => 'publica',
+    'registro.terminos' => 'publica',
+    'registro.carta.llena' => 'publica',
     'registro.store' => 'publica',
     'publico.privacidad' => 'publica',
 
@@ -97,6 +99,7 @@ return [
     // Compradores
     'compradores.index' => ['compradores'],
     'compradores.documentos' => ['compradores'],
+    'compradores.documentos.subir' => ['compradores'],
     'compradores.documentos.verificar' => ['compradores'],
     'compradores.estado' => ['compradores'],
     'compradores.plan' => ['compradores'],

@@ -132,6 +132,10 @@ class _FormularioAnticipoState extends ConsumerState<FormularioAnticipo> {
   }
 
   Future<void> _enviar() async {
+    if (_comprobante == null) {
+      setState(() => _errores = const {'comprobante': 'Adjunta el comprobante del pago.'});
+      return;
+    }
     final monto = num.tryParse(_monto.text.trim().replaceAll(',', '.'));
     setState(() {
       _enviando = true;
@@ -202,7 +206,12 @@ class _FormularioAnticipoState extends ConsumerState<FormularioAnticipo> {
           TextField(
             controller: _referencia,
             maxLength: 120,
-            decoration: InputDecoration(labelText: 'Referencia de la transferencia', errorText: _errores['referencia']),
+            decoration: InputDecoration(
+              labelText: 'Número de operación',
+              helperText: 'El que figura en el comprobante. Se usa una sola vez.',
+              errorText: _errores['referencia'],
+              errorMaxLines: 3,
+            ),
           ),
           const SizedBox(height: 4),
           InkWell(
@@ -218,7 +227,7 @@ class _FormularioAnticipoState extends ConsumerState<FormularioAnticipo> {
           ),
           const SizedBox(height: 16),
           CampoArchivo(
-            etiqueta: 'Comprobante (opcional)',
+            etiqueta: 'Comprobante',
             archivo: _comprobante,
             ayuda: ayudaComprobante,
             error: _errores['comprobante'],

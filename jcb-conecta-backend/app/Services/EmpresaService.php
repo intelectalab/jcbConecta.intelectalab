@@ -9,6 +9,7 @@ use App\Models\Invitacion;
 use App\Models\Plan;
 use App\Models\User;
 use App\Notifications\InvitacionFabricante;
+use App\Support\Reglas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -31,12 +32,12 @@ class EmpresaService
             ]);
             $token = Str::random(48);
             Invitacion::create(['fabricante_id' => $fabricante->id, 'correo' => $datos['correo'], 'token_hash' => hash('sha256', $token),
-                'vence_at' => now()->addDays((int) \App\Support\Reglas::valor('invitacion_dias')), 'created_by' => auth()->id()]);
+                'vence_at' => now()->addDays((int) Reglas::valor('invitacion_dias')), 'created_by' => auth()->id()]);
             $this->bitacora->registrar("Invitó al fabricante «{$fabricante->razon_social}»", 'Fabricantes', $fabricante);
 
             return [$fabricante, $token];
         });
-        Notification::route('mail', $datos['correo'])->notify(new InvitacionFabricante($fabricante->razon_social, $token, (int) \App\Support\Reglas::valor('invitacion_dias')));
+        Notification::route('mail', $datos['correo'])->notify(new InvitacionFabricante($fabricante->razon_social, $token, (int) Reglas::valor('invitacion_dias')));
 
         return $fabricante;
     }
@@ -53,7 +54,8 @@ class EmpresaService
         if (! $f->puedePasarA($destino)) {
             throw ValidationException::withMessages(['accion' => "Un fabricante en estado «{$f->estado}» no puede pasar a «{$destino}»."]);
         }
-        if ($accion === 'aprobar' && ($motivo = $f->motivoNoAprobable())) {
+        // E58: solo se reactiva sin revisar a quien ya estuvo aprobado (Suspendido).
+        if ($destino === Fabricante::APROBADO && $f->estado !== Fabricante::SUSPENDIDO && ($motivo = $f->motivoNoAprobable())) {
             throw ValidationException::withMessages(['accion' => $motivo]);
         }
 
@@ -87,6 +89,9 @@ class EmpresaService
         };
         if (! $c->puedePasarA($destino)) {
             throw ValidationException::withMessages(['accion' => "Un comprador en estado «{$c->estado}» no puede pasar a «{$destino}»."]);
+        }
+        if ($destino === Comprador::ACTIVO && $c->estado !== Comprador::SUSPENDIDO && ($faltan = $c->obligatoriosSinVerificar())) {
+            throw ValidationException::withMessages(['accion' => 'Falta verificar: '.implode(', ', $faltan).'.']);
         }
 
         DB::transaction(function () use ($c, $destino) {

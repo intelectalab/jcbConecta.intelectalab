@@ -16,6 +16,13 @@ class SecuenciaService
         return $ultimo;
     }
 
+    /** Ordena procesos simultáneos sin gastar un número. */
+    public function bloquear(string $clave): void
+    {
+        DB::table('secuencias')->insertOrIgnore(['clave' => $clave, 'ultimo' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('secuencias')->where('clave', $clave)->lockForUpdate()->value('ultimo');
+    }
+
     public function cotizacion(): string
     {
         return 'CT-'.str_pad((string) $this->siguiente('CT'), 4, '0', STR_PAD_LEFT);

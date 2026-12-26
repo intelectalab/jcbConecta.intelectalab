@@ -9,9 +9,12 @@ use App\Models\Plan;
 use App\Models\Producto;
 use App\Models\ProductoVista;
 use App\Models\User;
+use App\Services\DuracionVideoService;
+use App\Services\MediaService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -34,7 +37,7 @@ class CatalogoTest extends TestCase
     /** Simula la lectura de duración en el servidor (Q2): usa el valor del nombre del archivo, p. ej. "v-90s.mp4". */
     private function fingirDuraciones(): void
     {
-        $this->app->instance(\App\Services\DuracionVideoService::class, new class extends \App\Services\DuracionVideoService
+        $this->app->instance(DuracionVideoService::class, new class extends DuracionVideoService
         {
             public function segundos(UploadedFile $archivo): ?int
             {
@@ -49,7 +52,7 @@ class CatalogoTest extends TestCase
             'precio_incluye_impuesto' => '0', 'pedido_minimo' => '120', 'tallas' => 'S–XXL'];
     }
 
-    private function subir(array $extra = []): \Illuminate\Testing\TestResponse
+    private function subir(array $extra = []): TestResponse
     {
         Sanctum::actingAs($this->userFab, ['acceso']);
 
@@ -190,7 +193,7 @@ class CatalogoTest extends TestCase
         $img = $p->imagenes()->first();
 
         $this->get("/api/media/imagenes/{$img->id}")->assertStatus(403);
-        $this->get(app(\App\Services\MediaService::class)->urlImagen($img))->assertOk();
+        $this->get(app(MediaService::class)->urlImagen($img))->assertOk();
     }
 
     public function test_recomendaciones_usan_los_pesos_configurados(): void
@@ -229,7 +232,8 @@ class CatalogoTest extends TestCase
     public function test_e3_registro_ofrece_los_documentos_del_fabricante(): void
     {
         $r = $this->getJson('/api/registro/opciones')->assertOk();
-        $this->assertCount(11, $r->json('fabricante.documentos'));
+        $this->assertCount(4, $r->json('fabricante.documentos'), 'Los opcionales se agregan después, en «Mi verificación».');
+        $this->assertCount(4, $r->json('comprador.documentos'));
         $this->assertSame(4, collect($r->json('fabricante.documentos'))->where('obligatorio', true)->count());
     }
 
@@ -255,10 +259,7 @@ class CatalogoTest extends TestCase
 
     public function test_e4_punto_de_produccion_en_registro_y_mi_cuenta(): void
     {
-        $this->post('/api/registro', ['tipo' => 'fabricante', 'razon_social' => 'Nuevo', 'identificador' => '20999999999', 'telefono' => '+51 987654321', 'rubro' => 'Jeans',
-            'ciudad' => 'Lima', 'contacto' => 'Ana', 'correo' => 'ana@n.test', 'acepta' => '1',
-            'documentos' => ['ficha_ruc' => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'), 'documento_representante' => UploadedFile::fake()->create('b.pdf', 10, 'application/pdf')]],
-            ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('punto_produccion');
+        $this->postJson('/api/registro', $this->datosRegistro('fabricante', ['direccion' => '']))->assertStatus(422)->assertJsonValidationErrors('direccion');
 
         Sanctum::actingAs($this->userFab, ['acceso']);
         $this->putJson('/api/mi-empresa', ['contacto' => 'Ana', 'ciudad' => 'Lima', 'punto_produccion' => 'Jr. Gamarra 100'])->assertOk();

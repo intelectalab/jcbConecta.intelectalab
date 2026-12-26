@@ -2301,3 +2301,880 @@ SELECT rm.nivel AS nivel_finanzas_pagos FROM rol_modulo rm JOIN roles r ON r.id 
 -- DELETE FROM secuencias WHERE clave IN ('F2-2-niveles','SP','AJ','ON');
 -- DROP TABLE ordenes_compra_nacionales; DROP TABLE ajustes_fabricante; DROP TABLE solicitudes_pago_fabricante;
 -- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- =====================================================================================
+-- 21. APP-7 Notificaciones push (P-69) (11/12/2026)
+--     Migración: 2026_12_18_100000_crear_dispositivos.
+--     Teléfonos con la app que reciben los avisos de la campana como notificación push (Firebase Cloud Messaging).
+--     Cada dispositivo queda ligado a la sesión de la app (personal_access_tokens): al cerrar sesión, cerrar
+--     todas las sesiones o eliminar la cuenta, se borra solo y deja de recibir avisos.
+--     APP-6 (eliminar cuenta) no tuvo cambios en la base de datos: usa el borrado lógico que ya existía.
+-- =====================================================================================
+
+-- 21.1 Cambio
+CREATE TABLE IF NOT EXISTS `dispositivos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned NOT NULL,
+  `token_acceso_id` bigint unsigned NOT NULL COMMENT 'Sesión de la app: al cerrarla deja de recibir avisos',
+  `token_push` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Token de Firebase del teléfono',
+  `plataforma` enum('android','ios') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `dispositivos_token_push_unique` (`token_push`),
+  KEY `dispositivos_token_acceso_id_foreign` (`token_acceso_id`),
+  KEY `dispositivos_user_id_index` (`user_id`),
+  CONSTRAINT `dispositivos_token_acceso_id_foreign` FOREIGN KEY (`token_acceso_id`) REFERENCES `personal_access_tokens` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `dispositivos_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 21.2 Verificación (esperado: 1)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'dispositivos';
+
+-- 21.3 Reversión (los teléfonos registrados se pierden; vuelven a registrarse al ingresar en la app)
+-- DROP TABLE dispositivos;
+
+-- =====================================================================================
+-- 22. F2-3 Almacén: inspección, Kardex, ajustes y reversos (P-53, P-54, P-47; flujo 3.4) (11/12/2026)
+--     Migraciones: 2026_12_19_100000_crear_almacen_f2_3 y 2026_12_19_100100_datos_iniciales_f2_3.
+--     - puntos_control: lista configurable de la inspección (Configuración). No se borran: se desactivan.
+--     - inspecciones / inspeccion_puntos: una inspección por recepción, con unidades recibidas y resultado por punto.
+--       Con diferencia o un punto no conforme queda «Con observaciones», abre un reclamo de JCB y, si faltan unidades,
+--       propone un ajuste al fabricante (ajustes_fabricante, origen «Inspección»).
+--     - recepciones.lote: cada recepción es un lote del Kardex (LT-0001).
+--     - almacen_movimientos: variante (color, talla), lote, signo (+1/−1), estado (Aplicado, Por aprobar, Rechazado),
+--       motivo y reverso. Saldo = suma de signo × cantidad de los aplicados. Nada se borra.
+--     - Menú: «Recepción e inspección» y «Almacén e inventario».
+-- =====================================================================================
+
+-- 22.1 Cambio
+SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+
+CREATE TABLE IF NOT EXISTS `puntos_control` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `descripcion` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Qué se revisa',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `puntos_control_nombre_unique` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspecciones` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `recepcion_id` bigint unsigned NOT NULL,
+  `orden_id` bigint unsigned NOT NULL,
+  `unidades_esperadas` int unsigned NOT NULL COMMENT 'Cantidad de la orden',
+  `unidades_recibidas` int unsigned NOT NULL,
+  `diferencia` int NOT NULL COMMENT 'Recibidas − esperadas (negativo = faltan)',
+  `estado` enum('Conforme','Con observaciones') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `responsable_id` bigint unsigned DEFAULT NULL,
+  `ajuste_fabricante_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: ajuste sugerido al saldo del fabricante',
+  `caso_id` bigint unsigned DEFAULT NULL COMMENT 'P-53: caso abierto por la inspección',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `inspecciones_recepcion_id_unique` (`recepcion_id`),
+  KEY `inspecciones_orden_id_foreign` (`orden_id`),
+  KEY `inspecciones_responsable_id_foreign` (`responsable_id`),
+  KEY `inspecciones_ajuste_fabricante_id_foreign` (`ajuste_fabricante_id`),
+  KEY `inspecciones_caso_id_foreign` (`caso_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `inspeccion_puntos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `inspeccion_id` bigint unsigned NOT NULL,
+  `punto_control_id` bigint unsigned DEFAULT NULL,
+  `nombre` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Nombre del punto al momento de inspeccionar',
+  `conforme` tinyint(1) NOT NULL,
+  `nota` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `inspeccion_puntos_inspeccion_id_foreign` (`inspeccion_id`),
+  KEY `inspeccion_puntos_punto_control_id_foreign` (`punto_control_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `recepciones`
+  ADD COLUMN `lote` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'P-54: lote del Kardex (LT-0001)' AFTER `orden_id`,
+  ADD UNIQUE KEY `recepciones_lote_unique` (`lote`);
+
+ALTER TABLE `almacen_movimientos`
+  MODIFY `tipo` enum('Ingreso','Salida a despacho','Ajuste','Reverso') COLLATE utf8mb4_unicode_ci NOT NULL,
+  ADD COLUMN `color` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'P-54: variante' AFTER `tipo`,
+  ADD COLUMN `talla` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `color`,
+  ADD COLUMN `recepcion_id` bigint unsigned DEFAULT NULL COMMENT 'P-54: lote' AFTER `talla`,
+  ADD COLUMN `signo` tinyint NOT NULL DEFAULT '1' COMMENT '+1 entra, −1 sale' AFTER `cantidad`,
+  ADD COLUMN `estado` enum('Aplicado','Por aprobar','Rechazado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Aplicado' COMMENT 'Ajustes y reversos esperan la aprobación; solo los aplicados cuentan en el saldo' AFTER `signo`,
+  ADD COLUMN `motivo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'Ajustes y reversos' AFTER `detalle`,
+  ADD COLUMN `revierte_id` bigint unsigned DEFAULT NULL COMMENT 'Movimiento que este reverso anula' AFTER `motivo`,
+  ADD COLUMN `decidido_por` bigint unsigned DEFAULT NULL AFTER `registrado_por`,
+  ADD COLUMN `decidido_at` timestamp NULL DEFAULT NULL AFTER `decidido_por`,
+  ADD COLUMN `motivo_rechazo` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL AFTER `decidido_at`,
+  ADD INDEX `almacen_movimientos_orden_id_color_talla_index` (`orden_id`, `color`, `talla`),
+  ADD CONSTRAINT `almacen_movimientos_recepcion_id_foreign` FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `almacen_movimientos_revierte_id_foreign` FOREIGN KEY (`revierte_id`) REFERENCES `almacen_movimientos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `almacen_movimientos_decidido_por_foreign` FOREIGN KEY (`decidido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `inspecciones`
+  ADD CONSTRAINT `inspecciones_ajuste_fabricante_id_foreign` FOREIGN KEY (`ajuste_fabricante_id`) REFERENCES `ajustes_fabricante` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `inspecciones_caso_id_foreign` FOREIGN KEY (`caso_id`) REFERENCES `casos` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `inspecciones_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`),
+  ADD CONSTRAINT `inspecciones_recepcion_id_foreign` FOREIGN KEY (`recepcion_id`) REFERENCES `recepciones` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `inspecciones_responsable_id_foreign` FOREIGN KEY (`responsable_id`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `inspeccion_puntos`
+  ADD CONSTRAINT `inspeccion_puntos_inspeccion_id_foreign` FOREIGN KEY (`inspeccion_id`) REFERENCES `inspecciones` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `inspeccion_puntos_punto_control_id_foreign` FOREIGN KEY (`punto_control_id`) REFERENCES `puntos_control` (`id`) ON DELETE SET NULL;
+
+-- Puntos de control iniciales, solo si la lista está vacía.
+INSERT INTO `puntos_control` (`nombre`, `descripcion`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT x.`nombre`, x.`descripcion`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Costuras' AS `nombre`, 'Puntadas parejas, sin hilos sueltos ni costuras abiertas.' AS `descripcion`, 1 AS `orden`
+    UNION ALL SELECT 'Tallas', 'Medidas y etiqueta de talla según la ficha del producto.', 2
+    UNION ALL SELECT 'Etiquetas', 'Etiquetas de marca, composición y cuidado completas y legibles.', 3
+    UNION ALL SELECT 'Empaque', 'Prendas dobladas, embolsadas y en cajas rotuladas sin daños.', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `puntos_control`);
+
+-- Lote (LT-0001) para las recepciones que no lo tienen, en orden de registro.
+SET @jc_lt = (SELECT COALESCE(MAX(`ultimo`), 0) FROM `secuencias` WHERE `clave` = 'LT');
+UPDATE `recepciones` r
+JOIN (SELECT `id`, ROW_NUMBER() OVER (ORDER BY `id`) AS `n` FROM `recepciones` WHERE `lote` IS NULL) x ON x.`id` = r.`id`
+SET r.`lote` = CONCAT('LT-', LPAD(@jc_lt + x.`n`, 4, '0'));
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`)
+SELECT 'LT', COALESCE(MAX(CAST(SUBSTRING(`lote`, 4) AS UNSIGNED)), 0), NOW(), NOW() FROM `recepciones` WHERE `lote` IS NOT NULL
+ON DUPLICATE KEY UPDATE `ultimo` = GREATEST(`secuencias`.`ultimo`, VALUES(`ultimo`)), `updated_at` = NOW();
+
+-- Movimientos anteriores: las salidas restan () y cada movimiento va al lote de la recepción de su orden.
+UPDATE `almacen_movimientos` SET `signo` = -1 WHERE `tipo` = 'Salida a despacho' AND `signo` = 1;
+UPDATE `almacen_movimientos` m JOIN `recepciones` r ON r.`orden_id` = m.`orden_id` SET m.`recepcion_id` = r.`id` WHERE m.`recepcion_id` IS NULL;
+
+-- Nombres de menú del prototipo ().
+UPDATE `modulos` SET `nombre` = 'Recepción e inspección', `updated_at` = NOW() WHERE `clave` = 'recepcion';
+UPDATE `modulos` SET `nombre` = 'Almacén e inventario', `updated_at` = NOW() WHERE `clave` = 'almacen';
+
+SET SQL_SAFE_UPDATES = @safe_updates_previo;
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 22.2 Verificación (esperado: 3 tablas, 4 puntos de control activos, ninguna recepción sin lote, ninguna salida con signo +1)
+SELECT COUNT(*) AS tablas FROM information_schema.tables
+ WHERE table_schema = DATABASE() AND table_name IN ('puntos_control','inspecciones','inspeccion_puntos');
+SELECT COUNT(*) AS puntos_activos FROM puntos_control WHERE activo = 1;
+SELECT COUNT(*) AS recepciones_sin_lote FROM recepciones WHERE lote IS NULL;
+SELECT COUNT(*) AS salidas_mal_signo FROM almacen_movimientos WHERE tipo = 'Salida a despacho' AND signo = 1;
+
+-- 22.3 Reversión (las inspecciones, ajustes y reversos registrados después se pierden: respaldar antes)
+-- SET @safe_updates_previo = @@SQL_SAFE_UPDATES; SET SQL_SAFE_UPDATES = 0;
+-- UPDATE modulos SET nombre = 'Recepción y logística' WHERE clave = 'recepcion';
+-- UPDATE modulos SET nombre = 'Almacén' WHERE clave = 'almacen';
+-- DELETE FROM almacen_movimientos WHERE tipo IN ('Ajuste','Reverso');
+-- ALTER TABLE almacen_movimientos DROP FOREIGN KEY almacen_movimientos_recepcion_id_foreign, DROP FOREIGN KEY almacen_movimientos_revierte_id_foreign,
+--   DROP FOREIGN KEY almacen_movimientos_decidido_por_foreign, DROP INDEX almacen_movimientos_orden_id_color_talla_index,
+--   DROP COLUMN color, DROP COLUMN talla, DROP COLUMN recepcion_id, DROP COLUMN signo, DROP COLUMN estado, DROP COLUMN motivo,
+--   DROP COLUMN revierte_id, DROP COLUMN decidido_por, DROP COLUMN decidido_at, DROP COLUMN motivo_rechazo,
+--   MODIFY tipo enum('Ingreso','Salida a despacho') NOT NULL;
+-- DROP TABLE inspeccion_puntos; DROP TABLE inspecciones; ALTER TABLE recepciones DROP COLUMN lote; DROP TABLE puntos_control;
+-- DELETE FROM secuencias WHERE clave = 'LT';
+-- SET SQL_SAFE_UPDATES = @safe_updates_previo;
+
+-- =====================================================================================
+-- 23. F2-4 Exportación: consolidados, documentos y tramos (P-55, P-56; flujo 3.5) (11/12/2026)
+--     Migraciones: 2026_12_20_100000_crear_exportacion_f2_4 y 2026_12_20_100100_datos_iniciales_f2_4.
+--     - tramos_exportacion: tramos de cada vía, configurables en Configuración. «Entregado al comprador» es fijo
+--       y no se guarda; cada consolidado copia sus tramos al crearse (consolidados.tramos).
+--     - consolidados / consolidado_orden: expedición con órdenes recibidas en JCB del mismo destino y vía.
+--       La salida completa la ficha de envío de cada orden y despacha su saldo del almacén; «Entregado al comprador»
+--       registra la entrega (hito 6) de cada orden.
+--     - consolidado_tramos: historial del tracking. documentos_exportacion: archivos privados (el packing list se genera).
+--     - Módulos: «Consolidación y exportación» (JCB) y «Seguimiento de exportación» (comprador).
+--     También en esta entrega (sin cambios de esquema): la Papelera muestra compradores y fabricantes eliminados.
+-- =====================================================================================
+
+-- 23.1 Cambio
+CREATE TABLE IF NOT EXISTS `tramos_exportacion` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tramos_exportacion_via_nombre_unique` (`via`,`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidados` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'C-0001',
+  `via` enum('Aérea','Marítima','Terrestre') NOT NULL,
+  `destino` varchar(160) NOT NULL COMMENT 'Ciudad de los compradores (P-55)',
+  `bultos` int unsigned DEFAULT NULL,
+  `peso_kg` decimal(10,2) DEFAULT NULL,
+  `volumen_m3` decimal(8,2) DEFAULT NULL,
+  `transportista` varchar(160) DEFAULT NULL,
+  `guia` varchar(80) DEFAULT NULL COMMENT 'Guía aérea, conocimiento de embarque o guía terrestre',
+  `estado` enum('En preparación','En tránsito','Entregado') NOT NULL DEFAULT 'En preparación',
+  `tramos` json NOT NULL COMMENT 'Tramos de la vía al crearlo; el último es «Entregado al comprador»',
+  `tramo_actual` smallint unsigned NOT NULL DEFAULT '0' COMMENT 'Índice en tramos',
+  `observaciones` varchar(1000) DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `consolidados_codigo_unique` (`codigo`),
+  KEY `consolidados_created_by_foreign` (`created_by`),
+  KEY `consolidados_updated_by_foreign` (`updated_by`),
+  KEY `consolidados_estado_index` (`estado`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_orden` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `orden_id` bigint unsigned NOT NULL COMMENT 'Una orden viaja en un solo consolidado',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `consolidado_orden_orden_id_unique` (`orden_id`),
+  KEY `consolidado_orden_consolidado_id_foreign` (`consolidado_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consolidado_tramos` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `indice` smallint unsigned NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `fecha` date NOT NULL,
+  `nota` varchar(300) DEFAULT NULL,
+  `registrado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `consolidado_tramos_consolidado_id_foreign` (`consolidado_id`),
+  KEY `consolidado_tramos_registrado_por_foreign` (`registrado_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `documentos_exportacion` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `consolidado_id` bigint unsigned NOT NULL,
+  `tipo` enum('factura_exportacion','guia_nacional','guia_internacional','certificado_origen') NOT NULL,
+  `numero` varchar(80) DEFAULT NULL,
+  `fecha` date DEFAULT NULL,
+  `ruta` varchar(255) NOT NULL COMMENT 'Disco privado',
+  `mime` varchar(100) NOT NULL,
+  `nombre` varchar(200) NOT NULL,
+  `subido_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `documentos_exportacion_consolidado_id_tipo_unique` (`consolidado_id`,`tipo`),
+  KEY `documentos_exportacion_subido_por_foreign` (`subido_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `consolidados` ADD CONSTRAINT `consolidados_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `consolidados` ADD CONSTRAINT `consolidados_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `consolidado_orden` ADD CONSTRAINT `consolidado_orden_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `consolidado_orden` ADD CONSTRAINT `consolidado_orden_orden_id_foreign` FOREIGN KEY (`orden_id`) REFERENCES `ordenes` (`id`);
+ALTER TABLE `consolidado_tramos` ADD CONSTRAINT `consolidado_tramos_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `consolidado_tramos` ADD CONSTRAINT `consolidado_tramos_registrado_por_foreign` FOREIGN KEY (`registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+ALTER TABLE `documentos_exportacion` ADD CONSTRAINT `documentos_exportacion_consolidado_id_foreign` FOREIGN KEY (`consolidado_id`) REFERENCES `consolidados` (`id`) ON DELETE CASCADE;
+ALTER TABLE `documentos_exportacion` ADD CONSTRAINT `documentos_exportacion_subido_por_foreign` FOREIGN KEY (`subido_por`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+-- Tramos por via (solo si la via no tiene ninguno; despues los cambia JCB en Configuracion)
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Aérea', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida del aeropuerto de Lima', 2
+    UNION ALL SELECT 'Tránsito por tercer país (Panamá)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Aérea');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Marítima', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Embarque en el Callao', 2
+    UNION ALL SELECT 'Tránsito internacional', 3
+    UNION ALL SELECT 'Arribo a La Guaira', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Marítima');
+INSERT INTO `tramos_exportacion` (`via`, `nombre`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT 'Terrestre', x.`nombre`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT 'Preparación en Lima' AS `nombre`, 1 AS `orden`
+    UNION ALL SELECT 'Salida de Lima', 2
+    UNION ALL SELECT 'Paso de frontera (Tumbes, Cúcuta)', 3
+    UNION ALL SELECT 'Llegada a Venezuela', 4
+) x WHERE NOT EXISTS (SELECT 1 FROM `tramos_exportacion` WHERE `via` = 'Terrestre');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'exportacion', 'Consolidación y exportación', '/exportacion', 'Ship', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'exportacion');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'seguimiento', 'Seguimiento de exportación', '/seguimiento-exportacion', 'MapPinned', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'seguimiento');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'exportaciones'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Operación', 1, 45, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'exportacion' WHERE r.`clave` = 'almacen'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Mis compras', 2, 17, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'seguimiento' WHERE r.`clave` = 'comprador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 23.2 Verificación (esperado: 5 tablas, 12 tramos, 2 módulos, 5 permisos)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('tramos_exportacion','consolidados','consolidado_orden','consolidado_tramos','documentos_exportacion');
+SELECT COUNT(*) AS tramos FROM tramos_exportacion;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('exportacion','seguimiento');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('exportacion','seguimiento'));
+
+-- 23.3 Reversión (los consolidados, su tracking y sus documentos se pierden: respaldar antes; las fichas de envío
+--      y las salidas de almacén que hizo cada consolidado se conservan)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('exportacion','seguimiento'));
+-- DELETE FROM modulos WHERE clave IN ('exportacion','seguimiento');
+-- DROP TABLE documentos_exportacion; DROP TABLE consolidado_tramos; DROP TABLE consolidado_orden; DROP TABLE consolidados; DROP TABLE tramos_exportacion;
+-- DELETE FROM secuencias WHERE clave = 'C';
+
+-- =====================================================================================
+-- 24. F2-5 Membresías y publicidad: cobros, cupones, tipo de cambio y espacios (P-43 a P-46, P-48; flujo 3.1) (11/12/2026)
+--     Migraciones: 2026_12_21_100000_crear_membresias_publicidad_f2_5 y 2026_12_21_100100_datos_iniciales_f2_5.
+--     - cobros: pago por transferencia con voucher, de membresía o de publicidad (CB-0001). Montos en US$ sin
+--       impuesto; si se paga en soles guarda el tipo de cambio y el monto en soles. Reemplaza a solicitudes_plan:
+--       las solicitudes de la Fase 1 se copian (solicitud_plan_id) y la tabla queda como respaldo.
+--     - cupones: descuento de membresía con vigencia, usos máximos (empresas distintas), a quién aplica y «todos los cobros».
+--     - tipos_cambio: soles por 1 US$ que registra Finanzas; el pago en soles usa el último.
+--     - compradores.plan_hasta y fabricantes.plan_hasta: vencimiento del plan pagado (nulo = no vence). La tarea diaria
+--       membresias:vencer devuelve al plan inicial y avisa 7 días y 1 día antes.
+--     - espacios_publicidad (banner, categoría, búsqueda) y contrataciones_publicidad (PB-0001): el fabricante contrata
+--       7, 15 o 30 días; JCB aprueba y vence sola.
+--     - Módulos: «Publicidad» (JCB) y «Mi publicidad» (fabricante). Finanzas pasa a «Aprobar» en Membresías (una vez).
+--     La tarjeta y la renovación automática (tabla suscripciones) se agregan cuando JCB contrate la pasarela.
+-- =====================================================================================
+
+-- 24.1 Cambio
+CREATE TABLE IF NOT EXISTS `tipos_cambio` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `fecha` date NOT NULL,
+  `valor` decimal(8,4) NOT NULL COMMENT 'Soles por 1 US$',
+  `registrado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `tipos_cambio_fecha_unique` (`fecha`),
+  KEY `tipos_cambio_registrado_por_foreign` (`registrado_por`),
+  CONSTRAINT `tipos_cambio_registrado_por_foreign` FOREIGN KEY (`registrado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cupones` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(30) NOT NULL COMMENT 'En mayúsculas',
+  `descripcion` varchar(160) NOT NULL,
+  `porcentaje` decimal(5,2) NOT NULL,
+  `desde` date DEFAULT NULL,
+  `hasta` date DEFAULT NULL,
+  `usos_maximos` int unsigned DEFAULT NULL COMMENT 'Empresas distintas; nulo = sin límite',
+  `aplica_a` enum('comprador','fabricante','ambos') NOT NULL DEFAULT 'ambos',
+  `todos_los_cobros` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'La misma empresa lo puede usar en cada pago',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cupones_codigo_unique` (`codigo`),
+  KEY `cupones_created_by_foreign` (`created_by`),
+  KEY `cupones_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `cupones_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cupones_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `cobros` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'CB-0001',
+  `empresa_type` varchar(255) NOT NULL,
+  `empresa_id` bigint unsigned NOT NULL,
+  `concepto` enum('membresia','publicidad') NOT NULL,
+  `plan_id` bigint unsigned DEFAULT NULL COMMENT 'Plan pagado (membresía)',
+  `plan_actual_id` bigint unsigned DEFAULT NULL COMMENT 'Plan que tenía al pedirlo',
+  `meses` tinyint unsigned DEFAULT NULL,
+  `precio` decimal(10,2) NOT NULL COMMENT 'US$ sin impuesto: precio × meses o precio por día × días',
+  `cupon_id` bigint unsigned DEFAULT NULL,
+  `descuento` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `monto` decimal(10,2) NOT NULL COMMENT 'US$ a pagar',
+  `moneda` char(3) NOT NULL DEFAULT 'USD' COMMENT 'USD o PEN',
+  `tipo_cambio` decimal(8,4) DEFAULT NULL COMMENT 'Usado si se paga en soles',
+  `monto_moneda` decimal(12,2) NOT NULL COMMENT 'Monto en la moneda de pago',
+  `medio` enum('transferencia','tarjeta') NOT NULL DEFAULT 'transferencia',
+  `estado` enum('Pendiente','Aprobado','Rechazado','Anulado') NOT NULL DEFAULT 'Pendiente',
+  `referencia` varchar(120) DEFAULT NULL,
+  `fecha_pago` date DEFAULT NULL,
+  `comprobante_ruta` varchar(255) DEFAULT NULL COMMENT 'Disco privado',
+  `comprobante_mime` varchar(100) DEFAULT NULL,
+  `comprobante_nombre` varchar(200) DEFAULT NULL,
+  `pasarela_id` varchar(120) DEFAULT NULL COMMENT 'Reservado para la pasarela (P-43)',
+  `nota` varchar(255) DEFAULT NULL COMMENT 'Motivo del rechazo',
+  `vigente_desde` date DEFAULT NULL COMMENT 'Membresía: periodo que cubrió al aprobarse',
+  `vigente_hasta` date DEFAULT NULL,
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `resuelto_por` bigint unsigned DEFAULT NULL,
+  `resuelto_at` timestamp NULL DEFAULT NULL,
+  `solicitud_plan_id` bigint unsigned DEFAULT NULL COMMENT 'Copia de una solicitud de la Fase 1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `cobros_codigo_unique` (`codigo`),
+  UNIQUE KEY `cobros_solicitud_plan_id_unique` (`solicitud_plan_id`),
+  KEY `cobros_empresa_type_empresa_id_index` (`empresa_type`,`empresa_id`),
+  KEY `cobros_plan_id_foreign` (`plan_id`),
+  KEY `cobros_plan_actual_id_foreign` (`plan_actual_id`),
+  KEY `cobros_cupon_id_foreign` (`cupon_id`),
+  KEY `cobros_solicitado_por_foreign` (`solicitado_por`),
+  KEY `cobros_resuelto_por_foreign` (`resuelto_por`),
+  KEY `cobros_estado_index` (`estado`),
+  CONSTRAINT `cobros_cupon_id_foreign` FOREIGN KEY (`cupon_id`) REFERENCES `cupones` (`id`),
+  CONSTRAINT `cobros_plan_actual_id_foreign` FOREIGN KEY (`plan_actual_id`) REFERENCES `planes` (`id`),
+  CONSTRAINT `cobros_plan_id_foreign` FOREIGN KEY (`plan_id`) REFERENCES `planes` (`id`),
+  CONSTRAINT `cobros_resuelto_por_foreign` FOREIGN KEY (`resuelto_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cobros_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `cobros_solicitud_plan_id_foreign` FOREIGN KEY (`solicitud_plan_id`) REFERENCES `solicitudes_plan` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `espacios_publicidad` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ubicacion` enum('banner','categoria','busqueda') NOT NULL,
+  `nombre` varchar(120) NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `cupos` smallint unsigned NOT NULL COMMENT 'Marcas a la vez (por categoría, si es por categoría)',
+  `precio_dia` decimal(10,2) NOT NULL COMMENT 'US$ sin impuesto',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `espacios_publicidad_ubicacion_unique` (`ubicacion`),
+  KEY `espacios_publicidad_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `espacios_publicidad_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `contrataciones_publicidad` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `codigo` varchar(20) NOT NULL COMMENT 'PB-0001',
+  `espacio_id` bigint unsigned NOT NULL,
+  `fabricante_id` bigint unsigned NOT NULL,
+  `categoria_id` bigint unsigned DEFAULT NULL COMMENT 'Solo en el destacado por categoría',
+  `desde` date NOT NULL,
+  `hasta` date NOT NULL,
+  `dias` smallint unsigned NOT NULL,
+  `precio_dia` decimal(10,2) NOT NULL,
+  `cobro_id` bigint unsigned DEFAULT NULL,
+  `estado` enum('Solicitado','Aprobado','Activo','Vencido','Rechazado','Cancelado') NOT NULL DEFAULT 'Solicitado',
+  `orden` smallint unsigned DEFAULT NULL COMMENT 'Lo fija JCB; nulo = rota',
+  `nota` varchar(255) DEFAULT NULL,
+  `solicitado_por` bigint unsigned DEFAULT NULL,
+  `resuelto_por` bigint unsigned DEFAULT NULL,
+  `resuelto_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `contrataciones_publicidad_codigo_unique` (`codigo`),
+  KEY `contrataciones_publicidad_fabricante_id_foreign` (`fabricante_id`),
+  KEY `contrataciones_publicidad_categoria_id_foreign` (`categoria_id`),
+  KEY `contrataciones_publicidad_cobro_id_foreign` (`cobro_id`),
+  KEY `contrataciones_publicidad_solicitado_por_foreign` (`solicitado_por`),
+  KEY `contrataciones_publicidad_resuelto_por_foreign` (`resuelto_por`),
+  KEY `contrataciones_publicidad_espacio_id_desde_hasta_index` (`espacio_id`,`desde`,`hasta`),
+  KEY `contrataciones_publicidad_estado_index` (`estado`),
+  CONSTRAINT `contrataciones_publicidad_categoria_id_foreign` FOREIGN KEY (`categoria_id`) REFERENCES `categorias` (`id`),
+  CONSTRAINT `contrataciones_publicidad_cobro_id_foreign` FOREIGN KEY (`cobro_id`) REFERENCES `cobros` (`id`),
+  CONSTRAINT `contrataciones_publicidad_espacio_id_foreign` FOREIGN KEY (`espacio_id`) REFERENCES `espacios_publicidad` (`id`),
+  CONSTRAINT `contrataciones_publicidad_fabricante_id_foreign` FOREIGN KEY (`fabricante_id`) REFERENCES `fabricantes` (`id`),
+  CONSTRAINT `contrataciones_publicidad_resuelto_por_foreign` FOREIGN KEY (`resuelto_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `contrataciones_publicidad_solicitado_por_foreign` FOREIGN KEY (`solicitado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `compradores` ADD COLUMN `plan_hasta` date DEFAULT NULL COMMENT 'Vence el plan pagado; nulo = no vence' AFTER `plan_base_id`;
+ALTER TABLE `fabricantes` ADD COLUMN `plan_hasta` date DEFAULT NULL COMMENT 'Vence el plan pagado; nulo = no vence' AFTER `plan_base_id`;
+
+-- Espacios de publicidad (solo los que falten; despues los cambia JCB en Publicidad).
+-- Precios de referencia: JCB los fija antes de usarlos.
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'banner', 'Banner del catálogo', 'Arriba del catálogo del comprador, rotativo.', 3, 10, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'banner');
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'categoria', 'Destacado por categoría', 'Primera marca al filtrar por una categoría.', 1, 8, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'categoria');
+INSERT INTO `espacios_publicidad` (`ubicacion`, `nombre`, `descripcion`, `cupos`, `precio_dia`, `activo`, `created_at`, `updated_at`)
+SELECT 'busqueda', 'Primeros resultados de búsqueda', 'Tus productos primero cuando coinciden con lo que busca el comprador.', 5, 5, 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `espacios_publicidad` WHERE `ubicacion` = 'busqueda');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'publicidad', 'Publicidad', '/publicidad', 'Megaphone', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'publicidad');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'mi_publicidad', 'Mi publicidad', '/mi-publicidad', 'Megaphone', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'mi_publicidad');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 35, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'publicidad' WHERE r.`clave` = 'finanzas'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Cuenta', 2, 22, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'mi_publicidad' WHERE r.`clave` = 'fabricante'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Finanzas aprueba los cobros de membresia (flujo 3.1). Solo la primera vez:
+-- despues lo cambia JCB en Equipo y permisos.
+SET @jc_niveles_f25 = NOT EXISTS (SELECT 1 FROM `secuencias` WHERE `clave` = 'F2-5-niveles');
+UPDATE `rol_modulo` rm JOIN `roles` r ON r.`id` = rm.`rol_id` JOIN `modulos` m ON m.`id` = rm.`modulo_id`
+SET rm.`nivel` = 'aprobar' WHERE @jc_niveles_f25 AND r.`clave` = 'finanzas' AND m.`clave` = 'membresias';
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`)
+SELECT 'F2-5-niveles', 1, NOW(), NOW() FROM DUAL WHERE @jc_niveles_f25;
+-- Copia de las solicitudes de cambio de plan a cobros (un mes, sin voucher). Solo las que falten.
+SET @jc_tasa = COALESCE((SELECT CAST(`valor` AS DECIMAL(6,2)) FROM `configuracion` WHERE `clave` = 'impuesto_tasa'), 0);
+INSERT INTO `secuencias` (`clave`, `ultimo`, `created_at`, `updated_at`) SELECT 'CB', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `secuencias` WHERE `clave` = 'CB');
+SET @jc_cb = (SELECT `ultimo` FROM `secuencias` WHERE `clave` = 'CB');
+INSERT INTO `cobros` (`codigo`, `empresa_type`, `empresa_id`, `concepto`, `plan_id`, `plan_actual_id`, `meses`, `precio`, `descuento`,
+    `monto`, `moneda`, `monto_moneda`, `medio`, `estado`, `referencia`, `fecha_pago`, `nota`, `solicitado_por`, `resuelto_por`,
+    `resuelto_at`, `solicitud_plan_id`, `created_at`, `updated_at`)
+SELECT CONCAT('CB-', LPAD(@jc_cb + x.`n`, 4, '0')), s.`empresa_type`, s.`empresa_id`, 'membresia', s.`plan_id`, s.`plan_actual_id`, 1,
+    x.`precio`, 0, x.`precio`, 'USD', x.`precio`, 'transferencia',
+    CASE s.`estado` WHEN 'Aplicada' THEN 'Aprobado' WHEN 'Rechazada' THEN 'Rechazado' ELSE 'Pendiente' END,
+    s.`referencia_pago`, DATE(s.`resuelto_at`), s.`nota`, s.`solicitado_por`, s.`resuelto_por`, s.`resuelto_at`, s.`id`,
+    s.`created_at`, s.`updated_at`
+FROM `solicitudes_plan` s
+JOIN (SELECT sp.`id`, ROW_NUMBER() OVER (ORDER BY sp.`id`) AS `n`,
+             IF(p.`precio_incluye_impuesto`, ROUND(p.`precio_mensual` / (1 + @jc_tasa / 100), 2), ROUND(p.`precio_mensual`, 2)) AS `precio`
+      FROM `solicitudes_plan` sp JOIN `planes` p ON p.`id` = sp.`plan_id`
+      WHERE NOT EXISTS (SELECT 1 FROM `cobros` c WHERE c.`solicitud_plan_id` = sp.`id`)) x ON x.`id` = s.`id`;
+UPDATE `secuencias` SET `ultimo` = GREATEST(`ultimo`, COALESCE((SELECT MAX(CAST(SUBSTRING(`codigo`, 4) AS UNSIGNED)) FROM `cobros`), 0)),
+    `updated_at` = NOW() WHERE `clave` = 'CB';
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 24.2 Verificación (esperado: 5 tablas, 2 columnas, 3 espacios, 2 módulos, 5 permisos, tantos cobros copiados como solicitudes)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('cobros','cupones','tipos_cambio','espacios_publicidad','contrataciones_publicidad');
+SELECT COUNT(*) AS columnas FROM information_schema.columns WHERE table_schema = DATABASE()
+  AND table_name IN ('compradores','fabricantes') AND column_name = 'plan_hasta';
+SELECT COUNT(*) AS espacios FROM espacios_publicidad;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('publicidad','mi_publicidad');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('publicidad','mi_publicidad'));
+SELECT (SELECT COUNT(*) FROM solicitudes_plan) AS solicitudes, (SELECT COUNT(*) FROM cobros WHERE solicitud_plan_id IS NOT NULL) AS copiadas;
+
+-- 24.3 Reversión (los cobros, cupones, tipos de cambio y contrataciones se pierden: respaldar antes; los planes
+--      ya aplicados se conservan y dejan de vencer)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('publicidad','mi_publicidad'));
+-- DELETE FROM modulos WHERE clave IN ('publicidad','mi_publicidad');
+-- UPDATE rol_modulo rm JOIN roles r ON r.id = rm.rol_id JOIN modulos m ON m.id = rm.modulo_id SET rm.nivel = 'editar'
+--   WHERE r.clave = 'finanzas' AND m.clave = 'membresias';
+-- ALTER TABLE compradores DROP COLUMN plan_hasta; ALTER TABLE fabricantes DROP COLUMN plan_hasta;
+-- DROP TABLE contrataciones_publicidad; DROP TABLE espacios_publicidad; DROP TABLE cobros; DROP TABLE cupones; DROP TABLE tipos_cambio;
+-- DELETE FROM secuencias WHERE clave IN ('CB','PB','F2-5-niveles');
+
+-- =====================================================================================
+-- 25. F2-6 Atención y comunicación: asistente de ayuda y WhatsApp Business (P-49, P-50; D-15 a D-22) (12/12/2026)
+--     Migraciones: 2026_12_22_100000_crear_atencion_whatsapp_f2_6 y 2026_12_22_100100_datos_iniciales_f2_6.
+--     - conocimiento: base del asistente (pregunta, palabras clave, respuesta, a quién aplica). Viene con 14 respuestas.
+--     - consultas_asistente: cada pregunta, la respuesta dada, si sirvió y el ticket si se derivó a un asesor.
+--     - plantillas_whatsapp: una por evento de aviso (texto con {nombre} y {aviso}, nombre de la plantilla en Meta).
+--     - mensajes_whatsapp: historial (Simulado en modo prueba, Enviado o Fallido).
+--     - users.whatsapp y users.whatsapp_aceptado_at: número y aceptación (opt-in); consentimientos admite «whatsapp».
+--     - preferencias_notificacion.whatsapp: canal por evento, apagado por defecto.
+--     - Módulos: «Asistente de ayuda» y «WhatsApp Business» (JCB). Las empresas usan el asistente dentro de «Ayuda y soporte».
+--     Los indicadores de la Fase 2 en Reportes y en el Centro de control no cambian la base.
+-- =====================================================================================
+
+-- 25.1 Cambio
+CREATE TABLE IF NOT EXISTS `conocimiento` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `pregunta` varchar(200) NOT NULL COMMENT 'Título que ve el usuario',
+  `palabras_clave` varchar(500) NOT NULL COMMENT 'Separadas por espacio o coma, sin tildes',
+  `respuesta` text NOT NULL COMMENT 'Admite {videos}: límites de video de los planes',
+  `aplica_a` enum('comprador','fabricante','ambos') NOT NULL DEFAULT 'ambos',
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  `orden` smallint unsigned NOT NULL DEFAULT '0',
+  `created_by` bigint unsigned DEFAULT NULL,
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `conocimiento_created_by_foreign` (`created_by`),
+  KEY `conocimiento_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `conocimiento_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `conocimiento_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `consultas_asistente` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned DEFAULT NULL,
+  `empresa_type` varchar(255) DEFAULT NULL,
+  `empresa_id` bigint unsigned DEFAULT NULL,
+  `pregunta` varchar(500) NOT NULL,
+  `conocimiento_id` bigint unsigned DEFAULT NULL COMMENT 'Respuesta dada; nulo = sin respuesta',
+  `util` tinyint(1) DEFAULT NULL COMMENT '¿Te sirvió?',
+  `ticket_id` bigint unsigned DEFAULT NULL COMMENT 'Derivada a un asesor',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `consultas_asistente_user_id_foreign` (`user_id`),
+  KEY `consultas_asistente_empresa_type_empresa_id_index` (`empresa_type`,`empresa_id`),
+  KEY `consultas_asistente_conocimiento_id_foreign` (`conocimiento_id`),
+  KEY `consultas_asistente_ticket_id_foreign` (`ticket_id`),
+  KEY `consultas_asistente_created_at_index` (`created_at`),
+  CONSTRAINT `consultas_asistente_conocimiento_id_foreign` FOREIGN KEY (`conocimiento_id`) REFERENCES `conocimiento` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `consultas_asistente_ticket_id_foreign` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `consultas_asistente_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `plantillas_whatsapp` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `evento` varchar(60) NOT NULL COMMENT 'Evento de aviso (config/notificaciones.php)',
+  `nombre_meta` varchar(100) NOT NULL COMMENT 'Nombre de la plantilla aprobada en Meta',
+  `idioma` varchar(10) NOT NULL DEFAULT 'es',
+  `texto` varchar(1000) NOT NULL COMMENT 'Admite {nombre} y {aviso}',
+  `activo` tinyint(1) NOT NULL DEFAULT '0',
+  `updated_by` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `plantillas_whatsapp_evento_unique` (`evento`),
+  KEY `plantillas_whatsapp_updated_by_foreign` (`updated_by`),
+  CONSTRAINT `plantillas_whatsapp_updated_by_foreign` FOREIGN KEY (`updated_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `mensajes_whatsapp` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` bigint unsigned DEFAULT NULL COMMENT 'Nulo = mensaje de prueba de JCB',
+  `telefono` varchar(20) NOT NULL,
+  `evento` varchar(60) DEFAULT NULL,
+  `texto` varchar(1200) NOT NULL,
+  `estado` enum('Simulado','Enviado','Fallido') NOT NULL,
+  `error` varchar(500) DEFAULT NULL,
+  `id_meta` varchar(120) DEFAULT NULL,
+  `prueba` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Enviado desde «Enviar mensaje de prueba»',
+  `enviado_por` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mensajes_whatsapp_user_id_foreign` (`user_id`),
+  KEY `mensajes_whatsapp_enviado_por_foreign` (`enviado_por`),
+  KEY `mensajes_whatsapp_created_at_index` (`created_at`),
+  KEY `mensajes_whatsapp_estado_index` (`estado`),
+  CONSTRAINT `mensajes_whatsapp_enviado_por_foreign` FOREIGN KEY (`enviado_por`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `mensajes_whatsapp_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `users` ADD COLUMN `whatsapp` varchar(20) DEFAULT NULL COMMENT 'Número en formato internacional (+58...)' AFTER `email`,
+  ADD COLUMN `whatsapp_aceptado_at` timestamp NULL DEFAULT NULL COMMENT 'Aceptó recibir WhatsApp; nulo = no recibe' AFTER `whatsapp`;
+ALTER TABLE `preferencias_notificacion` ADD COLUMN `whatsapp` tinyint(1) NOT NULL DEFAULT '0' AFTER `correo`;
+ALTER TABLE `consentimientos` MODIFY `documento` enum('terminos','privacidad','whatsapp') NOT NULL;
+
+-- Base de conocimiento inicial (solo si está vacía; después la edita JCB en «Asistente de ayuda»)
+INSERT INTO `conocimiento` (`pregunta`, `palabras_clave`, `respuesta`, `aplica_a`, `activo`, `orden`, `created_at`, `updated_at`)
+SELECT x.`pregunta`, x.`palabras_clave`, x.`respuesta`, x.`aplica_a`, 1, x.`orden`, NOW(), NOW() FROM (
+    SELECT '¿Cómo funciona el anticipo?' AS `pregunta`, 'anticipo adelanto abono pago comprobante voucher' AS `palabras_clave`, 'Registras el anticipo en «Mis anticipos» con su comprobante. JCB lo verifica y lo vincula a una sola orden. Con el anticipo confirmado se inicia la producción.' AS `respuesta`, 'comprador' AS `aplica_a`, 1 AS `orden`
+    UNION ALL SELECT '¿Puedo contactar al fabricante por fuera de la plataforma?', 'contactar contacto telefono correo directo fuera whatsapp fabricante', 'No durante la operación. El chat protegido retiene teléfonos, correos y enlaces para proteger a ambas partes.', 'ambos', 2
+    UNION ALL SELECT '¿Qué es la modalidad A y B?', 'modalidad intermediacion trading comision margen', 'A: JCB intermedia y cobra una comisión. B: JCB compra al fabricante y revende, con un margen. Se elige al aceptar la cotización y no puede cambiarse.', 'ambos', 3
+    UNION ALL SELECT '¿Cómo sé qué pasa con mi pedido?', 'pedido orden estado hitos avance produccion seguimiento', 'Cada orden muestra seis hitos TRADE PROTECT con fechas y evidencias, y recibes un aviso en cada avance.', 'ambos', 4
+    UNION ALL SELECT '¿Qué hago si hay un problema con la mercadería?', 'reclamo problema devolucion defecto calidad faltante', 'Abre un reclamo desde la orden o en «Reclamos y devoluciones» dentro de las {horas_reclamo} horas de la entrega. Cada caso tiene un responsable y un plazo de respuesta en días hábiles.', 'ambos', 5
+    UNION ALL SELECT '¿Puedo cancelar una orden?', 'cancelar cancelacion anular pedido orden', 'Sí, antes del despacho: solicítalo en «Reclamos y devoluciones». Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo ya pagado al taller. Después del despacho corresponde una devolución.', 'ambos', 6
+    UNION ALL SELECT '¿Cómo pago o renuevo mi plan?', 'membresia plan pagar renovar premium business pro vencimiento', 'En «Mi membresía» eliges el plan, los meses, la moneda y un cupón si tienes. Transfieres a la cuenta de JCB y subes el voucher. JCB activa el plan al verificar el pago y te avisa antes de que venza.', 'ambos', 7
+    UNION ALL SELECT '¿Tengo un cupón de descuento, dónde lo uso?', 'cupon descuento codigo promocion', 'Al pagar tu plan en «Mi membresía», escribe el código en «Cupón» y pulsa «Aplicar». El descuento se aplica al total del pago.', 'ambos', 8
+    UNION ALL SELECT '¿Dónde veo por dónde va mi mercadería?', 'envio tracking exportacion llegada transito despacho tramo consolidado', '«Seguimiento de exportación» muestra el tramo en que va cada orden, desde la preparación en Lima hasta la entrega.', 'comprador', 9
+    UNION ALL SELECT '¿Cómo pido una cotización?', 'cotizacion cotizar precio solicitar presupuesto', 'Abre el producto en el catálogo y pulsa «Solicitar cotización». El fabricante responde con su precio y plazo, y lo ves en «Mis cotizaciones».', 'comprador', 10
+    UNION ALL SELECT '¿Cuánto puede durar el video de un producto?', 'video duracion minutos segundos', 'La duración máxima depende de tu plan: {videos}.', 'fabricante', 11
+    UNION ALL SELECT '¿Cómo destaco mi marca en el catálogo?', 'publicidad destacar anuncio banner posicionamiento visibilidad', 'En «Mi publicidad» contratas el banner del catálogo, el destacado de una categoría o los primeros resultados de búsqueda, por 7, 15 o 30 días. JCB lo activa al verificar el pago.', 'fabricante', 12
+    UNION ALL SELECT '¿Cuándo me paga JCB?', 'pago cobro saldo me pagan transferencia', '«Mis pagos y saldos» muestra lo que JCB te paga por cada orden, los ajustes y los comprobantes.', 'fabricante', 13
+    UNION ALL SELECT '¿Puedo recibir los avisos por WhatsApp?', 'whatsapp mensajes avisos notificaciones celular', 'Sí. En «Mi cuenta y seguridad», pestaña Notificaciones, registra tu número de WhatsApp, acepta recibir mensajes y elige qué avisos te llegan.', 'ambos', 14
+) x WHERE NOT EXISTS (SELECT 1 FROM `conocimiento`);
+-- Plantillas de WhatsApp por evento (solo las que falten)
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'cotizacion_respondida', 'jcb_cotizacion_respondida', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'cotizacion_respondida');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'anticipo_confirmado', 'jcb_anticipo_confirmado', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'anticipo_confirmado');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'avance_orden', 'jcb_avance_orden', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'avance_orden');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'mensaje_chat', 'jcb_mensaje_chat', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'mensaje_chat');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'caso', 'jcb_caso', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'caso');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'membresia', 'jcb_membresia', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'membresia');
+INSERT INTO `plantillas_whatsapp` (`evento`, `nombre_meta`, `idioma`, `texto`, `activo`, `created_at`, `updated_at`)
+SELECT 'novedades', 'jcb_novedades', 'es', 'Hola {nombre}, {aviso} Revisa el detalle en JCB CONECTA.', 0, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `plantillas_whatsapp` WHERE `evento` = 'novedades');
+-- Modulos
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'asistente', 'Asistente de ayuda', '/asistente', 'Bot', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'asistente');
+INSERT INTO `modulos` (`clave`, `nombre`, `ruta`, `icono`, `activo`, `created_at`, `updated_at`)
+SELECT 'whatsapp', 'WhatsApp Business', '/whatsapp', 'MessageCircle', 1, NOW(), NOW() FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `modulos` WHERE `clave` = 'whatsapp');
+-- Permisos por rol con su nivel (solo se insertan los que falten)
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 70, 'editar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'asistente' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'administrador'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'aprobar', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'gerencia'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+INSERT INTO `rol_modulo` (`rol_id`, `modulo_id`, `seccion`, `orden_seccion`, `orden`, `nivel`, `created_at`, `updated_at`)
+SELECT r.`id`, m.`id`, 'Plataforma', 2, 75, 'ver', NOW(), NOW()
+FROM `roles` r JOIN `modulos` m ON m.`clave` = 'whatsapp' WHERE r.`clave` = 'comercial'
+  AND NOT EXISTS (SELECT 1 FROM `rol_modulo` x WHERE x.`rol_id` = r.`id` AND x.`modulo_id` = m.`id`);
+-- Después de aplicarlo a mano: php artisan cache:clear (el menú de cada rol está en caché).
+
+-- 25.2 Verificación (esperado: 4 tablas, 3 columnas, 14 respuestas, 7 plantillas, 2 módulos, 6 permisos)
+SELECT COUNT(*) AS tablas FROM information_schema.tables WHERE table_schema = DATABASE()
+  AND table_name IN ('conocimiento','consultas_asistente','plantillas_whatsapp','mensajes_whatsapp');
+SELECT COUNT(*) AS columnas FROM information_schema.columns WHERE table_schema = DATABASE()
+  AND ((table_name = 'users' AND column_name IN ('whatsapp','whatsapp_aceptado_at')) OR (table_name = 'preferencias_notificacion' AND column_name = 'whatsapp'));
+SELECT COUNT(*) AS respuestas FROM conocimiento;
+SELECT COUNT(*) AS plantillas FROM plantillas_whatsapp;
+SELECT COUNT(*) AS modulos FROM modulos WHERE clave IN ('asistente','whatsapp');
+SELECT COUNT(*) AS permisos FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('asistente','whatsapp'));
+
+-- 25.3 Reversión (la base del asistente, las consultas, las plantillas y el historial se pierden: respaldar antes)
+-- DELETE FROM rol_modulo WHERE modulo_id IN (SELECT id FROM modulos WHERE clave IN ('asistente','whatsapp'));
+-- DELETE FROM modulos WHERE clave IN ('asistente','whatsapp');
+-- DELETE FROM consentimientos WHERE documento = 'whatsapp';
+-- ALTER TABLE consentimientos MODIFY documento enum('terminos','privacidad') NOT NULL;
+-- ALTER TABLE preferencias_notificacion DROP COLUMN whatsapp;
+-- ALTER TABLE users DROP COLUMN whatsapp_aceptado_at, DROP COLUMN whatsapp;
+-- DROP TABLE mensajes_whatsapp; DROP TABLE plantillas_whatsapp; DROP TABLE consultas_asistente; DROP TABLE conocimiento;
+
+-- =====================================================================================
+-- 26. E37 Palabras clave del asistente (13/12/2026)
+--     Migración: 2026_12_23_100000_ajuste_asistente_e37.
+--     - conocimiento: el tema «¿Cómo pago o renuevo mi plan?» suma la palabra «pago», para que «¿cómo pago mi plan?»
+--       no empate con el anticipo. Solo si JCB no cambió esas palabras desde la pantalla Asistente.
+--     No cambia la estructura de la base.
+-- =====================================================================================
+
+SELECT palabras_clave FROM conocimiento WHERE pregunta = '¿Cómo pago o renuevo mi plan?';
+
+-- 26.1 Reversión
+-- UPDATE conocimiento SET palabras_clave = 'membresia plan pagar renovar premium business pro vencimiento'
+--   WHERE pregunta = '¿Cómo pago o renuevo mi plan?' AND palabras_clave = 'membresia plan pago pagar renovar premium business pro vencimiento';
+
+-- =====================================================================================
+-- 27. E44 Anular cotizaciones (D-25) (17/12/2026)
+--     Migración: 2026_12_24_100000_anular_cotizaciones.
+--     - cotizaciones.estado admite «Anulada»: JCB la anula, con nivel «Aprobar», solo si está Solicitada o Respondida y sin orden.
+--     - cotizaciones.motivo_anulacion y cotizaciones.anulada_por: por qué y quién. La cotización no se borra ni se edita.
+--     - Una cotización anulada no cuenta en el límite mensual del plan del comprador.
+-- =====================================================================================
+
+SELECT estado, COUNT(*) FROM cotizaciones GROUP BY estado;
+
+-- 27.1 Reversión (las anuladas vuelven a «Rechazada»)
+-- UPDATE cotizaciones SET estado = 'Rechazada' WHERE estado = 'Anulada';
+-- ALTER TABLE cotizaciones DROP FOREIGN KEY cotizaciones_anulada_por_foreign;
+-- ALTER TABLE cotizaciones DROP COLUMN anulada_por, DROP COLUMN motivo_anulacion;
+-- ALTER TABLE cotizaciones MODIFY estado enum('Solicitada','Respondida','Aceptada','Rechazada','Vencida') NOT NULL DEFAULT 'Solicitada';
+
+-- =====================================================================================
+-- 28. V1 y V3: registro, reclamos y tickets (D-26 y D-27) (23/12/2026)
+--     Migración: 2026_12_26_100000_registro_reclamos_y_tickets_v1_v3.
+--     - compradores.contacto_cargo y fabricantes.contacto_cargo: cargo de la persona de contacto (opcional).
+--     - fabricantes: banco, cuenta_titular, cuenta_numero, cuenta_cci, cuenta_moneda (PEN o USD) y cuenta_detracciones.
+--       Dato sensible: solo lo ven el propio fabricante y JCB; el modelo lo oculta al serializarse.
+--     - tipos_documento: la foto del local pasa a ser obligatoria al registrarse; se agregan carta de responsabilidad
+--       (obligatoria), constancia de cuenta, constancia de detracciones, registro de marca y logo (opcionales).
+--     - casos: asunto, prioridad (Baja, Media, Alta) y cantidad_afectada.
+--     - tickets: area, prioridad y orden_id.
+--     El historial de la orden (V4) sale de los datos existentes: no cambia la base.
+-- =====================================================================================
+
+SELECT clave, nombre, obligatorio_registro, orden FROM tipos_documento WHERE aplica_a = 'fabricante' ORDER BY orden;
+
+-- 28.1 Reversión (se pierden las cuentas, las prioridades y los documentos de los tipos nuevos: respaldar antes)
+-- php artisan migrate:rollback --step=1, o a mano:
+-- ALTER TABLE tickets DROP FOREIGN KEY tickets_orden_id_foreign;
+-- ALTER TABLE tickets DROP COLUMN orden_id, DROP COLUMN prioridad, DROP COLUMN area;
+-- ALTER TABLE casos DROP COLUMN asunto, DROP COLUMN prioridad, DROP COLUMN cantidad_afectada;
+-- ALTER TABLE fabricantes DROP COLUMN banco, DROP COLUMN cuenta_titular, DROP COLUMN cuenta_numero, DROP COLUMN cuenta_cci,
+--   DROP COLUMN cuenta_detracciones, DROP COLUMN cuenta_moneda, DROP COLUMN contacto_cargo;
+-- ALTER TABLE compradores DROP COLUMN contacto_cargo;
+
+-- =====================================================================================
+-- 29. V5: ver como otro usuario (D-29) (23/12/2026)
+--     Migración: 2026_12_27_100000_ver_como_otro_usuario_v5.
+--     - personal_access_tokens.visto_por: administrador que mira la plataforma como el dueño del token. NULL en una
+--       sesión normal. Con valor, la API solo permite consultar y el token vence en 60 minutos.
+--     - Si se borra el usuario administrador, se borran sus vistas.
+--     V6 (menú del usuario) y V8 (tarjetas con enlaces) no cambian la base.
+-- =====================================================================================
+
+SELECT id, name, tokenable_id, visto_por, expires_at FROM personal_access_tokens WHERE visto_por IS NOT NULL;
+
+-- 29.1 Reversión (borrar primero esas vistas: sin la columna serían accesos completos)
+-- DELETE FROM personal_access_tokens WHERE visto_por IS NOT NULL;
+-- ALTER TABLE personal_access_tokens DROP FOREIGN KEY personal_access_tokens_visto_por_foreign;
+-- ALTER TABLE personal_access_tokens DROP COLUMN visto_por;
+
+-- =====================================================================================
+-- 30. Pagos seguros y registro de empresas (E52 a E61; D-31, D-32 y D-33) (25/12/2026)
+--     Migración: 2026_12_28_100000_pagos_seguros_y_registro_de_empresas.
+--     - anticipos: referencia_clave (número de operación sin signos, con índice), motivo_observacion, y quién y cuándo
+--       verificó, confirmó y vinculó. Estado nuevo: Observado.
+--     - ordenes: saldo_monto (monto recibido del saldo) y saldo_referencia_clave. Los saldos ya pagados se rellenan.
+--     - rol_modulo: en ADVANCE CONTROL, Finanzas pasa de aprobar a editar y Compras de aprobar a ver.
+--     - compradores y fabricantes: contacto_nombres, contacto_apellidos, contacto_pais, contacto_tipo_documento y
+--       contacto_documento. Dato personal: solo lo ven la propia empresa y JCB. compradores: rubro y direccion.
+--     - consentimientos.documento: valor nuevo veracidad.
+--     - tipos_documento: carta_comprador (obligatorio) y foto_local (opcional); nombres nuevos de la carta y la foto.
+--     - plantillas_whatsapp: solicitud_cotizacion y muestra, apagadas.
+--     - password_creation_tokens: enlaces de primer acceso, con vigencia de 72 horas.
+-- =====================================================================================
+
+SELECT codigo, referencia, estado, verificado_por, confirmado_por, vinculado_por FROM anticipos ORDER BY id DESC LIMIT 20;
+-- Números de operación repetidos antes de esta versión (también: php artisan pagos:repetidos)
+SELECT referencia_clave, COUNT(*) AS veces FROM anticipos WHERE estado <> 'Observado' GROUP BY referencia_clave HAVING COUNT(*) > 1;
+
+-- 30.1 Reversión: php artisan migrate:rollback --step=1
+--      Se pierden los datos personales, quién verificó cada pago y los documentos de los tipos nuevos: respaldar antes.

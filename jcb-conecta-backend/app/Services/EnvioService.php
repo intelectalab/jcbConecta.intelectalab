@@ -44,6 +44,7 @@ class EnvioService
         }
         $entrega = ! empty($d['fecha_entrega']);
         if ($entrega) {
+            $o->exigirSaldoPagado('fecha_entrega');
             if (empty($d['fecha_salida'])) {
                 throw ValidationException::withMessages(['fecha_entrega' => 'Indica primero la fecha de salida.']);
             }

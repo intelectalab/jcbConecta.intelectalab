@@ -12,6 +12,7 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import DatosPersona from '../../components/empresas/DatosPersona'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
 import useCompradores from '../../hooks/useCompradores'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
@@ -92,7 +93,14 @@ export default function Compradores() {
         </>
       )}
       <Modal abierto={Boolean(c.documentos)} titulo={`Documentos · ${c.documentos?.comprador.razon_social ?? ''}`} alCerrar={c.cerrarDocumentos} ancho="max-w-2xl">
-        {c.documentos && <ExpedienteDocumentos documentos={c.documentos.documentos} alVerificar={c.verificar} />}
+        {c.documentos && (
+          <>
+            <DatosPersona persona={c.documentos.persona} direccion={c.documentos.direccion} rubro={c.documentos.rubro} />
+            {c.documentos.faltan.length > 0 && <p className="mb-2 rounded-control bg-aviso-fondo p-2 text-sm text-aviso">Para aprobarlo falta verificar: {c.documentos.faltan.join(', ')}.</p>}
+            <ExpedienteDocumentos documentos={c.documentos.documentos} alVerificar={c.verificar} alSubir={c.subir} subiendo={c.subiendo} />
+            <p className="mt-2 text-xs text-texto-suave">Si un documento no sirve, pide otro al comprador y adjúntalo aquí con «Reemplazar».</p>
+          </>
+        )}
       </Modal>
       <ConfirmarAccion abierto={Boolean(confirmar)} titulo={`${confirmar?.etiqueta} comprador`}
         mensaje={{

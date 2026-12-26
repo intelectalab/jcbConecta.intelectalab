@@ -8,6 +8,7 @@ use App\Models\EvaluacionCriterio;
 use App\Models\Fabricante;
 use App\Services\DocumentoService;
 use App\Services\EmpresaService;
+use App\Support\Reglas;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,7 +24,7 @@ class EvaluacionController extends Controller
         $totalTipos = $this->documentos->tipos('fabricante')->count();
 
         return response()->json([
-            'reglas' => ['documentos_minimos' => (int) \App\Support\Reglas::valor('aprobacion_documentos_minimos'), 'puntaje_minimo' => (float) \App\Support\Reglas::valor('aprobacion_puntaje_minimo'), 'total_documentos' => $totalTipos],
+            'reglas' => ['documentos_minimos' => (int) Reglas::valor('aprobacion_documentos_minimos'), 'puntaje_minimo' => (float) Reglas::valor('aprobacion_puntaje_minimo'), 'total_documentos' => $totalTipos],
             'fabricantes' => Fabricante::orderBy('razon_social')->get()->map(fn (Fabricante $f) => [
                 'id' => $f->id, 'razon_social' => $f->razon_social, 'rubro' => $f->rubro, 'estado' => $f->estado,
                 'documentos_verificados' => $f->documentosVerificados(), 'puntaje' => $f->puntajePromedio(),
@@ -72,7 +73,7 @@ class EvaluacionController extends Controller
             'fabricante' => ['id' => $f->id, 'razon_social' => $f->razon_social, 'ruc' => $f->ruc, 'rubro' => $f->rubro,
                 'punto_produccion' => $f->punto_produccion, 'ciudad' => $f->ciudad, 'estado' => $f->estado,
                 'contacto' => $f->contacto, 'contacto_cargo' => $f->contacto_cargo, 'telefono' => $f->telefono, 'correo' => $f->correo,
-                'cuenta' => $f->only(Fabricante::CUENTA)],
+                'persona' => $f->only(Fabricante::PERSONA), 'cuenta' => $f->only(Fabricante::CUENTA)],
             'documentos' => $this->documentos->expediente($f),
             'criterios' => EvaluacionCriterio::orderBy('orden')->get()->map(fn ($c) => ['id' => $c->id, 'nombre' => $c->nombre, 'puntaje' => $puntajes[$c->id] ?? null]),
             'puntaje' => $f->puntajePromedio(),

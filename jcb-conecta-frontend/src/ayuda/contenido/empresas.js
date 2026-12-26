@@ -168,7 +168,7 @@ export default {
       proposito: 'Sigues tus órdenes con su avance en seis hitos, entrega prometida y riesgo. Cada orden tiene un expediente con producción, documentos, pagos y términos.',
       tareas: [
         { titulo: 'Aceptar los términos de una orden', pasos: ['Abre la orden.', 'Pulsa «Revisar términos» o la pestaña «Términos».', 'Marca «Leí y acepto los términos de esta orden».', 'Pulsa «Aceptar términos».'] },
-        { titulo: 'Registrar el anticipo', pasos: ['Abre la orden y ve a la pestaña «Pagos».', 'Pulsa «Registrar anticipo».', 'Revisa el monto sugerido y escribe la referencia y la fecha del pago.', 'Adjunta el comprobante y pulsa «Registrar».'] },
+        { titulo: 'Registrar el anticipo', pasos: ['Abre la orden y ve a la pestaña «Pagos».', 'Pulsa «Registrar anticipo».', 'Revisa el monto sugerido y escribe el número de operación y la fecha del pago.', 'Adjunta el comprobante (es obligatorio) y pulsa «Registrar».'] },
         { titulo: 'Abrir un reclamo o una cancelación', pasos: ['Abre la orden.', 'En «Reclamos y casos», pulsa «Abrir caso».', 'Elige el tipo de caso, sobre qué es y su prioridad, y describe el motivo.', 'Pulsa «Registrar».'] },
         { titulo: 'Ver el historial de la orden', pasos: ['Abre la orden.', 'Ve a la pestaña «Historial».', 'Revisa qué pasó, cuándo y qué parte lo hizo.'] },
         { titulo: 'Calificar al fabricante', pasos: ['Abre una orden entregada.', 'Pulsa «Calificar».', 'Elige las estrellas y escribe un comentario si quieres.', 'Pulsa «Enviar calificación».'] },
@@ -177,6 +177,7 @@ export default {
         { pregunta: '¿Cuáles son los seis hitos?', respuesta: 'Anticipo confirmado, Producción iniciada, Control de calidad, Despachado desde Gamarra, Recibido en JCB y Entregado al comprador.' },
         { pregunta: '¿Por qué mi orden no empieza la producción?', respuesta: 'La producción se inicia cuando JCB confirma tu anticipo y tanto tú como el fabricante aceptan los términos de la orden.' },
         { pregunta: '¿Qué significa el riesgo «Atrasada»?', respuesta: 'Que el siguiente hito lleva más días de retraso que el margen configurado sobre su fecha planificada. «Riesgo» indica un retraso menor.' },
+        { pregunta: '¿Cuándo sale mi mercadería?', respuesta: 'Cuando el saldo está pagado. Mientras haya un saldo pendiente, la orden no sale de JCB ni se registra su entrega.' },
         { pregunta: '¿Hasta cuándo puedo reclamar?', respuesta: 'Puedes abrir un reclamo antes de la entrega y hasta las horas indicadas en la orden después de entregada. El plazo aparece en la tarjeta «Reclamos y casos».' },
         { pregunta: '¿Puedo eliminar una orden?', respuesta: 'No. Una orden no se borra: se solicita su cancelación antes del despacho, y todo queda en la pestaña «Historial».' },
         { pregunta: '¿Dónde están la proforma y la factura?', respuesta: 'En la pestaña «Documentos». Se generan con los datos de la orden a medida que avanza; los que aún no aplican aparecen como «Pendiente».' },
@@ -233,12 +234,14 @@ export default {
   mis_anticipos: {
     proposito: 'Registras las transferencias de anticipo y sigues su verificación en JCB. El dinero queda protegido y se aplica a una sola orden.',
     tareas: [
-      { titulo: 'Registrar un anticipo', pasos: ['Pulsa «Registrar anticipo».', 'Elige la orden si ya la tienes.', 'Revisa el monto sugerido.', 'Escribe la referencia y la fecha del pago, y adjunta el comprobante.', 'Pulsa «Registrar».'] },
+      { titulo: 'Registrar un anticipo', pasos: ['Pulsa «Registrar anticipo».', 'Elige la orden si ya la tienes.', 'Revisa el monto sugerido.', 'Escribe el número de operación y la fecha del pago, y adjunta el comprobante (es obligatorio).', 'Pulsa «Registrar».'] },
+      { titulo: 'Corregir un anticipo «Observado»', pasos: ['Lee qué debes corregir debajo del estado.', 'Pulsa «Registrar anticipo».', 'Regístralo de nuevo con el dato corregido y su comprobante.'] },
       { titulo: 'Ver un comprobante', pasos: ['Busca el anticipo en la tabla.', 'Pulsa «Ver» en la columna «Comprobante».'] },
     ],
     preguntas: [
-      { pregunta: '¿Qué significan los estados?', respuesta: 'Pendiente: registrado. En verificación: JCB revisa el pago. Confirmado: el pago es válido. Comprometido: vinculado a una orden. Aplicado: la orden fue entregada.' },
+      { pregunta: '¿Qué significan los estados?', respuesta: 'Pendiente: registrado. En verificación: JCB revisa el pago. Observado: JCB te pide corregirlo. Confirmado: el pago es válido. Comprometido: vinculado a una orden. Aplicado: la orden fue entregada.' },
       { pregunta: '¿Por qué el monto sugerido no es el total?', respuesta: 'Se calcula con el porcentaje de anticipo de la condición de pago acordada en la cotización.' },
+      { pregunta: '¿Por qué dice que el número de operación ya se registró?', respuesta: 'Cada número de operación se usa una sola vez. Revisa el que figura en tu comprobante; si es otro pago, comunícate con JCB.' },
       { pregunta: '¿Puedo registrar un anticipo sin orden?', respuesta: 'Sí. La orden es opcional; JCB vincula el anticipo a una orden al confirmarlo.' },
       { pregunta: '¿Por qué no aparece mi orden en la lista?', respuesta: 'Solo aparecen órdenes sin anticipo y sin iniciar. Si la orden ya tiene un anticipo en curso, no se puede elegir de nuevo.' },
     ],

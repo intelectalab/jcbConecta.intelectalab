@@ -11,7 +11,7 @@ class AccesoService
 {
     public function enviarEnlaceCreacion(User $user): void
     {
-        $token = Password::broker()->createToken($user);
+        $token = Password::broker('creacion')->createToken($user);
         $user->notify(new EnlaceContrasena($token, EnlaceContrasena::CREAR));
     }
 

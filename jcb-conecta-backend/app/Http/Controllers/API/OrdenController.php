@@ -86,8 +86,9 @@ class OrdenController extends Controller
     public function saldo(Request $request, int $id): JsonResponse
     {
         $o = $this->ordenes->propia($request->user(), $id);
-        $d = $request->validate(['referencia' => ['required', 'string', 'max:120']], [], ['referencia' => 'referencia del pago']);
-        $this->ordenes->registrarPagoSaldo($o, $d['referencia']);
+        $d = $request->validate(['referencia' => ['required', 'string', 'max:120'], 'monto' => ['required', 'numeric', 'gt:0', 'max:10000000']], [],
+            ['referencia' => 'número de operación', 'monto' => 'monto recibido']);
+        $this->ordenes->registrarPagoSaldo($o, $d['referencia'], (float) $d['monto']);
 
         return response()->json(['message' => 'Pago del saldo registrado.']);
     }

@@ -91,7 +91,9 @@ class Menu {
   ItemMenu? item(String clave) => items.where((i) => i.clave == clave).firstOrNull;
 
   /// Módulo de una ruta de la web (por ejemplo, el enlace de una notificación).
-  ItemMenu? itemDeRuta(String ruta) {
+  ItemMenu? itemDeRuta(String enlace) {
+    // El enlace puede traer el registro que abre la web (?abrir=12): aquí se usa solo la ruta.
+    final ruta = enlace.split('?').first;
     final candidatos = items.where((i) => ruta == i.ruta || ruta.startsWith('${i.ruta}/')).toList()
       ..sort((a, b) => b.ruta.length.compareTo(a.ruta.length));
     return candidatos.firstOrNull;

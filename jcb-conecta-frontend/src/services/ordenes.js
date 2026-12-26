@@ -11,13 +11,13 @@ export const marcarHito = (id, numero) => api.post(`/ordenes/${id}/hitos`, { num
 export const aceptarTerminos = (id) => api.post(`/ordenes/${id}/terminos`, { acepto: true }).then((r) => r.data)
 export const subirEvidencia = (id, archivo) => api.post(`/ordenes/${id}/evidencias`, formulario({ archivo })).then((r) => r.data)
 export const calificarOrden = (id, estrellas, comentario) => api.post(`/ordenes/${id}/calificacion`, { estrellas, comentario }).then((r) => r.data)
-export const registrarSaldo = (id, referencia) => api.post(`/ordenes/${id}/saldo`, { referencia }).then((r) => r.data)
+export const registrarSaldo = (id, datos) => api.post(`/ordenes/${id}/saldo`, datos).then((r) => r.data)
 export const abrirDocumentoOrden = (id, clave, nombre) => abrirArchivo(`/ordenes/${id}/documentos/${clave}`, `${nombre}.pdf`)
 
 // ADVANCE CONTROL y Mis anticipos
 export const listarAnticipos = () => api.get('/anticipos').then((r) => r.data)
 export const registrarAnticipo = (datos) => api.post('/anticipos', formulario(datos)).then((r) => r.data)
-export const accionAnticipo = (id, accion, ordenId) => api.post(`/anticipos/${id}/accion`, { accion, orden_id: ordenId }).then((r) => r.data)
+export const accionAnticipo = (id, accion, extra = {}) => api.post(`/anticipos/${id}/accion`, { accion, ...extra }).then((r) => r.data)
 export const ordenesVinculables = (id) => api.get(`/anticipos/${id}/ordenes`).then((r) => r.data)
 export const abrirComprobante = (id, nombre) => abrirArchivo(`/anticipos/${id}/comprobante`, nombre)
 

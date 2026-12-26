@@ -3,8 +3,11 @@ import Campo from '../common/Campo'
 
 const MONEDAS = [{ value: '', label: 'Elige…' }, { value: 'PEN', label: 'Soles (S/)' }, { value: 'USD', label: 'Dólares (US$)' }]
 
-/** Campos de la cuenta bancaria del fabricante (D-26): opcional, pero completa. valores y errores usan las claves de la API. */
-export function CamposCuenta({ valores, errores, alCambiar }) {
+/**
+ * Campos de la cuenta bancaria del fabricante (D-26). valores y errores usan las claves de la API.
+ * registro (D-32): la cuenta es obligatoria, el titular es la razón social y se declara si no hay cuenta de detracciones.
+ */
+export function CamposCuenta({ valores, errores, alCambiar, registro = false }) {
   const campo = (clave, etiqueta, extra = {}) => (
     <Campo etiqueta={etiqueta} value={valores[clave] ?? ''} onChange={(e) => alCambiar(clave, e.target.value)} error={errores[clave]} {...extra} />
   )
@@ -12,10 +15,16 @@ export function CamposCuenta({ valores, errores, alCambiar }) {
     <div className="grid gap-3 sm:grid-cols-2">
       {campo('banco', 'Banco', { maxLength: 80, placeholder: 'Ej.: BCP, BBVA, Interbank…' })}
       {campo('cuenta_moneda', 'Moneda', { opciones: MONEDAS })}
-      {campo('cuenta_titular', 'Titular de la cuenta', { maxLength: 160, className: 'sm:col-span-2' })}
+      {!registro && campo('cuenta_titular', 'Titular de la cuenta', { maxLength: 160, className: 'sm:col-span-2' })}
       {campo('cuenta_numero', 'Número de cuenta', { maxLength: 30, inputMode: 'numeric' })}
       {campo('cuenta_cci', 'CCI (opcional)', { maxLength: 20, inputMode: 'numeric', ayuda: '20 dígitos.' })}
-      {campo('cuenta_detracciones', 'Cuenta de detracciones (opcional)', { maxLength: 20, inputMode: 'numeric', className: 'sm:col-span-2', ayuda: 'La del Banco de la Nación, si tu empresa la tiene.' })}
+      {campo('cuenta_detracciones', registro ? 'Cuenta de detracciones' : 'Cuenta de detracciones (opcional)', { maxLength: 20, inputMode: 'numeric', className: 'sm:col-span-2', disabled: registro && valores.sin_detracciones, ayuda: 'La del Banco de la Nación.' })}
+      {registro && (
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" checked={valores.sin_detracciones} onChange={(e) => alCambiar('sin_detracciones', e.target.checked)} />
+          Mi empresa no tiene cuenta de detracciones
+        </label>
+      )}
     </div>
   )
 }

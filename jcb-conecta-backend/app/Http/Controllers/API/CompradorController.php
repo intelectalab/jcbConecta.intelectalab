@@ -5,7 +5,9 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Comprador;
 use App\Models\EmpresaDocumento;
+use App\Models\Fabricante;
 use App\Models\Plan;
+use App\Models\TipoDocumento;
 use App\Services\DocumentoService;
 use App\Services\EmpresaService;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +34,21 @@ class CompradorController extends Controller
 
     public function documentos(Comprador $comprador): JsonResponse
     {
-        return response()->json(['comprador' => $comprador->only('id', 'razon_social', 'rif', 'estado'), 'documentos' => $this->documentos->expediente($comprador)]);
+        return response()->json(['comprador' => $comprador->only('id', 'razon_social', 'rif', 'estado'), 'persona' => $comprador->only(Fabricante::PERSONA),
+            'direccion' => $comprador->direccion, 'rubro' => $comprador->rubro, 'faltan' => $comprador->obligatoriosSinVerificar(),
+            'documentos' => $this->documentos->expediente($comprador)]);
+    }
+
+    /** E58: el comprador pendiente aún no ingresa; JCB adjunta por él el documento corregido que le envió. Queda por verificar. */
+    public function subirDocumento(Request $request, Comprador $comprador): JsonResponse
+    {
+        $datos = $request->validate([
+            'tipo' => ['required', Rule::exists('tipos_documento', 'clave')->where('aplica_a', 'comprador')],
+            'archivo' => ['required', ...DocumentoService::reglasArchivo()],
+        ], [], ['tipo' => 'tipo de documento']);
+        $this->documentos->guardar($comprador, TipoDocumento::where('clave', $datos['tipo'])->firstOrFail(), $request->file('archivo'));
+
+        return $this->documentos($comprador);
     }
 
     public function verificarDocumento(Request $request, Comprador $comprador, EmpresaDocumento $documento): JsonResponse

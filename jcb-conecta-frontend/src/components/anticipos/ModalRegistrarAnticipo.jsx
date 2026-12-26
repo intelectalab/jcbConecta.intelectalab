@@ -45,9 +45,9 @@ export default function ModalRegistrarAnticipo({ abierto, ordenes = [], ordenFij
         )}
         <Campo etiqueta="Monto (US$)" type="number" min="0.01" step="0.01" required value={datos.monto ?? ''} onChange={(e) => cambiar('monto', e.target.value)}
           ayuda={orden ? `Sugerido: ${monto(orden.sugerido)} (${orden.porcentaje} % según la condición de pago).` : undefined} />
-        <Campo etiqueta="Referencia de la transferencia" required maxLength={120} value={datos.referencia ?? ''} onChange={(e) => cambiar('referencia', e.target.value)} />
+        <Campo etiqueta="Número de operación" required ayuda="El que figura en el comprobante. Cada número se usa una sola vez." maxLength={120} value={datos.referencia ?? ''} onChange={(e) => cambiar('referencia', e.target.value)} />
         <Campo etiqueta="Fecha del pago" type="date" required max={hoy()} value={datos.fecha_pago ?? ''} onChange={(e) => cambiar('fecha_pago', e.target.value)} />
-        <Campo etiqueta="Comprobante" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => cambiar('comprobante', e.target.files?.[0] ?? null)}
+        <Campo etiqueta="Comprobante" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => cambiar('comprobante', e.target.files?.[0] ?? null)}
           ayuda={AYUDA_ARCHIVO.documento} />
       </form>
     </Modal>

@@ -1,0 +1,121 @@
+[
+ {
+  "texto": "Escríbeme al 900 000 000",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "Mi número es 9-0-0-0-0-0-0-0-0",
+  "retener": true,
+  "publicado": "Mi número es [dato oculto]"
+ },
+ {
+  "texto": "+51 900 000 000",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "0412-0000000",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "nueve cero cero uno dos tres cuatro cinco seis",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "compras@example.com",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "compras arroba example punto com",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "compras (at) example.com",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "Mira mi tienda en example.com/polos",
+  "retener": true,
+  "publicado": "Mira mi tienda en [dato oculto]"
+ },
+ {
+  "texto": "www.example.com",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "wa.me/51900000000",
+  "retener": true,
+  "publicado": "[dato oculto]"
+ },
+ {
+  "texto": "Búscame en insta como polosdemo",
+  "retener": true,
+  "publicado": "Búscame en [dato oculto] como polosdemo"
+ },
+ {
+  "texto": "Te paso mi guasap",
+  "retener": true,
+  "publicado": "Te paso mi [dato oculto]"
+ },
+ {
+  "texto": "Hablemos por Telegram",
+  "retener": true,
+  "publicado": "Hablemos por [dato oculto]"
+ },
+ {
+  "texto": "Llámame y lo cerramos",
+  "retener": true,
+  "publicado": "[dato oculto] y lo cerramos"
+ },
+ {
+  "texto": "Entrego 1200 unidades el 15/01/2027",
+  "retener": false
+ },
+ {
+  "texto": "El total es US$ 1,250,000.50 por 300 unidades",
+  "retener": false
+ },
+ {
+  "texto": "Tallas S 40, M 60, L 80, XL 20",
+  "retener": false
+ },
+ {
+  "texto": "Dos polos y tres casacas",
+  "retener": false
+ },
+ {
+  "texto": "Plazo de 16 días, precio 4.55",
+  "retener": false
+ },
+ {
+  "texto": "Tela de 180 g/m2 con atención al detalle",
+  "retener": false
+ },
+ {
+  "texto": "La orden OC-0005 sale el 2026-12-30",
+  "retener": false
+ },
+ {
+  "texto": "Ancho 52, largo 71, manga 22",
+  "retener": false
+ },
+ {
+  "texto": "¿Puedes bajar el plazo?",
+  "retener": false
+ },
+ {
+  "texto": "Mi catálogo está completo",
+  "retener": false
+ },
+ {
+  "texto": "El código es CT-0002",
+  "retener": false
+ }
+]

@@ -11,6 +11,7 @@ import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import DatosPersona from '../../components/empresas/DatosPersona'
 import CuentaBancaria from '../../components/empresas/CuentaBancaria'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
 import useEvaluacion from '../../hooks/useEvaluacion'
@@ -50,7 +51,7 @@ export default function EvaluacionFabricantes() {
   return (
     <div>
       <EncabezadoPagina titulo="Evaluación de fabricantes"
-        descripcion="Verifica el expediente de cada proveedor y decide su ingreso. Para aprobar: 4 documentos verificados y puntaje promedio mínimo de 3,0."
+        descripcion="Verifica el expediente de cada proveedor y decide su ingreso. Para aprobar: todos los documentos obligatorios verificados y puntaje promedio mínimo de 3,0."
         acciones={<BotonActualizar alActualizar={ev.lista.recargar} cargando={ev.lista.cargando} />} />
       {ev.lista.error && <MensajeError mensaje={ev.lista.error} alReintentar={ev.lista.recargar} />}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -90,6 +91,7 @@ export default function EvaluacionFabricantes() {
               <div><dt className="text-xs text-texto-suave">Teléfono</dt><dd>{d.fabricante.telefono ? <a className="text-acento-fuerte hover:underline" href={`tel:${d.fabricante.telefono.replace(/[^+\d]/g, '')}`}>{d.fabricante.telefono}</a> : '—'}</dd></div>
               <div className="min-w-0"><dt className="text-xs text-texto-suave">Correo</dt><dd className="truncate">{d.fabricante.correo ?? '—'}</dd></div>
             </dl>
+            <DatosPersona persona={d.fabricante.persona} />
             <div className="mb-3"><CuentaBancaria cuenta={d.fabricante.cuenta} /></div>
             <h4 className="text-sm font-semibold">Documentos</h4>
             <ExpedienteDocumentos documentos={d.documentos} alVerificar={ev.verificar} />

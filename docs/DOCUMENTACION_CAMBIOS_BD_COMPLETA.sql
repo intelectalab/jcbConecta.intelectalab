@@ -3156,3 +3156,25 @@ SELECT id, name, tokenable_id, visto_por, expires_at FROM personal_access_tokens
 -- DELETE FROM personal_access_tokens WHERE visto_por IS NOT NULL;
 -- ALTER TABLE personal_access_tokens DROP FOREIGN KEY personal_access_tokens_visto_por_foreign;
 -- ALTER TABLE personal_access_tokens DROP COLUMN visto_por;
+
+-- =====================================================================================
+-- 30. Pagos seguros y registro de empresas (E52 a E61; D-31, D-32 y D-33) (25/12/2026)
+--     Migración: 2026_12_28_100000_pagos_seguros_y_registro_de_empresas.
+--     - anticipos: referencia_clave (número de operación sin signos, con índice), motivo_observacion, y quién y cuándo
+--       verificó, confirmó y vinculó. Estado nuevo: Observado.
+--     - ordenes: saldo_monto (monto recibido del saldo) y saldo_referencia_clave. Los saldos ya pagados se rellenan.
+--     - rol_modulo: en ADVANCE CONTROL, Finanzas pasa de aprobar a editar y Compras de aprobar a ver.
+--     - compradores y fabricantes: contacto_nombres, contacto_apellidos, contacto_pais, contacto_tipo_documento y
+--       contacto_documento. Dato personal: solo lo ven la propia empresa y JCB. compradores: rubro y direccion.
+--     - consentimientos.documento: valor nuevo veracidad.
+--     - tipos_documento: carta_comprador (obligatorio) y foto_local (opcional); nombres nuevos de la carta y la foto.
+--     - plantillas_whatsapp: solicitud_cotizacion y muestra, apagadas.
+--     - password_creation_tokens: enlaces de primer acceso, con vigencia de 72 horas.
+-- =====================================================================================
+
+SELECT codigo, referencia, estado, verificado_por, confirmado_por, vinculado_por FROM anticipos ORDER BY id DESC LIMIT 20;
+-- Números de operación repetidos antes de esta versión (también: php artisan pagos:repetidos)
+SELECT referencia_clave, COUNT(*) AS veces FROM anticipos WHERE estado <> 'Observado' GROUP BY referencia_clave HAVING COUNT(*) > 1;
+
+-- 30.1 Reversión: php artisan migrate:rollback --step=1
+--      Se pierden los datos personales, quién verificó cada pago y los documentos de los tipos nuevos: respaldar antes.

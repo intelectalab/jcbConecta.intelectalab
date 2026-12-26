@@ -6,14 +6,19 @@ use App\Models\Comprador;
 use App\Models\EmpresaDocumento;
 use App\Models\EvaluacionCriterio;
 use App\Models\Fabricante;
+use App\Models\Invitacion;
 use App\Models\Notificacion;
 use App\Models\Plan;
+use App\Models\TipoDocumento;
 use App\Models\User;
 use App\Notifications\EnlaceContrasena;
 use App\Notifications\InvitacionFabricante;
+use App\Services\DocumentoService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -31,13 +36,29 @@ class EmpresasTest extends TestCase
         return UploadedFile::fake()->create($nombre, 200, 'application/pdf');
     }
 
-    private function registrarFabricante(array $extra = []): \Illuminate\Testing\TestResponse
+    private function registrarFabricante(array $extra = []): TestResponse
     {
-        return $this->post('/api/registro', $extra + [
-            'tipo' => 'fabricante', 'razon_social' => 'Textiles Prueba SAC', 'identificador' => '20999999991', 'rubro' => 'Polos', 'punto_produccion' => 'Jr. Gamarra 1',
-            'ciudad' => 'Lima', 'contacto' => 'Rosa Pérez', 'telefono' => '+51 987 654 321', 'correo' => 'rosa@textiles.test', 'acepta' => '1',
+        return $this->post('/api/registro', $this->datosRegistro('fabricante', $extra + ['invitacion' => $this->invitacion($extra['razon_social'] ?? 'Textiles Prueba SAC'),
             'documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf(), 'fotos_taller' => $this->pdf(), 'carta_responsabilidad' => $this->pdf()],
-        ], ['Accept' => 'application/json']);
+        ]), ['Accept' => 'application/json']);
+    }
+
+    /** Un fabricante solo se registra con la invitación de JCB (D-32). Devuelve la clave del enlace. */
+    private function invitacion(string $nombre): string
+    {
+        $f = Fabricante::where('estado', Fabricante::INVITADO)->first() ?? Fabricante::create(['razon_social' => $nombre, 'rubro' => 'Por definir',
+            'plan_id' => Plan::inicial('fabricante')->id, 'estado' => Fabricante::INVITADO, 'fecha_alta' => today()]);
+        $clave = Str::random(40);
+        Invitacion::create(['fabricante_id' => $f->id, 'correo' => 'invitado@prueba.test', 'token_hash' => hash('sha256', $clave), 'vence_at' => now()->addDay()]);
+
+        return $clave;
+    }
+
+    private function registrarComprador(array $extra = []): TestResponse
+    {
+        return $this->post('/api/registro', $this->datosRegistro('comprador', $extra + [
+            'documentos' => ['registro_mercantil' => $this->pdf(), 'cedula_representante' => $this->pdf(), 'carta_comprador' => $this->pdf()],
+        ]), ['Accept' => 'application/json']);
     }
 
     public function test_registro_de_fabricante_crea_empresa_usuario_inactivo_documentos_y_aviso(): void
@@ -53,7 +74,7 @@ class EmpresasTest extends TestCase
         $this->assertSame($f->id, $user->fabricante_id);
         $this->assertSame(4, $f->documentos()->count());
         Storage::disk('local')->assertExists($f->documentos()->first()->ruta);
-        $this->assertSame(2, $user->consentimientos()->count());
+        $this->assertSame(3, $user->consentimientos()->count());
         $this->assertTrue(Notificacion::where('user_id', $admin->id)->where('texto', 'like', '%Textiles Prueba SAC%')->exists());
 
         // Mientras está en evaluación no puede ingresar, y el mensaje lo explica.
@@ -64,50 +85,71 @@ class EmpresasTest extends TestCase
 
     public function test_registro_exige_documentos_obligatorios_terminos_e_identificador_unico(): void
     {
-        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
-            'contacto' => 'Ana', 'telefono' => '+58 412 1234567', 'correo' => 'ana@x.test'], ['Accept' => 'application/json'])
-            ->assertStatus(422)->assertJsonValidationErrors(['acepta']);
-
-        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'X', 'identificador' => 'J-1', 'ciudad' => 'Caracas',
-            'contacto' => 'Ana', 'telefono' => '+58 412 1234567', 'correo' => 'ana@x.test', 'acepta' => '1', 'documentos' => ['registro_mercantil' => $this->pdf()]],
-            ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors(['documentos']);
+        $this->registrarComprador(['acepta_terminos' => '', 'acepta_veracidad' => ''])
+            ->assertStatus(422)->assertJsonValidationErrors(['acepta_terminos', 'acepta_veracidad']);
+        $this->registrarComprador(['documentos' => ['registro_mercantil' => $this->pdf()]])->assertStatus(422)->assertJsonValidationErrors(['documentos']);
 
         $this->registrarFabricante()->assertCreated();
         $this->registrarFabricante(['correo' => 'otro@textiles.test'])->assertStatus(422)->assertJsonValidationErrors(['identificador']);
     }
 
-    public function test_v1_registro_pide_telefono_ruc_valido_foto_y_carta_y_la_cuenta_es_opcional(): void
+    public function test_d32_registro_pide_los_datos_personales_y_de_la_empresa_que_indico_jcb(): void
     {
-        $this->registrarFabricante(['identificador' => '123', 'telefono' => 'llámame'])->assertStatus(422)->assertJsonValidationErrors(['identificador', 'telefono']);
+        // Persona y empresa: solo el rubro es opcional.
+        $vacios = array_fill_keys(['contacto_documento', 'contacto_nombres', 'contacto_apellidos', 'contacto_cargo', 'telefono', 'razon_social', 'direccion', 'banco', 'cuenta_numero', 'cuenta_detracciones'], '');
+        $this->registrarFabricante($vacios)->assertStatus(422)->assertJsonValidationErrors(array_keys($vacios));
+        $this->registrarFabricante(['identificador' => '123', 'telefono' => 'llámame', 'contacto_documento' => '123', 'cuenta_cci' => '12'])->assertStatus(422)
+            ->assertJsonValidationErrors(['identificador', 'telefono', 'contacto_documento', 'cuenta_cci'])->assertJsonPath('errors.contacto_documento.0', 'El DNI tiene 8 dígitos.');
+        // Un documento de otro país no se acepta.
+        $this->registrarFabricante(['contacto_tipo_documento' => 'Cédula'])->assertStatus(422)->assertJsonValidationErrors('contacto_tipo_documento');
         $this->registrarFabricante(['documentos' => ['ficha_ruc' => $this->pdf(), 'documento_representante' => $this->pdf()]])
-            ->assertStatus(422)->assertJsonFragment(['message' => 'Adjunta los documentos obligatorios: Foto de la fábrica, taller o tienda, Carta de responsabilidad de productos y marcas.']);
-        // Si se escribe un dato de la cuenta, se piden los demás.
-        $this->registrarFabricante(['banco' => 'BCP', 'cuenta_cci' => '12'])->assertStatus(422)
-            ->assertJsonValidationErrors(['cuenta_titular', 'cuenta_numero', 'cuenta_moneda', 'cuenta_cci']);
+            ->assertStatus(422)->assertJsonFragment(['message' => 'Adjunta los documentos obligatorios: Foto del local o fábrica, Carta de responsabilidad de servicios.']);
 
-        $this->registrarFabricante(['contacto_cargo' => 'Gerente', 'banco' => 'BCP', 'cuenta_titular' => 'Textiles Prueba SAC', 'cuenta_numero' => '191-0000000-0-00',
-            'cuenta_cci' => '00219100000000000001', 'cuenta_moneda' => 'PEN', 'cuenta_detracciones' => '00-000-000000'])->assertCreated();
+        $this->registrarFabricante(['rubro' => '', 'cuenta_detracciones' => '', 'sin_detracciones' => '1', 'cuenta_cci' => '00219100000000000001'])->assertCreated();
         $f = Fabricante::firstOrFail();
-        $this->assertSame(['Gerente', '+51 987 654 321', '191-0000000-0-00'], [$f->contacto_cargo, $f->telefono, $f->cuenta_numero]);
-        $this->assertSame('00-000-000000', $f->cuenta_detracciones);
-        // La cuenta no sale al serializar el modelo (lo reciben compradores en otras pantallas).
+        $this->assertSame(['Rosa Pérez Quispe', '45678912', 'Jr. Gamarra 1', 'Por definir', null], [$f->contacto, $f->contacto_documento, $f->punto_produccion, $f->rubro, $f->cuenta_detracciones]);
+        $this->assertSame(['Gerente', '+51 987 654 321', '191-0000000-0-00', 'Textiles Prueba SAC'], [$f->contacto_cargo, $f->telefono, $f->cuenta_numero, $f->cuenta_titular]);
+        // La cuenta y el documento de identidad no salen al serializar el modelo (lo reciben compradores en otras pantallas).
         $this->assertArrayNotHasKey('cuenta_numero', $f->toArray());
+        $this->assertArrayNotHasKey('contacto_documento', $f->toArray());
+
+        // El comprador no da cuenta bancaria.
+        $this->registrarComprador(['rubro' => 'Ropa urbana'])->assertCreated();
+        $c = Comprador::firstOrFail();
+        $this->assertSame(['Luis Rojas Díaz', 'V-12345678', 'Av. Bolívar 20', 'Ropa urbana'], [$c->contacto, $c->contacto_documento, $c->direccion, $c->rubro]);
 
         $r = $this->get('/api/registro/carta-responsabilidad')->assertOk();
         $this->assertStringStartsWith('%PDF', $r->getContent());
 
         $this->actuarComo();
-        $this->getJson("/api/evaluacion/{$f->id}")->assertOk()->assertJsonPath('fabricante.cuenta.banco', 'BCP')->assertJsonPath('fabricante.telefono', '+51 987 654 321');
+        $this->getJson("/api/evaluacion/{$f->id}")->assertOk()->assertJsonPath('fabricante.cuenta.banco', 'BCP')->assertJsonPath('fabricante.telefono', '+51 987 654 321')
+            ->assertJsonPath('fabricante.persona.contacto_documento', '45678912');
+        $this->getJson("/api/compradores/{$c->id}/documentos")->assertOk()->assertJsonPath('persona.contacto_documento', 'V-12345678')->assertJsonPath('direccion', 'Av. Bolívar 20');
+    }
+
+    public function test_d32_carta_con_los_datos_escritos_y_terminos_en_pdf(): void
+    {
+        foreach (['fabricante', 'comprador'] as $tipo) {
+            $pdf = $this->postJson('/api/registro/carta', $this->datosRegistro($tipo))->assertOk();
+            $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        }
+        $this->postJson('/api/registro/carta', $this->datosRegistro('comprador', ['contacto_nombres' => '']))->assertStatus(422)->assertJsonValidationErrors('contacto_nombres');
+        $this->assertSame(0, User::count() + Comprador::count() + Fabricante::count(), 'Descargar la carta no guarda nada.');
+        $this->assertStringStartsWith('%PDF', $this->get('/api/registro/terminos')->assertOk()->getContent());
+        $html = view('pdf.carta_responsabilidad', ['titulo' => 'Carta', 'subtitulo' => '', 'jcb' => config('jcb.empresa'), 'd' => $this->datosRegistro('fabricante')])->render();
+        foreach (['Rosa Pérez Quispe', 'DNI n.º 45678912', 'RUC n.º 20999999991', 'Jr. Gamarra 1, Lima'] as $dato) {
+            $this->assertStringContainsString($dato, preg_replace('/\s+/', ' ', $html));
+        }
     }
 
     public function test_d30_cada_documento_dice_que_debe_tener_y_los_que_redacta_la_empresa_tienen_formato(): void
     {
-        $r = $this->getJson('/api/registro/opciones')->assertOk();
-        $docs = collect($r->json('fabricante.documentos'))->concat($r->json('comprador.documentos'));
-        $this->assertCount(14, $docs);
+        $docs = collect(['fabricante', 'comprador'])->flatMap(fn ($t) => app(DocumentoService::class)->tipos($t)->map(
+            fn ($x) => ['clave' => $x->clave, ...app(DocumentoService::class)->guia($x->clave)]));
+        $this->assertCount(16, $docs);
         $docs->each(fn ($d) => $this->assertNotEmpty($d['indicaciones'], $d['clave']));
         $conFormato = $docs->whereNotNull('modelo');
-        $this->assertEqualsCanonicalizing(['carta_responsabilidad', 'registro_marca', 'muestras_producto', 'referencias_fabricante', 'declaracion_cumplimiento', 'referencias_comprador'],
+        $this->assertEqualsCanonicalizing(['carta_responsabilidad', 'carta_comprador', 'registro_marca', 'muestras_producto', 'referencias_fabricante', 'declaracion_cumplimiento', 'referencias_comprador'],
             $conFormato->pluck('clave')->all());
         foreach ($conFormato as $d) {
             $pdf = $this->get('/api'.$d['modelo'])->assertOk();
@@ -160,11 +202,11 @@ class EmpresasTest extends TestCase
         $this->actuarComo();
 
         $this->postJson("/api/evaluacion/{$f->id}/decision", ['decision' => 'aprobar'])->assertStatus(422)
-            ->assertJsonPath('errors.accion.0', 'Para aprobar se requieren al menos 4 documentos verificados.');
+            ->assertJsonPath('errors.accion.0', 'Falta verificar: Ficha RUC vigente (SUNAT), Documento del representante, Foto del local o fábrica, Carta de responsabilidad de servicios.');
 
         // Se agregan y verifican 4 documentos.
         foreach (['fotos_taller', 'muestras_producto'] as $tipo) {
-            app(\App\Services\DocumentoService::class)->guardar($f, \App\Models\TipoDocumento::where('clave', $tipo)->first(), $this->pdf());
+            app(DocumentoService::class)->guardar($f, TipoDocumento::where('clave', $tipo)->first(), $this->pdf());
         }
         foreach ($f->documentos()->get() as $d) {
             $this->patchJson("/api/evaluacion/{$f->id}/documentos/{$d->id}", ['verificado' => true])->assertOk();
@@ -213,6 +255,9 @@ class EmpresasTest extends TestCase
         });
         $this->getJson("/api/registro/invitacion/{$token}")->assertOk()->assertJsonPath('rubro', 'Uniformes');
 
+        $this->postJson('/api/registro', $this->datosRegistro('fabricante'))->assertStatus(422)
+            ->assertJsonPath('errors.invitacion.0', 'Para registrarte como fabricante necesitas la invitación de JCB. Ábrela desde el enlace de tu correo.');
+        $this->registrarFabricante(['invitacion' => 'inventada'])->assertStatus(422)->assertJsonValidationErrors('invitacion');
         $this->registrarFabricante(['invitacion' => $token, 'razon_social' => 'Uniformes Prueba SAC'])->assertCreated();
         $this->assertSame(1, Fabricante::count(), 'El registro completa al fabricante invitado; no crea otro.');
         $this->assertSame(Fabricante::EN_REVISION, $f->fresh()->estado);
@@ -221,15 +266,24 @@ class EmpresasTest extends TestCase
 
     public function test_comprador_aprobado_activo_suspendido(): void
     {
-        $this->post('/api/registro', ['tipo' => 'comprador', 'razon_social' => 'Distribuidora Prueba', 'identificador' => 'J-123',
-            'ciudad' => 'Caracas', 'contacto' => 'Luis', 'telefono' => '+58 412 1234567', 'correo' => 'luis@dp.test', 'acepta' => '1',
-            'documentos' => ['registro_mercantil' => $this->pdf(), 'cedula_representante' => $this->pdf()]], ['Accept' => 'application/json'])->assertCreated();
+        $this->registrarComprador()->assertCreated();
         $c = Comprador::firstOrFail();
         $this->assertSame(Comprador::PENDIENTE, $c->estado);
         $this->assertSame('Venezuela', $c->pais);
 
         $this->actuarComo();
         $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'suspender'])->assertStatus(422);
+        // E58: sin los documentos verificados no se aprueba.
+        $docs = $c->documentos()->get();
+        $this->patchJson("/api/compradores/{$c->id}/documentos/{$docs[0]->id}", ['verificado' => true])->assertOk();
+        $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'aprobar'])->assertStatus(422)
+            ->assertJsonPath('errors.accion.0', 'Falta verificar: '.$docs->slice(1)->map(fn ($d) => $d->tipo->nombre)->implode(', ').'.');
+        // JCB reemplaza un documento que el comprador envió mal: vuelve a quedar por verificar.
+        $this->post("/api/compradores/{$c->id}/documentos", ['tipo' => 'registro_mercantil', 'archivo' => $this->pdf()], ['Accept' => 'application/json'])->assertOk();
+        $this->assertSame(0, $c->documentos()->where('estado', EmpresaDocumento::VERIFICADO)->count());
+        foreach ($c->documentos()->get() as $d) {
+            $this->patchJson("/api/compradores/{$c->id}/documentos/{$d->id}", ['verificado' => true])->assertOk();
+        }
         $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'aprobar'])->assertOk();
         $this->assertTrue(User::where('comprador_id', $c->id)->first()->activo);
         $this->patchJson("/api/compradores/{$c->id}/estado", ['accion' => 'suspender'])->assertOk();

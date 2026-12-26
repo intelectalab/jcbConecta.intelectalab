@@ -2,9 +2,6 @@
 
 namespace App\Services;
 
-use App\Support\Formato;
-use App\Support\Impuesto;
-use App\Support\Reglas;
 use App\Models\Comprador;
 use App\Models\Contraoferta;
 use App\Models\Cotizacion;
@@ -13,6 +10,9 @@ use App\Models\Muestra;
 use App\Models\Orden;
 use App\Models\Producto;
 use App\Models\User;
+use App\Support\Formato;
+use App\Support\Impuesto;
+use App\Support\Reglas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +23,7 @@ class CotizacionService
 {
     /** E27: límites para que cantidades y montos quepan en sus columnas. */
     public const CANTIDAD_MAXIMA = 10000000;
+
     public const TOTAL_MAXIMO = 9999999999.99;
 
     public function __construct(
@@ -68,8 +69,8 @@ class CotizacionService
         $q->contraoferta?->estado === Contraoferta::PENDIENTE && $q->contraoferta->update(['estado' => Contraoferta::RECHAZADA, 'resuelta_at' => now()]);
         $this->bitacora->registrar("Anuló la cotización {$q->codigo}: {$motivo}", 'Cotizaciones', $q);
         $texto = "JCB anuló la cotización {$q->codigo}. Motivo: {$motivo}";
-        $this->notificaciones->enviar($q->comprador->usuarios()->get(), null, $texto, '/mis-cotizaciones');
-        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), null, $texto, '/solicitudes');
+        $this->notificaciones->enviar($q->comprador->usuarios()->get(), 'cotizacion_respondida', $texto, "/mis-cotizaciones?abrir={$q->id}");
+        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), 'solicitud_cotizacion', $texto, "/solicitudes?abrir={$q->id}");
     }
 
     /**
@@ -132,7 +133,7 @@ class CotizacionService
 
             return $q;
         });
-        $this->notificaciones->enviar($p->fabricante->usuarios()->get(), null, "Nueva solicitud de cotización {$q->codigo} de {$c->razon_social}", '/solicitudes');
+        $this->notificaciones->enviar($p->fabricante->usuarios()->get(), 'solicitud_cotizacion', "Nueva solicitud de cotización {$q->codigo} de {$c->razon_social}", "/solicitudes?abrir={$q->id}");
 
         return $q;
     }
@@ -165,10 +166,10 @@ class CotizacionService
                 'plazo_dias' => $d['plazo_dias'], 'validez_dias' => $d['validez_dias'], 'vence_el' => today()->addDays((int) $d['validez_dias']),
                 'condicion_pago' => $d['condicion_pago'], 'estado' => Cotizacion::RESPONDIDA, 'respondida_at' => now(),
             ]);
-            $this->bitacora->registrar("Respondió la cotización {$q->codigo}: ".\App\Support\Formato::monto($q->precioSinImpuesto())." por unidad, {$q->plazo_dias} días", 'Cotizaciones', $q);
+            $this->bitacora->registrar("Respondió la cotización {$q->codigo}: ".Formato::monto($q->precioSinImpuesto())." por unidad, {$q->plazo_dias} días", 'Cotizaciones', $q);
         });
         $this->notificaciones->enviar($q->comprador->usuarios()->get(), 'cotizacion_respondida',
-            "Cotización {$q->codigo} respondida por {$q->fabricante->razon_social}", '/mis-cotizaciones');
+            "Cotización {$q->codigo} respondida por {$q->fabricante->razon_social}", "/mis-cotizaciones?abrir={$q->id}");
 
         return $q;
     }
@@ -180,7 +181,7 @@ class CotizacionService
         }
         $q->update(['estado' => Cotizacion::RECHAZADA, 'resuelta_at' => now()]);
         $this->bitacora->registrar("Rechazó la cotización {$q->codigo}", 'Cotizaciones', $q);
-        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), null, "El comprador rechazó la cotización {$q->codigo}", '/solicitudes');
+        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), 'solicitud_cotizacion', "El comprador rechazó la cotización {$q->codigo}", "/solicitudes?abrir={$q->id}");
     }
 
     /** Una contraoferta por cotización (P-26). */
@@ -195,8 +196,8 @@ class CotizacionService
         $this->filtro->exigirSinContacto(['comentario' => $comentario]);
         $this->exigirTotalDentroDelMaximo($q->cantidad, $precio, 'precio');
         $c = $q->contraoferta()->create(['precio' => round($precio, 2), 'precio_incluye_impuesto' => false, 'comentario' => $comentario, 'estado' => Contraoferta::PENDIENTE]);
-        $this->bitacora->registrar('Contraoferta de '.\App\Support\Formato::monto($c->precio)." por unidad en {$q->codigo}", 'Cotizaciones', $q);
-        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), null, 'Contraoferta de '.\App\Support\Formato::monto($c->precio)." por unidad en la cotización {$q->codigo}", '/solicitudes');
+        $this->bitacora->registrar('Contraoferta de '.Formato::monto($c->precio)." por unidad en {$q->codigo}", 'Cotizaciones', $q);
+        $this->notificaciones->enviar($q->fabricante->usuarios()->get(), 'solicitud_cotizacion', 'Contraoferta de '.Formato::monto($c->precio)." por unidad en la cotización {$q->codigo}", "/solicitudes?abrir={$q->id}");
 
         return $c;
     }
@@ -220,7 +221,7 @@ class CotizacionService
             $this->bitacora->registrar(($aceptar ? 'Aceptó' : 'Rechazó')." la contraoferta de {$q->codigo}", 'Cotizaciones', $q);
         });
         $this->notificaciones->enviar($q->comprador->usuarios()->get(), 'cotizacion_respondida',
-            "Tu contraoferta en {$q->codigo} fue ".($aceptar ? 'aceptada' : 'rechazada'), '/mis-cotizaciones');
+            "Tu contraoferta en {$q->codigo} fue ".($aceptar ? 'aceptada' : 'rechazada'), "/mis-cotizaciones?abrir={$q->id}");
     }
 
     /** Aceptar con modalidad A o B: la modalidad queda bloqueada y se crea la orden con el % congelado (P-03). */

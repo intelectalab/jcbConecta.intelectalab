@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Models\Comprador;
+use App\Models\Fabricante;
+use App\Models\TokenAcceso;
 use App\Models\User;
+use App\Notifications\AvisoCorreo;
 use App\Services\BitacoraService;
 use App\Services\DosPasosService;
 use App\Services\SesionService;
+use App\Services\VerComoService;
 use App\Support\ReglasContrasena;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -51,7 +56,7 @@ class AuthController extends Controller
             RateLimiter::hit($clave, $seg['login_bloqueo_segundos']);
             RateLimiter::hit($claveCorreo, $seg['login_bloqueo_correo_minutos'] * 60);
             if ($user && RateLimiter::attempts($claveCorreo) === $seg['login_max_por_correo']) {
-                $user->notify(new \App\Notifications\AvisoCorreo(
+                $user->notify(new AvisoCorreo(
                     "Bloqueamos el ingreso a tu cuenta por {$seg['login_bloqueo_correo_minutos']} minutos tras varios intentos fallidos. Si no fuiste tú, cambia tu contraseña.", null));
                 $this->bitacora->registrar('Ingreso bloqueado por intentos fallidos', 'Seguridad', $user, $user);
             }
@@ -115,15 +120,22 @@ class AuthController extends Controller
             'password' => ReglasContrasena::nueva(),
         ]);
 
-        $estado = Password::reset(
-            ['email' => $datos['correo'], 'token' => $datos['token'], 'password' => $datos['password'], 'password_confirmation' => $request->input('password_confirmation')],
-            function (User $user, string $password) {
-                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
-                $user->tokens()->delete();
-                event(new PasswordReset($user));
-                $this->bitacora->registrar('Creó una contraseña nueva con el enlace de correo', 'Seguridad', $user, $user);
+        $credenciales = ['email' => $datos['correo'], 'token' => $datos['token'], 'password' => $datos['password'], 'password_confirmation' => $request->input('password_confirmation')];
+        $guardar = function (User $user, string $password) {
+            $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            $user->tokens()->delete();
+            event(new PasswordReset($user));
+            // Una contraseña nueva deja sin efecto los demás enlaces del usuario.
+            foreach (['users', 'creacion'] as $tipo) {
+                Password::broker($tipo)->deleteToken($user);
             }
-        );
+            $this->bitacora->registrar('Creó una contraseña nueva con el enlace de correo', 'Seguridad', $user, $user);
+        };
+        // El enlace puede ser de recuperación (60 minutos) o de primer acceso (72 horas).
+        $estado = Password::broker('users')->reset($credenciales, $guardar);
+        if ($estado === Password::INVALID_TOKEN) {
+            $estado = Password::broker('creacion')->reset($credenciales, $guardar);
+        }
 
         if ($estado !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages(['token' => __($estado)]);
@@ -135,8 +147,8 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         // V5: si cierra sesión el administrador, termina también su vista como otro usuario.
-        if (! \App\Services\VerComoService::activo($request->user())) {
-            \App\Models\TokenAcceso::where('visto_por', $request->user()->id)->delete();
+        if (! VerComoService::activo($request->user())) {
+            TokenAcceso::where('visto_por', $request->user()->id)->delete();
         }
         $this->bitacora->registrar('Cerró sesión', 'Acceso');
         $request->user()->currentAccessToken()?->delete();
@@ -163,9 +175,9 @@ class AuthController extends Controller
         $estado = $user->empresa()?->estado;
 
         return match ($estado) {
-            \App\Models\Comprador::PENDIENTE, \App\Models\Fabricante::EN_REVISION, \App\Models\Fabricante::INVITADO => 'Tu solicitud está en evaluación por JCB. Te avisaremos por correo cuando tu cuenta esté activa.',
-            \App\Models\Comprador::SUSPENDIDO => 'Tu cuenta está suspendida. Comunícate con JCB.',
-            \App\Models\Fabricante::RECHAZADO => 'Tu solicitud no fue aprobada. Comunícate con JCB.',
+            Comprador::PENDIENTE, Fabricante::EN_REVISION, Fabricante::INVITADO => 'Tu solicitud está en evaluación por JCB. Te avisaremos por correo cuando tu cuenta esté activa.',
+            Comprador::SUSPENDIDO => 'Tu cuenta está suspendida. Comunícate con JCB.',
+            Fabricante::RECHAZADO => 'Tu solicitud no fue aprobada. Comunícate con JCB.',
             default => 'Tu usuario está desactivado. Comunícate con JCB.',
         };
     }
@@ -186,7 +198,7 @@ class AuthController extends Controller
             'privacidad_aceptada_at' => $privacidad,
             'inactividad_minutos' => config('jcb.seguridad.inactividad_minutos'),
             // V5: al ver como otro usuario, quién mira; la web muestra el aviso y el botón para volver.
-            'ver_como' => ($t = \App\Services\VerComoService::activo($user)) ? ['administrador' => User::find($t->visto_por)?->name, 'vence_at' => $t->expires_at] : null,
+            'ver_como' => ($t = VerComoService::activo($user)) ? ['administrador' => User::find($t->visto_por)?->name, 'vence_at' => $t->expires_at] : null,
             'puede_ver_como' => $user->esAdministrador(),
         ];
     }

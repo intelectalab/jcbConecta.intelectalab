@@ -80,7 +80,7 @@ export default function PagosFabricante() {
   return (
     <div>
       <EncabezadoPagina titulo="Pagos y registro económico"
-        descripcion="Cada pago al fabricante se solicita, lo aprueba otra persona con nivel «Aprobar» y después se registra con su comprobante. El saldo es el valor de la mercadería, más o menos los ajustes aprobados, menos lo pagado."
+        descripcion="Cada pago al fabricante se solicita, lo aprueba otra persona con nivel «Aprobar» y después se registra con su comprobante. El saldo es el valor de la mercadería, más o menos los ajustes aprobados, menos lo pagado. Nunca se paga más de lo que el comprador ya pagó."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -162,15 +162,17 @@ function ModalOrden({ id, p, alCerrar, alRechazar }) {
       {!d ? <Cargando /> : (
         <div className="flex flex-col gap-4">
           <div className="text-sm">{d.fabricante} · {d.modalidad_nombre} · {d.etapa}</div>
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <Dato titulo="Valor de la mercadería" valor={monto(d.valor)} />
             <Dato titulo="Ajustes aprobados" valor={conSigno(d.ajustes_aprobados)} />
             <Dato titulo="Total a pagar" valor={monto(d.total)} />
             <Dato titulo="Pagado" valor={monto(d.pagado)} />
             <Dato titulo="Saldo" valor={monto(d.saldo)} fuerte />
             <Dato titulo="Aún se puede solicitar" valor={monto(d.disponible)} detalle={d.comprometido > 0 ? `${monto(d.comprometido)} ya solicitados` : null} />
+            <Dato titulo="Pagado por el comprador" valor={monto(d.cobrado)} detalle="Tope de lo que se paga al fabricante" />
           </dl>
           <CuentaBancaria cuenta={d.cuenta} />
+          {d.motivo_no_pagable && <p className="rounded-control bg-aviso-fondo p-2 text-sm text-aviso">{d.motivo_no_pagable}</p>}
           {d.cancelada && <p className="rounded-control bg-superficie-alt p-2 text-sm">La orden está cancelada: no admite solicitudes, ajustes ni pagos nuevos.</p>}
           <Pestanas activa={pestana} alCambiar={setPestana} opciones={[
             { clave: 'pagos', etiqueta: `Solicitudes y pagos (${d.solicitudes.length})` },

@@ -520,8 +520,8 @@
      "pasos": [
       "Abre la orden y ve a la pestaña «Pagos».",
       "Pulsa «Registrar anticipo».",
-      "Revisa el monto sugerido y escribe la referencia y la fecha del pago.",
-      "Adjunta el comprobante y pulsa «Registrar»."
+      "Revisa el monto sugerido y escribe el número de operación y la fecha del pago.",
+      "Adjunta el comprobante (es obligatorio) y pulsa «Registrar»."
      ]
     },
     {
@@ -563,6 +563,10 @@
     {
      "pregunta": "¿Qué significa el riesgo «Atrasada»?",
      "respuesta": "Que el siguiente hito lleva más días de retraso que el margen configurado sobre su fecha planificada. «Riesgo» indica un retraso menor."
+    },
+    {
+     "pregunta": "¿Cuándo sale mi mercadería?",
+     "respuesta": "Cuando el saldo está pagado. Mientras haya un saldo pendiente, la orden no sale de JCB ni se registra su entrega."
     },
     {
      "pregunta": "¿Hasta cuándo puedo reclamar?",
@@ -749,8 +753,16 @@
      "Pulsa «Registrar anticipo».",
      "Elige la orden si ya la tienes.",
      "Revisa el monto sugerido.",
-     "Escribe la referencia y la fecha del pago, y adjunta el comprobante.",
+     "Escribe el número de operación y la fecha del pago, y adjunta el comprobante (es obligatorio).",
      "Pulsa «Registrar»."
+    ]
+   },
+   {
+    "titulo": "Corregir un anticipo «Observado»",
+    "pasos": [
+     "Lee qué debes corregir debajo del estado.",
+     "Pulsa «Registrar anticipo».",
+     "Regístralo de nuevo con el dato corregido y su comprobante."
     ]
    },
    {
@@ -764,11 +776,15 @@
   "preguntas": [
    {
     "pregunta": "¿Qué significan los estados?",
-    "respuesta": "Pendiente: registrado. En verificación: JCB revisa el pago. Confirmado: el pago es válido. Comprometido: vinculado a una orden. Aplicado: la orden fue entregada."
+    "respuesta": "Pendiente: registrado. En verificación: JCB revisa el pago. Observado: JCB te pide corregirlo. Confirmado: el pago es válido. Comprometido: vinculado a una orden. Aplicado: la orden fue entregada."
    },
    {
     "pregunta": "¿Por qué el monto sugerido no es el total?",
     "respuesta": "Se calcula con el porcentaje de anticipo de la condición de pago acordada en la cotización."
+   },
+   {
+    "pregunta": "¿Por qué dice que el número de operación ya se registró?",
+    "respuesta": "Cada número de operación se usa una sola vez. Revisa el que figura en tu comprobante; si es otro pago, comunícate con JCB."
    },
    {
     "pregunta": "¿Puedo registrar un anticipo sin orden?",

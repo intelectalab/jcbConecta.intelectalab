@@ -68,9 +68,9 @@ class OrdenesTest extends TestCase
             'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->create('voucher.pdf', 50, 'application/pdf')],
             ['Accept' => 'application/json'])->assertCreated()->json('id');
         $this->actuarComo('finanzas');
-        foreach (['verificar', 'confirmar'] as $accion) {
-            $this->postJson("/api/anticipos/{$id}/accion", ['accion' => $accion])->assertOk();
-        }
+        $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'verificar'])->assertOk();
+        $this->actuarComo('gerencia');
+        $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'confirmar'])->assertOk();
         $this->getJson("/api/anticipos/{$id}/ordenes")->assertOk()->assertJsonPath('0.sugerida', true)->assertJsonPath('0.sugerido', 1680);
         $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'vincular', 'orden_id' => $this->orden->id])->assertOk();
 
@@ -116,7 +116,7 @@ class OrdenesTest extends TestCase
         $this->assertSame(5, $this->orden->fresh()->hito_actual);
 
         $this->actuarComo('finanzas');
-        $this->postJson("/api/ordenes/{$this->orden->id}/saldo", ['referencia' => 'TRF-002'])->assertOk();
+        $this->postJson("/api/ordenes/{$this->orden->id}/saldo", ['referencia' => 'TRF-002', 'monto' => 1680])->assertOk();
 
         $this->actuarComo();
         // La entrega solo se registra con la ficha de envío (P-20), después de despachar todo el saldo.
@@ -147,7 +147,7 @@ class OrdenesTest extends TestCase
         $this->como($this->crearUsuario('comprador', ['comprador_id' => $otro->id]));
         $this->getJson('/api/ordenes')->assertOk()->assertJsonCount(0, 'ordenes');
         $this->getJson("/api/ordenes/{$this->orden->id}")->assertNotFound();
-        $this->postJson('/api/anticipos', ['monto' => 10, 'referencia' => 'X', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id])
+        $this->postJson('/api/anticipos', ['monto' => 10, 'referencia' => 'X', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->image('v.jpg')])
             ->assertStatus(422)->assertJsonValidationErrors('orden_id');
 
         $this->como($this->userFab);
@@ -180,21 +180,21 @@ class OrdenesTest extends TestCase
     {
         $this->como($this->userComp);
         $this->getJson('/api/anticipos')->assertOk()->assertJsonPath('ordenes_pendientes.0.sugerido', 1680);
-        $this->postJson('/api/anticipos', ['monto' => 100, 'referencia' => 'T', 'fecha_pago' => today()->addDay()->toDateString()])
+        $this->postJson('/api/anticipos', ['monto' => 100, 'referencia' => 'T', 'fecha_pago' => today()->addDay()->toDateString(), 'comprobante' => UploadedFile::fake()->image('v.jpg')])
             ->assertStatus(422)->assertJsonPath('errors.fecha_pago.0', 'La fecha del pago no puede ser futura.');
         $this->post('/api/anticipos', ['monto' => 100, 'referencia' => 'T', 'fecha_pago' => today()->toDateString(),
             'comprobante' => UploadedFile::fake()->create('script.exe', 10, 'application/octet-stream')], ['Accept' => 'application/json'])
             ->assertStatus(422)->assertJsonValidationErrors('comprobante');
-        $id = $this->postJson('/api/anticipos', ['monto' => 100, 'referencia' => 'T', 'fecha_pago' => today()->toDateString()])->assertCreated()->json('id');
+        $id = $this->postJson('/api/anticipos', ['monto' => 100, 'referencia' => 'T', 'fecha_pago' => today()->toDateString(), 'comprobante' => UploadedFile::fake()->image('v.jpg')])->assertCreated()->json('id');
         $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'verificar'])->assertForbidden();
 
         // E6: no se acepta un segundo anticipo para una orden que ya tiene uno por verificar, ni para una orden iniciada.
-        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'A', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id])->assertCreated();
-        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'B', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id])
+        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'A', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->image('v.jpg')])->assertCreated();
+        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'B', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->image('v.jpg')])
             ->assertStatus(422)->assertJsonValidationErrors('orden_id');
         $this->orden->update(['hito_actual' => 3]);
         Anticipo::where('referencia', 'A')->delete();
-        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'C', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id])
+        $this->postJson('/api/anticipos', ['monto' => 1680, 'referencia' => 'C', 'fecha_pago' => today()->toDateString(), 'orden_id' => $this->orden->id, 'comprobante' => UploadedFile::fake()->image('v.jpg')])
             ->assertStatus(422)->assertJsonValidationErrors('orden_id');
         $this->orden->update(['hito_actual' => 0]);
 
@@ -221,11 +221,11 @@ class OrdenesTest extends TestCase
     {
         // E12: un anticipo menor que el que pide la condición de pago (50 % = 1680) no se vincula.
         $this->como($this->userComp);
-        $id = $this->postJson('/api/anticipos', ['monto' => 1000, 'referencia' => 'PARCIAL', 'fecha_pago' => today()->toDateString()])->assertCreated()->json('id');
+        $id = $this->postJson('/api/anticipos', ['monto' => 1000, 'referencia' => 'PARCIAL', 'fecha_pago' => today()->toDateString(), 'comprobante' => UploadedFile::fake()->image('v.jpg')])->assertCreated()->json('id');
         $this->actuarComo('finanzas');
-        foreach (['verificar', 'confirmar'] as $accion) {
-            $this->postJson("/api/anticipos/{$id}/accion", ['accion' => $accion])->assertOk();
-        }
+        $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'verificar'])->assertOk();
+        $this->actuarComo('gerencia');
+        $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'confirmar'])->assertOk();
         $this->getJson("/api/anticipos/{$id}/ordenes")->assertOk()->assertJsonPath('0.cubre', false);
         $this->postJson("/api/anticipos/{$id}/accion", ['accion' => 'vincular', 'orden_id' => $this->orden->id])->assertStatus(422)
             ->assertJsonPath('errors.orden_id.0', "El anticipo (US$ 1,000.00) no cubre lo que pide la condición de pago de {$this->orden->codigo} (US$ 1,680.00).");

@@ -99,6 +99,13 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // D-33: enlace para crear la contraseña por primera vez, 72 horas. Va en otra tabla: recuperar sigue en 60 minutos.
+        'creacion' => [
+            'provider' => 'users',
+            'table' => 'password_creation_tokens',
+            'expire' => 72 * 60,
+            'throttle' => 60,
+        ],
     ],
 
     /*

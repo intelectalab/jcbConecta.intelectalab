@@ -141,9 +141,11 @@ class AccionesOperacion {
 
   /// Descarga un archivo de la API (documento de la orden, comprobante, adjunto, estado de cuenta) y lo abre con el
   /// menú del teléfono. [nombre] incluye la extensión.
-  Future<void> abrirArchivo(String ruta, String nombre) async {
+  /// Con [datos] la descarga se pide por POST (carta del registro con los datos ya escritos).
+  Future<void> abrirArchivo(String ruta, String nombre, {Map<String, String>? datos}) async {
     try {
-      final r = await _dio.get<List<int>>(ruta, options: Options(responseType: ResponseType.bytes, receiveTimeout: const Duration(minutes: 2)));
+      final opciones = Options(responseType: ResponseType.bytes, receiveTimeout: const Duration(minutes: 2));
+      final r = datos == null ? await _dio.get<List<int>>(ruta, options: opciones) : await _dio.post<List<int>>(ruta, data: datos, options: opciones);
       await _ref.read(compartirArchivoProvider)(r.data ?? const [], nombre);
     } catch (e) {
       throw _errorLegible(e);

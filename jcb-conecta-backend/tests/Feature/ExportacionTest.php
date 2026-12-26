@@ -112,10 +112,17 @@ class ExportacionTest extends TestCase
         $id = $this->postJson('/api/exportacion', ['via' => 'Aérea', 'destino' => 'Caracas', 'ordenes' => [$o1->id, $o2->id]])->assertCreated()->json('id');
 
         $hoy = today()->toDateString();
+        $this->cobrar($o1);
+        $this->cobrar($o2, 1590);
         $this->postJson("/api/exportacion/{$id}/tramo", ['tramo' => 1, 'fecha' => $hoy])->assertStatus(422)
             ->assertJsonPath('errors.tramo.0', 'Para la salida completa en el consolidado: bultos, peso, transportista, guía.');
         $this->patchJson("/api/exportacion/{$id}", ['bultos' => 20, 'peso_kg' => 336, 'volumen_m3' => 2.4, 'transportista' => 'Copa Cargo', 'guia' => '230-1234'])->assertOk();
         $this->postJson("/api/exportacion/{$id}/tramo", ['tramo' => 1, 'fecha' => today()->addDay()->toDateString()])->assertStatus(422);
+        // E57: una orden con saldo pendiente detiene la salida de todo el consolidado.
+        $this->postJson("/api/exportacion/{$id}/tramo", ['tramo' => 1, 'fecha' => $hoy])->assertStatus(422)
+            ->assertJsonPath('errors.tramo.0', "La orden {$o2->codigo} tiene un saldo pendiente de US$ 1,590.00. Registra su pago antes de continuar.");
+        $this->assertSame(600, $o1->fresh()->saldoAlmacen(), 'No sale ninguna orden si una falla.');
+        $o2->update(['saldo_pagado_at' => now(), 'saldo_monto' => 1590]);
         $this->postJson("/api/exportacion/{$id}/tramo", ['tramo' => 1, 'fecha' => $hoy, 'nota' => 'Vuelo CM-201'])->assertOk()
             ->assertJsonPath('message', 'Tracking de C-0001 actualizado: Salida del aeropuerto de Lima.');
 
@@ -134,7 +141,7 @@ class ExportacionTest extends TestCase
         $this->deleteJson("/api/exportacion/{$id}")->assertStatus(422);
         $this->postJson("/api/envios/{$o1->id}", ['fecha_salida' => $hoy, 'fecha_entrega' => $hoy, 'consignatario' => 'X', 'destino' => 'Caracas', 'via' => 'Aérea',
             'transportista' => 'X', 'guia' => 'X', 'bultos' => 1, 'peso_kg' => 1])->assertStatus(422)
-            ->assertJsonPath('errors.fecha_salida.0', "La orden viaja en el consolidado C-0001: su salida y su entrega se registran en «Consolidación y exportación».");
+            ->assertJsonPath('errors.fecha_salida.0', 'La orden viaja en el consolidado C-0001: su salida y su entrega se registran en «Consolidación y exportación».');
 
         // Saltar al final registra los tramos intermedios y la entrega de cada orden (hito 6).
         $this->postJson("/api/exportacion/{$id}/tramo", ['tramo' => 4, 'fecha' => $hoy])->assertOk();
