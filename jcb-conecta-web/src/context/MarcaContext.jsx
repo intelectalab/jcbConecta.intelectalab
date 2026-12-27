@@ -1,58 +1,83 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import logoJcb from '../assets/marca/logo-jcb.png'
-import { CONTROLES_DISENO, PALETA_JCB, aplicarPaleta, paletaDesde, procesarLogo } from '../utils/marca'
+import { direccionLogo, obtenerDiseno, publicarDiseno } from '../services/diseno'
+import { DISENO_JCB, PALETA_JCB, aplicarForma, aplicarPaleta, paletaDesde, procesarLogo } from '../utils/marca'
 
 /*
-  Logo y paleta de la marca.
-  Por defecto: logo JCB y paleta JCB.
-  Con NEXT_PUBLIC_CONTROLES_DISENO=true (solo en el servidor de desarrollo) se puede probar otro logo y otros colores
-  desde el panel temporal de diseño; la prueba se guarda en este navegador (localStorage).
+  Logo, colores y forma de la web (D-52).
+  - general: el diseño publicado, igual para todas las personas. Se lee de la API y se guarda una copia en el navegador
+    para que la página abra ya con sus colores.
+  - borrador: lo que un administrador está probando. Solo lo ve él hasta que lo publica.
 */
-const CLAVE = 'jcb.marca.prueba'
+const CLAVE = 'jcb.diseno'
+const CADA = 5 * 60 * 1000
 
-const leerPrueba = () => {
-  if (!CONTROLES_DISENO) return {}
-  try { return JSON.parse(localStorage.getItem(CLAVE)) ?? {} } catch { return {} }
-}
+const leerCopia = () => { try { return { ...DISENO_JCB, ...JSON.parse(localStorage.getItem(CLAVE)) } } catch { return DISENO_JCB } }
+const igual = (a, b) => Object.keys(DISENO_JCB).every((k) => k === 'version' || a[k] === b[k])
 
 const MarcaContext = createContext(null)
 
 export function MarcaProvider({ children }) {
-  // prueba: { logo?: dataURL, quitarFondo?: bool, acento?: '#hex', base?: '#hex' }
-  const [prueba, setPrueba] = useState(leerPrueba)
+  const [general, setGeneral] = useState(leerCopia)
+  const [borrador, setBorrador] = useState(null)
   const [logo, setLogo] = useState(null)
   const [error, setError] = useState(null)
+  const d = borrador ?? general
 
-  const fuente = prueba.logo ?? logoJcb.src
-  const quitarFondo = prueba.quitarFondo ?? true
+  const recibir = useCallback((nuevo) => {
+    setGeneral((g) => (g.version === nuevo.version && igual(g, nuevo) ? g : nuevo))
+    try { localStorage.setItem(CLAVE, JSON.stringify(nuevo)) } catch { /* sin espacio: se pide de nuevo al abrir */ }
+  }, [])
 
+  // Al abrir, al volver a la pestaña y cada cinco minutos: un cambio publicado llega a quien ya estaba dentro.
+  useEffect(() => {
+    try { localStorage.removeItem('jcb.marca.prueba') } catch { /* la prueba antigua ya no se usa */ }
+    const pedir = () => { if (document.visibilityState === 'visible') obtenerDiseno().then(recibir).catch(() => { /* queda el último conocido */ }) }
+    pedir()
+    document.addEventListener('visibilitychange', pedir)
+    const reloj = setInterval(pedir, CADA)
+    return () => { document.removeEventListener('visibilitychange', pedir); clearInterval(reloj) }
+  }, [recibir])
+
+  const fuente = !d.logo ? logoJcb.src : d.logo.startsWith('data:') ? d.logo : direccionLogo(d.logo)
+  const propio = Boolean(d.logo)
   useEffect(() => {
     let vigente = true
-    procesarLogo(fuente, { quitarFondo, base: prueba.base ?? (prueba.logo ? undefined : PALETA_JCB.base) })
-      .then((r) => { if (vigente) { setLogo(r); setError(null) } })
+    procesarLogo(fuente, { quitarFondo: d.quitar_fondo, base: d.base ?? (propio ? undefined : PALETA_JCB.base) })
+      .then((r) => { if (vigente) { setLogo({ ...r, fuente }); setError(null) } })
       .catch((e) => { if (vigente) setError(e.message) })
     return () => { vigente = false }
-  }, [fuente, quitarFondo, prueba.base, prueba.logo])
+  }, [fuente, propio, d.quitar_fondo, d.base])
+  const listo = logo?.fuente === fuente
 
-  // Colores: los elegidos a mano; si no, los del logo de prueba; si no hay prueba, la paleta JCB de index.css.
+  // Colores: los elegidos; si no, los del logo propio; si no, los de JCB.
   const colores = useMemo(() => {
-    if (!prueba.logo && !prueba.acento && !prueba.base) return null
-    const acento = prueba.acento ?? logo?.acento ?? PALETA_JCB.acento
-    return { acento, base: prueba.base ?? logo?.base ?? PALETA_JCB.base }
-  }, [prueba, logo])
+    const sugerido = propio && listo ? logo : PALETA_JCB
+    return { acento: d.acento ?? sugerido.acento, base: d.base ?? sugerido.base, lateral: d.lateral, boton: d.boton, fondo: d.fondo }
+  }, [d, propio, listo, logo])
 
-  useEffect(() => { aplicarPaleta(colores ? paletaDesde(colores) : null) }, [colores])
+  useEffect(() => {
+    const deFabrica = !d.logo && !d.acento && !d.base && !d.lateral && !d.boton && !d.fondo
+    if (deFabrica) aplicarPaleta(null)
+    else if (!propio || listo || d.acento) aplicarPaleta(paletaDesde(colores))
+  }, [d, colores, propio, listo])
+  useEffect(() => { aplicarForma(d) }, [d])
 
-  const valor = useMemo(() => ({
-    logo, error, prueba, colores: colores ?? PALETA_JCB,
-    /** Solo para el panel de diseño. Combina los cambios con la prueba guardada; null la borra. */
-    probar: (cambios) => setPrueba((p) => {
-      const nueva = cambios === null ? {} : Object.fromEntries(Object.entries({ ...p, ...cambios }).filter(([, v]) => v !== undefined))
-      try { localStorage.setItem(CLAVE, JSON.stringify(nueva)) } catch { setError('El navegador no tiene espacio para guardar este logo. Prueba con una imagen más liviana.') }
-      return nueva
-    }),
-  }), [logo, error, prueba, colores])
+  const cambiar = useCallback((cambios) => setBorrador((b) => ({ ...(b ?? general), ...cambios })), [general])
+  const descartar = useCallback(() => setBorrador(null), [])
+  const publicar = async () => {
+    const { archivo, logo: ruta, acento, base, lateral, boton, fondo, esquinas, letra, quitar_fondo } = d
+    // Con logo propio se guardan los colores que se ven, para que sean los mismos en todos los equipos.
+    const r = await publicarDiseno({
+      acento: propio ? colores.acento : acento, base: propio ? colores.base : base, lateral, boton, fondo, esquinas, letra,
+      quitar_fondo: quitar_fondo ? '1' : '0', logo: archivo, mantener_logo: ruta && !archivo ? '1' : null,
+    })
+    recibir(r.diseno)
+    setBorrador(null)
+    return r.message
+  }
 
+  const valor = { logo, error, diseno: d, colores, listo, hayCambios: Boolean(borrador) && !igual(borrador, general), cambiar, descartar, publicar }
   return <MarcaContext.Provider value={valor}>{children}</MarcaContext.Provider>
 }
 

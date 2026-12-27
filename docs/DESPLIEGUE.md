@@ -54,7 +54,7 @@ Las imágenes se construyen en el equipo de desarrollo, para no cargar el servid
 
 ```bash
 docker build -t jcb-conecta-api jcb-conecta-api
-docker build -t jcb-conecta-web --build-arg NEXT_PUBLIC_API_URL=https://conecta-peru.intelectalab.com/api --build-arg NEXT_PUBLIC_CONTROLES_DISENO=true jcb-conecta-web
+docker build -t jcb-conecta-web --build-arg NEXT_PUBLIC_API_URL=https://conecta-peru.intelectalab.com/api jcb-conecta-web
 docker save jcb-conecta-api jcb-conecta-web | gzip -1 | ssh licoria 'docker load'
 ```
 
@@ -171,11 +171,10 @@ mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 - **Verificado:** las páginas responden 200 con `no-cache` y las cabeceras de seguridad; sin cambios responden 304; `/up`, `/.env` (403) y la descarga de la app siguen igual.
 
 ## Diseño de marca
-El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`).
+El diseño con la marca JCB (`docs/cambios/CAMBIOS_DISENO.md`) está en `main`. Incluye un panel temporal de diseño que solo se compila con `VITE_CONTROLES_DISENO=true`. `.env.production` queda fuera de git (`.gitignore`). Desde el 26/12/2026 el panel es definitivo, solo para administradores, y no usa ninguna variable (D-52).
 
 ## Pendientes
 - SMTP: hasta configurarlo no llegan los avisos ni la recuperación de contraseña.
 - Datos legales de JCB para los PDF (Q3).
 - Notificaciones push: crear el proyecto de Firebase de JCB y cargar su cuenta de servicio (ver APP-7 en `docs/cambios/CAMBIOS_APP_7.md`).
-- Quitar el panel temporal de diseño cuando se elija el diseño final.
 - `/root/conecta-import` guarda el respaldo inicial (base y archivos). Se puede borrar cuando ya no haga falta.

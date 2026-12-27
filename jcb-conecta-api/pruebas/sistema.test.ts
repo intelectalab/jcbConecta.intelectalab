@@ -2,7 +2,7 @@ import './variables.ts'
 import assert from 'node:assert/strict'
 import { after, beforeEach, test } from 'node:test'
 import { vencerPremios } from '../src/referidos.ts'
-import { base, CLAVE, cerrarTodo, crearComprador, crearOrden, crearProducto, crearUsuario, enviados, escenario, limpiar, pedir, saldar, sesion, type Escenario } from './entorno.ts'
+import { base, CLAVE, cerrarTodo, crearComprador, crearOrden, crearProducto, crearUsuario, descargar, enviados, escenario, formulario, limpiar, pdf, pedir, png, saldar, sesion, type Escenario } from './entorno.ts'
 
 let e: Escenario
 beforeEach(async () => { await limpiar(); e = await escenario() })
@@ -25,6 +25,49 @@ test('configuración: si un valor no es válido no se guarda ninguno', async () 
   bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: 9.5 } }))
   assert.equal(await valor('comision_a'), '9.5')
   bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: antes } }))
+})
+
+test('diseño: todos lo ven sin ingresar y solo lo cambia un administrador', async () => {
+  const visto = async () => (await pedir('GET', 'publico/diseno')).datos
+  const enviar = (token: string | undefined, campos: Parameters<typeof formulario>[0]) => pedir('POST', 'diseno', { token, formulario: formulario(campos) })
+  assert.deepEqual(await visto(), { version: 0, acento: null, base: null, lateral: null, boton: null, fondo: null, esquinas: null, letra: null, quitar_fondo: true, logo: null })
+  assert.equal((await descargar('publico/diseno/logo')).estado, 404)
+  // Ni siquiera con el permiso de Configuración, si no es administrador.
+  const finanzas = await rol('finanzas')
+  bien(await cambiar('PUT', 'equipo/permisos', { rol_id: finanzas, modulo: 'configuracion', nivel: 'aprobar' }))
+  for (const [token, estado] of [[undefined, 401], [e.comprador, 403], [e.fabricante, 403], [e.finanzas, 403]] as const) assert.equal((await enviar(token, { acento: '#112233' })).estado, estado)
+  bien(await cambiar('PUT', 'equipo/permisos', { rol_id: finanzas, modulo: 'configuracion', nivel: null }))
+  assert.equal((await visto()).version, 0)
+
+  bien(await enviar(e.admin, { acento: '#c0703f', base: '#1c2a3a', esquinas: 'rectas', quitar_fondo: '0', logo: png() }))
+  let d = await visto()
+  assert.deepEqual([d.version, d.acento, d.base, d.lateral, d.esquinas, d.quitar_fondo, d.logo], [1, '#c0703f', '#1c2a3a', null, 'rectas', false, '/publico/diseno/logo?v=1'])
+  const logo = await descargar('publico/diseno/logo?v=1')
+  assert.deepEqual([logo.estado, logo.cabeceras['content-type']], [200, 'image/png'])
+
+  // Un dato no válido no cambia nada.
+  for (const malo of [{ acento: 'red;}body{' }, { esquinas: 'otras' }, { logo: pdf('logo.png') }]) assert.equal((await enviar(e.admin, malo as never)).estado, 422)
+  assert.equal((await visto()).version, 1)
+  bien(await enviar(e.admin, { acento: '#112233', mantener_logo: '1' }))
+  d = await visto()
+  assert.deepEqual([d.version, d.acento, d.base, d.logo], [2, '#112233', null, '/publico/diseno/logo?v=2'])
+  bien(await enviar(e.admin, {}))
+  d = await visto()
+  assert.deepEqual([d.version, d.acento, d.logo], [3, null, null])
+  assert.deepEqual((await base.filas("SELECT accion FROM bitacora WHERE accion LIKE '%diseño%' ORDER BY id")).map((x) => x.accion),
+    ['Cambió el diseño de la plataforma para todos, con un logo nuevo', 'Cambió el diseño de la plataforma para todos', 'Volvió al diseño JCB para todos'])
+})
+
+test('configuración: indica qué parámetros son básicos y quién cambió cada uno', async () => {
+  const todos = async () => (await ver(e.admin, 'configuracion')).flatMap((g: any) => g.parametros)
+  const uno = async () => (await todos()).find((p: any) => p.clave === 'comision_a')
+  const antes = await uno()
+  assert.equal(antes.basico, true)
+  assert.ok((await todos()).some((p: any) => !p.basico))
+  bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: 9.5 } }))
+  const { cambiado_por, cambiado_at } = await uno()
+  assert.ok(cambiado_por && cambiado_at)
+  bien(await cambiar('PUT', 'configuracion', { valores: { comision_a: antes.valor } }))
 })
 
 test('equipo: el usuario nuevo recibe su enlace y siempre queda un administrador activo', async () => {

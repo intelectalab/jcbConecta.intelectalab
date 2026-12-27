@@ -23,6 +23,8 @@ const IMAGENES = ['image/jpeg', 'image/png', 'image/webp']
 export const reglasDocumento: Regla[] = [esArchivo, tipos('mimes', ['application/pdf', ...IMAGENES], 'pdf, jpg, jpeg, png, webp'), pesa(KB_PDF),
   (v) => (v instanceof Archivo && v.mime.startsWith('image/') && v.tamano > KB_IMAGEN * 1024 ? { texto: `Las imágenes no deben pesar más de ${KB_IMAGEN / 1024} MB.` } : null)]
 export const reglasImagen: Regla[] = [(v) => (v instanceof Archivo && v.mime.startsWith('image/') ? null : { clave: 'image' }), tipos('mimes', IMAGENES, 'jpg, jpeg, png, webp'), pesa(KB_IMAGEN)]
+/** Logo de la web (D-52): el navegador lo convierte a PNG antes de enviarlo. */
+export const reglasLogo: Regla[] = [(v) => (v instanceof Archivo && v.mime === 'image/png' ? null : { texto: 'El logo debe ser una imagen PNG.' }), pesa(KB_IMAGEN)]
 export const reglasVideo: Regla[] = [esArchivo, tipos('mimetypes', ['video/mp4', 'video/webm'], 'video/mp4, video/webm'), pesa(KB_VIDEO)]
 const EVIDENCIA = [...IMAGENES, 'video/mp4', 'video/webm', 'application/pdf']
 /** Fotos y videos como los del producto, y el informe en PDF. E34: cada tipo con su límite. */
@@ -36,6 +38,7 @@ export const reglasExportacion: Regla[] = [esArchivo, tipos('mimes', ['applicati
 
 /** Tamaño máximo de cada formulario: por archivo y en total. */
 export const FORMULARIO_DOCUMENTO = { archivoMb: 10, totalMb: 11 }
+export const FORMULARIO_LOGO = { archivoMb: 5, totalMb: 6 }
 export const FORMULARIO_EXPORTACION = { archivoMb: 20, totalMb: 21 }
 export const FORMULARIO_REGISTRO = { archivoMb: 10, totalMb: 60 }
 export const FORMULARIO_PRODUCTO = { archivoMb: 100, totalMb: 125 }

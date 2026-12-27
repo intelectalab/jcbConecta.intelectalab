@@ -1,12 +1,15 @@
 import { agrupados, cambiarAjustes } from '../ajustes.ts'
+import { entregar, FORMULARIO_LOGO } from '../archivos.ts'
 import { actualizar, base, insertar, parecido, transaccion } from '../base.ts'
 import { anotar } from '../bitacora.ts'
 import { VISIBLE } from '../catalogo.ts'
 import contrato from '../contrato.json' with { type: 'json' }
 import { visibles as cotizacionesVisibles } from '../cotizaciones.ts'
+import { disenoVigente, exigirDisenador, guardarDiseno, logoVigente } from '../diseno.ts'
 import { cambiarNivel, cambiarUsuario, crearUsuario, matriz, pantallaEquipo, reenviarAcceso, rolInterno, usuarioDe } from '../equipo.ts'
 import { ErrorApi, errorValidacion } from '../errores.ts'
 import { enTexto, hoy, paraBase } from '../fechas.ts'
+import { conFormulario } from '../formulario.ts'
 import { etapa, visibles as ordenesVisibles } from '../ordenes.ts'
 import { paginar } from '../paginar.ts'
 import { entidadesDe, listarPapelera, restaurar } from '../papelera.ts'
@@ -22,6 +25,14 @@ const AJUSTES = 'Configuración'
 /** Bitácora, búsqueda global, configuración (parámetros, impuestos y feriados), equipo, papelera y política de privacidad pública. */
 export function rutasSistema({ privada, publica }: ReturnType<typeof creadorDeRutas>): void {
   publica('publico.privacidad', async () => contrato.privacidad_publica)
+  // Diseño de la web (D-52): se lee antes de ingresar y solo lo cambian los administradores.
+  publica('publico.diseno', () => disenoVigente())
+  publica('publico.diseno.logo', async ({ r, respuesta }) => entregar(r, respuesta, await logoVigente(), 'image/png', { cache: 'public, max-age=31536000, immutable' }))
+  privada('diseno.update', async (c) => {
+    exigirDisenador(c)
+    await conFormulario(c.r, FORMULARIO_LOGO, (cuerpo) => guardarDiseno(c, cuerpo))
+    return { message: 'Diseño publicado para todos.', diseno: await disenoVigente() }
+  })
 
   privada('bitacora.index', async ({ r }) => {
     const d = await validar(r.query, { q: [texto, maximo(100)], por_pagina: [entero, desde(10), hasta(100)] })

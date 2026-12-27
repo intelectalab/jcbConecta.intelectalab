@@ -384,8 +384,16 @@ export default {
     proposito: 'Aquí ajustas los pesos con los que se ordenan los productos recomendados a cada comprador y ves cómo queda la lista para un comprador en particular.',
     tareas: [
       {
+        titulo: 'Elegir qué se recomienda primero',
+        pasos: [
+          'En «Simple», elige una opción, por ejemplo «Mejor calificados».',
+          'Haz clic en «Guardar».',
+        ],
+      },
+      {
         titulo: 'Ajustar los pesos del algoritmo',
         pasos: [
+          'Pulsa «Avanzada», arriba a la derecha.',
           'Mueve la barra de cada factor en «Pesos del algoritmo».',
           'Haz clic en «Guardar».',
         ],
@@ -440,7 +448,7 @@ export default {
         titulo: 'Cambiar los puntos y premios',
         pasos: [
           'Abre la pestaña «Configuración».',
-          'Ajusta los puntos por comprador, por fabricante y el vencimiento en meses.',
+          'Ajusta los puntos por comprador y por fabricante. El vencimiento en meses y los premios están en «Avanzada».',
           'Cambia los puntos que cuesta cada premio.',
           'Haz clic en «Guardar configuración».',
         ],
@@ -640,9 +648,26 @@ export default {
     proposito: 'Aquí ajustas los parámetros que usa la plataforma: comisiones e impuesto, filtro del chat, costeo, precios por volumen, reglas de operación, plazos de reclamos, feriados, puntos de control de la inspección y tramos de exportación.',
     tareas: [
       {
+        titulo: 'Elegir la vista simple o avanzada',
+        pasos: [
+          'Arriba a la derecha, pulsa «Simple» para ver los parámetros de uso frecuente y los feriados.',
+          'Pulsa «Avanzada» para ver todos, con los valores que admiten y quién los cambió por última vez, y además impuestos, inspección y tramos.',
+        ],
+      },
+      {
+        titulo: 'Cambiar el logo y los colores para todos',
+        pasos: [
+          'Si eres administrador, pulsa el botón «Diseño», en una esquina de la pantalla.',
+          'En «Simple» eliges el logo y una combinación. En «Avanzada» cambias cada color, las esquinas y el tamaño de letra.',
+          'Revisa la vista previa: mientras tanto solo la ves tú.',
+          'Pulsa «Publicar para todos», o «Descartar» para dejarlo como estaba.',
+        ],
+      },
+      {
         titulo: 'Cambiar un parámetro',
         pasos: [
           'Ubica el grupo del parámetro, por ejemplo «Modelo comercial».',
+          'Si no ves un parámetro, elige «Avanzada» arriba a la derecha.',
           'Cambia el valor.',
           'Haz clic en «Guardar cambios».',
         ],
@@ -673,7 +698,7 @@ export default {
       {
         titulo: 'Definir los impuestos de Perú y Venezuela',
         pasos: [
-          'Ubica la tarjeta «Impuestos de Perú y Venezuela».',
+          'Elige «Avanzada» y ubica la tarjeta «Impuestos de Perú y Venezuela».',
           'Pulsa el lápiz del impuesto o «Agregar».',
           'Escribe la tasa que confirmó el contador o el agente de aduana y sobre qué se calcula.',
           'Activa el interruptor para que el comprador vea el estimado y pulsa «Guardar».',
@@ -682,7 +707,7 @@ export default {
       {
         titulo: 'Configurar los puntos de control de la inspección',
         pasos: [
-          'Ubica la tarjeta «Puntos de control de la inspección».',
+          'Elige «Avanzada» y ubica la tarjeta «Puntos de control de la inspección».',
           'Para agregar uno, escribe el nombre y qué se revisa, y haz clic en «Agregar».',
           'Con las flechas cambias el orden en que aparecen al inspeccionar.',
           'Con el interruptor lo activas o desactivas.',
@@ -691,7 +716,7 @@ export default {
       {
         titulo: 'Configurar los tramos de exportación',
         pasos: [
-          'Ubica la tarjeta «Tramos de exportación por vía» y elige la vía.',
+          'Elige «Avanzada», ubica la tarjeta «Tramos de exportación por vía» y elige la vía.',
           'Para agregar uno, escribe su nombre y haz clic en «Agregar».',
           'Con las flechas cambias el orden y con el interruptor lo activas o desactivas.',
           '«Entregado al comprador» es siempre el último y no se cambia.',
@@ -699,6 +724,10 @@ export default {
       },
     ],
     preguntas: [
+      {
+        pregunta: '¿Quién ve el diseño que publico?',
+        respuesta: 'Todos los que usan la web, también la página de ingreso. Quien ya tenía la web abierta lo ve en unos minutos. La app, los correos y los PDF conservan el diseño de JCB.',
+      },
       {
         pregunta: 'Si cambio la comisión, ¿afecta a las órdenes ya creadas?',
         respuesta: 'No. La comisión y el margen se congelan en cada orden al aceptar la cotización. El cambio aplica a las órdenes nuevas.',

@@ -30,6 +30,8 @@ El contraste de los textos cumple AA: texto 14.8:1, texto suave 5.5:1, menú 10.
 - **Favicon:** la "J" con el triángulo dorado sobre azul noche (`public/favicon.png`).
 
 ## Panel temporal "Diseño"
+**Reemplazado el 26/12/2026:** el panel ya no es temporal ni depende de una variable. Es solo para administradores y publica el diseño para todos (D-52, `src/components/diseno/PanelDiseno.jsx`). Lo que sigue describe la versión anterior.
+
 Solo aparece si el build tiene `VITE_CONTROLES_DISENO=true`. Está activo en el servidor de desarrollo y en el equipo local. Si la variable no está, el panel no entra en el build.
 
 Qué permite:

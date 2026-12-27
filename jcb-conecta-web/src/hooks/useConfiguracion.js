@@ -28,5 +28,5 @@ export default function useConfiguracion() {
     } finally { setGuardando(false) }
   }
 
-  return { ...recurso, valores, cambiar: (k, v) => setEditados((x) => ({ ...x, [k]: v })), hayCambios: Object.keys(cambios).length > 0, guardar, guardando, errores }
+  return { ...recurso, valores, cambiar: (k, v) => setEditados((x) => ({ ...x, [k]: v })), cambios, hayCambios: Object.keys(cambios).length > 0, guardar, guardando, errores }
 }

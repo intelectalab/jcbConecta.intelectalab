@@ -1,5 +1,19 @@
 # JCB CONECTA - Notas de versión
 
+## Diseño para todos y configuración simple o avanzada (26/12/2026)
+
+- **Botón «Diseño» solo para administradores.** Ya no aparece en la página de ingreso ni a los demás roles. La API también rechaza a quien no es administrador.
+- **Los cambios son generales.** El administrador ve una vista previa y, al pulsar «Publicar para todos», el diseño queda guardado en la base. Lo ven todos, también antes de ingresar. Quien ya tenía la web abierta lo recibe al volver a la pestaña o en cinco minutos como máximo. «Descartar» deja todo como estaba y «Volver al diseño JCB» recupera el original.
+- **Dos vistas, «Simple» y «Avanzada»**, en el panel de diseño, Configuración, Sistema de recomendaciones y la configuración de Referidos. Cada pantalla recuerda la última elegida.
+  - Diseño: la simple tiene logo y combinaciones; la avanzada agrega cada color, menú, botones, fondo, esquinas y tamaño de letra.
+  - Configuración: la simple tiene los parámetros de uso frecuente y los feriados; la avanzada, todos, con los valores que admiten y quién los cambió por última vez, más impuestos, inspección, tramos y límites de video.
+  - Recomendaciones: la simple ofrece cinco repartos listos; la avanzada, cada peso.
+  - Referidos: la simple tiene los puntos; la avanzada agrega vencimiento y premios.
+- Con cualquier color elegido, los textos se ajustan para que se puedan leer.
+- La app Android, los correos y los PDF conservan el diseño de JCB.
+- **Base:** `0005_diseno_general.sql` crea la tabla `diseno` y la columna `configuracion.basico`. La API la aplica al arrancar.
+- Las pruebas de diseño que cada persona tenía guardadas en su navegador se descartan.
+
 ## Listas de JCB por páginas (26/12/2026) - corrección E78
 
 - **E78:** Cotizaciones, Órdenes, Planificación, Recepción, Almacén, Embalaje y envío, ADVANCE CONTROL, Pagos, Trading y Catálogo cargan una página a la vez. Con 3,000 órdenes y 6,000 cotizaciones, Cotizaciones baja de 3,556 a 20 KB y Almacén de 3,146 a 21 KB.

@@ -20,7 +20,8 @@ const tipado = (tipo: string, valor: string) => (tipo === 'booleano' ? Number(va
 /** Parámetros de una pantalla, agrupados. */
 export async function agrupados(pantalla: string) {
   const grupos = new Map<string, object[]>()
-  for (const { tipo, valor, minimo, maximo, ...p } of await base.filas('SELECT clave, valor, tipo, grupo, etiqueta, descripcion, minimo, maximo FROM configuracion WHERE pantalla = $1 ORDER BY orden, id', [pantalla])) {
+  for (const { tipo, valor, minimo, maximo, ...p } of await base.filas(`SELECT c.clave, c.valor, c.tipo, c.grupo, c.etiqueta, c.descripcion, c.minimo, c.maximo, c.basico, u.name AS cambiado_por, CASE WHEN u.id IS NOT NULL THEN c.updated_at END AS cambiado_at
+      FROM configuracion c LEFT JOIN users u ON u.id = c.updated_by WHERE c.pantalla = $1 ORDER BY c.orden, c.id`, [pantalla])) {
     grupos.set(p.grupo, [...(grupos.get(p.grupo) ?? []), { ...p, tipo, valor: tipado(tipo, valor), minimo: minimo === null ? null : Number(minimo), maximo: maximo === null ? null : Number(maximo) }])
   }
   return [...grupos].map(([grupo, parametros]) => ({ grupo, parametros }))

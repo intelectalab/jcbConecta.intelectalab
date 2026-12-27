@@ -71,7 +71,7 @@ export default function Sidebar({ contraido, alContraer, abiertoMovil, alCerrarM
                     const Icono = iconoPorNombre(item.icono)
                     return (
                       <NavLink key={item.clave} to={item.ruta} onClick={alCerrarMovil} title={contraido ? item.titulo : undefined}
-                        className={({ isActive }) => `relative flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors ${isActive ? 'puntada-activa bg-lateral-hover font-medium text-white [&_svg]:text-acento' : 'hover:bg-lateral-hover hover:text-white'}`}>
+                        className={({ isActive }) => `relative flex items-center gap-3 rounded-control px-3 py-2 text-sm transition-colors ${isActive ? 'puntada-activa bg-lateral-hover font-medium text-white [&_svg]:text-acento-lateral' : 'hover:bg-lateral-hover hover:text-white'}`}>
                         <span className="relative">
                           <Icono className="size-4 shrink-0" aria-hidden />
                           {contraido && contadores[item.clave] > 0 && <span className="absolute -right-1.5 -top-1.5 size-2 rounded-full bg-peligro" aria-hidden />}

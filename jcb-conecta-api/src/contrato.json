@@ -686,6 +686,15 @@
             "nivel": "editar"
         },
         {
+            "nombre": "diseno.update",
+            "metodo": "POST",
+            "ruta": "/api/diseno",
+            "permiso": [
+                "configuracion"
+            ],
+            "nivel": "editar"
+        },
+        {
             "nombre": "configuracion.index",
             "metodo": "GET",
             "ruta": "/api/configuracion",
@@ -1978,6 +1987,20 @@
                 "publicidad"
             ],
             "nivel": "aprobar"
+        },
+        {
+            "nombre": "publico.diseno",
+            "metodo": "GET",
+            "ruta": "/api/publico/diseno",
+            "permiso": "publica",
+            "nivel": "ver"
+        },
+        {
+            "nombre": "publico.diseno.logo",
+            "metodo": "GET",
+            "ruta": "/api/publico/diseno/logo",
+            "permiso": "publica",
+            "nivel": "ver"
         },
         {
             "nombre": "publico.privacidad",

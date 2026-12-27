@@ -7,10 +7,9 @@
   - aplicarPaleta() escribe esos colores en las variables CSS de index.css.
 */
 
-/** Panel temporal de diseño: solo en el servidor de desarrollo. */
-export const CONTROLES_DISENO = process.env.NEXT_PUBLIC_CONTROLES_DISENO === 'true'
-
 export const PALETA_JCB = { acento: '#b88f51', base: '#1b2430' }
+/** Diseño de fábrica, con la forma que envía la API. null = automático. */
+export const DISENO_JCB = { version: 0, acento: null, base: null, lateral: null, boton: null, fondo: null, esquinas: null, letra: null, quitar_fondo: true, logo: null }
 
 /* ---------- Conversión de colores ---------- */
 export function hexARgb(hex) {
@@ -49,8 +48,9 @@ export function contraste(a, b) {
   return (x + 0.05) / (y + 0.05)
 }
 
-/** Oscurece o aclara el color hasta lograr el contraste pedido contra el fondo. */
+/** Oscurece o aclara el color hasta lograr el contraste pedido contra el fondo. Si ya lo tiene, no lo toca. */
 function conContraste(hex, fondo, minimo) {
+  if (contraste(hex, fondo) >= minimo) return hex
   const [h, s, l0] = rgbAHsl(...hexARgb(hex))
   const oscurecer = luminancia(fondo) > 0.5
   for (let l = l0; l >= 0 && l <= 1; l += oscurecer ? -0.01 : 0.01) {
@@ -69,13 +69,16 @@ export function baseSugerida(acento) {
   return hslAHex(calido ? 215 : h, calido ? 0.28 : 0.3, 0.15)
 }
 
-/** Todos los tokens de color de la interfaz a partir del acento y la base (menú lateral y botones). */
-export function paletaDesde({ acento, base }) {
+/**
+ * Todos los tokens de color de la interfaz a partir del acento y la base (menú lateral y botones).
+ * lateral, boton y fondo son opcionales: reemplazan los que salen de la base, ajustados para que el texto se lea.
+ */
+export function paletaDesde({ acento, base, lateral, boton, fondo }) {
   const [hb, sb, lb] = rgbAHsl(...hexARgb(base))
   const tinta = lb > 0.3 ? hslAHex(hb, Math.min(sb, 0.5), 0.2) : base
   const ajusteL = (d) => hslAHex(hb, Math.min(sb, 0.45), Math.min(0.92, rgbAHsl(...hexARgb(tinta))[2] + d))
   // Fondos y bordes en el tono de la base (frío para el azul noche): el acento queda solo para marcar.
-  return {
+  const paleta = {
     fondo: hslAHex(hb, 0.22, 0.965),
     superficie: '#ffffff',
     'superficie-alt': hslAHex(hb, 0.2, 0.94),
@@ -94,6 +97,36 @@ export function paletaDesde({ acento, base }) {
     'lateral-texto': hslAHex(hb, Math.min(sb, 0.15), 0.82),
     'lateral-suave': hslAHex(hb, Math.min(sb, 0.12), 0.58),
   }
+  if (fondo) {
+    paleta.fondo = conContraste(fondo, paleta.texto, 12)
+    const [h, s, l] = rgbAHsl(...hexARgb(paleta.fondo))
+    paleta['superficie-alt'] = hslAHex(h, Math.min(s, 0.4), Math.max(0.88, l - 0.025))
+    paleta.borde = hslAHex(h, Math.min(s, 0.3), Math.max(0.8, l - 0.095))
+  }
+  if (boton) {
+    paleta.primario = boton
+    const [h, s, l] = rgbAHsl(...hexARgb(conContraste(boton, '#ffffff', 4.5)))
+    paleta['primario-hover'] = hslAHex(h, s, l > 0.25 ? l - 0.06 : l + 0.08)
+  }
+  if (lateral) {
+    // El menú lleva letras y logo claros: necesita un fondo oscuro.
+    const [h, s, l] = rgbAHsl(...hexARgb(conContraste(lateral, '#ffffff', 9)))
+    Object.assign(paleta, { lateral: hslAHex(h, s, l), 'lateral-hover': hslAHex(h, s, l + 0.06), 'lateral-borde': hslAHex(h, s, l + 0.1),
+      'lateral-texto': hslAHex(h, Math.min(s, 0.15), 0.82), 'lateral-suave': hslAHex(h, Math.min(s, 0.12), 0.58) })
+  }
+  // El diseño lo ven todos: con cualquier color elegido, los textos se deben poder leer.
+  const legible = (clave, fondo, minimo) => { paleta[clave] = conContraste(paleta[clave], paleta[fondo] ?? fondo, minimo) }
+  for (const k of ['primario', 'primario-hover']) legible(k, '#ffffff', 4.5)
+  paleta['primario-texto'] = '#ffffff'
+  legible('texto-suave', 'fondo', 4.5)
+  legible('texto-suave', 'superficie-alt', 4.5)
+  legible('lateral', '#ffffff', 9)
+  legible('lateral-hover', '#ffffff', 7)
+  legible('lateral-texto', 'lateral-hover', 4.5)
+  legible('lateral-suave', 'lateral', 4.5)
+  paleta['acento-lateral'] = conContraste(acento, paleta['lateral-hover'], 3)
+  paleta['acento-primario'] = conContraste(acento, paleta.primario, 4.5)
+  return paleta
 }
 
 /** Escribe la paleta en las variables CSS (--color-*). Sin paleta, vuelve a los valores de index.css. */
@@ -103,14 +136,48 @@ export function aplicarPaleta(paleta) {
   if (paleta) for (const [clave, valor] of Object.entries(paleta)) raiz.setProperty(`--color-${clave}`, valor)
 }
 
+const ESQUINAS = { rectas: ['0px', '0px'], redondeadas: ['0.625rem', '1rem'] }
+const LETRA = { compacta: '93.75%', grande: '112.5%' }
+/** Esquinas y tamaño de letra. Lo que no está en las listas vuelve a index.css. */
+export function aplicarForma({ esquinas, letra }) {
+  const raiz = document.documentElement.style
+  const [control, tarjeta] = ESQUINAS[esquinas] ?? ['', '']
+  raiz.setProperty('--radius-control', control)
+  raiz.setProperty('--radius-tarjeta', tarjeta)
+  raiz.fontSize = LETRA[letra] ?? ''
+}
+
 /* ---------- Logo ---------- */
 
 const cargarImagen = (src) => new Promise((ok, falla) => {
   const img = new Image()
+  // En desarrollo la API está en otro puerto: sin esto no se podrían leer los puntos del logo.
+  img.crossOrigin = 'anonymous'
   img.onload = () => ok(img)
   img.onerror = () => falla(new Error('No se pudo leer la imagen.'))
   img.src = src
 })
+
+const LADO = 1200
+/** Lienzo con la imagen, de hasta 1200 px por lado. */
+function enLienzo(img) {
+  const escala = Math.min(1, LADO / Math.max(img.naturalWidth || 600, img.naturalHeight || 200))
+  const lienzo = document.createElement('canvas')
+  lienzo.width = Math.max(1, Math.round((img.naturalWidth || 600) * escala))
+  lienzo.height = Math.max(1, Math.round((img.naturalHeight || 200) * escala))
+  lienzo.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, lienzo.width, lienzo.height)
+  return lienzo
+}
+/** Convierte el archivo elegido en PNG (también un SVG, que no se guarda tal cual por seguridad): { logo, archivo }. */
+export async function imagenAPng(archivo) {
+  const url = URL.createObjectURL(archivo)
+  try {
+    const lienzo = enLienzo(await cargarImagen(url))
+    const png = await new Promise((ok) => lienzo.toBlob(ok, 'image/png'))
+    if (!png) throw new Error('No se pudo leer la imagen.')
+    return { logo: lienzo.toDataURL('image/png'), archivo: new File([png], 'logo.png', { type: 'image/png' }) }
+  } finally { URL.revokeObjectURL(url) }
+}
 
 /** Fondo uniforme: el color de las cuatro esquinas si son opacas y parecidas. */
 function colorDeFondo(d, w, h) {
@@ -199,13 +266,8 @@ function variante(lienzo, color, quitar) {
  * Devuelve { claro, oscuro, colores, acento, base }: acento y base son los colores sugeridos para la paleta.
  */
 export async function procesarLogo(src, { quitarFondo: quitar = true, base: baseFija } = {}) {
-  const img = await cargarImagen(src)
-  const escala = Math.min(1, 1200 / Math.max(img.naturalWidth || 600, img.naturalHeight || 200))
-  let lienzo = document.createElement('canvas')
-  lienzo.width = Math.max(1, Math.round((img.naturalWidth || 600) * escala))
-  lienzo.height = Math.max(1, Math.round((img.naturalHeight || 200) * escala))
+  let lienzo = enLienzo(await cargarImagen(src))
   const ctx = lienzo.getContext('2d', { willReadFrequently: true })
-  ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height)
   const datos = ctx.getImageData(0, 0, lienzo.width, lienzo.height)
   const fondo = quitar ? colorDeFondo(datos.data, lienzo.width, lienzo.height) : null
   if (fondo) { quitarFondo(datos.data, fondo); ctx.putImageData(datos, 0, 0) }

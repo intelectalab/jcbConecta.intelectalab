@@ -35,7 +35,7 @@ export default function MenuUsuario() {
           <span className="block text-sm font-medium leading-tight">{usuario.nombre}</span>
           <span className="block text-xs text-texto-suave">{usuario.rol?.nombre}</span>
         </span>
-        <span className="grid size-9 place-items-center rounded-full bg-lateral text-xs font-semibold text-acento" aria-hidden>{iniciales}</span>
+        <span className="grid size-9 place-items-center rounded-full bg-lateral text-xs font-semibold text-acento-lateral" aria-hidden>{iniciales}</span>
         <ChevronDown className={`size-4 text-texto-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {abierto && (
@@ -43,7 +43,7 @@ export default function MenuUsuario() {
           <div className="bg-primario px-4 py-3 text-primario-texto">
             <div className="truncate font-semibold">{usuario.nombre}</div>
             <div className="truncate text-xs opacity-80">{usuario.correo}</div>
-            <div className="mt-1 truncate text-xs text-acento">{usuario.empresa?.razon_social ?? 'JCB'} · {usuario.rol?.nombre}</div>
+            <div className="mt-1 truncate text-xs text-acento-primario">{usuario.empresa?.razon_social ?? 'JCB'} · {usuario.rol?.nombre}</div>
           </div>
           <div className="py-1">
             {rutaCuenta && <Link to={rutaCuenta} onClick={cerrar} className={ITEM}><UserCog className="size-4 text-texto-suave" aria-hidden />Mi cuenta y seguridad</Link>}

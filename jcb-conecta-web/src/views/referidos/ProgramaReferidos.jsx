@@ -10,11 +10,13 @@ import EstadoVacio from '../../components/common/EstadoVacio'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Pestanas from '../../components/common/Pestanas'
+import SelectorModo from '../../components/common/SelectorModo'
 import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import AvanceReferido from '../../components/referidos/Avance'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
+import useModo from '../../hooks/useModo'
 import { useProgramaReferidos } from '../../hooks/useReferidos'
 import { fecha } from '../../utils/formato'
 import { REFERIDO } from '../../utils/estados'
@@ -116,6 +118,7 @@ function Configuracion({ d, alGuardar }) {
   const [premios, setPremios] = useState({})
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
+  const { modo, avanzada, cambiar: cambiarModo } = useModo('referidos')
   useEffect(() => {
     setValores(Object.fromEntries(parametros.map((p) => [p.clave, p.valor])))
     setPremios(Object.fromEntries(d.premios.map((p) => [p.id, p.puntos])))
@@ -129,15 +132,19 @@ function Configuracion({ d, alGuardar }) {
   }
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
+        <SelectorModo modo={modo} alCambiar={cambiarModo} />
+        {!avanzada && <span className="text-sm text-texto-suave">El vencimiento de los puntos y los premios están en la vista avanzada.</span>}
+      </div>
       <Tarjeta titulo="Puntos por referido calificado">
         <div className="flex flex-col gap-3">
-          {parametros.map((p) => (
+          {parametros.filter((p) => avanzada || p.basico || errores[`valores.${p.clave}`]).map((p) => (
             <Campo key={p.clave} etiqueta={p.etiqueta} ayuda={p.descripcion} type="number" min={p.minimo} max={p.maximo} value={valores[p.clave] ?? ''}
               onChange={(e) => setValores((v) => ({ ...v, [p.clave]: e.target.value }))} error={errores[`valores.${p.clave}`]} />
           ))}
         </div>
       </Tarjeta>
-      <Tarjeta titulo="Catálogo de premios (puntos)">
+      {avanzada && <Tarjeta titulo="Catálogo de premios (puntos)">
         <ul className="flex flex-col divide-y divide-borde">
           {d.premios.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -147,7 +154,7 @@ function Configuracion({ d, alGuardar }) {
             </li>
           ))}
         </ul>
-      </Tarjeta>
+      </Tarjeta>}
       <div className="lg:col-span-2"><Boton cargando={enviando} onClick={guardar}>Guardar configuración</Boton></div>
     </div>
   )

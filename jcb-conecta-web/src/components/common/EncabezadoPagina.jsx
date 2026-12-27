@@ -11,7 +11,7 @@ export default function EncabezadoPagina({ titulo, descripcion, acciones }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        {modulo && <span className="hidden size-11 shrink-0 place-items-center rounded-tarjeta bg-primario text-acento sm:grid">{createElement(iconoPorNombre(modulo.icono), { className: 'size-5', 'aria-hidden': true })}</span>}
+        {modulo && <span className="hidden size-11 shrink-0 place-items-center rounded-tarjeta bg-primario text-acento-primario sm:grid">{createElement(iconoPorNombre(modulo.icono), { className: 'size-5', 'aria-hidden': true })}</span>}
         <div className="min-w-0">
           <h1 className="titular-pagina text-2xl leading-tight">{titulo}</h1>
           {descripcion && <p className="mt-1.5 max-w-3xl text-sm text-texto-suave">{descripcion}</p>}
