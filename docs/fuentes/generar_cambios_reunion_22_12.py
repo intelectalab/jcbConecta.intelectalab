@@ -194,7 +194,7 @@ tabla(['Fecha', 'Cambio', 'Resultado', 'Estado'], [
     ['26/12', 'Más personas y más datos', 'Ingresos simultáneos sin bloqueos y listas de JCB por páginas', 'Publicado'],
     ['27/12', 'Diseño para todos', 'El administrador publica el logo y los colores para todos', 'Publicado'],
     ['27/12', 'Configuración simple o avanzada', 'Lo de uso frecuente a la vista, y el detalle aparte', 'Publicado'],
-    ['27/12', 'Alertas por páginas y ayuda en la app', 'Centro de control más liviano; la app 1.0.5 indica qué debe tener cada documento', 'Por publicar'],
+    ['27/12', 'Alertas por páginas y ayuda en la app', 'Centro de control más liviano; la app 1.0.5 indica qué debe tener cada documento', 'Publicado'],
 ], [1.5, 4.7, 7.8, 3.0], junta=True)
 
 d.add_heading('V1. Registro de empresas', 1)
@@ -360,7 +360,7 @@ vin('**Listas por páginas:** Cotizaciones, Órdenes, Planificación, Recepción
     '**Tablero de Órdenes:** muestra hasta 20 por etapa, con el total de cada una.',
     '**Registros a la vez:** 100 cotizaciones y 100 aceptaciones simultáneas no se duplicaron. La misma cotización aceptada 30 veces crea una sola orden.',
     '**Aplicación Android:** no cambia ni hay que actualizarla.',
-    '**Límite:** los tiempos son una referencia, porque el servidor es distinto y compartido. No se repitió la prueba con muchas personas después de poner páginas. Las alertas del Centro de control también pasan a mostrarse por páginas, por publicar.')
+    '**Límite:** los tiempos son una referencia, porque el servidor es distinto y compartido. No se repitió la prueba con muchas personas después de poner páginas. Las alertas del Centro de control también se muestran por páginas.')
 
 d.add_heading('Diseño para todos', 1)
 par('El botón «Diseño» ahora aparece **solo a los administradores**, y lo que publican lo ven todas las personas.')
@@ -382,9 +382,9 @@ tabla(['Pantalla', 'Simple', 'Avanzada agrega'], [
 fig(G / '02-configuracion-simple.jpg', 'Configuración en la vista simple.', 13)
 
 d.add_heading('Aplicación Android', 1)
-par('La versión actual es la 1.0.4. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. La versión 1.0.5 ya está preparada, por publicar: muestra qué debe tener cada documento y permite descargar los formatos también en «Mi verificación».')
+par('La versión actual es la 1.0.5. Muestra qué debe tener cada documento y permite descargar los formatos también en «Mi verificación». Incluye además los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web.')
 vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
-    '**Quien tenga la 1.0.3 puede seguir usándola:** la 1.0.4 solo corrige un texto del seguimiento de exportación.',
+    '**Quien tenga la 1.0.3 o la 1.0.4 puede seguir usándola:** la 1.0.5 agrega la ayuda de los documentos.',
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)

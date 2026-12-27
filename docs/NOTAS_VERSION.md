@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Pendientes propios (27/12/2026) - sin publicar en el servidor
+## Alertas por páginas y app 1.0.5 (27/12/2026) - publicado en licoria
 
 - **Centro de control:** las alertas llegan de a ocho, con búsqueda y filtros en el servidor (D-51). Era la única lista grande que seguía completa. Sin `?pagina` la API responde como antes.
 - **App 1.0.5:** «Mi verificación» y «Crear cuenta» muestran qué debe tener cada documento (D-30). En «Mi verificación» también se descarga el formato. Es el único cambio frente a la 1.0.4.
