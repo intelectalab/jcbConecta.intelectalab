@@ -1,5 +1,13 @@
 # JCB CONECTA - Notas de versión
 
+## Pendientes propios (27/12/2026) - sin publicar en el servidor
+
+- **Centro de control:** las alertas llegan de a ocho, con búsqueda y filtros en el servidor (D-51). Era la única lista grande que seguía completa. Sin `?pagina` la API responde como antes.
+- **App 1.0.5:** «Mi verificación» y «Crear cuenta» muestran qué debe tener cada documento (D-30). En «Mi verificación» también se descarga el formato. Es el único cambio frente a la 1.0.4.
+- **Comprobado en el navegador:** los nueve enlaces de Reportes y los documentos en Compradores (ver, verificar y su guía), que faltaban revisar. Sin errores.
+- **Documentos al día:** el manual de uso cubre la Fase 2 completa, el diseño y las vistas simple y avanzada. La guía de instalación y la documentación técnica se rehicieron para Node, Next.js y PostgreSQL; la instalación, el primer administrador y la restauración se probaron en contenedores vacíos.
+- **Pruebas:** 128 de la API y 75 de la app aprobadas. La app no se probó en un celular real.
+
 ## Diseño para todos y configuración simple o avanzada (26/12/2026)
 
 - **Botón «Diseño» solo para administradores.** Ya no aparece en la página de ingreso ni a los demás roles. La API también rechaza a quien no es administrador.

@@ -63,10 +63,24 @@ def parrafo_mixto(doc, partes, tamano=None, col=None, alineacion=None):
     return p
 
 
+def numeracion_nueva(doc):
+    """Numeración que empieza en 1: sin esto, Word sigue contando desde la lista anterior."""
+    base = doc.styles['List Number'].element.pPr.numPr.numId.val
+    lista = doc.part.numbering_part.element
+    abstracto = lista.num_having_numId(base).abstractNumId.val
+    num = lista.add_num(abstracto)
+    num.add_lvlOverride(ilvl=0).add_startOverride(1)
+    return num.numId
+
+
 def vinetas(doc, items, tamano=None, col=None, numerada=False):
     estilo = 'List Number' if numerada else 'List Bullet'
+    num = numeracion_nueva(doc) if numerada else None
     for it in items:
         p = doc.add_paragraph(style=estilo)
+        if num:
+            numPr = p._p.get_or_add_pPr().get_or_add_numPr()
+            numPr.get_or_add_ilvl().val, numPr.get_or_add_numId().val = 0, num
         if isinstance(it, tuple):
             r = p.add_run(it[0])
             r.bold = True

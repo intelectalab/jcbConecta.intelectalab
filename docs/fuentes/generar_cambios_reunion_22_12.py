@@ -16,6 +16,7 @@ DOCS = Path(__file__).resolve().parent.parent
 A, B, P = DOCS / 'capturas/reunion-22-12', DOCS / 'capturas/reunion-22-12-v5-v8', DOCS / 'capturas/plantillas-documentos'
 N, R = DOCS / 'capturas/pendientes-reunion', DOCS / 'capturas/registro-y-pagos'
 T = DOCS / 'capturas/cambio-tecnologia'
+G = DOCS / 'capturas/configuracion-y-diseno'
 AZUL, DORADO, GRIS = RGBColor(0x1B, 0x24, 0x30), RGBColor(0x91, 0x6F, 0x3B), RGBColor(0x5C, 0x65, 0x70)
 ANCHO = 17.0
 
@@ -27,7 +28,7 @@ s.top_margin = s.bottom_margin = Cm(2)
 cp = d.core_properties
 cp.author = cp.last_modified_by = 'IntelectaLab'
 cp.title, cp.comments, cp.language = 'JCB CONECTA: cambios de la reunión del 22/12/2026 y posteriores', '', 'es-PE'
-cp.created, cp.modified = datetime(2026, 12, 23, 12), datetime(2026, 12, 26, 12)
+cp.created, cp.modified = datetime(2026, 12, 23, 12), datetime(2026, 12, 27, 12)
 
 
 def fuente(estilo, tam, color=None, negrita=None):
@@ -165,7 +166,7 @@ p = c.paragraphs[0]; p.paragraph_format.space_before = p.paragraph_format.space_
 p.add_run().add_picture(str(DOCS.parent / 'jcb-conecta-frontend/src/assets/marca/logo-jcb.png'), width=Cm(4))
 p._p.find('.//' + qn('wp:docPr')).set('descr', 'Logo de JCB')
 d.add_paragraph('Cambios realizados en JCB CONECTA', style='Title')
-p = par('Pedidos de la reunión de revisión del 22/12/2026 y cambios posteriores. Documento actualizado el 26/12/2026, preparado por IntelectaLab.')
+p = par('Pedidos de la reunión de revisión del 22/12/2026 y cambios posteriores. Documento actualizado el 27/12/2026, preparado por IntelectaLab.')
 p.runs[0].font.color.rgb = GRIS
 
 par('De los once pedidos de la reunión, **diez se hicieron y están publicados** en el servidor de desarrollo, https://conecta-peru.intelectalab.com, y uno ya existía (V11). Los impuestos (V9) no se muestran hasta que JCB defina las tasas. Después de la reunión se agregaron más controles en los pagos, plantillas para los documentos y varias correcciones, también publicados. El 26/12 la plataforma pasó a su **nueva tecnología**, con las mismas pantallas y los mismos datos.')
@@ -191,6 +192,9 @@ tabla(['Fecha', 'Cambio', 'Resultado', 'Estado'], [
     ['26/12', 'Correcciones', 'Pantallas que no abrían, direcciones, feriados y factura', 'Publicado'],
     ['26/12', 'Nueva tecnología', 'Mismas pantallas y reglas sobre una base nueva', 'Publicado'],
     ['26/12', 'Más personas y más datos', 'Ingresos simultáneos sin bloqueos y listas de JCB por páginas', 'Publicado'],
+    ['27/12', 'Diseño para todos', 'El administrador publica el logo y los colores para todos', 'Publicado'],
+    ['27/12', 'Configuración simple o avanzada', 'Lo de uso frecuente a la vista, y el detalle aparte', 'Publicado'],
+    ['27/12', 'Alertas por páginas y ayuda en la app', 'Centro de control más liviano; la app 1.0.5 indica qué debe tener cada documento', 'Por publicar'],
 ], [1.5, 4.7, 7.8, 3.0], junta=True)
 
 d.add_heading('V1. Registro de empresas', 1)
@@ -356,23 +360,44 @@ vin('**Listas por páginas:** Cotizaciones, Órdenes, Planificación, Recepción
     '**Tablero de Órdenes:** muestra hasta 20 por etapa, con el total de cada una.',
     '**Registros a la vez:** 100 cotizaciones y 100 aceptaciones simultáneas no se duplicaron. La misma cotización aceptada 30 veces crea una sola orden.',
     '**Aplicación Android:** no cambia ni hay que actualizarla.',
-    '**Límite:** los tiempos son una referencia, porque el servidor es distinto y compartido. No se repitió la prueba con muchas personas después de poner páginas. El Centro de control todavía carga todas sus alertas.')
+    '**Límite:** los tiempos son una referencia, porque el servidor es distinto y compartido. No se repitió la prueba con muchas personas después de poner páginas. Las alertas del Centro de control también pasan a mostrarse por páginas, por publicar.')
+
+d.add_heading('Diseño para todos', 1)
+par('El botón «Diseño» ahora aparece **solo a los administradores**, y lo que publican lo ven todas las personas.')
+vin('**Vista previa:** el administrador elige logo y colores, y mientras prueba solo los ve él.',
+    '**Publicar para todos:** el cambio llega a todos, también a la página de ingreso. Quien tenía la web abierta lo recibe en unos minutos.',
+    '**Volver atrás:** «Descartar» deja todo como estaba y «Volver al diseño JCB» recupera el original.',
+    '**Lectura:** si un color no dejaría leer los textos, se ajusta solo.',
+    '**No cambia:** la app Android, los correos y los PDF conservan el diseño de JCB.')
+fig(G / '03-panel-diseno.jpg', 'Panel de diseño con una vista previa.', 13)
+
+d.add_heading('Configuración simple o avanzada', 1)
+par('Las pantallas de configuración tienen dos vistas. Cada una recuerda la última que se eligió.')
+tabla(['Pantalla', 'Simple', 'Avanzada agrega'], [
+    ['Diseño', 'Logo y combinaciones de color', 'Cada color, menú, botones, fondo, esquinas y tamaño de letra'],
+    ['Configuración', 'Parámetros de uso frecuente y feriados', 'Los demás parámetros, quién los cambió, impuestos, inspección, tramos y límites de video'],
+    ['Recomendaciones', 'Cinco opciones listas', 'El peso de cada factor'],
+    ['Referidos', 'Puntos', 'Vencimiento y premios'],
+], [3.5, 5.5, 8.0])
+fig(G / '02-configuracion-simple.jpg', 'Configuración en la vista simple.', 13)
 
 d.add_heading('Aplicación Android', 1)
-par('La versión actual es la 1.0.4. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
+par('La versión actual es la 1.0.4. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. La versión 1.0.5 ya está preparada, por publicar: muestra qué debe tener cada documento y permite descargar los formatos también en «Mi verificación».')
 vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.apk',
     '**Quien tenga la 1.0.3 puede seguir usándola:** la 1.0.4 solo corrige un texto del seguimiento de exportación.',
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 125 pruebas propias, todas aprobadas.',
+vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 128 pruebas propias, todas aprobadas.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
     '**Formularios de la nueva web:** se probaron pagos, almacén, membresías, compras y trading, publicidad, y consolidación y exportación en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De las pruebas de pagos, almacén y membresías salieron las tres correcciones de pagos y almacén de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
     '**Listas por páginas:** se recorrieron las diez listas y Reportes en el navegador, con 3,000 órdenes en el equipo de desarrollo y con los datos actuales en el servidor, sin errores. Antes de publicar se respaldaron la base y los archivos.',
-    '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
+    '**Diseño y configuración:** se comprobó en el servidor que solo el administrador ve el botón y que los demás no pueden publicar. La publicación para todos se probó en el equipo de desarrollo, con un comprador, Finanzas y la página de ingreso.',
+    '**Reportes y Compradores:** los nueve enlaces de Reportes abren su pantalla, y los documentos de un comprador se ven y se verifican.',
+    '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador; la 1.0.5, solo con pruebas automáticas).')
 
 d.add_heading('Lo que se necesita de JCB', 1)
 tabla(['Tema', 'Qué falta'], [

@@ -1,6 +1,6 @@
 # Documentación de JCB CONECTA
 
-Índice de la carpeta `docs`. Actualizado el 25/12/2026.
+Índice de la carpeta `docs`. Actualizado el 27/12/2026.
 
 ## 1. Entregables (`entregables/`)
 
@@ -13,8 +13,8 @@ Los documentos listos para enviar o subir. Se generan desde `fuentes/`; no se ed
 | Documentación técnica | `documentacion-tecnica.docx` / `.pdf` | Equipo técnico: arquitectura, código, modelo de datos, API, seguridad, flujos, configuración y operación. |
 | Manual de uso | `MANUAL_DE_USO.pdf` | Usuarios de JCB, compradores y fabricantes, con capturas por pantalla. |
 | Guía de instalación | `GUIA_DE_INSTALACION.pdf` | Quien instala o actualiza el sistema: local, servidor, actualización, respaldos y problemas frecuentes. |
-| Script de base de datos para Workbench | `ACTUALIZACION_BD_WORKBENCH.sql` | Crea o completa la base sin Laravel. Repetible: se puede ejecutar varias veces. |
-| Detalle de cambios de base de datos | `DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql` | Cada cambio de la base, por entrega (secciones 1 a 29). |
+| Script de base de datos para Workbench | `ACTUALIZACION_BD_WORKBENCH.sql` | Sistema anterior (MySQL). La base actual está en `jcb-conecta-api/base` y la API la aplica al arrancar. |
+| Detalle de cambios de base de datos | `DOCUMENTACION_CAMBIOS_BD_COMPLETA.sql` | Sistema anterior (MySQL): cada cambio de la base, por entrega. |
 
 Los dos `.sql` de `entregables/` son copias. Los originales, que son los que se mantienen, están en la raíz de `docs/`.
 
@@ -66,6 +66,7 @@ Un documento por entrega, con lo construido, las diferencias con el prototipo, l
 | Actualización web (E44 a E50): acciones y PDF de cotizaciones, botones, ventanas, ficha del producto y visor | `cambios/CAMBIOS_ACTUALIZACION_WEB.md` | `capturas/actualizacion-web` |
 | Pedidos de la reunión del 22/12 (V1 a V4): registro, ficha del producto, reclamos, tickets e historial | `cambios/CAMBIOS_REUNION_22_12.md` | `capturas/reunion-22-12` |
 | Pedidos de la reunión del 22/12 (V5, V6 y V8): ver como otro usuario, menú del usuario y tarjetas con enlaces | `cambios/CAMBIOS_REUNION_22_12_V5_V8.md` | `capturas/reunion-22-12-v5-v8` |
+| Diseño para todos y configuración simple o avanzada | `NOTAS_VERSION.md` (D-52 y D-53) | `capturas/configuracion-y-diseno` |
 | Plantillas e indicaciones para los documentos de las empresas | `cambios/CAMBIOS_PLANTILLAS_DOCUMENTOS.md` | `capturas/plantillas-documentos` |
 | Registro de empresas y pagos seguros (E52 a E61) | `cambios/CAMBIOS_REGISTRO_Y_PAGOS.md` | `capturas/registro-y-pagos` |
 | Pendientes de la reunión del 22/12 (V7, V9 y V10): carrito, impuestos, enlace de pago y doble control del saldo | `cambios/CAMBIOS_PENDIENTES_REUNION.md` | `capturas/pendientes-reunion` |
