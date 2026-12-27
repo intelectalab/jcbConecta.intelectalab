@@ -190,6 +190,7 @@ tabla(['Fecha', 'Cambio', 'Resultado', 'Estado'], [
     ['25/12', 'Detalle y siguiente paso', 'Los nombres abren su detalle y se ve a quién le toca actuar', 'Publicado'],
     ['26/12', 'Correcciones', 'Pantallas que no abrían, direcciones, feriados y factura', 'Publicado'],
     ['26/12', 'Nueva tecnología', 'Mismas pantallas y reglas sobre una base nueva', 'Publicado'],
+    ['26/12', 'Más personas y más datos', 'Ingresos simultáneos sin bloqueos y listas de JCB por páginas', 'Publicado'],
 ], [1.5, 4.7, 7.8, 3.0], junta=True)
 
 d.add_heading('V1. Registro de empresas', 1)
@@ -334,8 +335,28 @@ vin('**Para quien la usa:** mismas pantallas, reglas y permisos. Los documentos 
     '**Alcance:** los 55 módulos y todas las funciones del servidor, incluidos los PDF y las tareas automáticas, como vencer cotizaciones y membresías.',
     '**Datos:** se copiaron de la base anterior y se compararon fila por fila: todas fueron iguales. La nueva base tiene su propio respaldo diario.',
     '**Aplicación Android:** la versión 1.0.3 siguió funcionando sin actualizarla. Se probó en un emulador.',
-    '**Falta:** probar el envío real de correos y WhatsApp, y el uso con muchas personas a la vez.')
+    '**Falta:** probar el envío real de correos y WhatsApp, y los videos pesados con muchas personas a la vez.')
 fig(T / 'panel.png', 'Centro de control en la web nueva, con el mismo aspecto.', 15)
+
+d.add_heading('Uso con muchas personas y muchos datos', 1)
+par('El 26/12/2026 se midió la plataforma en el equipo de desarrollo, con una copia de los datos y los mismos límites de memoria del servidor. Con los datos de hoy, 280 personas navegando a la vez abren casi todas las pantallas en menos de un segundo. La prueba encontró cuatro límites, ya corregidos y publicados en el servidor de desarrollo.')
+tabla(['Qué pasaba', 'Cómo queda'], [
+    ['Si más de 10 personas ingresaban en el mismo momento, la plataforma podía dejar de responder.', 'Se probó con 60 ingresos a la vez y todos entran. El último espera unos 10 segundos.'],
+    ['Mientras otros ingresaban, quien ya estaba navegando esperaba varios segundos.', 'Ya no espera: la demora no llega a una décima de segundo.'],
+    ['Las búsquedas en la base se volverían lentas al crecer los datos.', 'Se agregaron 133 índices. Con 1,500 productos, la consulta del catálogo pasó de 350 a 7 milésimas de segundo.'],
+    ['Las listas de JCB cargaban todos los registros de una vez.', 'Cargan una página a la vez. Los filtros, las tarjetas y la búsqueda siguen contando todos los registros.'],
+], [8.5, 8.5])
+par('Tamaño y tiempo de tres listas con 3,000 órdenes y 6,000 cotizaciones, para una persona:')
+tabla(['Lista', 'Antes', 'Ahora'], [
+    ['Cotizaciones', '3,556 KB en 0.29 s', '20 KB en 0.04 s'],
+    ['Almacén, saldo', '3,146 KB en 0.50 s', '21 KB en 0.22 s'],
+    ['Órdenes', '1,744 KB en 0.50 s', '11 KB en 0.06 s'],
+], [6.0, 5.5, 5.5], junta=True)
+vin('**Listas por páginas:** Cotizaciones, Órdenes, Planificación, Recepción, Almacén, Embalaje y envío, ADVANCE CONTROL, Pagos, Trading y Catálogo. «Exportar» descarga todo lo filtrado, no solo la página.',
+    '**Tablero de Órdenes:** muestra hasta 20 por etapa, con el total de cada una.',
+    '**Registros a la vez:** 100 cotizaciones y 100 aceptaciones simultáneas no se duplicaron. La misma cotización aceptada 30 veces crea una sola orden.',
+    '**Aplicación Android:** no cambia ni hay que actualizarla.',
+    '**Límite:** los tiempos son una referencia, porque el servidor es distinto y compartido. No se repitió la prueba con muchas personas después de poner páginas. El Centro de control todavía carga todas sus alertas.')
 
 d.add_heading('Aplicación Android', 1)
 par('La versión actual es la 1.0.4. Incluye los datos nuevos del registro, los reclamos, los tickets y la cuenta bancaria, la pestaña «Historial», el carrito y los impuestos estimados. Los cambios V5, V6 y V8 son solo de la web. De las plantillas, la app permite descargarlas al crear la cuenta; las indicaciones se ven solo en la web.')
@@ -344,12 +365,13 @@ vin('**Descarga:** https://conecta-peru.intelectalab.com/descargas/jcb-conecta.a
     '**Quien tenga la 1.0.0 o la 1.0.1 debe actualizarla:** ya no pueden crear cuentas. Se instala encima, sin desinstalar.')
 
 d.add_heading('Pruebas realizadas', 1)
-vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 102 pruebas propias, todas aprobadas.',
+vin('**Automáticas:** 170 de 170 en el servidor de la aplicación y 75 de 75 en la app Android. La nueva tecnología tiene 125 pruebas propias, todas aprobadas.',
     '**En el navegador:** se recorrieron las pantallas de cada cambio con datos de prueba, en el equipo de desarrollo.',
     '**En el servidor de desarrollo:** se comprobó que los servicios respondan, que «Ver como» funcione con un comprador, un fabricante y un usuario interno, y que rechace los cambios. También que se descarguen los formatos y que el registro del comprador los muestre. Antes de publicar se respaldaron la base de datos y los archivos. **De V7, V9 y V10, en el servidor solo se revisaron las pantallas;** el envío del carrito, el pago por enlace y la confirmación del saldo se probaron en el equipo de desarrollo.',
     '**Correcciones del 26/12, en el servidor:** las 32 pantallas del administrador abren sin errores y con datos. Las que guardan información se probaron sin dejar registros. Se respaldaron antes la base y los archivos.',
     '**Nueva tecnología, en el servidor:** se recorrieron 80 pantallas con cuatro tipos de usuario, sin errores. Antes del cambio se comparó con la versión anterior: las consultas dieron los mismos datos.',
     '**Formularios de la nueva web:** se probaron pagos, almacén, membresías, compras y trading, publicidad, y consolidación y exportación en el equipo de desarrollo, con una copia de los datos. Se incluyeron casos que deben rechazarse, como archivos falsos o datos incompletos. De las pruebas de pagos, almacén y membresías salieron las tres correcciones de pagos y almacén de la tabla del 26/12, ya publicadas en el servidor de desarrollo.',
+    '**Listas por páginas:** se recorrieron las diez listas y Reportes en el navegador, con 3,000 órdenes en el equipo de desarrollo y con los datos actuales en el servidor, sin errores. Antes de publicar se respaldaron la base y los archivos.',
     '**Sin comprobar:** estos cambios en un celular real (la app se probó en un emulador) y el enlace de cada tarjeta de Reportes, uno por uno.')
 
 d.add_heading('Lo que se necesita de JCB', 1)
