@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Listas de JCB por páginas (26/12/2026) - corrección E78, sin publicar en licoria
+## Listas de JCB por páginas (26/12/2026) - corrección E78
 
 - **E78:** Cotizaciones, Órdenes, Planificación, Recepción, Almacén, Embalaje y envío, ADVANCE CONTROL, Pagos, Trading y Catálogo cargan una página a la vez. Con 3,000 órdenes y 6,000 cotizaciones, Cotizaciones baja de 3,556 a 20 KB y Almacén de 3,146 a 21 KB.
 - La búsqueda, los filtros, las tarjetas y el orden se aplican en el servidor sobre todos los registros, no solo sobre la página visible. «Exportar» sigue descargando todo lo filtrado.

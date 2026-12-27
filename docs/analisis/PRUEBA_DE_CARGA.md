@@ -26,7 +26,7 @@ Tiempo para abrir una pantalla, en segundos: mediana / 95 % de los casos.
 
 ## Estado de los hallazgos
 
-E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 se corrigió ese mismo día y falta publicarlo. Con la API corregida, sobre el volumen grande:
+E75, E76 y E77 se corrigieron y publicaron el 26/12/2026. E78 se corrigió y publicó ese mismo día. Con la API corregida, sobre el volumen grande:
 
 | Ingresos a la vez | Antes | Después |
 |---|---|---|
