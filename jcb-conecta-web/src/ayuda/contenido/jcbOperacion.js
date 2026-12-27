@@ -46,7 +46,7 @@ export default {
       },
       {
         pregunta: '¿Qué aparece en «Requiere atención»?',
-        respuesta: 'Anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso, mensajes del chat retenidos y productos por moderar. Se ordenan por severidad y se muestran los ocho primeros.',
+        respuesta: 'Anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso, mensajes del chat retenidos y productos por moderar. Se ordenan por severidad y se muestran de a ocho; con «Anterior» y «Siguiente» ves los demás. La búsqueda y los filtros revisan todos, no solo los que están a la vista.',
       },
       {
         pregunta: '¿Por qué un pendiente no tiene botón?',

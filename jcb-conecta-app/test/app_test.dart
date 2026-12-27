@@ -1254,6 +1254,13 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'^Verificados: 1\. De 2 documentos')), findsOneWidget);
       expect(find.text('Adjuntar'), findsOneWidget);
       expect(find.text('Reemplazar'), findsOneWidget);
+      // Solo la licencia trae indicaciones y formato (D-30).
+      expect(find.text('Descargar formato: Formato de licencia'), findsOneWidget);
+      expect(find.text('Vigente y a nombre de la empresa.'), findsNothing);
+      await bajarHasta(tester, find.text('Qué debe tener'));
+      await tester.tap(find.text('Qué debe tener'));
+      await tester.pumpAndSettle();
+      expect(find.text('Vigente y a nombre de la empresa.'), findsOneWidget);
       await bajarHasta(tester, find.text('Sin evaluar'));
       expect(find.text('Calidad de confección'), findsOneWidget);
     });
@@ -1375,6 +1382,8 @@ void main() {
       expect(find.text('Falta adjuntar: Carta de responsabilidad de servicios.'), findsOneWidget);
       await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
       await tester.pumpAndSettle();
+      expect(find.text('Qué debe tener'), findsOneWidget);
+      expect(find.textContaining('Descargar formato'), findsNothing);
       await tester.tap(find.text('Descargar con mis datos'));
       await tester.pumpAndSettle();
       expect((api.pedidos.firstWhere((p) => p.path == '/registro/carta').data as Map)['contacto_nombres'], 'Luis');

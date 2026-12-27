@@ -806,7 +806,7 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
         'estado': 'Aprobado',
         'documentos': [
           {'tipo_id': 1, 'tipo': 'RUC', 'clave': 'ruc', 'documento': {'id': 7, 'nombre': 'ruc.pdf', 'estado': 'Verificado', 'subido_at': '2026-01-10T10:00:00Z'}},
-          {'tipo_id': 2, 'tipo': 'Licencia municipal', 'clave': 'licencia', 'documento': null},
+          {'tipo_id': 2, 'tipo': 'Licencia municipal', 'clave': 'licencia', 'documento': null, 'indicaciones': ['Vigente y a nombre de la empresa.'], 'modelo': '/registro/plantillas/licencia', 'modelo_nombre': 'Formato de licencia'},
         ],
         'documentos_verificados': 1,
         'criterios': [
@@ -814,6 +814,7 @@ Map<String, (int, Object?)> apiCuenta({bool fabricante = false}) => {
           {'nombre': 'Capacidad', 'puntaje': null},
         ],
       }),
+      'GET /registro/plantillas/licencia': (200, 'pdf'),
       'POST /mi-empresa/documentos': (201, {'message': 'Documento enviado a revisión.'}),
       'GET /ayuda': (200, {
         'soporte': false,
@@ -863,7 +864,7 @@ Map<String, (int, Object?)> apiRegistro() => {
           },
           'ayuda_documento': {'Cédula': 'Escribe la cédula con V o E, por ejemplo V-12345678.'},
           'documentos': [
-            {'clave': 'carta_comprador', 'nombre': 'Carta de responsabilidad de servicios', 'obligatorio': true, 'modelo': '/registro/plantillas/carta_comprador'},
+            {'clave': 'carta_comprador', 'nombre': 'Carta de responsabilidad de servicios', 'obligatorio': true, 'modelo': '/registro/plantillas/carta_comprador', 'modelo_nombre': 'Carta de responsabilidad', 'indicaciones': ['Firmada por el representante legal.']},
             {'clave': 'foto_local', 'nombre': 'Foto de la tienda o local', 'obligatorio': false},
           ],
         },

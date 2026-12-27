@@ -37,6 +37,26 @@ before(async () => {
 })
 after(cerrarTodo)
 
+test('centro de control: las alertas por páginas son las mismas que sin páginas, y los indicadores no cambian', async () => {
+  const todo = await ver('centro-control')
+  assert.ok(todo.alertas.length > 5, `${todo.alertas.length} alertas`)
+  assert.equal(todo.lista, undefined)
+  const juntas = []
+  for (let n = 1, paginas = 1; n <= paginas; n++) {
+    const p = await ver('centro-control', { pagina: n, por_pagina: 3 })
+    paginas = p.lista.paginas
+    juntas.push(...p.alertas)
+    assert.deepEqual([p.indicadores, p.embudo, p.lista.total], [todo.indicadores, todo.embudo, todo.alertas.length])
+  }
+  assert.deepEqual(juntas, todo.alertas)
+  const altas = todo.alertas.filter((a: any) => a.severidad === 'alta')
+  const criticas = await ver('centro-control', { pagina: 1, por_pagina: 100, tarjeta: 'criticas' })
+  assert.deepEqual([criticas.alertas, criticas.lista.conteos.criticas], [altas, altas.length])
+  const area = await ver('centro-control', { pagina: 1, por_pagina: 100, filtro_area: '/cotizaciones' })
+  assert.deepEqual(area.alertas, todo.alertas.filter((a: any) => a.ruta === '/cotizaciones'))
+  assert.equal((await pedir('GET', 'centro-control?pagina=1', { token: e.comprador })).estado, 403)
+})
+
 /** Sin los enlaces firmados, que cambian con la hora. */
 const limpia = (filas: any[]) => filas.map(({ imagen, ...f }) => f)
 const LISTAS: [ruta: string, campo: string, minimo: number, fijo?: Record<string, string>][] = [['cotizaciones', 'cotizaciones', 13], ['ordenes', 'ordenes', 9], ['planificacion', 'cronograma', 7], ['recepcion', 'ordenes', 4], ['almacen', 'ordenes', 2], ['almacen', 'kardex', 2, { lista: 'kardex' }],

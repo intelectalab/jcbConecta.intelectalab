@@ -8,6 +8,7 @@ import { aMonto, centavos, cociente, dolares, sumar } from './dinero.ts'
 import { calificacionDe, calificaciones, type Tipo } from './empresas.ts'
 import { dia, enTexto, hoy, sumarDias, sumarMeses } from './fechas.ts'
 import { capacidad, CASO_EN_CURSO, etapa, hitoDe, LOGISTICA, ordenes, riesgo, saldoPorConfirmar, type Orden } from './ordenes.ts'
+import { paginaDe, type Definicion, type Pedido } from './paginas.ts'
 import { resumenReferidos } from './referidos.ts'
 
 /**
@@ -33,20 +34,29 @@ const COTIZACIONES = `SELECT q.id, q.codigo, q.estado, q.cantidad, q.precio_unit
 
 // --- Centro de control ------------------------------------------------------------------------------------------
 
-export async function centroControl() {
+interface Alerta { severidad: string; titulo: string; detalle: string; ruta: string; accion: string }
+/** Alertas por páginas (D-51). El área es la pantalla a la que lleva la alerta; su nombre lo pone la web con el menú. */
+export const ALERTAS: Definicion<Alerta> = {
+  filtros: { severidad: (a) => a.severidad, area: (a) => `/${a.ruta.split('/')[1]}` },
+  texto: (a) => [a.titulo, a.detalle],
+  tarjetas: { criticas: { prueba: (a) => a.severidad === 'alta' } },
+}
+/** Con pedido, las alertas llegan por páginas con su `lista`; sin él, completas. */
+export async function centroControl(pedido: Pedido | null = null) {
   const [lista, cotizaciones, tasa, a, actividad] = await Promise.all([ordenes(base, 'o.cancelada_at IS NULL', [], [], 'o.id'), base.filas(`${COTIZACIONES} ORDER BY q.id`), tasaImpuesto(), ajustes(),
     base.filas('SELECT fecha, usuario, accion, modulo FROM bitacora ORDER BY fecha DESC, id DESC LIMIT 6')])
   const valor = sumar(lista, (o) => o.valor_mercaderia)
   const ingreso = sumar(lista, (o) => o.monto_jcb)
   const respondidas = cotizaciones.filter((q) => q.estado === 'Respondida')
   const [avisos, red, fase2] = await Promise.all([alertas(lista, cotizaciones, a), redDe(lista, cotizaciones, a), indicadoresFase2(lista, null, null)])
+  const pagina = pedido && paginaDe(pedido, avisos, ALERTAS)
   return {
     indicadores: { valor_transado: aMonto(valor), ordenes: lista.length, ingreso_jcb: aMonto(ingreso), ingreso_pct: valor > 0 ? cociente(ingreso * 100, valor, 1) : 0,
       pipeline: aMonto(respondidas.reduce((t, q) => t + (precioDeCotizacion(q, tasa) ?? 0) * q.cantidad, 0)), por_aceptar: respondidas.length },
-    alertas: avisos, embudo: embudo(cotizaciones, lista), valor_por_mes: serie(lista, 'valor_mercaderia'), red, actividad, fase2,
+    alertas: pagina ? pagina.filas : avisos, ...(pagina && { lista: pagina.lista }), embudo: embudo(cotizaciones, lista), valor_por_mes: serie(lista, 'valor_mercaderia'), red, actividad, fase2,
   }
 }
-async function alertas(lista: Orden[], cotizaciones: Fila[], a: Ajustes) {
+async function alertas(lista: Orden[], cotizaciones: Fila[], a: Ajustes): Promise<Alerta[]> {
   const [anticipos, casos, retenidos, cobros, publicidad, productos] = await Promise.all([
     base.filas("SELECT a.codigo, a.monto, a.estado, c.razon_social FROM anticipos a JOIN compradores c ON c.id = a.comprador_id WHERE a.estado IN ('Pendiente', 'En verificación') AND a.deleted_at IS NULL ORDER BY a.id"),
     base.filas('SELECT k.*, o.codigo AS orden FROM casos k JOIN ordenes o ON o.id = k.orden_id WHERE k.estado = ANY($1) AND k.deleted_at IS NULL ORDER BY k.plazo_at, k.id', [CASO_EN_CURSO]),

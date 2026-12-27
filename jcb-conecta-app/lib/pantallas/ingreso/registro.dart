@@ -11,6 +11,7 @@ import '../../estado/operacion.dart';
 import '../../rutas.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/logo.dart';
+import '../cuenta/guia_documento.dart';
 
 /// Crear cuenta de comprador en 4 pasos (Registro.jsx, D-32): tipo de cuenta, datos personales, empresa y documentos
 /// con las responsabilidades. Los fabricantes se registran en la web, con el enlace de invitación de JCB.
@@ -299,7 +300,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
         Text('Adjunta los documentos completos y legibles. PDF de hasta 10 MB o imagen (JPG, PNG o WebP) de hasta 5 MB.',
             style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
         const SizedBox(height: 12),
-        for (final d in op?.documentos ?? const <({String clave, String nombre, bool obligatorio, String? modelo})>[])
+        for (final d in op?.documentos ?? const <({String clave, String nombre, bool obligatorio, GuiaDeDocumento guia})>[])
           Card(
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
@@ -314,6 +315,8 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
                     label: const Text('Descargar con mis datos'),
                     onPressed: () => _descargarCarta(op),
                   ),
+                // La carta se descarga con los datos ya escritos: no hace falta el formato en blanco.
+                GuiaDocumento(guia: d.guia, conFormato: d.clave != _carta),
               ]),
               trailing: _documentos.containsKey(d.clave)
                   ? TextButton(onPressed: () => setState(() => _documentos.remove(d.clave)), child: const Text('Quitar'))

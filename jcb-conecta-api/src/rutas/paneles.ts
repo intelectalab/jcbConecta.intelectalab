@@ -3,14 +3,15 @@ import { actualizar, base, transaccion } from '../base.ts'
 import { miEmpresa } from '../empresas.ts'
 import { contar } from '../limites.ts'
 import { ErrorApi } from '../errores.ts'
-import { centroControl, inicioComprador, inicioFabricante, reportes } from '../paneles.ts'
+import { ALERTAS, centroControl, inicioComprador, inicioFabricante, reportes } from '../paneles.ts'
+import { paginaPedida } from '../paginas.ts'
 import { avanzarReferido, canjear, ESTADOS_REFERIDO, invitar, miPrograma, pantallaReferidos, referido } from '../referidos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { desde, entero, existe, fecha, hasta, lista, maximo, noAntesDe, obligatorio, texto, uno, validar } from '../validar.ts'
 
 /** Centro de control, reportes, inicio de las empresas y programa de referidos. */
 export function rutasPaneles({ privada }: ReturnType<typeof creadorDeRutas>): void {
-  privada('centro-control', () => centroControl())
+  privada('centro-control', async ({ r }) => centroControl(await paginaPedida(r, ALERTAS)))
   privada('reportes', async ({ r }) => {
     const d = await validar(r.query, { desde: [fecha], hasta: [fecha, noAntesDe('desde')], detalle: [uno(['no'])] }, { mensajes: { 'hasta.after_or_equal': 'La fecha final no puede ser anterior a la inicial.' } })
     // E78: la pantalla pide el detalle de las órdenes solo al exportar.

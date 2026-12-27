@@ -1,5 +1,5 @@
 import { AlertTriangle, Crown, FileText, Wallet } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from '@/navegacion'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -9,19 +9,18 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import GraficoBarras from '../../components/common/GraficoBarras'
 import MensajeError from '../../components/common/MensajeError'
+import Paginacion from '../../components/common/Paginacion'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import IndicadoresFase2 from '../../components/panel/IndicadoresFase2'
 import { useMenu } from '../../context/MenuContext'
-import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useCentroControl } from '../../hooks/usePaneles'
 import { COLOR_NIVEL, fechaHora, monto, serieMensual } from '../../utils/formato'
 
 const SEVERIDAD = { alta: 'bg-peligro', media: 'bg-aviso', baja: 'bg-info' }
 const NOMBRE_SEVERIDAD = { alta: 'Crítica', media: 'Media', baja: 'Baja' }
-const TARJETAS = [{ clave: 'criticas', prueba: (a) => a.severidad === 'alta' }]
-const TEXTO = (a) => [a.titulo, a.detalle]
-const VISIBLES = 8
+const TARJETAS = ['criticas']
+const POR_PAGINA = 8
 /** Pantalla y tarjeta que muestran cada etapa del embudo (V8). */
 const ETAPA = {
   Solicitudes: ['/cotizaciones'], Cotizadas: ['/cotizaciones'], Aceptadas: ['/cotizaciones', 'aceptadas'], 'Con anticipo confirmado': ['/advance-control'],
@@ -38,24 +37,20 @@ function FilaEmbudo({ etapa, puedeIr, children }) {
 
 /** Centro de control (JCB): lo que requiere atención, el estado del negocio y la red de fabricantes. */
 export default function CentroControl() {
-  const r = useCentroControl()
   const navegar = useNavigate()
   const items = useMenu().secciones.flatMap((s) => s.items)
   const rutas = new Set(items.map((i) => i.ruta))
   const puedeIr = (ruta) => rutas.has('/' + ruta.split('/')[1])
-  const d = r.datos
   // Área de cada alerta: la pantalla a la que lleva (Órdenes, ADVANCE CONTROL, Reclamos y casos...).
-  const filtros = useMemo(() => {
-    const area = (a) => items.find((i) => i.ruta === '/' + a.ruta.split('/')[1])?.titulo ?? 'Otras'
-    return [
-      { clave: 'severidad', etiqueta: 'Severidad', todos: 'Todas las severidades', valor: (a) => NOMBRE_SEVERIDAD[a.severidad],
-        opciones: ['Crítica', 'Media', 'Baja'].map((v) => ({ value: v, label: v })) },
-      { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', valor: area },
-    ]
-  }, [items])
-  const f = useFiltrosLista(d?.alertas, { filtros, tarjetas: TARJETAS, texto: TEXTO })
-  const [todas, setTodas] = useState(false)
-  const alertas = todas ? f.filtrados : f.filtrados.slice(0, VISIBLES)
+  const config = useMemo(() => ({
+    porPagina: POR_PAGINA, tarjetas: TARJETAS,
+    filtros: [
+      { clave: 'severidad', etiqueta: 'Severidad', todos: 'Todas las severidades', opciones: Object.entries(NOMBRE_SEVERIDAD).map(([value, label]) => ({ value, label })) },
+      { clave: 'area', etiqueta: 'Área', todos: 'Todas las áreas', rotulo: (ruta) => items.find((i) => i.ruta === ruta)?.titulo ?? 'Otras' },
+    ],
+  }), [items])
+  const r = useCentroControl(config)
+  const { datos: d, f } = r
 
   return (
     <div>
@@ -67,17 +62,17 @@ export default function CentroControl() {
             <TarjetaIndicador etiqueta="Valor transado" icono={Wallet} valor={monto(d.indicadores.valor_transado)} detalle={`${d.indicadores.ordenes} órdenes`} a="/ordenes" />
             <TarjetaIndicador etiqueta="Ingreso JCB (comisión + margen)" icono={Crown} valor={monto(d.indicadores.ingreso_jcb)} detalle={`${d.indicadores.ingreso_pct} % del valor`} a="/reportes" />
             <TarjetaIndicador etiqueta="Pipeline de cotizaciones" icono={FileText} valor={monto(d.indicadores.pipeline)} detalle={`${d.indicadores.por_aceptar} por aceptar`} a="/cotizaciones" tarjeta="por_aceptar" />
-            <TarjetaIndicador etiqueta="Alertas críticas" icono={AlertTriangle} valor={f.conteos.criticas} detalle={`${d.alertas.length} alertas abiertas en total`}
+            <TarjetaIndicador etiqueta="Alertas críticas" icono={AlertTriangle} valor={f.conteos.criticas} detalle={`${f.total} alertas abiertas en total`}
               activa={f.tarjeta === 'criticas'} alSeleccionar={() => f.elegirTarjeta('criticas')} />
           </div>
           {d.fase2 && <IndicadoresFase2 f={d.fase2} />}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Requiere atención">
-              {d.alertas.length > 0 && <BarraFiltros f={f} placeholder="Buscar alerta" />}
-              {!d.alertas.length ? <EstadoVacio mensaje="Todo al día." /> : !f.filtrados.length ? <EstadoVacio mensaje="Ninguna alerta coincide con los filtros." /> : (
+              {f.total > 0 && <BarraFiltros f={f} placeholder="Buscar alerta" />}
+              {!f.total ? <EstadoVacio mensaje="Todo al día." /> : !d.alertas.length ? <EstadoVacio mensaje="Ninguna alerta coincide con los filtros." /> : (
                 <ul className="flex flex-col divide-y divide-borde">
-                  {alertas.map((a, i) => (
+                  {d.alertas.map((a, i) => (
                     <li key={i} className="flex items-center gap-3 py-2 text-sm">
                       <span className={`size-2.5 shrink-0 rounded-full ${SEVERIDAD[a.severidad]}`} aria-label={`Severidad ${a.severidad}`} />
                       <div className="min-w-0 flex-1"><div className="font-medium">{a.titulo}</div><div className="truncate text-xs text-texto-suave">{a.detalle}</div></div>
@@ -86,11 +81,7 @@ export default function CentroControl() {
                   ))}
                 </ul>
               )}
-              {f.filtrados.length > VISIBLES && (
-                <button type="button" onClick={() => setTodas((v) => !v)} className="mt-2 text-sm text-acento-fuerte underline underline-offset-2">
-                  {todas ? 'Ver menos' : `Ver las ${f.filtrados.length} alertas`}
-                </button>
-              )}
+              <Paginacion paginacion={r.paginacion} alCambiar={r.irAPagina} />
             </Tarjeta>
             <Tarjeta titulo="Embudo comercial" acciones={<span className="text-xs text-texto-suave">conversión global {d.embudo[0].cantidad ? Math.round(d.embudo[5].cantidad / d.embudo[0].cantidad * 100) : 0} %</span>}>
               <ul className="flex flex-col gap-2">

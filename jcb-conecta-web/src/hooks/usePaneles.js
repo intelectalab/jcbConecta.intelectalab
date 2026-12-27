@@ -1,9 +1,10 @@
 import * as api from '../services/paneles'
+import useListaPaginada from './useListaPaginada'
 import useRecurso from './useRecurso'
 
-/** Centro de control (JCB): indicadores y alertas de la operación. */
-export function useCentroControl() {
-  return useRecurso(api.obtenerCentroControl)
+/** Centro de control (JCB): indicadores y alertas de la operación, por páginas. */
+export function useCentroControl(config) {
+  return useListaPaginada(api.obtenerCentroControl, config)
 }
 
 /** Inicio del usuario: resumen según su tipo de empresa. */

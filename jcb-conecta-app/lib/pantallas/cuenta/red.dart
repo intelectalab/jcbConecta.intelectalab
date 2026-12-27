@@ -17,6 +17,7 @@ import '../../widgets/comunes.dart';
 import '../../widgets/filtros.dart';
 import '../../widgets/marco.dart';
 import '../ordenes/formularios.dart';
+import 'guia_documento.dart';
 import 'mi_cuenta.dart';
 import 'pagos.dart';
 
@@ -655,6 +656,7 @@ class _FilaDocumento extends ConsumerWidget {
               child: Text(d.cargado ? 'Reemplazar' : 'Adjuntar'),
             ),
           ]),
+          GuiaDocumento(guia: d.guia),
         ]),
       ),
     );

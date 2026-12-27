@@ -529,8 +529,23 @@ class Recomienda {
 
 // ---------- Verificación y documentos ----------
 
+/// Qué debe tener un documento y el PDF para llenarlo, si lo redacta la empresa (D-30).
+class GuiaDeDocumento {
+  const GuiaDeDocumento({this.indicaciones = const [], this.formato, this.nombreFormato = 'Formato'});
+
+  factory GuiaDeDocumento.desdeJson(Map<String, dynamic> j) => GuiaDeDocumento(
+        indicaciones: ((j['indicaciones'] as List?) ?? const []).map((i) => '$i').toList(),
+        formato: _texto(j['modelo']),
+        nombreFormato: _texto(j['modelo_nombre']) ?? 'Formato',
+      );
+
+  final List<String> indicaciones;
+  final String? formato; // ruta del PDF
+  final String nombreFormato;
+}
+
 class DocumentoEmpresa {
-  const DocumentoEmpresa({required this.clave, required this.tipo, this.documentoId, this.nombre, this.estado, this.subidoAt});
+  const DocumentoEmpresa({required this.clave, required this.tipo, this.guia = const GuiaDeDocumento(), this.documentoId, this.nombre, this.estado, this.subidoAt});
 
   factory DocumentoEmpresa.desdeJson(Map<String, dynamic> j) {
     final d = j['documento'];
@@ -541,9 +556,11 @@ class DocumentoEmpresa {
       nombre: d is Map ? _texto(d['nombre']) : null,
       estado: d is Map ? _texto(d['estado']) : null,
       subidoAt: d is Map ? _texto(d['subido_at']) : null,
+      guia: GuiaDeDocumento.desdeJson(j),
     );
   }
 
+  final GuiaDeDocumento guia;
   final String clave;
   final String tipo; // nombre del tipo de documento
   final int? documentoId;
@@ -630,7 +647,7 @@ class OpcionesRegistro {
   factory OpcionesRegistro.desdeJson(Map<String, dynamic> j) => OpcionesRegistro(
         pais: _texto(j['pais']) ?? '',
         identificador: _texto(j['identificador']) ?? '',
-        documentos: _lista(j['documentos']).map((d) => (clave: _texto(d['clave']) ?? '', nombre: _texto(d['nombre']) ?? '', obligatorio: d['obligatorio'] == true, modelo: _texto(d['modelo']))).toList(),
+        documentos: _lista(j['documentos']).map((d) => (clave: _texto(d['clave']) ?? '', nombre: _texto(d['nombre']) ?? '', obligatorio: d['obligatorio'] == true, guia: GuiaDeDocumento.desdeJson(d))).toList(),
         documentosPersona: ((j['documentos_persona'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', (v as List).cast<String>())),
         ayudaDocumento: ((j['ayuda_documento'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v')),
       );
@@ -639,5 +656,5 @@ class OpcionesRegistro {
   final Map<String, String> ayudaDocumento;
   final String pais;
   final String identificador; // RUC o RIF
-  final List<({String clave, String nombre, bool obligatorio, String? modelo})> documentos; // modelo: PDF para firmar
+  final List<({String clave, String nombre, bool obligatorio, GuiaDeDocumento guia})> documentos;
 }
