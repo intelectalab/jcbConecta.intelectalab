@@ -1,8 +1,8 @@
 # JCB CONECTA - Notas de versión
 
-## El comprador se registra sin documentos (28/12/2026) - sin publicar en licoria
+## El comprador se registra sin documentos y app 1.0.6 (28/12/2026) - publicado en licoria
 
-Cambian la API, la web y la app, con la migración `0006_registro_comprador_sin_documentos.sql`. Se publica junto con E84 a E100.
+Cambian la API, la web y la app, con la migración `0006_registro_comprador_sin_documentos.sql`. Se publicó junto con E84 a E100.
 
 - **Registro:** solo el fabricante adjunta documentos y descarga formatos. El comprador completa sus datos y acepta los términos.
 - **Aprobación:** JCB aprueba al comprador con sus datos, en Compradores > «Datos». Los documentos que se adjuntaron antes se conservan ahí.
@@ -12,7 +12,7 @@ Cambian la API, la web y la app, con la migración `0006_registro_comprador_sin_
 **Pruebas:** 148 de la API y 76 de la app aprobadas. En el navegador, con una copia de la base, se registró un comprador sin documentos y JCB lo aprobó.
 
 
-## Correcciones de seguridad E84 a E100 (28/12/2026) - sin publicar en licoria
+## Correcciones de seguridad E84 a E100 (28/12/2026) - publicado en licoria
 
 Cambian la API, la web y la app. Sin migraciones. La API y la web deben publicarse juntas.
 
@@ -38,13 +38,13 @@ Cambian la API, la web y la app. Sin migraciones. La API y la web deben publicar
 
 **App y servidor**
 - **E88:** la app se firma con una llave propia, fuera del repositorio. Quien tenga la 1.0.5 o una anterior deberá desinstalarla una vez.
-- **E100:** la web envía una política de contenido (CSP), la bitácora muestra el correo de cada persona y la app copia la clave de los dos pasos como dato privado. Quedan preparados, sin aplicar en el servidor, el registro de nginx sin claves y un usuario de PostgreSQL sin superusuario (`infra/usuario-postgres.sh`).
+- **E100:** la web envía una política de contenido (CSP), la bitácora muestra el correo de cada persona y la app copia la clave de los dos pasos como dato privado. En el servidor se aplicaron el registro de nginx sin claves y un usuario de PostgreSQL sin superusuario (`infra/usuario-postgres.sh`).
 
-**Al publicar:** la app 1.0.5 no envía la contraseña al cambiar la cuenta bancaria ni al activar los dos pasos; mostrará un mensaje de error hasta instalar la versión siguiente.
+**App 1.0.6:** reemplaza a la 1.0.5, que se desinstala antes. La 1.0.5 no envía la contraseña al cambiar la cuenta bancaria ni al activar los dos pasos; mostrará un mensaje de error hasta instalar la versión siguiente.
 
 **Sin corregir:** E81, E87 y el RUC y la ciudad de E96 esperan una respuesta de JCB.
 
-**Pruebas:** 148 de la API (16 nuevas) y 76 de la app aprobadas. La API pasó también sus pruebas con el usuario sin superusuario. Se recorrieron en el navegador los cambios de plan, cuenta bancaria, dos pasos, cancelación y cierre por inactividad, y la foto, el video y el Excel, sin bloqueos de la política de contenido. La app firmada compila; no se instaló en un teléfono.
+**Pruebas:** 148 de la API (16 nuevas) y 76 de la app aprobadas. La API pasó también sus pruebas con el usuario sin superusuario. Se recorrieron en el navegador los cambios de plan, cuenta bancaria, dos pasos, cancelación y cierre por inactividad, y la foto, el video y el Excel, sin bloqueos de la política de contenido. La app firmada compila; se probó en el emulador, no en un teléfono.
 
 ## Correcciones de seguridad E79, E80, E82 y E83 (28/12/2026) - publicado en licoria
 
