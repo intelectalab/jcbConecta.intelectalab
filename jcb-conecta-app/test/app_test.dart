@@ -1051,11 +1051,13 @@ void main() {
       await irAModulo(tester, 'Mi cuenta y seguridad');
       expect(find.text('J-12345678-9'), findsOneWidget);
       await tester.enterText(find.widgetWithText(TextField, 'Persona de contacto'), 'Ana María Pérez');
-      await bajarHasta(tester, find.text('Documentos verificados'));
+      await bajarHasta(tester, find.widgetWithText(FilledButton, 'Guardar cambios').first);
       await tester.tap(find.widgetWithText(FilledButton, 'Guardar cambios').first);
       await tester.pumpAndSettle();
       expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/mi-empresa').data,
           {'contacto': 'Ana María Pérez', 'contacto_cargo': '', 'telefono': '0212-555', 'correo': 'compras@comercial.test', 'ciudad': 'Caracas'});
+      // D-54: el comprador no presenta documentos.
+      expect(find.text('Documentos verificados'), findsNothing);
       await bajarHasta(tester, find.widgetWithText(TextField, 'Nombre'));
       await bajarHasta(tester, find.widgetWithText(TextField, 'Rol'));
       final guardarNombre = find.widgetWithText(FilledButton, 'Guardar cambios').last;
@@ -1374,11 +1376,9 @@ void main() {
       expect(api.pedidos.firstWhere((p) => p.method == 'PUT' && p.path == '/cuenta/whatsapp').data, {'numero': '+58 412 1234567', 'acepto': true});
     });
 
-    testWidgets('crear cuenta: datos personales, empresa, carta con los datos y tres aceptaciones', (tester) async {
-      final archivo = File('${Directory.systemTemp.path}/carta_prueba.pdf')..writeAsStringSync('pdf');
+    testWidgets('crear cuenta: datos personales, empresa y tres aceptaciones, sin documentos', (tester) async {
       final descargas = <String>[];
       final api = await abrirApp(tester, apiRegistro(), overrides: [
-        selectorDocumentoProvider.overrideWithValue(() async => ArchivoElegido(ruta: archivo.path, nombre: 'carta firmada.pdf')),
         compartirArchivoProvider.overrideWithValue((bytes, nombre) async => descargas.add(nombre)),
       ]);
       Future<void> pulsar(String texto) async {
@@ -1425,26 +1425,16 @@ void main() {
       await llenar({'RIF': 'J-98765432-1', 'Razón social': 'Moda Caribe C.A.', 'Dirección': 'Av. Bolívar 20', 'Ciudad': 'Maracaibo'});
       await pulsar('Continuar');
 
-      expect(find.text('Documentos y responsabilidades'), findsOneWidget);
-      await pulsar('Enviar solicitud');
-      expect(find.text('Falta adjuntar: Carta de responsabilidad de servicios.'), findsOneWidget);
-      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
-      await tester.pumpAndSettle();
-      expect(find.text('Qué debe tener'), findsOneWidget);
-      expect(find.textContaining('Descargar formato'), findsNothing);
-      await tester.tap(find.text('Descargar con mis datos'));
-      await tester.pumpAndSettle();
-      expect((api.pedidos.firstWhere((p) => p.path == '/registro/carta').data as Map)['contacto_nombres'], 'Luis');
-      await tester.tap(find.text('Adjuntar').first);
-      await tester.pumpAndSettle();
-      expect(find.text('carta firmada.pdf'), findsOneWidget);
+      expect(find.text('Términos y responsabilidades'), findsOneWidget);
+      // D-54: el comprador no adjunta documentos.
+      expect(find.text('Adjuntar'), findsNothing);
       // Los términos se aceptan después de abrirlos.
       await bajarHasta(tester, find.text('Leí y acepto los términos y condiciones.'));
       expect(tester.widget<CheckboxListTile>(find.byType(CheckboxListTile).first).onChanged, isNull);
       await tester.dragUntilVisible(find.text('Abrir los términos y condiciones'), find.byType(ListView).first, const Offset(0, 100));
       await tester.tap(find.text('Abrir los términos y condiciones'));
       await tester.pumpAndSettle();
-      expect(descargas, ['Carta de responsabilidad.pdf', 'Términos y condiciones.pdf']);
+      expect(descargas, ['Términos y condiciones.pdf']);
       await pulsar('Leí y acepto los términos y condiciones.');
       await pulsar('Autorizo el uso de mis datos personales según la política de privacidad.');
       await pulsar('Enviar solicitud');

@@ -8,7 +8,7 @@ import { CUENTA_VACIA } from '../../utils/cuentaBancaria'
 import { CamposCuenta } from '../empresas/CuentaBancaria'
 import ExpedienteDocumentos from '../empresas/ExpedienteDocumentos'
 
-/** Perfil de una cuenta de empresa: datos editables y documentos verificados. */
+/** Perfil de una cuenta de empresa: datos editables y, en el fabricante, sus documentos. */
 export default function DatosEmpresa({ empresa, alGuardar }) {
   const esFab = empresa.tipo === 'fabricante'
   const [d, setD] = useState({
@@ -54,10 +54,12 @@ export default function DatosEmpresa({ empresa, alGuardar }) {
         )}
         <div className="mt-4"><Boton cargando={guardando} onClick={guardar}>Guardar cambios</Boton></div>
       </Tarjeta>
-      <Tarjeta titulo="Documentos verificados">
-        <ExpedienteDocumentos documentos={empresa.documentos.filter((x) => x.documento)} />
-        {!empresa.documentos.some((x) => x.documento) && <p className="text-sm text-texto-suave">Aún no hay documentos.</p>}
-      </Tarjeta>
+      {esFab && (
+        <Tarjeta titulo="Documentos verificados">
+          <ExpedienteDocumentos documentos={empresa.documentos.filter((x) => x.documento)} />
+          {!empresa.documentos.some((x) => x.documento) && <p className="text-sm text-texto-suave">Aún no hay documentos.</p>}
+        </Tarjeta>
+      )}
     </>
   )
 }

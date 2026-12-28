@@ -233,6 +233,7 @@ tabla(doc, ['Archivo de estructura', 'Contenido'], [
     ['0003_operaciones_unicas.sql', 'Control de números de operación repetidos.'],
     ['0004_indices_de_relaciones.sql', '133 índices de relaciones.'],
     ['0005_diseno_general.sql', 'Diseño general y parámetros de la vista simple.'],
+    ['0006_registro_comprador_sin_documentos.sql', 'El comprador se registra y se aprueba sin documentos.'],
 ], [2.4, 4.1])
 
 # ------------------------------------------------------------------ 6
@@ -290,7 +291,7 @@ tabla(doc, ['Control', 'Implementación'], [
 doc.add_heading('8. Flujos principales', 1)
 doc.add_heading('8.1 Registro y verificación de empresas', 2)
 vinetas(doc, [
-    'La empresa crea su cuenta en 4 pasos: tipo, datos, documentos y confirmación con aceptación de términos. El comprador '
+    'La empresa crea su cuenta en 4 pasos: tipo, datos personales, datos de la empresa y aceptación de términos. Solo el fabricante adjunta documentos (D-54). El comprador '
     'queda Pendiente y el fabricante En revisión; su usuario queda sin acceso hasta la aprobación.',
     'JCB también puede invitar a un fabricante: queda Invitado y recibe un enlace que precarga sus datos y vence según la '
     'configuración (14 días por defecto).',

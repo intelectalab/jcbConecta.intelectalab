@@ -311,12 +311,9 @@ class AccionesCuenta {
   }
 
   /// Crear cuenta (sin sesión). [campos] con los nombres de la API; [documentos] por clave de tipo de documento.
-  Future<String> registrar(Map<String, String> campos, Map<String, ArchivoElegido> documentos) async {
+  Future<String> registrar(Map<String, String> campos) async {
     final datos = FormData();
     campos.forEach((k, v) => datos.fields.add(MapEntry(k, v)));
-    for (final e in documentos.entries) {
-      datos.files.add(MapEntry('documentos[${e.key}]', await MultipartFile.fromFile(e.value.ruta, filename: e.value.nombre)));
-    }
     final r = await _dio.post<Map<String, dynamic>>('/registro', data: datos, options: Options(sendTimeout: const Duration(minutes: 5)));
     return _m(r, 'Solicitud enviada.');
   }

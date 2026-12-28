@@ -33,7 +33,7 @@ Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plata
 - 5 Personal de JCB: 5.1 Roles y niveles · 5.2 Dirección y control · 5.3 Comercial · 5.4 Compras · 5.5 Finanzas · 5.6 Almacén y Exportaciones · 5.7 Reclamos y casos
 - 6 Comprador: 6.1 Inicio · 6.2 Catálogo y ficha · 6.3 Recomendados, favoritos y fabricantes verificados · 6.4 Mis cotizaciones · 6.5 Muestras · 6.6 Mis órdenes · 6.7 Mis anticipos · 6.8 Reclamos y devoluciones · 6.9 Estado de cuenta · 6.10 Mis proveedores · 6.11 Chat protegido · 6.12 Recomienda y gana · 6.13 Mi membresía · 6.14 Mi cuenta · 6.15 Ayuda y soporte · 6.16 Seguimiento de exportación
 - 7 Fabricante: 7.1 Inicio · 7.2 Mis productos · 7.3 Solicitudes de cotización · 7.4 Muestras · 7.5 Mis órdenes · 7.6 Reclamos y devoluciones · 7.7 Mis clientes · 7.8 Mis pagos y saldos · 7.9 Planificación y capacidad · 7.10 Chat protegido · 7.11 Perfil del fabricante y Mi verificación · 7.12 Recomienda y gana, membresía, cuenta y ayuda · 7.13 Mi publicidad
-- 8 Registro: 8.1 Crear cuenta · 8.2 Documentos · 8.3 Registro por invitación · 8.4 Registro con código de recomendación · 8.5 Qué pasa después
+- 8 Registro: 8.1 Crear cuenta · 8.2 Documentos del fabricante · 8.3 Registro por invitación · 8.4 Registro con código de recomendación · 8.5 Qué pasa después
 
 ---
 
@@ -43,7 +43,7 @@ Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plata
 
 JCB CONECTA une a compradores de Venezuela con fabricantes de confecciones de Gamarra (Lima, Perú). JCB verifica a los fabricantes, resguarda el anticipo del comprador y sigue la producción hasta la entrega. Reúne en un solo lugar:
 
-- El **registro y la verificación** de empresas compradoras y fabricantes, con sus documentos.
+- El **registro y la verificación** de empresas compradoras y fabricantes, con los documentos del fabricante.
 - El **catálogo** de productos de fabricantes aprobados, con fotos, video, variantes y precios por volumen.
 - Las **cotizaciones**: solicitud, respuesta con escalas de precio, contraoferta y aceptación.
 - Las **órdenes**, con su avance en seis hitos, términos TRADE PROTECT, evidencias de producción y documentos PDF.
@@ -67,8 +67,8 @@ Cada usuario pertenece a un solo tipo y a un solo rol. Las pantallas que compart
 
 ### 1.3 Ciclo de una operación
 
-1. **Registro.** La empresa crea su cuenta y adjunta sus documentos (o el fabricante recibe una invitación de JCB).
-2. **Verificación.** JCB revisa los documentos. Al comprador lo aprueba; al fabricante lo evalúa en cuatro criterios antes de aprobarlo.
+1. **Registro.** El comprador crea su cuenta con sus datos. El fabricante recibe una invitación de JCB y adjunta sus documentos.
+2. **Verificación.** JCB aprueba al comprador con sus datos. Al fabricante le revisa los documentos y lo evalúa en cuatro criterios antes de aprobarlo.
 3. **Catálogo.** El fabricante sube sus productos y JCB los modera antes de publicarlos.
 4. **Cotización.** El comprador pide una cotización (con o sin muestra). El fabricante responde con precios por volumen, plazo, validez y condición de pago. El comprador puede enviar una contraoferta.
 5. **Aceptación.** El comprador acepta y elige la **modalidad A o B**. Se crea la **orden** con el porcentaje de JCB congelado.
@@ -709,18 +709,14 @@ Para aprobar se necesitan todos los documentos obligatorios verificados (al meno
 
 #### 5.3.6 Compradores
 
-1. Ubica al comprador «Pendiente» y pulsa **Documentos**. Revisa cada archivo (registro mercantil o RIF y cédula del representante) y activa el interruptor de los verificados.
+1. Ubica al comprador «Pendiente» y pulsa **Datos**. Revisa los de la empresa y su representante. El comprador no presenta documentos.
 2. Pulsa **Aprobar** y confirma. La cuenta queda «Activo» y el comprador recibe el aviso y el correo para crear su contraseña.
 
 También puedes cambiar el plan con **Cambiar**, en la columna **Plan** (igual que en [Fabricantes](#534-fabricantes)), y **Suspender** o **Reactivar** la cuenta. Solo los compradores «Activo» pueden ingresar.
 
-![Documentos del comprador verificados](../capturas/e1/04-compradores-documentos.jpg)
-
 ![Comprador aprobado](../capturas/e1/05-compradores-aprobado.jpg)
 
-Cada documento indica **Qué debe tener** y, si lo redacta la empresa, trae su **formato** para descargar. JCB lo revisa con el ojo, lo marca como verificado y también puede adjuntarlo o reemplazarlo.
-
-![Documentos de un comprador](../capturas/configuracion-y-diseno/06-documentos-comprador.jpg)
+Si un comprador adjuntó documentos cuando todavía se pedían, los ves en la misma ventana.
 
 #### 5.3.7 Catálogo y videos
 
@@ -1483,8 +1479,8 @@ JCB la activa al verificar el pago, y termina sola al cumplir los días. Mientra
 2. **Tipo de cuenta:** elige **Comprador** y pulsa **Continuar**. **Fabricante** solo continúa desde el enlace de la invitación.
 3. **Datos personales:** país, documento, nombres, apellidos, cargo, teléfono y correo de quien representa a la empresa. Con ese correo ingresarás.
 4. **Datos de la empresa:** RUC o RIF, razón social, dirección, ciudad y rubro (opcional). El fabricante también indica su cuenta bancaria y su cuenta de detracciones.
-5. **Documentos y responsabilidades:** descarga la carta con tus datos, fírmala y adjúntala con los demás documentos (ver 8.2). Abre los términos, marca las tres aceptaciones y pulsa **Enviar solicitud**.
-6. Verás **Solicitud enviada**: «JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.».
+5. **Términos y responsabilidades:** el fabricante, además, descarga la carta con sus datos, la firma y la adjunta con los demás documentos (ver 8.2). Abre los términos, marca las tres aceptaciones y pulsa **Enviar solicitud**.
+6. Verás **Solicitud enviada**: JCB revisará tu solicitud y te avisará por correo cuando tu cuenta esté activa.
 
 **Atrás** vuelve al paso anterior sin perder lo escrito.
 
@@ -1494,18 +1490,20 @@ JCB la activa al verificar el pago, y termina sola al cumplir los días. Mientra
 
 ![Documentos y responsabilidades](../capturas/registro-y-pagos/06-documentos.jpg)
 
-### 8.2 Documentos
+### 8.2 Documentos del fabricante
+
+El comprador no presenta documentos: JCB lo aprueba con los datos que registró.
 
 Formatos: PDF (hasta 10 MB) o imagen JPG, PNG o WEBP (hasta 5 MB).
 
-| Comprador | Fabricante |
-|---|---|
-| Registro mercantil / RIF (obligatorio) | Ficha RUC vigente (SUNAT) (obligatorio) |
-| Cédula del representante (obligatorio) | Documento del representante (obligatorio) |
-| Carta de responsabilidad de servicios (obligatorio) | Foto del local o fábrica (obligatorio) |
-| Foto de la tienda o local (opcional) | Carta de responsabilidad de servicios (obligatorio) |
+Son obligatorios al registrarse:
 
-Los demás documentos del fabricante (constancias, marca, muestras, referencias, declaración y logo) se adjuntan después, en **Mi verificación**. JCB no aprueba a una empresa hasta verificar sus documentos obligatorios.
+- Ficha RUC vigente (SUNAT)
+- Documento del representante
+- Foto del local o fábrica
+- Carta de responsabilidad de servicios
+
+Los demás (constancias, marca, muestras, referencias, declaración y logo) se adjuntan después, en **Mi verificación**. JCB no aprueba a un fabricante hasta verificar los obligatorios.
 
 ### 8.3 Registro por invitación
 
@@ -1521,7 +1519,7 @@ Si llegas con el enlace de una empresa que te recomendó, la pantalla indica «T
 
 | Tipo | Estado al registrarse | Siguiente paso |
 |---|---|---|
-| Comprador | Pendiente | JCB verifica los documentos y lo aprueba (Activo). |
+| Comprador | Pendiente | JCB revisa sus datos y lo aprueba (Activo). |
 | Fabricante | En revisión | JCB verifica los documentos, lo evalúa y lo aprueba, le pide más información o lo rechaza. |
 
 - Mientras tanto, al intentar ingresar verás «Tu solicitud está en evaluación por JCB...».

@@ -15,8 +15,6 @@ const PERSONA = contrato.documentos_persona
 const FORMATOS = PERSONA.formato as Record<string, string>
 const AYUDAS = PERSONA.ayuda as Record<string, string>
 const POR_PAIS = PERSONA.por_pais as Record<string, string[]>
-/** Se ofrecen al registrarse además de los obligatorios. Los demás se agregan después, en «Mi verificación». */
-const OPCIONALES = ['foto_local']
 
 export const TELEFONO = formato(/^\+?[0-9][0-9 ()-]{6,}$/)
 const NUMERO_CUENTA = formato(/^[0-9][0-9-]{5,}$/)
@@ -42,7 +40,8 @@ export const reglasCuenta: Record<string, Regla[]> = {
 export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): void {
   publica('registro.opciones', async () => Object.fromEntries(await Promise.all((['comprador', 'fabricante'] as const).map(async (tipo) => [tipo, {
     pais: tipo === 'comprador' ? 'Venezuela' : 'Perú', identificador: IDENTIFICADOR[tipo], documentos_persona: POR_PAIS, ayuda_documento: AYUDAS,
-    documentos: (await tiposDocumento(tipo)).filter((t) => t.obligatorio_registro || OPCIONALES.includes(t.clave))
+    // D-54: el comprador no presenta documentos.
+    documentos: tipo === 'comprador' ? [] : (await tiposDocumento(tipo)).filter((t) => t.obligatorio_registro)
       .map((t) => ({ clave: t.clave, nombre: t.nombre, obligatorio: t.obligatorio_registro, ...guia(t.clave) })),
   }]))), { limite: 'publica' })
 
@@ -56,7 +55,7 @@ export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): v
     const d = await validarRegistro(cuerpo)
     await registrar(c, d, (d.documentos ?? {}) as Record<string, Archivo>)
     c.respuesta.code(201)
-    return { message: 'Solicitud enviada. JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.' }
+    return { message: `Solicitud enviada. JCB revisará tus datos${d.tipo === 'fabricante' ? ' y documentos' : ''}. Te avisaremos por correo cuando tu cuenta esté activa.` }
   }), { limite: 'publica' })
 
   // --- PDF: términos, carta de responsabilidad (en blanco o con los datos ya escritos) y formatos para llenar. No guardan nada.
@@ -66,7 +65,7 @@ export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): v
   publica('registro.plantilla', ({ respuesta, ids }) => formato(respuesta, ids[0]!), { formas: { clave: '^[a-z_]{1,60}$' } })
   publica('registro.carta.llena', ({ r, respuesta }) => conFormulario(r, FORMULARIO_REGISTRO, async (cuerpo) => {
     const d = await validarRegistro(cuerpo, false) as DatosCarta
-    return entregarPdf(respuesta, nombreFormato(d.tipo === 'fabricante' ? 'carta_responsabilidad' : 'carta_comprador'), carta(d.tipo, d))
+    return entregarPdf(respuesta, nombreFormato('carta_responsabilidad'), carta(d))
   }), { limite: 'publica' })
 }
 
@@ -82,7 +81,8 @@ function validarRegistro(cuerpo: unknown, enviar = true) {
     ...(enviar ? { acepta_terminos: [aceptado], acepta_datos: [aceptado], acepta_veracidad: [aceptado], codigo_referido: [texto, maximo(12)],
       // D-32: no hay autorregistro de fabricantes; JCB los invita.
       invitacion: [obligatorioCuando('tipo', 'fabricante'), texto, maximo(100)], documentos: [lista], 'documentos.*': reglasDocumento } : {}),
-    tipo: [obligatorio, uno(['comprador', 'fabricante'])],
+    // La carta es solo del fabricante (D-54).
+    tipo: [obligatorio, uno(enviar ? ['comprador', 'fabricante'] : ['fabricante'])],
     contacto_pais: [obligatorio, uno(Object.keys(POR_PAIS))], contacto_tipo_documento: [obligatorio, uno(Object.hasOwn(POR_PAIS, pais) ? POR_PAIS[pais]! : [])],
     contacto_documento: [obligatorio, texto, maximo(30), formato(new RegExp(propio(FORMATOS) ?? '^[A-Za-z0-9-]{5,20}$'))],
     contacto_nombres: [obligatorio, texto, maximo(55)], contacto_apellidos: [obligatorio, texto, maximo(60)], contacto_cargo: [obligatorio, texto, maximo(80)], telefono: [obligatorio, texto, maximo(40), TELEFONO],
@@ -99,7 +99,7 @@ function validarRegistro(cuerpo: unknown, enviar = true) {
       'identificador.regex': 'El RUC tiene 11 dígitos y empieza con 10, 15, 16, 17 o 20.', 'contacto_documento.regex': propio(AYUDAS) ?? 'Revisa el número del documento.',
       'contacto_tipo_documento.in': 'Elige un documento del país indicado.', ...MENSAJES_CUENTA, 'cuenta_detracciones.required': 'Escribe la cuenta de detracciones o marca que no tienes.',
       'acepta_terminos.accepted': 'Debes leer y aceptar los términos y condiciones.', 'acepta_datos.accepted': 'Debes autorizar el uso de tus datos personales.',
-      'acepta_veracidad.accepted': 'Debes declarar que los datos y documentos son verdaderos.', 'invitacion.required_if': 'Para registrarte como fabricante necesitas la invitación de JCB. Ábrela desde el enlace de tu correo.',
+      'acepta_veracidad.accepted': 'Debes declarar que los datos son verdaderos.', 'invitacion.required_if': 'Para registrarte como fabricante necesitas la invitación de JCB. Ábrela desde el enlace de tu correo.',
       'correo.unique': 'Ya existe una cuenta con ese correo.',
     },
     nombres: { identificador: fabricante ? 'RUC' : 'RIF', razon_social: 'razón social', direccion: 'dirección', 'documentos.*': 'documento', contacto_pais: 'país', contacto_tipo_documento: 'tipo de documento',

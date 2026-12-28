@@ -139,7 +139,7 @@ export default {
   },
 
   compradores: {
-    proposito: 'Aquí ves a los compradores registrados, revisas sus documentos, apruebas su ingreso, cambias su plan y suspendes o reactivas su cuenta.',
+    proposito: 'Aquí ves a los compradores registrados, revisas sus datos, apruebas su ingreso, cambias su plan y suspendes o reactivas su cuenta.',
     tareas: [
       {
         titulo: 'Ver la plataforma como un comprador',
@@ -154,17 +154,8 @@ export default {
         titulo: 'Aprobar a un comprador nuevo',
         pasos: [
           'Ubica al comprador con estado «Pendiente».',
-          'Haz clic en «Documentos», revisa los datos del representante y abre cada archivo con el ícono del ojo.',
-          'Activa el interruptor de los documentos que verificaste y cierra la ventana.',
+          'Haz clic en «Datos» y revisa los de la empresa y su representante.',
           'Haz clic en «Aprobar» y confirma.',
-        ],
-      },
-      {
-        titulo: 'Reemplazar un documento que llegó mal',
-        pasos: [
-          'Pide el documento corregido al comprador: mientras está pendiente no puede ingresar.',
-          'Haz clic en «Documentos» y pulsa «Reemplazar» en ese documento.',
-          'Revisa el archivo nuevo y activa su interruptor.',
         ],
       },
       {
@@ -198,8 +189,8 @@ export default {
         respuesta: 'Sus usuarios no pueden ingresar y se cierran sus sesiones. Recibe un aviso para comunicarse con JCB. Al reactivarlo vuelve a «Activo».',
       },
       {
-        pregunta: '¿Es obligatorio verificar los documentos antes de aprobar?',
-        respuesta: 'Sí. No se aprueba hasta verificar el registro mercantil y RIF, el documento del representante y la carta de responsabilidad. A quien se registró antes de que se pidiera un documento no se le exige.',
+        pregunta: '¿El comprador presenta documentos?',
+        respuesta: 'No. Solo los presenta el fabricante. Al comprador lo apruebas con sus datos; si adjuntó documentos antes de este cambio, los ves en «Datos».',
       },
     ],
   },

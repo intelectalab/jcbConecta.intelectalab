@@ -5,16 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/errores.dart';
 import '../../core/tema.dart';
 import '../../datos/cuenta.dart';
-import '../../datos/fabricante.dart';
 import '../../estado/cuenta.dart';
 import '../../estado/operacion.dart';
 import '../../rutas.dart';
 import '../../widgets/comunes.dart';
 import '../../widgets/logo.dart';
-import '../cuenta/guia_documento.dart';
 
-/// Crear cuenta de comprador en 4 pasos (Registro.jsx, D-32): tipo de cuenta, datos personales, empresa y documentos
-/// con las responsabilidades. Los fabricantes se registran en la web, con el enlace de invitación de JCB.
+/// Crear cuenta de comprador en 4 pasos (Registro.jsx, D-32): tipo de cuenta, datos personales, empresa y
+/// responsabilidades. El comprador no presenta documentos (D-54). Los fabricantes se registran en la web, con el enlace de invitación de JCB.
 /// La solicitud la evalúa JCB; el usuario queda inactivo hasta la aprobación.
 class PantallaRegistro extends ConsumerStatefulWidget {
   const PantallaRegistro({super.key, this.codigoReferido});
@@ -24,12 +22,11 @@ class PantallaRegistro extends ConsumerStatefulWidget {
   ConsumerState<PantallaRegistro> createState() => _PantallaRegistroState();
 }
 
-const _pasos = ['Crear cuenta', 'Datos personales', 'Datos de la empresa', 'Documentos y responsabilidades'];
+const _pasos = ['Crear cuenta', 'Datos personales', 'Datos de la empresa', 'Términos y responsabilidades'];
 const _camposPersona = ['contacto_documento', 'contacto_nombres', 'contacto_apellidos', 'contacto_cargo', 'telefono', 'correo'];
 const _camposEmpresa = ['identificador', 'razon_social', 'direccion', 'ciudad', 'rubro'];
 const _opcionales = ['rubro'];
 const _aceptaciones = ['acepta_terminos', 'acepta_datos', 'acepta_veracidad'];
-const _carta = 'carta_comprador';
 
 class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
   int _paso = 0;
@@ -38,7 +35,6 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
   String? _tipoDocumento;
   final _c = {for (final k in [..._camposPersona, ..._camposEmpresa]) k: TextEditingController()};
   late final _referido = TextEditingController(text: widget.codigoReferido ?? '');
-  final Map<String, ArchivoElegido> _documentos = {};
   final Set<String> _aceptadas = {};
   bool _terminosAbiertos = false;
   Map<String, String> _errores = const {};
@@ -61,7 +57,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
     return tipos.contains(_tipoDocumento) ? _tipoDocumento! : tipos.firstOrNull ?? '';
   }
 
-  /// Datos del registro con los nombres de la API (los mismos para la carta y para la solicitud).
+  /// Datos del registro con los nombres de la API .
   Map<String, String> _datos(OpcionesRegistro? op) => {
         'tipo': 'comprador',
         'contacto_pais': _pais,
@@ -71,7 +67,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
       };
 
   /// Validación del paso en el teléfono (el servidor vuelve a validar todo al enviar).
-  bool _validar(OpcionesRegistro? op) {
+  bool _validar() {
     final errores = <String, String>{};
     String? mensaje;
     if (_paso == 1 || _paso == 2) {
@@ -87,13 +83,8 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
         }
       }
       if (errores.isNotEmpty) mensaje = 'Revisa los datos marcados.';
-    } else if (_paso == 3 && op != null) {
-      final faltan = op.documentos.where((d) => d.obligatorio && !_documentos.containsKey(d.clave)).map((d) => d.nombre).toList();
-      if (faltan.isNotEmpty) {
-        mensaje = 'Falta adjuntar: ${faltan.join(', ')}.';
-      } else if (_aceptadas.length < _aceptaciones.length) {
-        mensaje = 'Marca las tres aceptaciones para enviar tu solicitud.';
-      }
+    } else if (_paso == 3 && _aceptadas.length < _aceptaciones.length) {
+      mensaje = 'Marca las tres aceptaciones para enviar tu solicitud.';
     }
     setState(() {
       _errores = errores;
@@ -128,20 +119,12 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
         ..._datos(op),
         for (final k in _aceptaciones) k: '1',
         if (_referido.text.trim().isNotEmpty) 'codigo_referido': _referido.text.trim(),
-      }, _documentos);
+      });
       if (mounted) setState(() => _listo = m);
     } catch (e) {
       _mostrarError(e);
     } finally {
       if (mounted) setState(() => _enviando = false);
-    }
-  }
-
-  Future<void> _descargarCarta(OpcionesRegistro? op) async {
-    try {
-      await ref.read(operacionProvider).abrirArchivo('/registro/carta', 'Carta de responsabilidad.pdf', datos: _datos(op));
-    } catch (e) {
-      _mostrarError(e);
     }
   }
 
@@ -192,7 +175,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
                   0 => _pasoTipo(t),
                   1 => _pasoPersona(op),
                   2 => _pasoEmpresa(op),
-                  _ => _pasoDocumentos(op, t),
+                  _ => _pasoTerminos(t),
                 },
                 if (_mensaje != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_mensaje!, style: const TextStyle(color: Colores.peligro))),
                 const SizedBox(height: 20),
@@ -204,7 +187,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
                       onPressed: _enviando || _fabricante
                           ? null
                           : () {
-                              if (!_validar(op)) return;
+                              if (!_validar()) return;
                               _paso < 3 ? setState(() => _paso++) : _enviar(op);
                             },
                       child: _enviando
@@ -296,40 +279,9 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
         _campo('rubro', 'Rubro (opcional)', ejemplo: 'Ej.: polos, jeans, lencería…'),
       ];
 
-  List<Widget> _pasoDocumentos(OpcionesRegistro? op, TextTheme t) => [
-        Text('Adjunta los documentos completos y legibles. PDF de hasta 10 MB o imagen (JPG, PNG o WebP) de hasta 5 MB.',
-            style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
+  List<Widget> _pasoTerminos(TextTheme t) => [
+        Text('Lee y acepta las condiciones para enviar tu solicitud.', style: t.bodyMedium?.copyWith(color: Colores.textoSuave)),
         const SizedBox(height: 12),
-        for (final d in op?.documentos ?? const <({String clave, String nombre, bool obligatorio, GuiaDeDocumento guia})>[])
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              title: Text('${d.nombre}${d.obligatorio ? '' : ' (opcional)'}'),
-              subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(_documentos[d.clave]?.nombre ?? 'Sin adjuntar', maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (_errores['documentos.${d.clave}'] case final e?) Text(e, style: const TextStyle(color: Colores.peligro)),
-                if (d.clave == _carta)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                    icon: const Icon(Icons.download_outlined, size: 18),
-                    label: const Text('Descargar con mis datos'),
-                    onPressed: () => _descargarCarta(op),
-                  ),
-                // La carta se descarga con los datos ya escritos: no hace falta el formato en blanco.
-                GuiaDocumento(guia: d.guia, conFormato: d.clave != _carta),
-              ]),
-              trailing: _documentos.containsKey(d.clave)
-                  ? TextButton(onPressed: () => setState(() => _documentos.remove(d.clave)), child: const Text('Quitar'))
-                  : TextButton(
-                      onPressed: () async {
-                        final a = await ref.read(selectorDocumentoProvider)();
-                        if (a != null && mounted) setState(() => _documentos[d.clave] = a);
-                      },
-                      child: const Text('Adjuntar'),
-                    ),
-            ),
-          ),
-        const SizedBox(height: 8),
         OutlinedButton.icon(icon: const Icon(Icons.description_outlined), label: const Text('Abrir los términos y condiciones'), onPressed: _abrirTerminos),
         _aceptacion('acepta_terminos', 'Leí y acepto los términos y condiciones.', ayuda: _terminosAbiertos ? null : 'Abre el documento para poder aceptarlo.', activa: _terminosAbiertos),
         _aceptacion('acepta_datos', 'Autorizo el uso de mis datos personales según la política de privacidad.'),
@@ -337,7 +289,7 @@ class _PantallaRegistroState extends ConsumerState<PantallaRegistro> {
           alignment: Alignment.centerLeft,
           child: TextButton(onPressed: () => context.push(Rutas.privacidad), child: const Text('Leer la política de privacidad')),
         ),
-        _aceptacion('acepta_veracidad', 'Declaro que represento a ${_c['razon_social']!.text.trim()} y que los datos y documentos son verdaderos.'),
+        _aceptacion('acepta_veracidad', 'Declaro que represento a ${_c['razon_social']!.text.trim()} y que los datos son verdaderos.'),
       ];
 
   Widget _aceptacion(String clave, String texto, {String? ayuda, bool activa = true}) => CheckboxListTile(

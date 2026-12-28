@@ -1,5 +1,17 @@
 # JCB CONECTA - Notas de versión
 
+## El comprador se registra sin documentos (28/12/2026) - sin publicar en licoria
+
+Cambian la API, la web y la app, con la migración `0006_registro_comprador_sin_documentos.sql`. Se publica junto con E84 a E100.
+
+- **Registro:** solo el fabricante adjunta documentos y descarga formatos. El comprador completa sus datos y acepta los términos.
+- **Aprobación:** JCB aprueba al comprador con sus datos, en Compradores > «Datos». Los documentos que se adjuntaron antes se conservan ahí.
+- **Se retiran** la carta de responsabilidad y las referencias comerciales del comprador, y la opción de JCB de adjuntarle documentos.
+- **No cambia:** los documentos de las órdenes (proforma, factura, packing list, acta, guía y constancia), ni los del fabricante.
+
+**Pruebas:** 148 de la API y 76 de la app aprobadas. En el navegador, con una copia de la base, se registró un comprador sin documentos y JCB lo aprobó.
+
+
 ## Correcciones de seguridad E84 a E100 (28/12/2026) - sin publicar en licoria
 
 Cambian la API, la web y la app. Sin migraciones. La API y la web deben publicarse juntas.

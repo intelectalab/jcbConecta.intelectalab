@@ -55,21 +55,22 @@ test('invitación y registro de fabricante: empresa, usuario inactivo, documento
   assert.equal((await pedir('GET', `registro/invitacion/${clave}`)).estado, 404)
 })
 
-test('registro de comprador: valida datos, obligatorios y RIF repetido, y no deja nada a medias', async () => {
+test('registro de comprador: sin documentos (D-54), valida datos y RIF repetido, y no deja nada a medias', async () => {
   const mal = await registrar({ ...COMPRADOR, ...DOCS_C, acepta_terminos: '', contacto_documento: '12', telefono: 'llámame', contacto_nombres: '' })
   assert.equal(mal.estado, 422)
   assert.deepEqual(Object.keys(mal.datos.errors), ['acepta_terminos', 'contacto_documento', 'contacto_nombres', 'telefono'])
   assert.equal(mal.datos.errors.contacto_documento[0], 'Escribe la cédula con V o E, por ejemplo V-12345678.')
   assert.equal((await registrar({ ...COMPRADOR, ...DOCS_C, contacto_tipo_documento: 'DNI' })).datos.errors.contacto_tipo_documento[0], 'Elige un documento del país indicado.')
-  assert.match((await registrar({ ...COMPRADOR, 'documentos[registro_mercantil]': pdf() })).datos.errors.documentos[0], /^Adjunta los documentos obligatorios: /)
+  assert.deepEqual((await pedir('GET', 'registro/opciones')).datos.comprador.documentos, [])
   const falso = new File(['<?php echo 1;'], 'carta.pdf')
   assert.equal((await registrar({ ...COMPRADOR, ...DOCS_C, 'documentos[carta_comprador]': falso })).datos.errors['documentos.carta_comprador'][0], 'El archivo documento debe ser de tipo: pdf, jpg, jpeg, png, webp.')
   assert.equal((await registrar({ ...COMPRADOR, ...DOCS_C, 'documentos[carta_comprador]': png('a.png', 5 * 1024 * 1024 + 1) })).datos.errors['documentos.carta_comprador'][0], 'Las imágenes no deben pesar más de 5 MB.')
   assert.equal((await registrar({ ...COMPRADOR, ...DOCS_C, 'documentos[carta_comprador]': pdf('a.php') })).estado, 422)
   assert.equal((await base.una('SELECT (SELECT count(*) FROM compradores) + (SELECT count(*) FROM users) AS n'))!.n, 0)
 
-  const bien = await registrar({ ...COMPRADOR, ...DOCS_C })
+  const bien = await registrar(COMPRADOR)
   assert.equal(bien.estado, 201, JSON.stringify(bien.datos))
+  assert.match(bien.datos.message, /revisará tus datos\. /)
   const c = (await base.una('SELECT * FROM compradores'))!
   assert.deepEqual([c.estado, c.contacto, c.contacto_documento, c.pais, c.rubro], ['Pendiente', 'Rosa Pérez Quispe', 'V-12345678', 'Venezuela', null])
   assert.equal((await registrar({ ...COMPRADOR, ...DOCS_C, correo: 'otro@compras.test' })).datos.errors.identificador[0], 'Ya existe una empresa registrada con ese RIF.')

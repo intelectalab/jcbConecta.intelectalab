@@ -623,15 +623,6 @@
             "nivel": "ver"
         },
         {
-            "nombre": "compradores.documentos.subir",
-            "metodo": "POST",
-            "ruta": "/api/compradores/{comprador}/documentos",
-            "permiso": [
-                "compradores"
-            ],
-            "nivel": "editar"
-        },
-        {
             "nombre": "compradores.documentos.verificar",
             "metodo": "PATCH",
             "ruta": "/api/compradores/{comprador}/documentos/{documento}",
@@ -2725,43 +2716,6 @@
                 "Todos los espacios llenos y la firma del representante legal."
             ],
             "formato": "Declaración de cumplimiento"
-        },
-        "carta_comprador": {
-            "indicaciones": [
-                "Descárgala con tus datos ya escritos, fírmala y adjúntala. No cambies el texto.",
-                "Lleva la ciudad, la fecha y la firma del representante legal.",
-                "La misma persona del documento de identidad que adjuntas."
-            ],
-            "formato": "Carta de responsabilidad"
-        },
-        "foto_local": {
-            "indicaciones": [
-                "Foto actual y propia de tu tienda, depósito u oficina.",
-                "Se ve la fachada con el letrero o el número."
-            ],
-            "formato": null
-        },
-        "registro_mercantil": {
-            "indicaciones": [
-                "Registro mercantil completo, con sus sellos, y el RIF vigente, en un solo PDF.",
-                "La razón social y el RIF son los mismos que escribiste en el registro.",
-                "Todas las páginas derechas y legibles."
-            ],
-            "formato": null
-        },
-        "cedula_representante": {
-            "indicaciones": [
-                "Cédula o pasaporte vigente del representante legal de la empresa.",
-                "Se leen el nombre, el número y la fecha de vencimiento, sin reflejos ni bordes cortados."
-            ],
-            "formato": null
-        },
-        "referencias_comprador": {
-            "indicaciones": [
-                "Llena el formato con proveedores o clientes con los que ya trabajaste.",
-                "Pídeles permiso antes de dar sus datos: JCB puede llamarlos."
-            ],
-            "formato": "Referencias comerciales"
         }
     },
     "documentos_persona": {

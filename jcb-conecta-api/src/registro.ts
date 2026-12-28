@@ -58,7 +58,8 @@ export async function registrar(c: Actor, d: Datos, archivos: Record<string, Arc
     }
     const invitacion = d.invitacion ? await invitacionVigente(d.invitacion, tx, true) : undefined
     if (tipo === 'fabricante' && !invitacion) throw errorValidacion({ invitacion: 'La invitación no es válida o ya venció. Pide una nueva a JCB.' })
-    const tipos = await tiposDocumento(tipo, tx)
+    // D-54: solo el fabricante presenta documentos. Si llega uno de un comprador (una versión anterior de la web), no se guarda.
+    const tipos = tipo === 'fabricante' ? await tiposDocumento(tipo, tx) : []
     const faltan = tipos.filter((t) => t.obligatorio_registro && !archivos[t.clave]).map((t) => t.nombre)
     if (faltan.length) throw errorValidacion({ documentos: `Adjunta los documentos obligatorios: ${faltan.join(', ')}.` })
 

@@ -130,8 +130,8 @@ test('E92: restablecer, la carta y las recomendaciones no dicen si un correo o u
   const [si, no] = [await restablecer(u.email), await restablecer('nadie@prueba.local')]
   assert.deepEqual([si.estado, si.datos], [no.estado, no.datos])
 
-  const carta = { tipo: 'comprador', contacto_pais: 'Venezuela', contacto_tipo_documento: 'Cédula', contacto_documento: 'V-12345678', contacto_nombres: 'Ana', contacto_apellidos: 'Pérez', contacto_cargo: 'Gerente', telefono: '+58 412 1234567',
-    correo: u.email, razon_social: 'Otra', identificador: 'J-555', ciudad: 'Caracas', direccion: 'Calle 1' }
+  const carta = { tipo: 'fabricante', banco: 'BCP', cuenta_moneda: 'PEN', cuenta_numero: '191-0000000-0-00', sin_detracciones: '1', contacto_pais: 'Perú', contacto_tipo_documento: 'DNI', contacto_documento: '45678912', contacto_nombres: 'Ana', contacto_apellidos: 'Pérez', contacto_cargo: 'Gerente', telefono: '+58 412 1234567',
+    correo: u.email, razon_social: 'Otra', identificador: '20999999991', ciudad: 'Lima', direccion: 'Calle 1' }
   assert.equal((await descargar('registro/carta', undefined, carta)).estado, 200)
 
   // «Textiles Uno» ya está en la plataforma; «Nadie SAC», no. Quien recomienda recibe lo mismo; JCB sabe el motivo.
@@ -213,7 +213,10 @@ test('E97: cada pantalla cambia solo sus parámetros, y con solo Compradores no 
 
   bien(await forma(e.fabricante, 'mi-empresa/documentos', { tipo: 'ficha_ruc', archivo: pdf() }))
   const delFabricante = await ultimo('empresa_documentos')
-  bien(await forma(e.comprador, 'mi-empresa/documentos', { tipo: 'registro_mercantil', archivo: pdf() }))
+  // D-54: el comprador ya no adjunta documentos; los de antes se siguen abriendo.
+  assert.equal((await forma(e.comprador, 'mi-empresa/documentos', { tipo: 'registro_mercantil', archivo: pdf() })).estado, 403)
+  await base.ejecutar(`INSERT INTO empresa_documentos (documentable_type, documentable_id, tipo_documento_id, ruta, nombre_original, mime, tamano, estado)
+    SELECT 'comprador', $1, (SELECT id FROM tipos_documento WHERE clave = 'registro_mercantil'), ruta, nombre_original, mime, tamano, estado FROM empresa_documentos WHERE id = $2`, [e.com, delFabricante])
   const delComprador = await ultimo('empresa_documentos')
   const abrir = async (id: number) => (await descargar(`archivos/documentos/${id}`, e.finanzas)).estado
   await conNiveles('finanzas', { compradores: 'ver', fabricantes: null, evaluacion: null }, async () => assert.deepEqual([await abrir(delFabricante), await abrir(delComprador)], [403, 200]))
@@ -223,7 +226,7 @@ test('E97: cada pantalla cambia solo sus parámetros, y con solo Compradores no 
 test('E98: un RIF con o sin guiones es el mismo, y hay un tope de pagos por verificar', async () => {
   await base.ejecutar("UPDATE compradores SET rif = 'J-12345678-9' WHERE id = $1", [e.com])
   const campos = { acepta_terminos: '1', acepta_datos: '1', acepta_veracidad: '1', contacto_nombres: 'Luis', contacto_apellidos: 'Pérez', contacto_cargo: 'Gerente', telefono: '+58 412 1234567', ciudad: 'Caracas', direccion: 'Calle 1', tipo: 'comprador', contacto_pais: 'Venezuela',
-    contacto_tipo_documento: 'Cédula', contacto_documento: 'V-12345678', correo: 'luis@compras.test', razon_social: 'Compras CA', identificador: 'j123456789', 'documentos[registro_mercantil]': pdf(), 'documentos[cedula_representante]': pdf(), 'documentos[carta_comprador]': pdf() }
+    contacto_tipo_documento: 'Cédula', contacto_documento: 'V-12345678', correo: 'luis@compras.test', razon_social: 'Compras CA', identificador: 'j123456789' }
   const r = await pedir('POST', 'registro', { formulario: formulario(campos) })
   assert.equal(r.estado, 422)
   assert.ok(r.datos.errors.identificador, JSON.stringify(r.datos))

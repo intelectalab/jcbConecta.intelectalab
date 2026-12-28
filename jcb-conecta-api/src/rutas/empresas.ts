@@ -5,7 +5,7 @@ import { anotar } from '../bitacora.ts'
 import { presentarPlanes } from '../cobros.ts'
 import {
   ACCIONES, calificacionDe, calificaciones, cambiarEstado, cambiarPlan, criteriosDe, CUENTA, documentoDe, empresa, ENTIDAD, EVALUACION, evaluacionDe, evaluar, existePlan,
-  existeTipoDocumento, expediente, marcarDocumento, miEmpresa, motivoNoAprobable, PERSONA, planesDe, puedePasar, reglasAprobacion, sinVerificar, solo, subirDocumento, TABLA, type Tipo,
+  existeTipoDocumento, expediente, marcarDocumento, miEmpresa, motivoNoAprobable, PERSONA, planesDe, puedePasar, reglasAprobacion, solo, subirDocumento, TABLA, type Tipo,
 } from '../empresas.ts'
 import { config } from '../config.ts'
 import { enviarCorreo } from '../correo.ts'
@@ -86,12 +86,6 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
     planes: await planesDe('comprador'),
   }))
   privada('compradores.documentos', async ({ id }) => documentosComprador(id))
-  // E58: el comprador pendiente aún no ingresa; JCB adjunta por él el documento corregido. Queda por verificar.
-  privada('compradores.documentos.subir', async (c) => {
-    await empresa('comprador', c.id)
-    await recibirDocumento(c, 'comprador', c.id)
-    return documentosComprador(c.id)
-  })
   privada('compradores.documentos.verificar', async (c) => {
     const e = await empresa('comprador', c.id)
     const doc = await documentoDe('comprador', c.id, Number(c.ids[1]))
@@ -145,6 +139,7 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
   })
   privada('mi-empresa.documentos', async (c) => {
     const e = await miEmpresa(c)
+    if (e.tipo !== 'fabricante') throw new ErrorApi(403, 'Solo el fabricante presenta documentos.')
     await recibirDocumento(c, e.tipo, e.id)
     c.respuesta.code(201)
     return { message: 'Documento enviado a revisión.' }
@@ -223,8 +218,9 @@ async function detalleEvaluacion(id: number) {
 }
 async function documentosComprador(id: number) {
   const e = await empresa('comprador', id)
-  const [faltan, documentos] = await Promise.all([sinVerificar('comprador', id), expediente('comprador', id)])
-  return { comprador: solo(e, ['id', 'razon_social', 'rif', 'estado']), persona: solo(e, PERSONA), direccion: e.direccion, rubro: e.rubro, faltan, documentos }
+  // D-54: ya no se piden; se muestran los que se adjuntaron antes.
+  const documentos = (await expediente('comprador', id)).filter((d) => d.documento)
+  return { comprador: solo(e, ['id', 'razon_social', 'rif', 'estado']), persona: solo(e, PERSONA), direccion: e.direccion, rubro: e.rubro, contacto: solo(e, ['contacto_cargo', 'telefono', 'correo', 'ciudad', 'pais']), documentos }
 }
 const ETAPAS = ['Pendiente de anticipo', 'Anticipo confirmado', 'Producción iniciada', 'Control de calidad', 'Despachado desde Gamarra', 'Recibido en JCB', 'Entregado al comprador']
 const VEN_ORDENES = ['ordenes', 'advance', 'recepcion', 'planificacion', 'almacen', 'envios', 'pagos_fabricante', 'trading']

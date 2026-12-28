@@ -642,12 +642,11 @@ class Ayuda {
 // ---------- Crear cuenta ----------
 
 class OpcionesRegistro {
-  const OpcionesRegistro({required this.pais, required this.identificador, this.documentos = const [], this.documentosPersona = const {}, this.ayudaDocumento = const {}});
+  const OpcionesRegistro({required this.pais, required this.identificador, this.documentosPersona = const {}, this.ayudaDocumento = const {}});
 
   factory OpcionesRegistro.desdeJson(Map<String, dynamic> j) => OpcionesRegistro(
         pais: _texto(j['pais']) ?? '',
         identificador: _texto(j['identificador']) ?? '',
-        documentos: _lista(j['documentos']).map((d) => (clave: _texto(d['clave']) ?? '', nombre: _texto(d['nombre']) ?? '', obligatorio: d['obligatorio'] == true, guia: GuiaDeDocumento.desdeJson(d))).toList(),
         documentosPersona: ((j['documentos_persona'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', (v as List).cast<String>())),
         ayudaDocumento: ((j['ayuda_documento'] as Map?) ?? const {}).map((k, v) => MapEntry('$k', '$v')),
       );
@@ -656,5 +655,4 @@ class OpcionesRegistro {
   final Map<String, String> ayudaDocumento;
   final String pais;
   final String identificador; // RUC o RIF
-  final List<({String clave, String nombre, bool obligatorio, GuiaDeDocumento guia})> documentos;
 }

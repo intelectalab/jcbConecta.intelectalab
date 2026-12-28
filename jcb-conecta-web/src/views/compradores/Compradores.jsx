@@ -69,7 +69,7 @@ export default function Compradores() {
         return (
           <div className="flex justify-end gap-2">
             {usuario.puede_ver_como && x.estado === COMPRADOR.ACTIVO && <Boton variante="fantasma" tamano="sm" icono={Eye} onClick={() => setVerComo(x.razon_social)}>Ver como</Boton>}
-            <Boton variante="fantasma" tamano="sm" icono={FileText} onClick={() => c.verDocumentos(x.id)}>Documentos</Boton>
+            <Boton variante="fantasma" tamano="sm" icono={FileText} onClick={() => c.verDocumentos(x.id)}>Datos</Boton>
             {accion && <Boton variante={accion === 'aprobar' ? 'primario' : 'secundario'} tamano="sm" onClick={() => setConfirmar({ x, accion, etiqueta })}>{etiqueta}</Boton>}
           </div>
         )
@@ -96,13 +96,12 @@ export default function Compradores() {
             vacio={f.activos ? 'Ningún comprador coincide con los filtros.' : 'Aún no hay compradores registrados.'} />
         </>
       )}
-      <Modal abierto={Boolean(c.documentos)} titulo={`Documentos · ${c.documentos?.comprador.razon_social ?? ''}`} alCerrar={c.cerrarDocumentos} ancho="max-w-2xl">
+      <Modal abierto={Boolean(c.documentos)} titulo={`Datos · ${c.documentos?.comprador.razon_social ?? ''}`} alCerrar={c.cerrarDocumentos} ancho="max-w-2xl">
         {c.documentos && (
           <>
-            <DatosPersona persona={c.documentos.persona} direccion={c.documentos.direccion} rubro={c.documentos.rubro} />
-            {c.documentos.faltan.length > 0 && <p className="mb-2 rounded-control bg-aviso-fondo p-2 text-sm text-aviso">Para aprobarlo falta verificar: {c.documentos.faltan.join(', ')}.</p>}
-            <ExpedienteDocumentos documentos={c.documentos.documentos} alVerificar={c.verificar} alSubir={c.subir} subiendo={c.subiendo} />
-            <p className="mt-2 text-xs text-texto-suave">Si un documento no sirve, pide otro al comprador y adjúntalo aquí con «Reemplazar».</p>
+            <DatosPersona persona={c.documentos.persona} contacto={c.documentos.contacto} direccion={c.documentos.direccion} rubro={c.documentos.rubro} />
+            {/* D-54: ya no se piden documentos al comprador; se ven los que adjuntó antes. */}
+            {c.documentos.documentos.length > 0 && <><h3 className="mt-4 text-sm font-semibold">Documentos adjuntados antes</h3><ExpedienteDocumentos documentos={c.documentos.documentos} alVerificar={c.verificar} /></>}
           </>
         )}
       </Modal>

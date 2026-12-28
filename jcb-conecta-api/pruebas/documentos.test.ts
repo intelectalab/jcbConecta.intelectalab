@@ -63,12 +63,15 @@ test('la cotización se descarga cuando tiene precio, y el estado de cuenta siem
 })
 
 test('los formatos del registro son públicos y la carta valida los datos', async () => {
-  for (const r of ['terminos', 'carta-responsabilidad', ...['carta_comprador', 'referencias_comprador', 'referencias_fabricante', 'registro_marca', 'declaracion_cumplimiento', 'muestras_producto'].map((k) => `plantillas/${k}`)]) esPdf(await descargar(`registro/${r}`))
+  for (const r of ['terminos', 'carta-responsabilidad', ...['carta_responsabilidad', 'referencias_fabricante', 'registro_marca', 'declaracion_cumplimiento', 'muestras_producto'].map((k) => `plantillas/${k}`)]) esPdf(await descargar(`registro/${r}`))
   assert.deepEqual(error(await descargar('registro/plantillas/ficha_ruc')), [404, 'Ese documento no tiene formato.'])
-  const d = { tipo: 'comprador', contacto_pais: 'Venezuela', contacto_tipo_documento: 'Cédula', contacto_documento: 'V-12345678', contacto_nombres: 'Ana', contacto_apellidos: 'Pérez', contacto_cargo: 'Gerente', telefono: '+58 412 1234567',
-    correo: 'ana@prueba.local', razon_social: 'Compradora Única', identificador: 'J-123', ciudad: 'Caracas', direccion: 'Calle 1' }
+  // D-54: el comprador ya no presenta documentos.
+  for (const k of ['carta_comprador', 'referencias_comprador']) assert.equal((await descargar(`registro/plantillas/${k}`)).estado, 404)
+  const d = { tipo: 'fabricante', banco: 'BCP', cuenta_moneda: 'PEN', cuenta_numero: '191-0000000-0-00', sin_detracciones: '1', contacto_pais: 'Perú', contacto_tipo_documento: 'DNI', contacto_documento: '45678912', contacto_nombres: 'Ana', contacto_apellidos: 'Pérez', contacto_cargo: 'Gerente', telefono: '+58 412 1234567',
+    correo: 'ana@prueba.local', razon_social: 'Compradora Única', identificador: '20999999991', ciudad: 'Lima', direccion: 'Calle 1' }
   esPdf(await descargar('registro/carta', undefined, d))
   assert.equal((await descargar('registro/carta', undefined, { ...d, correo: '' })).estado, 422)
+  assert.equal((await descargar('registro/carta', undefined, { ...d, tipo: 'comprador' })).estado, 422)
   assert.equal((await base.una("SELECT count(*) AS n FROM compradores WHERE razon_social = 'Compradora Única'"))!.n, 0)
 })
 

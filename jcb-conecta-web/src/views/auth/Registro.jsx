@@ -11,7 +11,7 @@ import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const FORMATOS = '.pdf,.jpg,.jpeg,.png,.webp'
 const TIPOS = [{ value: 'comprador', label: 'Comprador' }, { value: 'fabricante', label: 'Fabricante' }]
-const CARTAS = ['carta_responsabilidad', 'carta_comprador']
+const CARTA = 'carta_responsabilidad'
 
 export default function Registro() {
   const [params] = useSearchParams()
@@ -27,7 +27,7 @@ export default function Registro() {
         <div className="flex flex-col items-center gap-3 text-center">
           <CheckCircle2 className="size-10 text-exito" aria-hidden />
           <h1 className="titular-marca text-2xl leading-tight">Solicitud enviada</h1>
-          <p className="text-sm text-texto-suave">JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.</p>
+          <p className="text-sm text-texto-suave">JCB revisará tus datos{r.esFabricante ? ' y documentos' : ''}. Te avisaremos por correo cuando tu cuenta esté activa.</p>
           <Link to="/ingresar" className="text-sm text-primario hover:underline">Volver a ingresar</Link>
         </div>
       </AuthLayout>
@@ -53,7 +53,7 @@ export default function Registro() {
           <Campo etiqueta="Tipo de cuenta" opciones={TIPOS} value={r.datos.tipo} disabled={Boolean(r.invitacion)} onChange={(e) => r.cambiarTipo(e.target.value)} />
           {r.faltaInvitacion ? (
             <p className="rounded-control bg-aviso-fondo p-3 text-sm text-aviso">Los fabricantes se registran con una invitación de JCB. Abre el enlace que llegó a tu correo o, si aún no la tienes, pídela a JCB.</p>
-          ) : (
+          ) : r.esFabricante && (
             <div className="text-sm text-texto-suave">
               <p className="font-medium text-texto">Ten a la mano, en foto o PDF:</p>
               <ul className="mt-1 list-disc pl-5">{r.config.documentos.map((d) => <li key={d.clave}>{d.nombre}{!d.obligatorio && ' (opcional)'}</li>)}</ul>
@@ -101,11 +101,11 @@ export default function Registro() {
 
       {r.paso === 3 && (
         <div className="flex flex-col gap-3">
-          <div><h1 className="titular-marca text-2xl leading-tight">Documentos y responsabilidades</h1><p className="text-sm text-texto-suave">Adjunta los documentos completos y legibles. {AYUDA_ARCHIVO.documento}</p></div>
+          <div><h1 className="titular-marca text-2xl leading-tight">{r.esFabricante ? 'Documentos y responsabilidades' : 'Términos y responsabilidades'}</h1><p className="text-sm text-texto-suave">{r.esFabricante ? <>Adjunta los documentos completos y legibles. {AYUDA_ARCHIVO.documento}</> : 'Lee y acepta las condiciones para enviar tu solicitud.'}</p></div>
           {r.config.documentos.map((d) => {
             const archivo = r.archivos[d.clave]
             const error = r.errores[`documentos.${d.clave}`]
-            const esCarta = CARTAS.includes(d.clave)
+            const esCarta = d.clave === CARTA
             return (
               <div key={d.clave} className={`flex items-center justify-between gap-3 rounded-control border p-3 ${error ? 'border-peligro' : 'border-borde'}`}>
                 <div className="min-w-0">
@@ -134,7 +134,7 @@ export default function Registro() {
             </div>
             <Aceptacion r={r} clave="acepta_terminos" disabled={!r.terminosAbiertos}>Leí y acepto los términos y condiciones.{!r.terminosAbiertos && <span className="block text-xs text-texto-suave">Abre el documento para poder aceptarlo.</span>}</Aceptacion>
             <Aceptacion r={r} clave="acepta_datos">Autorizo el uso de mis datos personales según la <a className="text-primario hover:underline" href="/privacidad" target="_blank" rel="noreferrer">política de privacidad</a>.</Aceptacion>
-            <Aceptacion r={r} clave="acepta_veracidad">Declaro que represento a {r.datos.razon_social || 'la empresa'} y que los datos y documentos son verdaderos.</Aceptacion>
+            <Aceptacion r={r} clave="acepta_veracidad">Declaro que represento a {r.datos.razon_social || 'la empresa'} y que los datos{r.esFabricante && ' y documentos'} son verdaderos.</Aceptacion>
           </section>
         </div>
       )}

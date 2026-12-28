@@ -863,10 +863,7 @@ Map<String, (int, Object?)> apiRegistro() => {
             'Venezuela': ['Cédula', 'Pasaporte'],
           },
           'ayuda_documento': {'Cédula': 'Escribe la cédula con V o E, por ejemplo V-12345678.'},
-          'documentos': [
-            {'clave': 'carta_comprador', 'nombre': 'Carta de responsabilidad de servicios', 'obligatorio': true, 'modelo': '/registro/plantillas/carta_comprador', 'modelo_nombre': 'Carta de responsabilidad', 'indicaciones': ['Firmada por el representante legal.']},
-            {'clave': 'foto_local', 'nombre': 'Foto de la tienda o local', 'obligatorio': false},
-          ],
+          'documentos': <Object>[],
         },
         'fabricante': {
           'pais': 'Perú',
@@ -876,7 +873,6 @@ Map<String, (int, Object?)> apiRegistro() => {
           ],
         },
       }),
-      'POST /registro/carta': (200, 'pdf'),
       'GET /registro/terminos': (200, 'pdf'),
-      'POST /registro': (201, {'message': 'Solicitud enviada. JCB revisará tus datos y documentos. Te avisaremos por correo cuando tu cuenta esté activa.'}),
+      'POST /registro': (201, {'message': 'Solicitud enviada. JCB revisará tus datos. Te avisaremos por correo cuando tu cuenta esté activa.'}),
     };

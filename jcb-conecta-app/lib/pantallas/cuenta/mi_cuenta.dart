@@ -206,7 +206,7 @@ class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
               ],
               _boton(enviando: _enviando, alTocar: () => _guardar(fabricante), texto: 'Guardar cambios'),
             ]),
-            TarjetaSeccion(titulo: 'Documentos verificados', hijos: [
+            if (fabricante) TarjetaSeccion(titulo: 'Documentos verificados', hijos: [
               if (cargados.isEmpty) Text('Aún no hay documentos.', style: t.bodySmall?.copyWith(color: Colores.textoSuave)),
               for (final d in cargados)
                 ListTile(
