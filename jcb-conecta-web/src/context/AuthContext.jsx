@@ -43,8 +43,10 @@ export function AuthProvider({ children }) {
     const limiteMs = (usuario.inactividad_minutos ?? 30) * 60 * 1000
     const intervalo = setInterval(() => {
       if (Date.now() - ultimaActividad.current > limiteMs) {
-        authApi.salir().catch(() => {})
-        limpiar('Tu sesión se cerró por inactividad. Ingresa de nuevo.')
+        // E91: se borra el token después de avisar a la API, que lo necesita para cerrar la sesión. Sin red, se espera 5 segundos.
+        clearInterval(intervalo)
+        Promise.race([authApi.salir(), new Promise((listo) => { setTimeout(listo, 5000) })]).catch(() => {})
+          .finally(() => limpiar('Tu sesión se cerró por inactividad. Ingresa de nuevo.'))
       }
     }, 30000)
     return () => {

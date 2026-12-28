@@ -14,6 +14,7 @@ export default function VerificacionDosPasos() {
   const [config, setConfig] = useState(null)
   const [codigo, setCodigo] = useState('')
   const [desactivando, setDesactivando] = useState(false)
+  const [activando, setActivando] = useState(false)
   const [password, setPassword] = useState('')
   const [errores, setErrores] = useState({})
   const [ocupado, setOcupado] = useState(false)
@@ -28,7 +29,8 @@ export default function VerificacionDosPasos() {
 
   const alternar = (activar) => {
     if (usuario.dos_pasos_obligatorio) return toast('La verificación en dos pasos es obligatoria para el personal de JCB.')
-    if (activar) return accion(dosPasos.iniciar).then((r) => r.ok && setConfig(r.respuesta))
+    setErrores({})
+    if (activar) return setActivando(true)
     return setDesactivando(true)
   }
 
@@ -39,6 +41,11 @@ export default function VerificacionDosPasos() {
           <div className="text-xs text-texto-suave">{usuario.dos_pasos_obligatorio ? 'Obligatoria para el personal de JCB' : 'Recomendada'}</div></div>
         <Interruptor activo={usuario.dos_pasos_activo} etiqueta="Verificación en dos pasos" alCambiar={alternar} deshabilitado={ocupado} />
       </div>
+
+      <Modal abierto={activando} titulo="Activar verificación en dos pasos" alCerrar={() => { setActivando(false); setPassword('') }}
+        pie={<Boton cargando={ocupado} disabled={!password} onClick={() => accion(() => dosPasos.iniciar(password)).then((r) => { if (r.ok) { setActivando(false); setPassword(''); setConfig(r.respuesta) } })}>Continuar</Boton>}>
+        <Campo etiqueta="Confirma con tu contraseña" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errores.password_actual} />
+      </Modal>
 
       <Modal abierto={Boolean(config)} titulo="Activar verificación en dos pasos" alCerrar={() => { setConfig(null); setCodigo('') }}
         pie={<Boton cargando={ocupado} disabled={codigo.length !== 6} onClick={() => accion(() => dosPasos.confirmar(codigo, () => { setConfig(null); setCodigo('') }))}>Activar</Boton>}>

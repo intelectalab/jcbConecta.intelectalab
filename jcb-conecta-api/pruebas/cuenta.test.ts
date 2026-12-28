@@ -60,9 +60,9 @@ test('sesiones: reconoce la app y no permite cerrar la de otra persona', async (
 })
 
 test('dos pasos: el comprador los activa y desactiva; el personal de JCB no puede desactivarlos', async () => {
-  const { secreto } = (await pedir('POST', 'cuenta/dos-pasos', { token })).datos
+  const { secreto } = (await pedir('POST', 'cuenta/dos-pasos', { token, cuerpo: { password_actual: CLAVE } })).datos
   assert.equal((await pedir('POST', 'cuenta/dos-pasos/confirmar', { token, cuerpo: { codigo: codigoDe(secreto, pasoActual()) } })).estado, 200)
-  assert.equal((await pedir('POST', 'cuenta/dos-pasos', { token })).estado, 422)
+  assert.equal((await pedir('POST', 'cuenta/dos-pasos', { token, cuerpo: { password_actual: CLAVE } })).estado, 422)
   assert.equal((await ingresar(u.email)).datos.requiere_dos_pasos, true)
   assert.equal((await pedir('DELETE', 'cuenta/dos-pasos', { token, cuerpo: { password: 'mala' } })).estado, 422)
   assert.equal((await pedir('DELETE', 'cuenta/dos-pasos', { token, cuerpo: { password: CLAVE } })).estado, 200)

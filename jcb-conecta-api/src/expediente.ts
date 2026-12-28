@@ -1,5 +1,5 @@
 import { ajustes, type Ajustes } from './ajustes.ts'
-import { conArchivos, enlaceFirmado } from './archivos.ts'
+import { conArchivos, enlaceFirmado, nombreNeutro } from './archivos.ts'
 import { avisarEmpresa, avisarModulo } from './avisos.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from './base.ts'
 import { anotar } from './bitacora.ts'
@@ -12,7 +12,7 @@ import { conZona, desdeBase, dia, diaONulo, diasEntre, hoy, paraBase, sumarDias 
 import { exigirSinContacto } from './filtro.ts'
 import type { Archivo } from './formulario.ts'
 import { ANTICIPO_POR_VINCULAR, anticipoDe, anticipoRecibido, anticipoSugerido, bloquearOrden, entregaPrometida, etapa, ETAPAS, exigirOperacionNueva, exigirVigente, hitoDe, horasIncidencia, LOGISTICA, MODALIDADES, montoSaldo, motivoNoPuedeSaldo,
-  parteDe, porcentajeAnticipo, precioUnitario, riesgo, saldoPorConfirmar, type Orden, type Parte } from './ordenes.ts'
+  cancelacionEnCurso, parteDe, porcentajeAnticipo, precioUnitario, riesgo, saldoPorConfirmar, type Orden, type Parte } from './ordenes.ts'
 import { puede } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
 import { bloquear } from './secuencias.ts'
@@ -24,6 +24,8 @@ import { estimarImpuestos, logistica } from './tributos.ts'
  *  - Fabricante: el valor de su mercadería; nunca montos de JCB ni el anticipo del comprador (E7).
  */
 const RESPONSABLE = ['', 'JCB', 'Fabricante', 'Fabricante', 'Fabricante', 'JCB', 'JCB']
+const ETIQUETA_EVIDENCIA: Record<string, string> = { foto: 'Foto', video: 'Video', documento: 'Informe' }
+const EVIDENCIAS_MAXIMO = 60
 const PARTES: Record<string, string> = { comprador: 'Comprador', fabricante: 'Fabricante', jcb: 'JCB' }
 const TERMINOS = ['El precio, la cantidad y el plazo acordados quedan fijos desde la aceptación.', 'La modalidad comercial (A o B) queda bloqueada y no puede cambiarse.', 'El anticipo se aplica a esta orden y se libera por hitos TRADE PROTECT.',
   'Cualquier diferencia de calidad o cantidad se reporta como incidencia dentro de las :horas horas de la recepción.', 'El contacto comercial fuera de la plataforma está restringido durante la operación.']
@@ -54,13 +56,13 @@ export async function expediente(c: Contexto, o: Orden) {
     hito: o.hito_actual, etapa: etapa(o), logistica: o.cancelada_at ? 'Cancelada' : LOGISTICA[o.hito_actual], riesgo: riesgo(o, a), entrega_prometida: entregaPrometida(o),
     anticipo: an && parte !== 'fabricante' ? { codigo: an.codigo, monto: Number(an.monto), estado: an.estado, referencia: an.referencia, fecha: an.fecha_pago, porcentaje: total > 0 ? cociente(centavos(an.monto) * 100, total, 0) : 0 } : null,
     anticipo_sugerido: parte === 'fabricante' ? null : aMonto(anticipoSugerido(o)), porcentaje_anticipo: porcentajeAnticipo(o), hitos: hitosDe(o),
-    evidencias: o.evidencias!.map((e) => ({ id: e.id, hito: e.hito, tipo: e.tipo, nombre: e.nombre_original, url: enlaceFirmado(c.r, 'evidencias', e.id), fecha: e.created_at })),
+    evidencias: o.evidencias!.map((e) => ({ id: e.id, hito: e.hito, tipo: e.tipo, nombre: parte === 'comprador' ? nombreNeutro(ETIQUETA_EVIDENCIA[e.tipo] ?? 'Evidencia', e.mime) : e.nombre_original, url: enlaceFirmado(c.r, 'evidencias', e.id), fecha: e.created_at })),
     casos: casos.map((k) => ({ id: k.id, codigo: k.codigo, tipo: k.tipo, estado: k.estado, plazo: k.plazo_at, vencido: vencido(k), fecha: k.created_at })), cancelada_at: o.cancelada_at,
     recepcion: o.recepcion ? { fecha: desdeBase(o.recepcion.fecha), bultos: o.recepcion.bultos, peso_kg: o.recepcion.peso_kg, estado: o.recepcion.estado, observaciones: o.recepcion.observaciones } : null,
     calificacion: o.calificacion ? { estrellas: o.calificacion.estrellas, comentario: o.calificacion.comentario } : null,
     terminos: { textos: TERMINOS.map((t) => t.replace(':horas', String(horas))), horas_incidencia: horas,
       aceptaciones: Object.fromEntries(['comprador', 'fabricante'].map((p) => { const t = o.terminos!.find((x) => x.parte === p); return [p, t ? { fecha: t.aceptado_at, ip: jcb ? t.ip : null } : null] })) },
-    pagos: parte === 'fabricante' ? null : pagosDe(o, an, registradoPor, jcb), impuestos, costeo: jcb ? costeoDe(o, a) : null, documentos: documentosDe(o, parte), auditoria, historial: historialDe(o, casos), permisos: permisosDe(c, o, an, horas),
+    pagos: parte === 'fabricante' ? null : pagosDe(o, an, registradoPor, jcb), impuestos, costeo: jcb ? costeoDe(o, a) : null, documentos: documentosDe(o, parte), auditoria, historial: historialDe(o, casos, parte === 'comprador'), permisos: permisosDe(c, o, an, horas),
   }
 }
 
@@ -112,11 +114,11 @@ function documentosDe(o: Orden, parte: Parte) {
  * V4 (D-28): historial que ven las tres partes. Sale de los datos de la orden, no de la bitácora: así nadie recibe montos ni acciones
  * internas que no le corresponden (P-34). JCB ve además la bitácora completa.
  */
-function historialDe(o: Orden, casos: Fila[]) {
+function historialDe(o: Orden, casos: Fila[], sinNombres: boolean) {
   const f: [fecha: string, texto: string, quien: string, tipo: string][] = [[o.created_at, `Orden creada al aceptar la cotización ${o.cotizacion}`, 'Comprador', 'orden']]
   for (const t of o.terminos!) f.push([t.aceptado_at, 'Aceptó los términos de la orden', PARTES[t.parte]!, 'terminos'])
   for (const h of o.hitos) if (h.fecha_real) f.push([h.fecha_real, `Hito «${ETAPAS[h.numero]}»`, RESPONSABLE[h.numero]!, 'hito'])
-  for (const e of o.evidencias!) f.push([e.created_at, `Evidencia cargada: ${e.nombre_original}`, 'Fabricante', 'evidencia'])
+  for (const e of o.evidencias!) f.push([e.created_at, sinNombres ? 'Evidencia cargada' : `Evidencia cargada: ${e.nombre_original}`, 'Fabricante', 'evidencia'])
   for (const k of casos) {
     f.push([k.created_at, `${k.tipo} ${k.codigo} abierto${k.asunto ? `: ${k.asunto}` : ''}`, PARTES[k.abierto_por]!, 'caso'])
     if (k.resuelto_at) f.push([k.resuelto_at, `${k.tipo} ${k.codigo}: ${k.estado.toLowerCase()}`, 'JCB', 'caso'])
@@ -135,7 +137,7 @@ function permisosDe(c: Contexto, o: Orden, an: Fila | undefined, horas: number) 
   const siguiente = o.hito_actual + 1
   const viva = !o.cancelada_at
   return {
-    hito_siguiente: viva && siguiente >= 2 && siguiente <= 4 && (parte === 'fabricante' || (parte === null && puede(u, 'ordenes', 'editar'))) ? { numero: siguiente, nombre: ETAPAS[siguiente] } : null,
+    hito_siguiente: viva && siguiente >= 2 && siguiente <= 4 && ((parte === 'fabricante' && !cancelacionEnCurso(o)) || (parte === null && puede(u, 'ordenes', 'editar'))) ? { numero: siguiente, nombre: ETAPAS[siguiente] } : null,
     aceptar_terminos: parte !== null && viva && !o.terminos!.some((t) => t.parte === parte), subir_evidencia: parte === 'fabricante' && viva && o.hito_actual >= 1 && o.hito_actual <= 4,
     casos: tiposDisponibles(o, u, horas), registrar_anticipo: parte === 'comprador' && viva && !an && o.hito_actual === 0,
     registrar_saldo: parte === null && o.hito_actual >= 4 && !o.saldo_registrado_at && viva && montoSaldo(o) > 0 && motivoNoPuedeSaldo(o, 'registrar', u) === null,
@@ -162,6 +164,8 @@ export async function subirEvidencia(c: Contexto, id: number, a: Archivo): Promi
   return conArchivos((guardar) => transaccion(async (tx) => {
     const o = await bloquearOrden(tx, id)
     if (o.cancelada_at || o.hito_actual < 1 || o.hito_actual > 4) throw errorValidacion({ archivo: 'Las evidencias se cargan durante la producción (desde «Anticipo confirmado» hasta «Despachado desde Gamarra»).' })
+    // E99: cada archivo puede pesar 100 MB.
+    if ((await tx.una('SELECT count(*) AS n FROM orden_evidencias WHERE orden_id = $1', [id]))!.n >= EVIDENCIAS_MAXIMO) throw errorValidacion({ archivo: `La orden ya tiene ${EVIDENCIAS_MAXIMO} evidencias, el máximo.` })
     const tipo = a.mime.startsWith('image/') ? 'foto' : a.mime.startsWith('video/') ? 'video' : 'documento'
     const e = await insertar(tx, 'orden_evidencias', { orden_id: id, hito: o.hito_actual, tipo, ruta: await guardar(a, `ordenes/${id}/evidencias`), mime: a.mime, nombre_original: [...a.nombre].slice(0, 200).join(''), user_id: c.usuario.id })
     await anotar(tx, c, `Cargó evidencia (${tipo}) en ${o.codigo}`, 'TRADE PROTECT', ['Orden', id])

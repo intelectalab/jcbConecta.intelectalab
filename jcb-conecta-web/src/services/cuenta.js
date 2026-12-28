@@ -6,7 +6,7 @@ export const guardarPreferencias = (preferencias) => api.put('/cuenta/preferenci
 export const cambiarPassword = (datos) => api.put('/cuenta/password', datos).then((r) => r.data)
 export const obtenerSesiones = () => api.get('/cuenta/sesiones').then((r) => r.data)
 export const cerrarSesionRemota = (id) => api.delete(`/cuenta/sesiones/${id}`).then((r) => r.data)
-export const iniciarDosPasos = () => api.post('/cuenta/dos-pasos').then((r) => r.data)
+export const iniciarDosPasos = (clave) => api.post('/cuenta/dos-pasos', { password_actual: clave }).then((r) => r.data)
 export const confirmarDosPasos = (codigo) => api.post('/cuenta/dos-pasos/confirmar', { codigo }).then((r) => r.data)
 export const desactivarDosPasos = (password) => api.delete('/cuenta/dos-pasos', { data: { password } }).then((r) => r.data)
 export const obtenerPrivacidad = () => api.get('/cuenta/privacidad').then((r) => r.data)

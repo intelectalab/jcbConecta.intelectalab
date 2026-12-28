@@ -143,8 +143,8 @@ class AccionesCuenta {
     return _m(r, 'Sesión cerrada.');
   }
 
-  Future<ConfigDosPasos> iniciarDosPasos() async {
-    final r = await _dio.post<Map<String, dynamic>>('/cuenta/dos-pasos');
+  Future<ConfigDosPasos> iniciarDosPasos(String password) async {
+    final r = await _dio.post<Map<String, dynamic>>('/cuenta/dos-pasos', data: {'password_actual': password});
     return ConfigDosPasos.desdeJson(r.data!);
   }
 

@@ -6,6 +6,7 @@ import contrato from '../contrato.json' with { type: 'json' }
 import { ErrorApi, errorValidacion } from '../errores.ts'
 import { componer, enviarWhatsapp, FORMATO_WHATSAPP, normalizarNumero } from '../externos.ts'
 import { paraBase } from '../fechas.ts'
+import { contar } from '../limites.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { abrirTicket, alternarPaso, AREAS, AUDIENCIAS, buscarRespuesta, cerrarTicket, comunicar, conocimiento, consulta, derivar, guardarConocimiento, palabras, pantallaAyuda, preguntar, PRIORIDADES, responderTicket, temas, textoRespuesta, ticket, valorar } from '../soporte.ts'
 import { booleano, desde, entero, existe, formato, hasta, maximo, obligatorio, obligatorioSin, si, texto, uno, validar, type Regla } from '../validar.ts'
@@ -24,6 +25,7 @@ export function rutasComunicacion({ privada }: ReturnType<typeof creadorDeRutas>
   privada('chat.show', async ({ usuario, id }) => presentarHilo(await hiloPropio(usuario, id), usuario))
   privada('chat.enviar', async (c) => {
     const h = await hiloPropio(c.usuario, c.id)
+    if (await contar(`chat:${c.usuario.id}`, 60) > 30) throw new ErrorApi(429, 'Enviaste muchos mensajes seguidos. Espera un minuto.')
     const d = await validar(c.r.body, { texto: [obligatorio, texto, maximo(2000)] }, { nombres: { texto: 'mensaje' } })
     const motivo = await enviarMensaje(c, h, d.texto.trim())
     c.respuesta.code(201)

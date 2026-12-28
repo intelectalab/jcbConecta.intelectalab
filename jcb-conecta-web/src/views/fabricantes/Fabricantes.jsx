@@ -14,10 +14,12 @@ import MensajeError from '../../components/common/MensajeError'
 import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalInvitar from '../../components/empresas/ModalInvitar'
+import ModalPlan from '../../components/empresas/ModalPlan'
 import { useMenu } from '../../context/MenuContext'
 import useFabricantes from '../../hooks/useFabricantes'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { FABRICANTE } from '../../utils/estados'
+import { fecha } from '../../utils/formato'
 
 /* Filtros y tarjetas dinámicas (la API devuelve todos los fabricantes y se filtran en el navegador). */
 const FILTROS = [
@@ -44,6 +46,7 @@ export default function Fabricantes() {
   const [confirmar, setConfirmar] = useState(null)
   const { usuario } = useAuth()
   const [verComo, setVerComo] = useState(null)
+  const [planDe, setPlanDe] = useState(null)
 
   const acciones = (x) => {
     if (x.estado === FABRICANTE.APROBADO) return (
@@ -62,10 +65,11 @@ export default function Fabricantes() {
     { clave: 'rubro', titulo: 'Rubro' },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
-        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" aria-label={`Plan de ${x.razon_social}`}
-          value={x.plan.id} onChange={(e) => f.cambiarPlan(x.id, Number(e.target.value))}>
-          {f.datos.planes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
+        <>
+          <div>{x.plan.nombre}</div>
+          {x.plan_hasta && <div className="text-xs text-texto-suave">Hasta {fecha(x.plan_hasta)}</div>}
+          {f.datos.puede_cambiar_plan && <button type="button" className="text-xs text-primario underline" aria-label={`Cambiar el plan de ${x.razon_social}`} onClick={() => setPlanDe(x)}>Cambiar</button>}
+        </>
       ),
     },
     { clave: 'productos', titulo: 'Productos' },
@@ -76,6 +80,7 @@ export default function Fabricantes() {
 
   return (
     <div>
+      {planDe && <ModalPlan empresa={planDe} planes={f.datos.planes} alCerrar={() => setPlanDe(null)} alGuardar={f.cambiarPlan} />}
       {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
       <EncabezadoPagina titulo="Fabricantes" descripcion="Ingreso por invitación y aprobación de JCB. El fabricante solo publica una vez aprobado."
         acciones={<><BotonActualizar alActualizar={f.recargar} cargando={f.cargando} /><Boton icono={Plus} onClick={() => setInvitando(true)}>Invitar fabricante</Boton></>} />

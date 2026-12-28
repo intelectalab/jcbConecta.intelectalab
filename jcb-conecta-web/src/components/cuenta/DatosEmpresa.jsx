@@ -18,14 +18,16 @@ export default function DatosEmpresa({ empresa, alGuardar }) {
   const [errores, setErrores] = useState({})
   const [guardando, setGuardando] = useState(false)
   const empresaApi = useActualizarEmpresa()
+  const cambiaCuenta = esFab && Object.keys(CUENTA_VACIA).some((k) => (d[k] ?? '').trim() !== (empresa.cuenta?.[k] ?? ''))
+  const [clave, setClave] = useState('')
   const set = (k) => (e) => setD({ ...d, [k]: e.target.value })
 
   const guardar = async () => {
     setGuardando(true); setErrores({})
     // Los datos vacíos viajan como nulos: la cuenta es opcional.
-    const r = await empresaApi.guardar(Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || null])))
+    const r = await empresaApi.guardar({ ...Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || null])), ...(cambiaCuenta ? { password_actual: clave } : {}) })
     setErrores(r.errores)
-    if (r.ok) alGuardar()
+    if (r.ok) { setClave(''); alGuardar() }
     setGuardando(false)
   }
 
@@ -47,6 +49,7 @@ export default function DatosEmpresa({ empresa, alGuardar }) {
             <h4 className="text-sm font-semibold">Cuenta bancaria para tus pagos</h4>
             <p className="mb-3 text-xs text-texto-suave">Solo la ve JCB. Si la cambias, JCB la confirmará contigo antes del próximo pago.</p>
             <CamposCuenta valores={d} errores={errores} alCambiar={(k, v) => setD({ ...d, [k]: v })} />
+            {cambiaCuenta && <Campo className="mt-3 sm:max-w-sm" etiqueta="Tu contraseña actual" type="password" autoComplete="current-password" value={clave} onChange={(e) => setClave(e.target.value)} error={errores.password_actual} ayuda="La pedimos porque estás cambiando la cuenta bancaria." />}
           </div>
         )}
         <div className="mt-4"><Boton cargando={guardando} onClick={guardar}>Guardar cambios</Boton></div>

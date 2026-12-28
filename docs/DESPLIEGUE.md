@@ -75,6 +75,12 @@ curl -s https://conecta-peru.intelectalab.com/up
 
 La API aplica al arrancar los cambios de la base que falten.
 
+### Pendiente de aplicar en el servidor (E100, preparado el 28/12/2026)
+Se probó en contenedores temporales, no en el servidor.
+
+- **Registro de nginx sin claves:** copiar `infra/nginx-servidor.conf` a `/etc/nginx/sites-available/conecta-peru.conf`, con respaldo del anterior; `nginx -t` y `systemctl reload nginx`. Los registros anteriores conservan las claves hasta que se roten. El registro de errores de nginx puede incluir la dirección completa si la API o la web no responden.
+- **Usuario de PostgreSQL sin superusuario:** con un respaldo hecho y la API detenida, correr `infra/usuario-postgres.sh` (instrucciones al inicio del archivo) y poner `PG_USUARIO=conecta_app` y su clave en `jcb-conecta-api/.env`. `infra/.env` y el respaldo diario siguen con `jcb`. Para volver atrás basta con restaurar ese `.env`.
+
 ### Volver a Laravel
 Laravel, MySQL y la web anterior siguen instalados, en mantenimiento y con los datos del 26/12/2026 a las 09:07. **Lo registrado después está solo en PostgreSQL y no pasa a MySQL.**
 
@@ -169,7 +175,7 @@ mysqldump jcb_conecta | gzip > /root/respaldo-conecta-$(date +%F).sql.gz
 - **Anterior, 25/12/2026:** versión 1.0.3 (4), 42 MB, Android 7 o superior. SHA-256: `26ae8be5fafb3469e74868d74a39ec413a7e6080bb167c931dd9aa24a8556deb`. Se instala sobre la 1.0.2 sin desinstalarla (comprobado en el emulador). La 1.0.2 quedó en `/root/jcb-conecta-1.0.2.apk` y sigue funcionando, sin el carrito.
 - **Anterior, 25/12/2026:** versión 1.0.2 (3), 42 MB, Android 7 o superior. SHA-256: `b911ae0988349958e7d73ad43151e0a97c2cb2f9fb383cdf140a1dc8b7480d48`. Se instala sobre la 1.0.1 sin desinstalarla (comprobado en el emulador). La 1.0.1 quedó en `/root/jcb-conecta-1.0.1.apk`; ya no puede crear cuentas ni registrar anticipos sin comprobante.
 - **Anterior, 23/12/2026:** versión 1.0.1 (2), 42 MB, Android 7 o superior, conectada a la API del servidor. SHA-256: `c575a843a5b2c46fabe3acd15df163b4d49960e644472c24673838d2cdda3d0f`. Se instala sobre la 1.0.0 sin desinstalarla. La 1.0.0 quedó en `/root/jcb-conecta-1.0.0.apk`; no puede crear cuentas porque no pide el teléfono.
-- **Firma:** es la de desarrollo del equipo local. Con la firma definitiva para Google Play (APP-8), quien tenga esta versión deberá desinstalarla antes de instalar la nueva.
+- **Firma:** hasta la 1.0.5 es la de desarrollo del equipo local. Desde la versión siguiente es la llave de JCB (E88), que vive fuera del repositorio; huella SHA-256 `6b054546824c4717ebe8c3167dc6f9f3528a3f0227d884c2ac0e4b0c070e90a4`. Quien tenga la 1.0.5 o una anterior deberá desinstalarla antes de instalar la nueva.
 - **Para actualizarla:** en `jcb-conecta-app`, `flutter build apk --release --target-platform android-arm,android-arm64` y copiar `build/app/outputs/flutter-apk/app-release.apk` al servidor con el mismo nombre.
 
 ## Caché de la web (E51, corregido el 22/12/2026)

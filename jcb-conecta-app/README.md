@@ -69,4 +69,13 @@ Sin `--dart-define`, la app usa el servidor de desarrollo (`https://conecta-peru
 flutter build apk --release --split-per-abi
 ```
 
-El archivo para la mayoría de teléfonos es `app-arm64-v8a-release.apk`. Mientras no haya llave de firma de JCB, la versión release se firma con la llave de depuración: sirve para pruebas internas, no para la tienda (APP-8).
+El archivo para la mayoría de teléfonos es `app-arm64-v8a-release.apk`. La versión release se firma con la llave de JCB, que vive fuera del repositorio. `android/key.properties`, ignorado por git, dice dónde está:
+
+```
+storeFile=<ruta del archivo .jks>
+storePassword=<contraseña>
+keyAlias=jcb-conecta
+keyPassword=<contraseña>
+```
+
+Sin ese archivo la versión sale sin firmar y no se puede instalar. Todas las versiones deben llevar la misma llave: si se pierde, quien tenga la app tendrá que desinstalarla para recibir la siguiente. Las versiones hasta la 1.0.5 se firmaron con la llave de desarrollo, así que ese cambio obliga a desinstalarlas una vez.

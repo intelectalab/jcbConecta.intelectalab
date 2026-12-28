@@ -119,7 +119,7 @@ openssl rand -base64 32       # para APP_KEY, con el prefijo base64:</code></pre
   <tr><th>Variable</th><th>Valor</th></tr>
   <tr><td><code>APP_KEY</code></td><td><code>base64:&lt;valor generado&gt;</code>. Cifra la verificación en dos pasos y firma los enlaces. Una por servidor, y no se cambia.</td></tr>
   <tr><td><code>FRONTEND_URL</code></td><td><code>https://&lt;dominio&gt;</code>, sin barra final. Es el único origen que acepta la API y la base de los enlaces de los correos.</td></tr>
-  <tr><td><code>PG_USUARIO</code>, <code>PG_BASE</code>, <code>PG_CLAVE</code></td><td>Los mismos de <code>infra/.env</code>. El servidor y el puerto los pone Compose.</td></tr>
+  <tr><td><code>PG_USUARIO</code>, <code>PG_BASE</code>, <code>PG_CLAVE</code></td><td>Para el primer arranque, los mismos de <code>infra/.env</code>; después, el usuario sin superusuario de la sección 5. El servidor y el puerto los pone Compose.</td></tr>
   <tr><td><code>TAREAS</code></td><td><code>si</code>: la API corre las tareas programadas.</td></tr>
   <tr><td><code>CORREO_MODO</code></td><td><code>log</code> mientras no haya SMTP; con SMTP, <code>smtp</code> y complete <code>CORREO_HOST</code>, <code>CORREO_PUERTO</code>, <code>CORREO_USUARIO</code>, <code>CORREO_CLAVE</code> y <code>CORREO_REMITENTE</code>.</td></tr>
   <tr><td><code>JCB_RAZON_SOCIAL</code>, <code>JCB_RUC</code>, <code>JCB_DIRECCION</code>, <code>JCB_ALMACEN</code></td><td>Datos legales que salen en los PDF. <b>Pendientes</b> de JCB.</td></tr>
@@ -150,6 +150,14 @@ docker ps --filter name=jcb-conecta
 curl -s http://127.0.0.1:4000/salud</code></pre>
 <p>La respuesta debe ser <code>{"base":true,"cache":true,"rutas":266}</code>. Al arrancar, la API crea las tablas, los roles, los módulos y los parámetros iniciales. En cada versión nueva aplica sola los archivos de <code>jcb-conecta-api/base</code> que falten.</p>
 <div class="info">El sistema no trae usuarios ni datos de ejemplo.</div>
+<p>Con las tablas ya creadas, pase la API a un usuario de la base que no es superusuario. Con la API detenida:</p>
+<pre><code>cd /var/www/conecta/infra
+docker stop jcb-conecta-api
+read -rs CLAVE_APP &amp;&amp; export CLAVE_APP    # contraseña nueva, de 20 caracteres o más
+bash usuario-postgres.sh
+# En jcb-conecta-api/.env: PG_USUARIO=conecta_app y PG_CLAVE con esa contraseña
+docker compose -f docker-compose.yml -f docker-compose.servidor.yml --profile app up -d --no-build</code></pre>
+<p><code>infra/.env</code> no cambia: <code>jcb</code> queda para los respaldos y el mantenimiento.</p>
 
 <h2>6. Servidor web (nginx y HTTPS)</h2>
 <p>Obtenga primero el certificado y copie la configuración del repositorio, cambiando el dominio:</p>
@@ -160,7 +168,7 @@ sed 's/conecta-peru.intelectalab.com/&lt;dominio&gt;/g' /var/www/conecta/infra/n
 ln -s /etc/nginx/sites-available/conecta.conf /etc/nginx/sites-enabled/
 nginx -t &amp;&amp; systemctl reload nginx
 certbot renew --dry-run</code></pre>
-<p>El archivo redirige a HTTPS, envía <code>/api</code> a la API y lo demás a la web, admite subidas de 110 MB, prohíbe los archivos ocultos y publica la app Android desde <code>/var/www/conecta-descargas</code>.</p>
+<p>El archivo redirige a HTTPS, envía <code>/api</code> a la API y lo demás a la web, admite subidas de 110 MB, prohíbe los archivos ocultos, no guarda en el registro de visitas las claves que van en los enlaces y publica la app Android desde <code>/var/www/conecta-descargas</code>.</p>
 <div class="nota">Si el servidor aloja otros sitios, no modifique sus archivos. Este sitio solo agrega el suyo.</div>
 <pre><code>ufw allow OpenSSH
 ufw allow 'Nginx Full'

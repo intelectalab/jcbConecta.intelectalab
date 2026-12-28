@@ -12,7 +12,7 @@ import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
-import { booleano, desde, desdeHoy, entero, fecha, hasta, lista, maximo, mayorQue, minimo, numerico, obligatorio, obligatorioSin, si, texto, uno, validar, type Regla } from '../validar.ts'
+import { booleano, desde, desdeHoy, entero, fecha, hasta, lista, maximo, montoMinimo, minimo, numerico, obligatorio, obligatorioSin, si, texto, uno, validar, type Regla } from '../validar.ts'
 
 const cantidad: Regla[] = [entero, desde(1), hasta(CANTIDAD_MAXIMA)]
 const VARIANTES = { variantes: [lista, maximo(200)], 'variantes.*.color': [obligatorio, texto, maximo(40)], 'variantes.*.talla': [obligatorio, texto, maximo(20)], 'variantes.*.cantidad': [obligatorio, entero, desde(0), hasta(CANTIDAD_MAXIMA)] }
@@ -54,7 +54,7 @@ export function rutasCotizaciones({ privada }: ReturnType<typeof creadorDeRutas>
   })
   privada('cotizaciones.responder', async (c) => {
     const q = await propia(c, c.id, 'fabricante')
-    const d = await validar(c.r.body, { escalas: [obligatorio, lista, minimo(1), maximo(5)], 'escalas.*.desde': [obligatorio, entero, desde(1), hasta(CANTIDAD_MAXIMA)], 'escalas.*.precio': [obligatorio, numerico, mayorQue(0), hasta(100000)],
+    const d = await validar(c.r.body, { escalas: [obligatorio, lista, minimo(1), maximo(5)], 'escalas.*.desde': [obligatorio, entero, desde(1), hasta(CANTIDAD_MAXIMA)], 'escalas.*.precio': [obligatorio, numerico, montoMinimo, hasta(100000)],
       plazo_dias: [obligatorio, entero, desde(1), hasta(365)], validez_dias: [obligatorio, entero, desde(1), hasta(90)], condicion_pago: [obligatorio, uno(CONDICIONES_PAGO)], precio_incluye_impuesto: [obligatorio, booleano] },
     { mensajes: { 'escalas.*.precio.gt': 'Cada precio debe ser mayor que cero.' }, nombres: { plazo_dias: 'plazo de entrega', validez_dias: 'validez de la oferta', condicion_pago: 'condición de pago', precio_incluye_impuesto: 'impuesto', 'escalas.*.desde': 'cantidad desde' } })
     return { message: `Cotización enviada: ${dolares(await responder(c, q, d))} por unidad para ${miles(q.cantidad)} u.` }
@@ -69,7 +69,7 @@ export function rutasCotizaciones({ privada }: ReturnType<typeof creadorDeRutas>
   })
   privada('cotizaciones.contraoferta', async (c) => {
     const q = await propia(c, c.id, 'comprador')
-    const d = await validar(c.r.body, { precio: [obligatorio, numerico, mayorQue(0), hasta(100000)], comentario: [texto, maximo(255)] }, { mensajes: { 'precio.gt': 'Indica un precio válido.' }, nombres: { precio: 'precio propuesto' } })
+    const d = await validar(c.r.body, { precio: [obligatorio, numerico, montoMinimo, hasta(100000)], comentario: [texto, maximo(255)] }, { mensajes: { 'precio.gt': 'Indica un precio válido.' }, nombres: { precio: 'precio propuesto' } })
     await contraofertar(c, q, centavos(d.precio), d.comentario ?? null)
     return { message: 'Contraoferta enviada.' }
   })

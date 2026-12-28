@@ -59,6 +59,8 @@ export const hasta = (n: number): Regla => (v) => (medida(v) > n ? { clave: 'max
 export const desde = (n: number): Regla => (v) => (medida(v) < n ? { clave: 'min.numeric', valores: { min: n } } : null)
 export const entre = (min: number, max: number): Regla => (v) => (medida(v) < min || medida(v) > max ? { clave: 'between.numeric', valores: { min, max } } : null)
 export const mayorQue = (n: number): Regla => (v) => (esNumero(v) && Number(v) > n ? null : { clave: 'gt.numeric', valores: { value: n } })
+/** E95: menos de un centavo se redondea a cero. */
+export const montoMinimo: Regla = (v) => (!esNumero(v) || Number(v) <= 0 ? { clave: 'gt.numeric', valores: { value: 0 } } : Number(v) < 0.01 ? { texto: 'El monto mínimo es US$ 0.01.' } : null)
 export const formato = (r: RegExp): Regla => (v) => ((typeof v === 'string' || typeof v === 'number') && r.test(String(v)) ? null : { clave: 'regex' })
 export const uno = (valores: readonly string[]): Regla => (v) => (typeof v !== 'object' && valores.includes(String(v)) ? null : { clave: 'in' })
 export const distinto = (otro: string): Regla => (v, d) => (v !== d[otro] ? null : { clave: 'different', valores: { other: nombre(otro) } })

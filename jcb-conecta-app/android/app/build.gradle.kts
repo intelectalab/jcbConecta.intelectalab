@@ -1,8 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// E88: la llave de publicación vive fuera del repositorio; key.properties dice dónde está. Sin él, la versión de publicación sale sin firmar.
+val llave = Properties().apply {
+    rootProject.file("key.properties").takeIf { it.exists() }?.reader(Charsets.UTF_8)?.use { load(it) }
 }
 
 android {
@@ -30,11 +37,18 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (!llave.isEmpty) create("publicacion") {
+            storeFile = file(llave.getProperty("storeFile"))
+            storePassword = llave.getProperty("storePassword")
+            keyAlias = llave.getProperty("keyAlias")
+            keyPassword = llave.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("publicacion")
         }
     }
 }

@@ -142,12 +142,19 @@ class SesionNotifier extends Notifier<EstadoSesion> with WidgetsBindingObserver 
     _reloj = Timer.periodic(const Duration(seconds: 30), (_) => _revisarInactividad());
   }
 
-  void _revisarInactividad() {
+  Future<void> _revisarInactividad() async {
     final u = state.usuario;
     if (u == null) return;
     if (DateTime.now().difference(_ultimaActividad) > Duration(minutes: u.inactividadMinutos)) {
-      ref.read(dioProvider).post('/auth/logout').ignore();
-      _terminar('Tu sesión se cerró por inactividad. Ingresa de nuevo.');
+      _reloj?.cancel();
+      // E91: el token se borra después de avisar a la API, que lo necesita para cerrar la sesión.
+      try {
+        await ref.read(dioProvider).post<void>('/auth/logout').timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // Sin conexión, el servidor la cierra por inactividad.
+      }
+      if (state.usuario?.id != u.id) return;
+      await _terminar('Tu sesión se cerró por inactividad. Ingresa de nuevo.');
     }
   }
 

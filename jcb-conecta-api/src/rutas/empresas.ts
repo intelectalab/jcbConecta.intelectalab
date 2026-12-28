@@ -7,12 +7,17 @@ import {
   ACCIONES, calificacionDe, calificaciones, cambiarEstado, cambiarPlan, criteriosDe, CUENTA, documentoDe, empresa, ENTIDAD, EVALUACION, evaluacionDe, evaluar, existePlan,
   existeTipoDocumento, expediente, marcarDocumento, miEmpresa, motivoNoAprobable, PERSONA, planesDe, puedePasar, reglasAprobacion, sinVerificar, solo, subirDocumento, TABLA, type Tipo,
 } from '../empresas.ts'
+import { config } from '../config.ts'
+import { enviarCorreo } from '../correo.ts'
 import { ErrorApi } from '../errores.ts'
+import { hoy, sumarMeses } from '../fechas.ts'
+import { contar } from '../limites.ts'
+import { exigirClave } from '../clave.ts'
 import { conFormulario, type Archivo } from '../formulario.ts'
-import { nivelesDe } from '../permisos.ts'
+import { nivelesDe, puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { esInterno } from '../usuario.ts'
-import { booleano, correo, entre, entero, existe, lista, maximo, obligatorio, prohibido, si, texto, unico, uno, validar } from '../validar.ts'
+import { booleano, correo, desdeHoy, entre, entero, existe, fecha, lista, maximo, minimo, obligatorio, prohibido, si, texto, unico, uno, validar } from '../validar.ts'
 import { MENSAJES_CUENTA, NOMBRES_CUENTA, reglasCuenta, TELEFONO } from './registro.ts'
 import { invitarFabricante } from '../registro.ts'
 
@@ -21,14 +26,14 @@ const correoLibre = unico((v) => base.una('SELECT 1 FROM users WHERE email = $1'
 /** Empresas: fabricantes, compradores y evaluación (JCB), y «Mi cuenta» y «Mi verificación» de cada empresa. */
 export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): void {
   // --- Fabricantes (JCB)
-  privada('fabricantes.index', async ({ r }) => {
+  privada('fabricantes.index', async ({ r, usuario }) => {
     const estados = ['Aprobado', 'En revisión', 'Invitado', 'Suspendido', 'Rechazado']
     const { estado } = await validar(r.query, { estado: [uno(estados)] })
-    const filas = await base.filas(`SELECT f.id, f.razon_social, f.ruc, f.rubro, f.punto_produccion, json_build_object('id', p.id, 'nombre', p.nombre) AS plan, f.estado, f.fecha_alta,
+    const filas = await base.filas(`SELECT f.id, f.razon_social, f.ruc, f.rubro, f.punto_produccion, json_build_object('id', p.id, 'nombre', p.nombre) AS plan, f.plan_hasta, f.estado, f.fecha_alta,
         (SELECT count(*) FROM productos x WHERE x.fabricante_id = f.id AND x.deleted_at IS NULL) AS productos
       FROM fabricantes f JOIN planes p ON p.id = f.plan_id WHERE f.deleted_at IS NULL AND ($1::text IS NULL OR f.estado = $1) ORDER BY f.razon_social, f.id`, [estado ?? null])
     const cal = await calificaciones(filas.map((f) => f.id))
-    return { estados, fabricantes: filas.map((f) => ({ ...f, calificacion: cal.get(f.id) })), planes: await planesDe('fabricante') }
+    return { estados, fabricantes: filas.map((f) => ({ ...f, calificacion: cal.get(f.id) })), planes: await planesDe('fabricante'), puede_cambiar_plan: puede(usuario, 'membresias', 'aprobar') }
   })
   privada('fabricantes.invitar', async (c) => {
     const d = await validar(c.r.body, { nombre: [obligatorio, texto, maximo(160)], rubro: [texto, maximo(120)], correo: [obligatorio, correo, maximo(160), correoLibre] },
@@ -74,8 +79,9 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
   })
 
   // --- Compradores (JCB)
-  privada('compradores.index', async () => ({
-    compradores: await base.filas(`SELECT c.id, c.razon_social, c.rif, c.ciudad, c.pais, c.contacto, c.contacto_cargo, c.telefono, c.correo, json_build_object('id', p.id, 'nombre', p.nombre) AS plan, c.estado, c.fecha_alta
+  privada('compradores.index', async ({ usuario }) => ({
+    puede_cambiar_plan: puede(usuario, 'membresias', 'aprobar'),
+    compradores: await base.filas(`SELECT c.id, c.razon_social, c.rif, c.ciudad, c.pais, c.contacto, c.contacto_cargo, c.telefono, c.correo, json_build_object('id', p.id, 'nombre', p.nombre) AS plan, c.plan_hasta, c.estado, c.fecha_alta
       FROM compradores c JOIN planes p ON p.id = c.plan_id WHERE c.deleted_at IS NULL ORDER BY c.razon_social, c.id`),
     planes: await planesDe('comprador'),
   }))
@@ -102,8 +108,9 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
   for (const tipo of ['comprador', 'fabricante'] as const) {
     privada(`${TABLA[tipo]}.plan`, async (c) => {
       await empresa(tipo, c.id)
-      const d = await validar(c.r.body, { plan_id: [obligatorio, existe(existePlan)] })
-      await cambiarPlan(c, tipo, c.id, Number(d.plan_id))
+      const d = await validar(c.r.body, { plan_id: [obligatorio, existe(existePlan)], motivo: [obligatorio, texto, minimo(5), maximo(200)], plan_hasta: [fecha, desdeHoy, (v) => (String(v).slice(0, 10) > sumarMeses(hoy(), 12) ? { texto: 'El plan puede durar hasta 12 meses.' } : null)] },
+        { mensajes: { 'plan_hasta.after_or_equal': 'La fecha de vencimiento no puede ser anterior a hoy.' }, nombres: { plan_hasta: 'fecha de vencimiento' } })
+      await cambiarPlan(c, tipo, c.id, Number(d.plan_id), d.motivo, d.plan_hasta?.slice(0, 10) ?? null)
       return { message: 'Plan actualizado.' }
     })
   }
@@ -124,6 +131,8 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
       punto_produccion: esFabricante ? [obligatorio, texto, maximo(200)] : [prohibido, texto, maximo(200)], ...(esFabricante ? reglasCuenta : {}),
     }, { mensajes: MENSAJES_CUENTA, nombres: { contacto: 'persona de contacto', telefono: 'teléfono', punto_produccion: 'punto de producción', contacto_cargo: 'cargo', ...NOMBRES_CUENTA } })
     const cambioCuenta = esFabricante && CUENTA.some((k) => d[k] !== undefined && d[k] !== e[k])
+    // E93: con una sesión robada no se puede desviar el dinero de la empresa.
+    if (cambioCuenta) await exigirClave(c, 'Para cambiar la cuenta bancaria escribe tu contraseña actual.')
     await transaccion(async (tx) => {
       await actualizar(tx, TABLA[e.tipo], e.id, { ...d, updated_by: c.usuario.id })
       await anotar(tx, c, `Actualizó los datos de «${e.razon_social}»`, 'Mi cuenta', [ENTIDAD[e.tipo], e.id])
@@ -131,6 +140,7 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
     })
     // D-26: un cambio de cuenta puede ser un fraude: se avisa a quien paga.
     if (cambioCuenta) await avisarModulo('pagos_fabricante', `${e.razon_social} cambió su cuenta bancaria. Confírmala antes del próximo pago.`, '/pagos-fabricante')
+    if (cambioCuenta) await avisarCambio(e, c.usuario)
     return { message: 'Datos guardados.' }
   })
   privada('mi-empresa.documentos', async (c) => {
@@ -180,16 +190,25 @@ export function rutasEmpresas({ privada }: ReturnType<typeof creadorDeRutas>): v
     if (!d) throw new ErrorApi(404, 'El registro no existe.')
     const e = c.usuario.empresa
     const niveles = await nivelesDe(c.usuario)
-    const puede = esInterno(c.usuario) ? ['evaluacion', 'fabricantes', 'compradores'].some((m) => niveles.has(m)) : e?.tipo === d.documentable_type && e?.id === d.documentable_id
-    if (!puede) throw new ErrorApi(403, 'No tienes permiso para ver este documento.')
+    const permitido = esInterno(c.usuario) ? (d.documentable_type === 'fabricante' ? ['evaluacion', 'fabricantes'] : ['compradores']).some((m) => niveles.has(m)) : e?.tipo === d.documentable_type && e?.id === d.documentable_id
+    if (!permitido) throw new ErrorApi(403, 'No tienes permiso para ver este documento.')
     return entregar(c.r, c.respuesta, d.ruta, d.mime, { nombre: d.nombre_original })
   })
   privada('empresas.show', ventanaEmpresa, { formas: { tipo: '^(?:comprador|fabricante)$' } })
 }
 
+/** Correo a la empresa y a sus usuarios, sin depender de sus preferencias: si no fueron ellos, deben saberlo cuanto antes. */
+async function avisarCambio(e: Fila, autor: { name: string }): Promise<void> {
+  const usuarios = await base.filas<{ name: string; email: string }>('SELECT name, email FROM users WHERE fabricante_id = $1 AND deleted_at IS NULL ORDER BY id', [e.id])
+  const destinos = new Map([...(e.correo ? [[String(e.correo).toLowerCase(), e.razon_social] as const] : []), ...usuarios.map((u) => [u.email.toLowerCase(), u.name] as const)])
+  for (const [para, nombre] of destinos) void enviarCorreo({ para, asunto: `${config.nombre}: cambió tu cuenta bancaria`, nombre, lineas: [`${autor.name} cambió la cuenta bancaria de ${e.razon_social}. Si no lo reconoces, cambia tu contraseña y comunícate con JCB de inmediato.`] })
+}
+
 /** Recibe un documento de empresa del formulario y lo guarda por verificar. */
 const recibirDocumento = (c: Contexto, tipo: Tipo, id: number) => conFormulario(c.r, FORMULARIO_DOCUMENTO, async (cuerpo) => {
   const d = await validar(cuerpo, { tipo: [obligatorio, existe(existeTipoDocumento(tipo))], archivo: [obligatorio, ...reglasDocumento] }, { nombres: { tipo: 'tipo de documento' } })
+  // E99: cada envío guarda un archivo nuevo.
+  if (await contar(`documentos:${tipo}:${id}`, 3600) > 40) throw new ErrorApi(429, 'Enviaste muchos documentos en poco tiempo. Inténtalo de nuevo en una hora.')
   await subirDocumento(c, tipo, id, d.tipo, d.archivo as Archivo)
 })
 

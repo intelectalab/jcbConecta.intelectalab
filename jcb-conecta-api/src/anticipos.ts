@@ -65,6 +65,7 @@ export async function sinPago(compradorId: number, tx: Base = base): Promise<Ord
 /** E12: el anticipo debe cubrir lo que pide la condición de pago. */
 export const cubre = (a: Fila, o: Orden) => centavos(a.monto) >= anticipoSugerido(o)
 
+const POR_VERIFICAR_MAXIMO = 20
 export async function registrarAnticipo(c: Contexto, comprador: Fila, d: Record<string, any>, comprobante: Archivo): Promise<{ id: number; codigo: string }> {
   const a = await conArchivos((guardar) => transaccion(async (tx) => {
     let sugerida: Fila | undefined
@@ -76,6 +77,10 @@ export async function registrarAnticipo(c: Contexto, comprador: Fila, d: Record<
     }
     // La secuencia queda bloqueada: dos registros a la vez no pasan con el mismo número de operación.
     const cod = await codigo(tx, 'AN')
+    // E98: un mismo pago escrito de varias formas no llena la bandeja de quien verifica.
+    if ((await tx.una("SELECT count(*) AS n FROM anticipos WHERE comprador_id = $1 AND estado IN ('Pendiente', 'En verificación') AND deleted_at IS NULL", [comprador.id]))!.n >= POR_VERIFICAR_MAXIMO) {
+      throw errorValidacion({ referencia: `Tienes ${POR_VERIFICAR_MAXIMO} pagos por verificar. Espera a que JCB los revise antes de registrar otro.` })
+    }
     const monto = centavos(d.monto)
     const id = await insertar(tx, 'anticipos', { codigo: cod, comprador_id: comprador.id, orden_sugerida_id: sugerida?.id, monto: aMonto(monto), referencia: d.referencia, referencia_clave: await exigirOperacionNueva(tx, d.referencia),
       fecha_pago: d.fecha_pago, estado: 'Pendiente', ...await adjuntar(guardar, comprobante, `anticipos/${comprador.id}`, 'comprobante'), created_by: c.usuario.id, updated_by: c.usuario.id })

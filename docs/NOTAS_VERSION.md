@@ -1,5 +1,39 @@
 # JCB CONECTA - Notas de versión
 
+## Correcciones de seguridad E84 a E100 (28/12/2026) - sin publicar en licoria
+
+Cambian la API, la web y la app. Sin migraciones. La API y la web deben publicarse juntas.
+
+**Órdenes, planes y equipo**
+- **E84:** con una cancelación en curso, el fabricante no registra hitos en esa orden. JCB sí puede.
+- **E85:** al revisar una cancelación, JCB ve siempre lo ya pagado al taller y cuánto asumiría. El monto del reembolso no cambia.
+- **E86:** dar un plan sin cobro exige nivel «Aprobar» en Membresías, un motivo y una fecha de vencimiento (12 meses como máximo). El plan inicial no vence.
+- **E89:** solo un Administrador agrega personas al equipo, cambia su rol o cambia los permisos.
+- **E94:** restaurar de la Papelera exige «Editar» en el módulo de origen.
+- **E97:** cada pantalla cambia solo sus parámetros. Con acceso solo a Compradores no se abren documentos de fabricantes, ni al revés.
+
+**Cuentas y sesiones**
+- **E91:** el cierre por inactividad cierra también la sesión en el servidor, en la web y en la app.
+- **E92:** el enlace de contraseña, la carta del registro y las recomendaciones no revelan si un correo o una empresa ya existen. JCB ve el motivo en el aviso. El formulario de registro todavía dice si un correo ya tiene cuenta: sin correo saliente no hay otra forma de avisar.
+- **E93:** cambiar la cuenta bancaria y activar los dos pasos piden la contraseña. Tras 5 fallos hay que esperar 15 minutos. La empresa recibe un correo cuando cambia su cuenta bancaria.
+
+**Datos y topes**
+- **E90:** el color y la talla pasan el filtro de contacto. La otra parte ve un nombre neutro en los archivos.
+- **E95:** el monto mínimo es US$ 0.01.
+- **E96:** el precio sugerido para la contraoferta se ve solo mientras se negocia.
+- **E98:** un RIF con o sin guiones es el mismo. Cada comprador puede tener hasta 20 pagos por verificar.
+- **E99:** 60 evidencias por orden, 10 casos en curso por orden y parte, 40 archivos por caso, 30 mensajes de chat por minuto y 40 documentos por hora. Los formatos públicos se arman una sola vez.
+
+**App y servidor**
+- **E88:** la app se firma con una llave propia, fuera del repositorio. Quien tenga la 1.0.5 o una anterior deberá desinstalarla una vez.
+- **E100:** la web envía una política de contenido (CSP), la bitácora muestra el correo de cada persona y la app copia la clave de los dos pasos como dato privado. Quedan preparados, sin aplicar en el servidor, el registro de nginx sin claves y un usuario de PostgreSQL sin superusuario (`infra/usuario-postgres.sh`).
+
+**Al publicar:** la app 1.0.5 no envía la contraseña al cambiar la cuenta bancaria ni al activar los dos pasos; mostrará un mensaje de error hasta instalar la versión siguiente.
+
+**Sin corregir:** E81, E87 y el RUC y la ciudad de E96 esperan una respuesta de JCB.
+
+**Pruebas:** 148 de la API (16 nuevas) y 76 de la app aprobadas. La API pasó también sus pruebas con el usuario sin superusuario. Se recorrieron en el navegador los cambios de plan, cuenta bancaria, dos pasos, cancelación y cierre por inactividad, y la foto, el video y el Excel, sin bloqueos de la política de contenido. La app firmada compila; no se instaló en un teléfono.
+
 ## Correcciones de seguridad E79, E80, E82 y E83 (28/12/2026) - publicado en licoria
 
 Solo cambia la API. Sin migraciones ni cambios para las pantallas.

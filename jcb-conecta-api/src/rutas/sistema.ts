@@ -16,7 +16,7 @@ import { entidadesDe, listarPapelera, restaurar } from '../papelera.ts'
 import { NIVELES, puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { BASES } from '../tributos.ts'
-import { esInterno, type Usuario } from '../usuario.ts'
+import { esAdministrador, esInterno, type Usuario } from '../usuario.ts'
 import { booleano, correo, desde, entero, existe, fecha, hasta, lista, maximo, minimo, numerico, obligatorio, si, texto, unico, uno, validar } from '../validar.ts'
 
 const PAISES = ['Perú', 'Venezuela']
@@ -36,14 +36,15 @@ export function rutasSistema({ privada, publica }: ReturnType<typeof creadorDeRu
 
   privada('bitacora.index', async ({ r }) => {
     const d = await validar(r.query, { q: [texto, maximo(100)], por_pagina: [entero, desde(10), hasta(100)] })
-    return paginar(r, Number(d.por_pagina ?? 25), 'id, fecha, usuario, accion, modulo', `FROM bitacora WHERE ($1::text IS NULL OR ${['accion', 'usuario', 'modulo'].map((k) => parecido(k, 1)).join(' OR ')})`, 'fecha DESC, id DESC', [d.q ? `%${d.q}%` : null])
+    // E100: cada persona puede cambiar su nombre; el correo dice quién fue.
+    return paginar(r, Number(d.por_pagina ?? 25), 'id, fecha, usuario, (SELECT u.email FROM users u WHERE u.id = bitacora.user_id) AS correo, accion, modulo', `FROM bitacora WHERE ($1::text IS NULL OR ${['accion', 'usuario', 'modulo'].map((k) => parecido(k, 1)).join(' OR ')})`, 'fecha DESC, id DESC', [d.q ? `%${d.q}%` : null])
   })
   privada('buscar', async ({ r, usuario }) => buscar(usuario, (await validar(r.query, { q: [obligatorio, texto, minimo(2), maximo(100)] })).q))
 
   // --- Configuración
   privada('configuracion.index', () => agrupados('configuracion'))
   privada('configuracion.update', async (c) => {
-    await cambiarAjustes(c, (await validar(c.r.body, { valores: [obligatorio, lista] })).valores)
+    await cambiarAjustes(c, 'configuracion', (await validar(c.r.body, { valores: [obligatorio, lista] })).valores)
     return { message: 'Configuración guardada.', grupos: await agrupados('configuracion') }
   })
 
@@ -103,13 +104,17 @@ export function rutasSistema({ privada, publica }: ReturnType<typeof creadorDeRu
 
   // --- Equipo y permisos
   privada('equipo.index', () => pantallaEquipo())
+  // E89: crear personas, cambiar su rol o los permisos permite darse acceso total; no basta el nivel «Editar» en Equipo.
+  const soloAdministrador = (c: Contexto) => { if (!esAdministrador(c.usuario)) throw new ErrorApi(403, 'Solo un Administrador puede cambiar el equipo y sus permisos.') }
   privada('equipo.store', async (c) => {
+    soloAdministrador(c)
     const d = await validar(c.r.body, { nombre: [obligatorio, texto, maximo(160)], correo: [obligatorio, correo, maximo(160), unico((v) => base.una('SELECT 1 FROM users WHERE email = $1', [v]))], rol_id: [obligatorio, existe(rolInterno)] })
     const id = await crearUsuario(c, { nombre: d.nombre, correo: d.correo, rol: (await rolInterno(d.rol_id))! })
     c.respuesta.code(201)
     return { message: 'Usuario agregado. Le enviamos un correo para crear su contraseña.', id }
   })
   privada('equipo.update', async (c) => {
+    soloAdministrador(c)
     const u = await usuarioDe(c.id)
     const d = await validar(c.r.body, { rol_id: [existe(rolInterno)], activo: [booleano] })
     await cambiarUsuario(c, u, { rol: d.rol_id == null ? undefined : await rolInterno(d.rol_id), activo: d.activo == null ? undefined : si(d.activo) })
@@ -122,6 +127,7 @@ export function rutasSistema({ privada, publica }: ReturnType<typeof creadorDeRu
   })
   privada('equipo.permisos', () => matriz())
   privada('equipo.permisos.guardar', async (c) => {
+    soloAdministrador(c)
     const d = await validar(c.r.body, { rol_id: [obligatorio, existe(rolInterno)], modulo: [obligatorio, texto, existe((v) => base.una('SELECT 1 FROM modulos WHERE clave = $1', [v]))], nivel: [uno(NIVELES)] })
     await cambiarNivel(c, (await rolInterno(d.rol_id))!, d.modulo, d.nivel ?? null)
     return { message: 'Permiso actualizado.' }

@@ -86,6 +86,9 @@ export async function entregar(r: FastifyRequest, respuesta: FastifyReply, ruta:
   return respuesta.send(e.stream)
 }
 
+/** E90: el nombre de un archivo puede llevar un teléfono o un correo. La contraparte ve uno neutro; quien lo subió y JCB, el original. */
+export const nombreNeutro = (etiqueta: string, mime: string | null) => `${etiqueta}.${{ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'application/pdf': 'pdf' }[mime ?? ''] ?? 'archivo'}`
+
 /** E28: nombre válido aunque lleve tildes o caracteres especiales (RFC 6266). */
 export function disposicion(original: string): string {
   const nombre = original.replace(/[/\\\r\n]/g, '-').trim() || 'archivo'

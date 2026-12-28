@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/errores.dart';
 import '../../core/formato.dart';
+import '../../core/portapapeles.dart';
 import '../../core/tema.dart';
 import '../../datos/cuenta.dart';
 import '../../datos/fabricante.dart';
@@ -133,12 +134,18 @@ class _DatosEmpresaState extends ConsumerState<_DatosEmpresa> {
       setState(() => _errores = faltan);
       return;
     }
+    String? clave;
+    if (fabricante && camposCuenta.any((k) => _c[k]!.text.trim() != (_cargada?.cuenta[k] ?? ''))) {
+      clave = await _pedirClave(context, titulo: 'Cambiar la cuenta bancaria', accion: 'Guardar', mensaje: 'La pedimos porque ahí recibes tus pagos.');
+      if (clave == null || !mounted) return;
+    }
     setState(() {
       _enviando = true;
       _errores = const {};
     });
     try {
       final m = await ref.read(cuentaProvider).guardarEmpresa({
+        'password_actual': ?clave,
         for (final k in ['contacto', 'contacto_cargo', 'telefono', 'correo', 'ciudad']) k: _c[k]!.text.trim(),
         if (fabricante) 'punto_produccion': _c['punto_produccion']!.text.trim(),
         if (fabricante)
@@ -454,6 +461,31 @@ class _CambiarPasswordState extends ConsumerState<_CambiarPassword> {
   }
 }
 
+/// Pide la contraseña actual antes de una acción delicada. Devuelve null si se canceló.
+Future<String?> _pedirClave(BuildContext context, {required String titulo, required String accion, String? mensaje, bool peligro = false}) {
+  var clave = '';
+  return showDialog<String>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, set) => AlertDialog(
+        title: Text(titulo),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (mensaje != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(mensaje)),
+          TextField(obscureText: true, autofocus: true, onChanged: (v) => set(() => clave = v), decoration: const InputDecoration(labelText: 'Confirma con tu contraseña')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Cancelar')),
+          FilledButton(
+            style: peligro ? FilledButton.styleFrom(backgroundColor: Colores.peligro) : null,
+            onPressed: clave.isEmpty ? null : () => Navigator.of(d).pop(clave),
+            child: Text(accion),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _DosPasos extends ConsumerWidget {
   const _DosPasos();
 
@@ -472,9 +504,11 @@ class _DosPasos extends ConsumerWidget {
   }
 
   Future<void> _activar(BuildContext context, WidgetRef ref) async {
+    final clave = await _pedirClave(context, titulo: 'Activar verificación en dos pasos', accion: 'Continuar');
+    if (clave == null) return;
     ConfigDosPasos config;
     try {
-      config = await ref.read(cuentaProvider).iniciarDosPasos();
+      config = await ref.read(cuentaProvider).iniciarDosPasos(clave);
     } catch (e) {
       if (context.mounted) avisar(context, mensajeError(e), error: true);
       return;
@@ -490,26 +524,8 @@ class _DosPasos extends ConsumerWidget {
   }
 
   Future<void> _desactivar(BuildContext context, WidgetRef ref) async {
-    final password = TextEditingController();
-    final si = await showDialog<bool>(
-      context: context,
-      builder: (d) => StatefulBuilder(
-        builder: (d, set) => AlertDialog(
-          title: const Text('Desactivar verificación en dos pasos'),
-          content: TextField(controller: password, obscureText: true, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Confirma con tu contraseña')),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Cancelar')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colores.peligro),
-              onPressed: password.text.isEmpty ? null : () => Navigator.of(d).pop(true),
-              child: const Text('Desactivar'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final clave = password.text;
-    if (si == true && context.mounted) await ejecutar(context, () => ref.read(cuentaProvider).desactivarDosPasos(clave));
+    final clave = await _pedirClave(context, titulo: 'Desactivar verificación en dos pasos', accion: 'Desactivar', peligro: true);
+    if (clave != null && context.mounted) await ejecutar(context, () => ref.read(cuentaProvider).desactivarDosPasos(clave));
   }
 }
 
@@ -584,7 +600,7 @@ class _HojaActivarDosPasosState extends ConsumerState<_HojaActivarDosPasos> {
                 tooltip: 'Copiar clave',
                 icon: const Icon(Icons.copy),
                 onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: widget.config.secreto));
+                  await copiarPrivado(widget.config.secreto);
                   if (context.mounted) avisar(context, 'Clave copiada.');
                 },
               ),

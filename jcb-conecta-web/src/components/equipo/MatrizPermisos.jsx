@@ -11,7 +11,7 @@ const normalizar = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '
  * Ver = consulta; Editar = registra y modifica; Aprobar = además autoriza (reembolsos, cancelaciones).
  * El Administrador siempre tiene Aprobar y no se edita.
  */
-export default function MatrizPermisos({ matriz, alCambiar }) {
+export default function MatrizPermisos({ matriz, editable = true, alCambiar }) {
   const [busqueda, setBusqueda] = useState('')
   if (!matriz) return null
   const q = normalizar(busqueda.trim())
@@ -26,7 +26,7 @@ export default function MatrizPermisos({ matriz, alCambiar }) {
     )}>
       <p className="mb-3 text-xs text-texto-suave">
         Sin acceso · <b>Ver</b>: solo consulta · <b>Editar</b>: registra y modifica · <b>Aprobar</b>: además autoriza reembolsos y cancelaciones.
-        Los cambios se aplican en el próximo ingreso o al recargar el menú.
+        Los cambios se aplican en el próximo ingreso o al recargar el menú.{!editable && ' Solo un Administrador puede cambiarlos.'}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -44,7 +44,7 @@ export default function MatrizPermisos({ matriz, alCambiar }) {
                   return (
                     <td key={r.id} className="px-1 py-1.5 text-center">
                       {r.editable ? (
-                        <select value={nivel} onChange={(e) => alCambiar(r.id, m.clave, e.target.value)} aria-label={`${m.nombre} · ${r.nombre}`}
+                        <select value={nivel} disabled={!editable} onChange={(e) => alCambiar(r.id, m.clave, e.target.value)} aria-label={`${m.nombre} · ${r.nombre}`}
                           className={`rounded-control border border-borde bg-superficie px-1.5 py-1 text-xs outline-none focus:border-primario focus:ring-2 focus:ring-primario/20 ${nivel ? TONO[nivel] : 'text-texto-suave'}`}>
                           <option value="">—</option>
                           {matriz.niveles.map((n) => <option key={n} value={n}>{ETIQUETAS[n]}</option>)}

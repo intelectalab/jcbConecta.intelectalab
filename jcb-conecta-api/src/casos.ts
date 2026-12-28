@@ -27,6 +27,9 @@ export const TIPOS: TipoCaso[] = ['Reclamo', 'Devolución', 'Cancelación']
 export const ESTADOS_CASO = [...CASO_EN_CURSO, 'Resuelto', 'Rechazado']
 export const ASUNTOS = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro']
 export const PRIORIDADES = ['Baja', 'Media', 'Alta']
+/** E99: topes por orden y parte, y por caso. */
+const CASOS_MAXIMO = 10
+const ADJUNTOS_MAXIMO = 40
 /** Parámetro con el plazo de respuesta (días hábiles), su valor por defecto y el área responsable. */
 const PLAZO: Record<TipoCaso, [string, number, string]> = { Reclamo: ['caso_plazo_reclamo', 5, 'comercial'], 'Devolución': ['caso_plazo_devolucion', 7, 'almacen'], 'Cancelación': ['caso_plazo_cancelacion', 3, 'comercial'] }
 
@@ -95,6 +98,9 @@ export async function abrirCaso(c: Contexto, o: Orden, d: NuevoCaso, evidencia?:
     if (error) throw errorValidacion({ tipo: error })
     await exigirSinContacto({ motivo: d.motivo }, false, tx)
     const parte = parteDe(u) ?? 'jcb'
+    if (parte !== 'jcb' && (await tx.una('SELECT count(*) AS n FROM casos WHERE orden_id = $1 AND abierto_por = $2 AND estado = ANY($3) AND deleted_at IS NULL', [o.id, parte, CASO_EN_CURSO]))!.n >= CASOS_MAXIMO) {
+      throw errorValidacion({ tipo: `Ya tienes ${CASOS_MAXIMO} casos en curso en esta orden. Continúa en uno de ellos.` })
+    }
     const caso = await insertarCaso(tx, c, actual, parte, d)
     if (evidencia) await mensaje(tx, guardar, c, caso.id, parte, 'Evidencia adjunta.', evidencia)
     await anotar(tx, c, `Abrió el caso ${caso.codigo} (${d.tipo}) en ${o.codigo}`, 'Reclamos y casos', ['Caso', caso.id])
@@ -128,6 +134,9 @@ export async function responderCaso(c: Contexto, id: number, texto: string, adju
     const caso = await bloquearCaso(tx, id)
     exigirEnCurso(caso, 'texto')
     await exigirSinContacto({ texto }, false, tx)
+    if (adjunto && (await tx.una('SELECT count(*) AS n FROM caso_mensajes WHERE caso_id = $1 AND adjunto_ruta IS NOT NULL AND deleted_at IS NULL', [id]))!.n >= ADJUNTOS_MAXIMO) {
+      throw errorValidacion({ adjunto: `El caso ya tiene ${ADJUNTOS_MAXIMO} archivos, el máximo.` })
+    }
     await mensaje(tx, guardar, c, id, parte, texto, adjunto)
     await anotar(tx, c, `Mensaje en el caso ${caso.codigo}`, 'Reclamos y casos', ['Caso', id])
     return caso
@@ -185,12 +194,14 @@ export async function responderCancelacion(c: Contexto, id: number, acepta: bool
 function reembolso(o: Orden) {
   const a = o.anticipo && anticipoRecibido(o.anticipo) && o.anticipo.estado !== 'Cerrado' ? o.anticipo : undefined
   const monto = a ? centavos(a.monto) : 0
-  const pagado = o.hito_actual >= 2 ? pagadoFabricante(o) : 0
-  return { anticipo: a, monto, pagado, reembolso: Math.max(0, monto - pagado) }
+  // E85: lo pagado al taller se muestra siempre. Solo se descuenta con la producción iniciada (P-58); antes, lo asume JCB.
+  const pagado = pagadoFabricante(o)
+  const descuenta = o.hito_actual >= 2
+  return { anticipo: a, monto, pagado, descuenta, reembolso: Math.max(0, monto - (descuenta ? pagado : 0)) }
 }
-export async function reembolsoDe(ordenId: number) {
+export async function reembolsoDe(ordenId: number, jcb: boolean) {
   const r = reembolso((await ordenes(base, 'o.id = $1', [ordenId], ['pagos']))[0]!)
-  return { anticipo: r.anticipo?.codigo ?? null, monto_anticipo: aMonto(r.monto), pagado_taller: aMonto(r.pagado), reembolso: aMonto(r.reembolso) }
+  return { anticipo: r.anticipo?.codigo ?? null, monto_anticipo: aMonto(r.monto), pagado_taller: jcb || r.descuenta ? aMonto(r.pagado) : 0, asume_jcb: jcb && !r.descuenta ? aMonto(r.pagado) : 0, reembolso: aMonto(r.reembolso) }
 }
 /** Por qué no se puede aprobar hoy la cancelación (null si se puede). Nadie aprueba lo que solicitó (P-47). */
 export const motivoNoAprobar = (k: Fila, u: Usuario): string | null => (k.tipo !== 'Cancelación' || !enCurso(k) ? 'Este caso no es una cancelación en curso.'

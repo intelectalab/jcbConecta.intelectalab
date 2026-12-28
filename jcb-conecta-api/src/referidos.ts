@@ -68,17 +68,26 @@ export async function miPrograma(e: Empresa) {
   return { codigo: e.codigo_referido, enlace: `${config.frontend[0]}/registro?ref=${e.codigo_referido}`, ...s, puntos_comprador: comprador, puntos_fabricante: fabricante, vencimiento_meses: meses, ...planes, premio_hasta: e.premio_hasta,
     referidos: referidos.map(fila), premios, canjes: canjes.map(filaCanje) }
 }
+/**
+ * E92: a quien recomienda siempre se le responde lo mismo, para no revelar qué empresas usan la plataforma. Si la empresa ya estaba o
+ * alguien la recomendó antes, solo lo sabe JCB, y la recomendación no avanza ni da puntos.
+ */
+async function motivoNoCalifica(tx: Base, r: Fila): Promise<string | null> {
+  if (await tx.una(`SELECT 1 FROM (SELECT razon_social, created_at, fecha_alta, deleted_at FROM compradores UNION ALL SELECT razon_social, created_at, fecha_alta, deleted_at FROM fabricantes) x
+    WHERE lower(razon_social) = lower($1) AND deleted_at IS NULL AND COALESCE(created_at, fecha_alta::timestamp) <= $2 LIMIT 1`, [r.nombre, r.created_at])) return 'La empresa ya estaba en la plataforma.'
+  return await tx.una("SELECT 1 FROM referidos WHERE lower(nombre) = lower($1) AND id < $2 AND estado <> 'Rechazado' AND deleted_at IS NULL LIMIT 1", [r.nombre, r.id]) ? 'Otra empresa la recomendó antes.' : null
+}
 export async function invitar(c: Contexto, e: Empresa, d: { nombre: string; tipo: string; contacto: string | null }): Promise<void> {
   const nombre = d.nombre.trim()
-  await transaccion(async (tx) => {
+  const previo = await transaccion(async (tx) => {
     await tx.una(`SELECT id FROM ${TABLA[e.tipo]} WHERE id = $1 FOR UPDATE`, [e.id])
-    // E31: mensaje neutro, para no revelar qué empresas usan la plataforma. Vale también para la propia empresa.
-    if (await tx.una(`SELECT 1 FROM referidos WHERE lower(nombre) = lower($1) AND deleted_at IS NULL UNION ALL SELECT 1 FROM compradores WHERE lower(razon_social) = lower($1) AND deleted_at IS NULL
-      UNION ALL SELECT 1 FROM fabricantes WHERE lower(razon_social) = lower($1) AND deleted_at IS NULL LIMIT 1`, [nombre])) throw errorValidacion({ nombre: 'No es posible registrar esta recomendación. Revisa el nombre o recomienda otra empresa.' })
+    if (await tx.una('SELECT 1 FROM referidos WHERE lower(nombre) = lower($1) AND referente_type = $2 AND referente_id = $3 AND deleted_at IS NULL LIMIT 1', [nombre, e.tipo, e.id])) throw errorValidacion({ nombre: 'Ya recomendaste a esta empresa.' })
+    if (nombre.toLowerCase() === String(e.razon_social).toLowerCase()) throw errorValidacion({ nombre: 'No puedes recomendar a tu propia empresa.' })
     const id = await insertar(tx, 'referidos', { referente_type: e.tipo, referente_id: e.id, nombre, tipo: d.tipo, contacto: d.contacto, estado: 'Invitado' })
     await anotar(tx, c, `Recomendó a «${nombre}» (${d.tipo})`, MODULO, ['Referido', id])
+    return motivoNoCalifica(tx, (await tx.una('SELECT * FROM referidos WHERE id = $1', [id]))!)
   })
-  await avisarModulo('referidos', `Nuevo referido «${nombre}» recomendado por ${e.razon_social}`, '/referidos')
+  await avisarModulo('referidos', `Nuevo referido «${nombre}» recomendado por ${e.razon_social}${previo ? `. ${previo}` : ''}`, '/referidos')
 }
 export async function referido(id: number, tx: Base = base): Promise<Fila> {
   const r = await tx.una(`SELECT r.*, ${nombreEmpresa('r.referente_type', 'r.referente_id')} AS referente FROM referidos r WHERE r.id = $1 AND r.deleted_at IS NULL${tx === base ? '' : ' FOR UPDATE OF r'}`, [id])
@@ -89,6 +98,8 @@ export async function avanzarReferido(c: Contexto, id: number, estado: string): 
   const { r, puntos } = await transaccion(async (tx) => {
     const r = await referido(id, tx)
     if (!TRANSICIONES[r.estado]?.includes(estado)) throw errorValidacion({ estado: `El referido está «${r.estado}».` })
+    const motivo = estado === 'Rechazado' || r.empresa_id ? null : await motivoNoCalifica(tx, r)
+    if (motivo) throw errorValidacion({ estado: `${motivo} Rechaza esta recomendación.` })
     const puntos = estado === 'Calificado' ? await puntosPorTipo(r.tipo, tx) : undefined
     await actualizar(tx, 'referidos', id, { estado, puntos, calificado_at: puntos === undefined ? undefined : paraBase() })
     await anotar(tx, c, `Referido «${r.nombre}» → ${estado}${puntos === undefined ? '' : ` (+${puntos} pts a ${r.referente})`}`, MODULO, ['Referido', id])

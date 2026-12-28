@@ -30,14 +30,15 @@ export async function agrupados(pantalla: string) {
 /** Parámetros que deben quedar en orden: el primero menor que el segundo, con los valores nuevos o los vigentes. */
 const MENOR_QUE = [['capacidad_umbral_medio', 'capacidad_umbral_alto']] as const
 /** Cambia varios parámetros a la vez: si uno no es válido no se guarda ninguno. Cada cambio queda en la bitácora. */
-export async function guardarAjustes(tx: Base, c: Contexto, valores: Record<string, unknown>): Promise<void> {
+export async function guardarAjustes(tx: Base, c: Contexto, pantalla: string, valores: Record<string, unknown>): Promise<void> {
   const claves = Object.keys(valores)
   const p = new Map((await tx.filas('SELECT * FROM configuracion WHERE clave = ANY($1) ORDER BY id FOR UPDATE', [[...claves, ...MENOR_QUE.flat()]])).map((f) => [f.clave as string, f]))
   const errores: Record<string, string> = {}
   for (const [clave, v] of Object.entries(valores)) {
     const f = p.get(clave)
     const falla = (texto: string) => { errores[`valores.${clave}`] = texto }
-    if (!f) falla('El parámetro no existe.')
+    // E97: cada pantalla cambia solo sus parámetros.
+    if (!f || f.pantalla !== pantalla) falla('El parámetro no existe.')
     else if (f.tipo === 'booleano') { if (![true, false, 0, 1, '0', '1'].includes(v as never)) falla(`El valor de «${f.etiqueta}» debe ser verdadero o falso.`) }
     else if (f.tipo === 'texto') { if (v !== null && typeof v === 'object') falla(`El valor de «${f.etiqueta}» debe ser un texto.`) }
     else if (!esNumero(v) || (f.tipo === 'entero' && !Number.isInteger(Number(v)))) falla(`El valor de «${f.etiqueta}» debe ser un número${f.tipo === 'entero' ? ' entero.' : '.'}`)
@@ -58,6 +59,6 @@ export async function guardarAjustes(tx: Base, c: Contexto, valores: Record<stri
     await anotar(tx, c, `Cambió «${f.etiqueta}» de ${enPalabras(tipado(f.tipo, f.valor))} a ${enPalabras(tipado(f.tipo, nuevo))}`, 'Configuración', ['Configuracion', f.id])
   }
 }
-export async function cambiarAjustes(c: Contexto, valores: Record<string, unknown>): Promise<void> {
-  await transaccion((tx) => guardarAjustes(tx, c, valores))
+export async function cambiarAjustes(c: Contexto, pantalla: string, valores: Record<string, unknown>): Promise<void> {
+  await transaccion((tx) => guardarAjustes(tx, c, pantalla, valores))
 }

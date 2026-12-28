@@ -1,6 +1,6 @@
 # Manual de uso de JCB CONECTA
 
-**JCB CONECTA** · Manual actualizado el 27/12/2026
+**JCB CONECTA** · Manual actualizado el 28/12/2026
 
 Este manual explica, paso a paso y con capturas de pantalla, cómo usar la plataforma con cada tipo de usuario: el **personal de JCB** (por área), el **Comprador** (empresas de Venezuela) y el **Fabricante** (talleres de Gamarra, Perú). También explica cómo se registra una empresa nueva.
 
@@ -242,7 +242,7 @@ Todo esto se hace en **Mi cuenta y seguridad**, pestaña **Seguridad**.
 1. Ve a **Mi cuenta y seguridad** y abre la pestaña **Seguridad**.
 2. En **Cambiar contraseña**, escribe tu **Contraseña actual**.
 3. Escribe la **Nueva contraseña** y repítela en **Repite la nueva contraseña**.
-4. Pulsa **Actualizar**. Si la contraseña actual no es correcta, verás «La contraseña es incorrecta.».
+4. Pulsa **Actualizar**. Si la contraseña actual no es correcta, verás «La contraseña es incorrecta.». Tras 5 intentos fallidos hay que esperar 15 minutos.
 
 ### 3.3 Verificación en dos pasos para el personal de JCB
 
@@ -265,7 +265,7 @@ Para el personal de JCB la verificación en dos pasos es **obligatoria** y no se
 
 Para las empresas es **recomendada**.
 
-1. En **Seguridad**, activa el interruptor **App autenticadora**.
+1. En **Seguridad**, activa el interruptor **App autenticadora**, confirma con tu contraseña y pulsa **Continuar**.
 2. Agrega la clave que aparece en tu app autenticadora.
 3. Escribe el **Código de 6 dígitos** y pulsa **Activar**.
 
@@ -396,7 +396,7 @@ Pantalla común a todos. Sus pestañas:
 
 | Pestaña | Contenido | Quién la ve |
 |---|---|---|
-| **Perfil** | Datos de la empresa (contacto, teléfono, correo, ciudad; el fabricante también el punto de producción), documentos verificados y tu nombre de usuario. | Todos (el personal de JCB solo ve su nombre) |
+| **Perfil** | Datos de la empresa (contacto, teléfono, correo, ciudad; el fabricante también el punto de producción y su cuenta bancaria), documentos verificados y tu nombre de usuario. Para cambiar la cuenta bancaria se pide tu contraseña, y la empresa recibe un correo de aviso. | Todos (el personal de JCB solo ve su nombre) |
 | **Notificaciones** | Preferencias por evento, en la app, por correo y por WhatsApp. | Todos |
 | **Seguridad** | Cambiar contraseña, verificación en dos pasos y sesiones activas. | Todos |
 | **Direcciones de entrega** | Direcciones del comprador y la principal. | Comprador |
@@ -688,7 +688,7 @@ Supervisión de todas las muestras: estado, guía y cotización relacionada. Es 
 Lista de la red de fabricantes con estado, plan, productos y calificación.
 
 - **Invitar fabricante:** escribe nombre del taller, rubro principal y correo, y pulsa **Enviar invitación**. Queda «Invitado» y recibe un enlace de registro que vence en 14 días (ver [8.3](#83-registro-por-invitacion)).
-- **Cambiar el plan:** elige el plan en la columna **Plan**; el fabricante recibe un aviso. Si tenía un plan superior ganado como premio, el cambio lo reemplaza.
+- **Cambiar el plan:** en la columna **Plan**, pulsa **Cambiar**. Elige el plan, hasta cuándo rige (12 meses como máximo) y el motivo. No genera un cobro, el fabricante recibe un aviso y al vencer vuelve al plan inicial. Exige nivel Aprobar en Membresías. Si tenía un plan superior ganado como premio, el cambio lo reemplaza.
 - **Suspender / Reactivar:** sus usuarios no pueden ingresar y se cierran sus sesiones; al reactivarlo vuelve a «Aprobado».
 - **Evaluar:** en los que están «En revisión», abre su expediente en Evaluación de fabricantes.
 
@@ -712,7 +712,7 @@ Para aprobar se necesitan todos los documentos obligatorios verificados (al meno
 1. Ubica al comprador «Pendiente» y pulsa **Documentos**. Revisa cada archivo (registro mercantil o RIF y cédula del representante) y activa el interruptor de los verificados.
 2. Pulsa **Aprobar** y confirma. La cuenta queda «Activo» y el comprador recibe el aviso y el correo para crear su contraseña.
 
-También puedes cambiar el plan en la columna **Plan** y **Suspender** o **Reactivar** la cuenta. Solo los compradores «Activo» pueden ingresar.
+También puedes cambiar el plan con **Cambiar**, en la columna **Plan** (igual que en [Fabricantes](#534-fabricantes)), y **Suspender** o **Reactivar** la cuenta. Solo los compradores «Activo» pueden ingresar.
 
 ![Documentos del comprador verificados](../capturas/e1/04-compradores-documentos.jpg)
 
@@ -1009,7 +1009,9 @@ Concentra los reclamos, devoluciones y cancelaciones (código RC-0001). Cada cas
 1. **Tomar un caso:** ábrelo, pulsa **Analizar**, elige o mantén el área y confirma con **Pasar a En análisis**.
 2. **Responder:** escribe en **Conversación**, adjunta una evidencia si hace falta y pulsa **Enviar**.
 3. **Cerrar un reclamo o devolución:** pulsa **Resolver** o **Rechazar**, escribe la respuesta y confirma.
-4. **Decidir una cancelación:** revisa si el fabricante aceptó y el reembolso calculado (anticipo confirmado menos lo pagado al taller), y pulsa **Aprobar cancelación** o **Rechazar cancelación**. Exige nivel Aprobar y no haberla solicitado tú.
+4. **Decidir una cancelación:** revisa si el fabricante aceptó y el reembolso calculado, y pulsa **Aprobar cancelación** o **Rechazar cancelación**. Exige nivel Aprobar y no haberla solicitado tú. Con la producción iniciada, lo pagado al taller se descuenta del reembolso. Si no se inició, no se descuenta: la tarjeta avisa cuánto asumiría JCB.
+
+Mientras hay una cancelación en curso, el fabricante no puede registrar hitos en esa orden. JCB sí.
 
 Al aprobar una cancelación, la orden queda **Cancelada**, el anticipo pasa a **Reembolsado** y se avisa a las partes y a ADVANCE CONTROL. No se puede deshacer. Con nivel Ver solo se consulta; los casos resueltos o rechazados no aceptan mensajes.
 
@@ -1244,7 +1246,7 @@ Recomienda empresas y gana puntos canjeables.
 3. Sigue el avance en **Mis referidos** (tarjetas En proceso, Calificados y Rechazados).
 4. **Canjear:** en **Premios**, pulsa **Canjear premio** en uno que alcances y confirma con **Canjear**.
 
-Recibes los puntos cuando JCB califica al referido: un comprador, al pagar su membresía o tener su primer anticipo confirmado; un fabricante, al ser aprobado y publicar un producto. Solo cuentan empresas nuevas con RUC o RIF distinto al tuyo. Los puntos vencen (el plazo está en **Cómo funciona**). Un premio de plan superior vuelve a tu plan anterior en la fecha indicada.
+Recibes los puntos cuando JCB califica al referido: un comprador, al pagar su membresía o tener su primer anticipo confirmado; un fabricante, al ser aprobado y publicar un producto. Solo cuentan empresas nuevas con RUC o RIF distinto al tuyo; si ya estaba en la plataforma o alguien la recomendó antes, JCB rechaza la recomendación. Los puntos vencen (el plazo está en **Cómo funciona**). Un premio de plan superior vuelve a tu plan anterior en la fecha indicada.
 
 ![Código y enlace de recomendación](../capturas/e6/02-recomienda-y-gana.jpg)
 

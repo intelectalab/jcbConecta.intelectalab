@@ -1085,6 +1085,47 @@ void main() {
       });
     });
 
+    testWidgets('E93: cambiar la cuenta bancaria pide la contraseña; los demás datos, no', (tester) async {
+      final api = await abrir(tester, fabricante: true);
+      await irAModulo(tester, 'Mi cuenta y seguridad');
+      final guardar = find.widgetWithText(FilledButton, 'Guardar cambios').first;
+      Future<void> tocarGuardar() async {
+        await bajarHasta(tester, guardar);
+        await tester.ensureVisible(guardar);
+        await tester.pumpAndSettle();
+        await tester.tap(guardar);
+        await tester.pumpAndSettle();
+      }
+
+      List<dynamic> enviados() => api.pedidos.where((p) => p.method == 'PUT' && p.path == '/mi-empresa').map((p) => p.data).toList();
+      await tester.enterText(find.widgetWithText(TextField, 'Persona de contacto'), 'Rosa');
+      await tocarGuardar();
+      expect(enviados().single, isNot(contains('password_actual')));
+
+      for (final (campo, valor) in [('Banco', 'BCP'), ('Titular de la cuenta', 'Confecciones Prueba SAC'), ('Número de cuenta', '191-000000')]) {
+        await bajarHasta(tester, find.widgetWithText(TextField, campo));
+        await tester.enterText(find.widgetWithText(TextField, campo), valor);
+      }
+      final moneda = find.widgetWithText(DropdownButtonFormField<String>, 'Moneda de la cuenta');
+      await tester.ensureVisible(moneda);
+      await tester.pumpAndSettle();
+      await tester.tap(moneda);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Soles (S/)').last);
+      await tester.pumpAndSettle();
+      await tocarGuardar();
+      // Si se cancela, no se envía nada.
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(enviados(), hasLength(1));
+      await tocarGuardar();
+      await tester.enterText(find.widgetWithText(TextField, 'Confirma con tu contraseña'), 'Vieja#2026x');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await tester.pumpAndSettle();
+      expect(enviados().last, containsPair('password_actual', 'Vieja#2026x'));
+    });
+
     testWidgets('seguridad: contraseña con medidor, dos pasos y sesiones', (tester) async {
       final api = await abrir(tester);
       await irAModulo(tester, 'Mi cuenta y seguridad');
@@ -1104,6 +1145,13 @@ void main() {
       await bajarHasta(tester, find.text('App autenticadora'));
       await tester.tap(find.text('App autenticadora'));
       await tester.pumpAndSettle();
+      // E93: antes pide la contraseña.
+      expect(find.text('ABCDEF1234567890'), findsNothing);
+      await tester.enterText(find.widgetWithText(TextField, 'Confirma con tu contraseña'), 'Vieja#2026x');
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Continuar'));
+      await tester.pumpAndSettle();
+      expect(api.pedidos.firstWhere((p) => p.path == '/cuenta/dos-pasos').data, {'password_actual': 'Vieja#2026x'});
       expect(find.text('ABCDEF1234567890'), findsOneWidget);
       final activar = find.widgetWithText(FilledButton, 'Activar');
       await tester.enterText(find.widgetWithText(TextField, 'Código de 6 dígitos'), '12a34');

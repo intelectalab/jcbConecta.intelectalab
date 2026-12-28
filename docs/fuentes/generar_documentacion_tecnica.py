@@ -48,7 +48,7 @@ tabla(doc, ['Campo', 'Valor'], [
     ['Proyecto', 'JCB CONECTA'],
     ['Tipo de documento', 'Documentación técnica'],
     ['Versión del documento', '2.0'],
-    ['Fecha de elaboración', '27/12/2026'],
+    ['Fecha de elaboración', '28/12/2026'],
     ['Versión del sistema', 'Fase 1 y Fase 2 completas, pedidos de la reunión del 22/12/2026, cambio de tecnología y diseño general. Rama main. Estructura de la base hasta 0005_diseno_general.sql.'],
     ['Plataforma', 'API en Node 22 con TypeScript y Fastify, web en Next.js 16 y React 19, PostgreSQL 17 y Redis 7. App Android en Flutter.'],
     ['Ambiente publicado', 'Servidor de desarrollo https://conecta-peru.intelectalab.com (rama main). No hay ambiente de '
@@ -244,7 +244,7 @@ tabla(doc, ['Tema', 'Convención'], [
     ['Empresa', 'Las rutas de empresa usan siempre la empresa de la persona con sesión, nunca un identificador enviado por la pantalla.'],
     ['Listas por páginas', 'Con ?pagina=N responde una página y «lista» con totales, tarjetas y opciones de filtros: por_pagina, buscar, filtro_<clave>, tarjeta, orden, dir y exportar=1. Sin pagina responde completo, como lo usa la app 1.0.4.'],
     ['Respuesta de error', '{ message, errors }: message en español con el motivo; errors con el mensaje de cada campo.'],
-    ['Límites de uso', 'Ingreso, rutas públicas, asistente e invitaciones tienen un máximo por persona o por dirección. Al pasarlo responde 429.'],
+    ['Límites de uso', 'Ingreso, rutas públicas, asistente e invitaciones tienen un máximo por persona o por dirección. También hay topes de archivos por orden y por caso, de documentos por hora y de mensajes por minuto. Al pasarlo responde 429 o 422.'],
 ], [1.5, 5.0])
 tabla(doc, ['HTTP', 'Cuándo'], [
     ['401', 'Sin sesión o sesión vencida.'],
@@ -259,7 +259,9 @@ tabla(doc, ['HTTP', 'Cuándo'], [
 doc.add_heading('7. Acceso y seguridad', 1)
 tabla(doc, ['Control', 'Implementación'], [
     ['Contraseñas', 'Hash bcrypt, comprobado en hilos aparte para no frenar a los demás; el usuario nuevo crea su contraseña desde un enlace por correo, con medidor de fortaleza. '
-     'La recuperación responde igual exista o no el correo.'],
+     'La recuperación y el enlace de contraseña responden igual exista o no el correo.'],
+    ['Acciones delicadas', 'Cambiar la cuenta bancaria, activar los dos pasos y cambiar la contraseña piden la contraseña actual, con 5 fallos cada 15 minutos por cuenta. '
+     'El cambio de cuenta bancaria avisa por correo a la empresa.'],
     ['Dos pasos', 'TOTP con app autenticadora, obligatoria para el personal de JCB. 5 códigos errados bloquean 15 minutos '
      'y revocan el token temporal; un código ya usado no se acepta otra vez (E11).'],
     ['Sesiones', 'Tokens con vencimiento (720 minutos por defecto) y cierre por inactividad (30 minutos) en la API y en el '
@@ -267,20 +269,20 @@ tabla(doc, ['Control', 'Implementación'], [
      'sus sesiones.'],
     ['Intentos de ingreso', 'Tres límites (E10); al bloquear la cuenta se avisa por correo y queda en la bitácora.'],
     ['Permisos por nivel', 'Ver, Editar o Aprobar por módulo y rol interno (P-47). Aprobar se exige para aprobar o '
-     'rechazar cancelaciones, reembolsar anticipos y aprobar o rechazar pagos y ajustes al fabricante. Nadie aprueba lo '
-     'que solicitó.'],
+     'rechazar cancelaciones, reembolsar anticipos y aprobar o rechazar pagos y ajustes al fabricante, y para dar un plan sin cobro, con motivo y vencimiento. '
+     'Nadie aprueba lo que solicitó. Solo un Administrador cambia el equipo y los permisos.'],
     ['Empresas', 'Solo los compradores Activos y los fabricantes Aprobados o En revisión ingresan; el fabricante en revisión '
      'solo ve Mi verificación y Mi cuenta.'],
     ['Privacidad comercial', 'El fabricante no ve el total del comprador ni su anticipo (E7); en modalidad B el comprador '
      've solo su total (Q4); la comisión solo la ve el comprador en modalidad A (P-34); cada PDF solo lo descarga la parte '
      'que corresponde.'],
     ['Datos de contacto', 'El filtro (src/filtro.ts) retiene teléfonos, correos, canales externos y enlaces en el chat, y los '
-     'rechaza en productos, indicaciones, especificaciones, contraofertas, guías de muestras, incidencias y casos.'],
+     'rechaza en productos, colores y tallas, indicaciones, especificaciones, contraofertas, guías de muestras, incidencias y casos.'],
     ['Datos personales', 'Aceptación de términos y política de privacidad con versión, fecha e IP (consentimientos); '
      '«Solicitar mis datos» abre un ticket. La lectura de conversaciones por JCB queda en la bitácora (E30).'],
     ['Archivos', 'Carpeta privada (ARCHIVOS_RUTA); tipos y tamaños validados en el servidor (imágenes 5 MB, PDF 10 MB, '
      'video 100 MB); extensión según el contenido real; nombres de descarga con tildes (E28, E29).'],
-    ['CORS y servidor', 'CORS limitado a FRONTEND_URL; HTTPS con redirección desde HTTP; /.env responde 403; la base, Redis, la API y la web solo escuchan dentro del servidor.'],
+    ['CORS y servidor', 'CORS limitado a FRONTEND_URL; HTTPS con redirección desde HTTP; /.env responde 403; la web envía una política de contenido (CSP); el registro de visitas no guarda las claves de los enlaces; la base, Redis, la API y la web solo escuchan dentro del servidor.'],
     ['Trazabilidad', 'Bitácora inmutable con IP; created_by y updated_by en las tablas; papelera con restauración.'],
 ], [1.5, 5.0])
 
@@ -433,7 +435,7 @@ parrafo(doc, 'Plantillas: infra/.env.example y jcb-conecta-api/.env.example. Los
 tabla(doc, ['Variable', 'Uso'], [
     ['APP_KEY', 'Cifra los dos pasos y firma los enlaces. Una por servidor y sin cambiarla.'],
     ['FRONTEND_URL', 'Dirección de la web: enlaces de correo y único origen de CORS.'],
-    ['PG_* / REDIS_URL', 'Conexión a PostgreSQL y Redis.'],
+    ['PG_* / REDIS_URL', 'Conexión a PostgreSQL y Redis. La API puede usar conecta_app, sin superusuario (infra/usuario-postgres.sh).'],
     ['PROXY_CONFIABLE', 'Servidor web que va delante, para conocer la dirección real de cada persona.'],
     ['TAREAS', '«no» apaga las tareas programadas en ese servidor.'],
     ['CORREO_*', 'Modo, servidor, puerto, usuario, clave y remitente.'],
@@ -483,10 +485,10 @@ tabla(doc, ['Tarea o pantalla', 'Para qué'], [
 # ------------------------------------------------------------------ 14
 doc.add_heading('14. Calidad y pruebas', 1)
 tabla(doc, ['Prueba', 'Qué cubre', 'Cómo se ejecuta', 'Último resultado'], [
-    ['API', 'Acceso, empresas, catálogo, órdenes, pagos, logística, documentos, comunicación, listas por páginas y sistema.', 'npm test (jcb-conecta-api)', '128 de 128 (27/12/2026)'],
-    ['App Android', 'Pantallas y acciones con una API simulada.', 'flutter test (jcb-conecta-app)', '75 de 75 (27/12/2026)'],
-    ['Tipos', 'API y web.', 'npm run tipos', 'Sin errores (27/12/2026)'],
-    ['Web', 'Compilación completa y revisión estática.', 'npm run build y npm run lint', 'Correcta (27/12/2026)'],
+    ['API', 'Acceso, empresas, catálogo, órdenes, pagos, logística, documentos, comunicación, listas por páginas, sistema y revisión de seguridad.', 'npm test (jcb-conecta-api)', '148 de 148 (28/12/2026)'],
+    ['App Android', 'Pantallas y acciones con una API simulada.', 'flutter test (jcb-conecta-app)', '76 de 76 (28/12/2026)'],
+    ['Tipos', 'API y web.', 'npm run tipos', 'Sin errores (28/12/2026)'],
+    ['Web', 'Compilación completa y revisión estática.', 'npm run build y npm run lint', 'Correcta (28/12/2026)'],
 ], [1.0, 2.6, 1.6, 1.3])
 vinetas(doc, [
     'La web no tiene pruebas automáticas propias: cada entrega se recorre en el navegador con una copia de la base y accesos temporales.',

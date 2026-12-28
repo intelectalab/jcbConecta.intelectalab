@@ -8,7 +8,7 @@ import { aleatorio, codigoEnlace, crearHuella } from './cifrado.ts'
 import { config } from './config.ts'
 import { enviarCorreo } from './correo.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
-import { paraBase } from './fechas.ts'
+import { enTexto, paraBase } from './fechas.ts'
 import type { Archivo } from './formulario.ts'
 import type { Contexto } from './ruta.ts'
 import { cerrarTodas } from './sesion.ts'
@@ -172,15 +172,19 @@ export async function cambiarEstado(c: Contexto, tipo: Tipo, id: number, accion:
 }
 
 /** Cambio de plan por JCB. Anula un plan de premio vigente (vuelve a ser el plan normal). */
-export async function cambiarPlan(c: Contexto, tipo: Tipo, id: number, planId: number): Promise<void> {
+export async function cambiarPlan(c: Contexto, tipo: Tipo, id: number, planId: number, motivo: string, hasta: string | null): Promise<void> {
   const nuevo = await transaccion(async (tx) => {
     const e = await empresa(tipo, id, tx, true)
     const plan = (await tx.una('SELECT id, tipo, nombre FROM planes WHERE id = $1', [planId]))!
     if (plan.tipo !== tipo) throw errorValidacion({ plan_id: 'El plan no corresponde al tipo de empresa.' })
-    if (plan.id === e.plan_id) return null
+    // E86: un plan dado sin cobro siempre vence, salvo el inicial.
+    const inicial = plan.id === await planInicial(tx, tipo)
+    const vence = inicial ? null : hasta
+    if (!inicial && !vence) throw errorValidacion({ plan_hasta: 'Indica hasta cuándo tendrá este plan.' })
+    if (plan.id === e.plan_id && vence === (e.plan_hasta ?? null)) return null
     const anterior = (await tx.una('SELECT nombre FROM planes WHERE id = $1', [e.plan_id]))!.nombre
-    await actualizar(tx, TABLA[tipo], id, { plan_id: plan.id, plan_base_id: null, premio_hasta: null, updated_by: c.usuario.id })
-    await anotar(tx, c, `Plan de «${e.razon_social}»: ${anterior} → ${plan.nombre}`, 'Membresías', [ENTIDAD[tipo], id])
+    await actualizar(tx, TABLA[tipo], id, { plan_id: plan.id, plan_base_id: null, premio_hasta: null, plan_hasta: vence, updated_by: c.usuario.id })
+    await anotar(tx, c, `Plan de «${e.razon_social}»: ${anterior} → ${plan.nombre}${vence ? ` hasta el ${enTexto(vence)}` : ''}, sin cobro. Motivo: ${motivo}`, 'Membresías', [ENTIDAD[tipo], id])
     return plan.nombre as string
   })
   if (nuevo) await avisarEmpresa({ tipo, id }, 'novedades', `Tu plan cambió a ${nuevo}.`, '/mi-membresia')

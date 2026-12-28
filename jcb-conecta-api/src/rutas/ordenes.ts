@@ -1,5 +1,5 @@
 import { ajustes, type Ajustes } from '../ajustes.ts'
-import { entregar, reglasEvidencia } from '../archivos.ts'
+import { entregar, nombreNeutro, reglasEvidencia } from '../archivos.ts'
 import { base, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
 import { abrirCaso, analizar, aprobarCancelacion, ASUNTOS, casoPropio, cerrarCaso, ESTADOS_CASO, listarCasos, motivoNoAprobar, PRIORIDADES, reembolsoDe, requiereFabricante, responderCancelacion, responderCaso, TIPOS, tiposDisponibles, vencido } from '../casos.ts'
@@ -10,12 +10,12 @@ import { ErrorApi } from '../errores.ts'
 import { aceptarTerminos, calificar, expediente, registrarSaldo, resolverSaldo, subirEvidencia } from '../expediente.ts'
 import { diaONulo, hoy, sumarDias } from '../fechas.ts'
 import { conFormulario } from '../formulario.ts'
-import { capacidad, cargar, avanzarHito, datosOrden, enCurso, entregaPrometida, etapa, ETAPAS, filaOrden, horasIncidencia, indicadoresOrdenes, ordenes, ordenesLivianas, parteDe, propia, riesgo, visibles, type Orden } from '../ordenes.ts'
+import { capacidad, cargar, avanzarHito, datosOrden, enCurso, entregaPrometida, etapa, ETAPAS, filaOrden, horasIncidencia, indicadoresOrdenes, ordenes, ordenesLivianas, parteDe, propia, riesgo, visibles, type Orden, type Parte } from '../ordenes.ts'
 import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
-import { aceptado, booleano, desde, entero, entre, existe, hasta, mayorQue, maximo, minimo, numerico, obligatorio, obligatorioCuando, si, texto, uno, validar } from '../validar.ts'
+import { aceptado, booleano, desde, entero, entre, existe, hasta, montoMinimo, maximo, minimo, numerico, obligatorio, obligatorioCuando, si, texto, uno, validar } from '../validar.ts'
 
 const FORMULARIO_EVIDENCIA = { archivoMb: 100, totalMb: 101 }
 
@@ -90,7 +90,7 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
   })
   privada('ordenes.saldo', async (c) => {
     await propia(c, c.id)
-    const d = await validar(c.r.body, { referencia: [obligatorio, texto, maximo(120)], monto: [obligatorio, numerico, mayorQue(0), hasta(10000000)] }, { nombres: { referencia: 'número de operación', monto: 'monto recibido' } })
+    const d = await validar(c.r.body, { referencia: [obligatorio, texto, maximo(120)], monto: [obligatorio, numerico, montoMinimo, hasta(10000000)] }, { nombres: { referencia: 'número de operación', monto: 'monto recibido' } })
     await registrarSaldo(c, c.id, d.referencia, centavos(d.monto))
     return { message: 'Pago del saldo registrado. Falta que otra persona lo confirme.' }
   })
@@ -122,6 +122,7 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
   })
 
   // --- Casos ---
+  const nombreAdjunto = (m: Fila, parte: Parte): string => (parte === null || m.parte === parte || m.parte === 'jcb' ? m.adjunto_nombre ?? '' : nombreNeutro('Adjunto', m.adjunto_mime))
   const fila = (k: Fila) => ({ id: k.id, codigo: k.codigo, tipo: k.tipo, estado: k.estado, asunto: k.asunto, prioridad: k.prioridad, orden: { id: k.orden_id, codigo: k.orden, cancelada: Boolean(k.cancelada_at) }, comprador: k.comprador, comprador_id: k.comprador_id,
     fabricante: k.fabricante, fabricante_id: k.fabricante_id, area: k.area, plazo: k.plazo_at, vencido: vencido(k), fecha: k.created_at })
   privada('casos.index', async ({ r, usuario }) => {
@@ -144,13 +145,13 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
       base.filas('SELECT m.*, u.name AS autor FROM caso_mensajes m LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.caso_id = $1 AND m.deleted_at IS NULL ORDER BY m.id', [k.id]),
       jcb ? base.una('SELECT name FROM users WHERE id = $1 AND deleted_at IS NULL', [k.user_id]) : undefined, jcb ? base.filas("SELECT id, nombre FROM roles WHERE tipo = 'interno' ORDER BY orden, id") : [],
       // P-58: lo que se reembolsaría hoy. El fabricante no ve el anticipo del comprador (E7).
-      cancelacion && enCurso(k) && parte !== 'fabricante' ? reembolsoDe(k.orden_id) : null])
+      cancelacion && enCurso(k) && parte !== 'fabricante' ? reembolsoDe(k.orden_id, jcb) : null])
     const abierto = enCurso(k)
     const editar = jcb && puede(c.usuario, 'casos', 'editar')
     const aprobar = jcb && puede(c.usuario, 'casos', 'aprobar')
     return { ...fila(k), motivo: k.motivo, cantidad_afectada: k.cantidad_afectada, abierto_por: k.abierto_por, autor: autor?.name ?? null, resolucion: k.resolucion, resuelto_at: k.resuelto_at,
       monto_reembolso: k.monto_reembolso !== null && parte !== 'fabricante' ? Number(k.monto_reembolso) : null, requiere_fabricante: requiereFabricante(k), fabricante_acepta: k.fabricante_acepta, reembolso,
-      mensajes: mensajes.map((m) => ({ id: m.id, parte: m.parte, texto: m.texto, fecha: m.created_at, autor: jcb || m.parte === parte ? m.autor : null, adjunto: m.adjunto_ruta ? { nombre: m.adjunto_nombre, mime: m.adjunto_mime } : null })), areas,
+      mensajes: mensajes.map((m) => ({ id: m.id, parte: m.parte, texto: m.texto, fecha: m.created_at, autor: jcb || m.parte === parte ? m.autor : null, adjunto: m.adjunto_ruta ? { nombre: nombreAdjunto(m, parte), mime: m.adjunto_mime } : null })), areas,
       acciones: { responder: abierto && (!jcb || editar), analizar: editar && k.estado === 'Abierto', cerrar: abierto && editar && !cancelacion, responder_cancelacion: abierto && parte === 'fabricante' && requiereFabricante(k) && k.fabricante_acepta === null,
         aprobar_cancelacion: aprobar && motivoNoAprobar(k, c.usuario) === null, rechazar_cancelacion: abierto && cancelacion && aprobar } }
   })
@@ -177,7 +178,7 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
     const m = await base.una('SELECT * FROM caso_mensajes WHERE id = $1 AND deleted_at IS NULL', [c.id])
     const visible = m && await casoPropio(c, m.caso_id).catch((e) => { if (e instanceof ErrorApi) return null; throw e })
     if (!visible || !m.adjunto_ruta) throw new ErrorApi(404, 'El archivo no existe.')
-    return entregar(c.r, c.respuesta, m.adjunto_ruta, m.adjunto_mime, { nombre: m.adjunto_nombre ?? '' })
+    return entregar(c.r, c.respuesta, m.adjunto_ruta, m.adjunto_mime, { nombre: nombreAdjunto(m, parteDe(c.usuario)) })
   })
   /** Solo el personal de JCB gestiona casos. */
   const gestionable = async (c: Contexto) => { const k = await casoPropio(c, c.id); if (c.usuario.empresa) throw new ErrorApi(403, 'No tienes permiso para gestionar casos.'); return k }

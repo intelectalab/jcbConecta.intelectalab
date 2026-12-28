@@ -103,6 +103,7 @@ export async function propia({ usuario }: Contexto, id: number, mas: Relacion[] 
 
 export const etapa = (o: Fila): string => (o.cancelada_at ? 'Cancelada' : ETAPAS[o.hito_actual] ?? ETAPAS[0]!)
 export const enCurso = (c: Fila) => CASO_EN_CURSO.includes(c.estado)
+export const cancelacionEnCurso = (o: Orden) => o.casos.some((k) => k.tipo === 'Cancelación' && enCurso(k))
 export const hitoDe = (o: Orden, n: number) => o.hitos.find((h) => h.numero === n)
 export const entregaPrometida = (o: Orden): string | null => hitoDe(o, 6)?.fecha_plan ?? null
 /** P-58: una orden cancelada no admite más cambios. */
@@ -241,6 +242,8 @@ export async function avanzarHito(c: Contexto, id: number, numero: number): Prom
     if (numero !== orden.hito_actual + 1) throw errorValidacion({ numero: `Los hitos se registran en orden: el siguiente es «${ETAPAS[orden.hito_actual + 1] ?? '—'}».` })
     const parte = parteDe(c.usuario)
     const error = orden.cancelada_at ? 'La orden está cancelada.'
+      // E84: si avanzara, la orden llegaría a «Despachado» y ya no se podría cancelar.
+      : parte === 'fabricante' && cancelacionEnCurso(orden) ? 'El comprador pidió cancelar esta orden: no se registran hitos hasta que JCB resuelva la solicitud.'
       : numero === 1 ? 'Este hito se registra al vincular el anticipo en ADVANCE CONTROL.'
         : numero === 5 ? 'Este hito se registra al registrar la recepción en «Recepción e inspección».'
           : numero === 6 ? 'La entrega se registra con la fecha de entrega de la ficha de envío, en «Embalaje y envío» (P-20).'

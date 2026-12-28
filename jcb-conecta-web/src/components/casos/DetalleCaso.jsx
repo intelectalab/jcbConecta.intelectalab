@@ -73,6 +73,7 @@ export default function DetalleCaso({ id, alVolver }) {
                 <li className="rounded-control bg-superficie-alt p-3">
                   {k.reembolso.anticipo
                     ? <>Anticipo {k.reembolso.anticipo}: {monto(k.reembolso.monto_anticipo)}{k.reembolso.pagado_taller > 0 && <> · pagado al taller: {monto(k.reembolso.pagado_taller)}</>}
+                      {k.reembolso.asume_jcb > 0 && <div className="mt-1 text-aviso">Ese pago no se descuenta porque la producción no se inició: si se aprueba, JCB asume {monto(k.reembolso.asume_jcb)} o lo recupera del taller.</div>}
                       <div className="mt-1">Reembolso si se aprueba hoy: <b>{monto(k.reembolso.reembolso)}</b></div></>
                     : 'La orden no tiene un anticipo confirmado: no hay nada que reembolsar.'}
                 </li>

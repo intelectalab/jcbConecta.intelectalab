@@ -36,14 +36,14 @@ export function rutasPaneles({ privada }: ReturnType<typeof creadorDeRutas>): vo
     const d = await validar(c.r.body, { valores: [lista], premios: [lista], 'premios.*.id': [obligatorio, entero, existe(premio)], 'premios.*.puntos': [obligatorio, entero, desde(1), hasta(1_000_000)] }, { nombres: { 'premios.*.puntos': 'puntos del premio' } })
     const valores = Object.fromEntries(Object.entries(d.valores ?? {}).filter(([k]) => ['ref_puntos_comprador', 'ref_puntos_fabricante', 'ref_vencimiento_meses'].includes(k)))
     await transaccion(async (tx) => {
-      await guardarAjustes(tx, c, valores)
+      await guardarAjustes(tx, c, 'referidos', valores)
       for (const p of Object.values(d.premios ?? {}) as { id: number; puntos: number }[]) await actualizar(tx, 'premios', Number(p.id), { puntos: Number(p.puntos) })
     })
     return { message: 'Configuración del programa guardada.' }
   })
   privada('recomendaciones.update', async (c) => {
     const { valores } = await validar(c.r.body, { valores: [obligatorio, lista] })
-    await cambiarAjustes(c, Object.fromEntries(Object.entries(valores).filter(([k]) => ['peso_categoria', 'peso_plan', 'peso_calificacion', 'peso_reciente'].includes(k))))
+    await cambiarAjustes(c, 'recomendaciones', Object.fromEntries(Object.entries(valores).filter(([k]) => ['peso_categoria', 'peso_plan', 'peso_calificacion', 'peso_reciente'].includes(k))))
     return { message: 'Pesos guardados.' }
   })
 

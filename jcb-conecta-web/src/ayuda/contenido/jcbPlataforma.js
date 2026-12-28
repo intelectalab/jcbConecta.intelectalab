@@ -25,7 +25,8 @@ export default {
         titulo: 'Cambiar el plan de un fabricante',
         pasos: [
           'Ubica al fabricante en la tabla.',
-          'En la columna «Plan», elige el nuevo plan en la lista.',
+          'En la columna «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
+          'Elige el plan, hasta cuándo rige y el motivo. No genera un cobro.',
           'Espera el aviso «Plan actualizado».',
         ],
       },
@@ -170,7 +171,8 @@ export default {
         titulo: 'Cambiar el plan de un comprador',
         pasos: [
           'Ubica al comprador en la tabla.',
-          'En la columna «Plan», elige el nuevo plan.',
+          'En la columna «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
+          'Elige el plan, hasta cuándo rige y el motivo. No genera un cobro.',
           'Espera el aviso «Plan actualizado».',
         ],
       },

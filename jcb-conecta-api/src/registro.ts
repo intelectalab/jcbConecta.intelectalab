@@ -17,6 +17,9 @@ import { si, type Datos } from './validar.ts'
 export const IDENTIFICADOR = { comprador: 'RIF', fabricante: 'RUC' } as const
 const COLUMNA = { comprador: 'rif', fabricante: 'ruc' } as const
 
+/** E98: «J-12345678-9» y «J123456789» son el mismo RIF. */
+const sinSignos = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
 /** JCB invita a un fabricante. En la base solo queda la huella del enlace. */
 export async function invitarFabricante(c: Contexto, d: { nombre: string; rubro?: string | null; correo: string }): Promise<number> {
   const clave = aleatorio(48)
@@ -49,8 +52,8 @@ export async function registrar(c: Actor, d: Datos, archivos: Record<string, Arc
   const clave = await crearHuella(aleatorio(32))
   await conArchivos((guardar) => transaccion(async (tx) => {
     // Dos envíos a la vez con el mismo RUC o RIF: el segundo espera y encuentra al primero.
-    await tx.ejecutar('SELECT pg_advisory_xact_lock(hashtext($1))', [`registro:${d.identificador}`])
-    if (await tx.una(`SELECT 1 FROM ${TABLA[tipo]} WHERE ${COLUMNA[tipo]} = $1 AND deleted_at IS NULL LIMIT 1`, [d.identificador])) {
+    await tx.ejecutar('SELECT pg_advisory_xact_lock(hashtext($1))', [`registro:${sinSignos(d.identificador)}`])
+    if (await tx.una(`SELECT 1 FROM ${TABLA[tipo]} WHERE regexp_replace(upper(${COLUMNA[tipo]}), '[^A-Z0-9]', '', 'g') = $1 AND deleted_at IS NULL LIMIT 1`, [sinSignos(d.identificador)])) {
       throw errorValidacion({ identificador: `Ya existe una empresa registrada con ese ${IDENTIFICADOR[tipo]}.` })
     }
     const invitacion = d.invitacion ? await invitacionVigente(d.invitacion, tx, true) : undefined

@@ -14,6 +14,7 @@ import Tabla from '../../components/common/Tabla'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import DatosPersona from '../../components/empresas/DatosPersona'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
+import ModalPlan from '../../components/empresas/ModalPlan'
 import useCompradores from '../../hooks/useCompradores'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { fecha } from '../../utils/formato'
@@ -46,6 +47,7 @@ export default function Compradores() {
   const [confirmar, setConfirmar] = useState(null)
   const { usuario } = useAuth()
   const [verComo, setVerComo] = useState(null)
+  const [planDe, setPlanDe] = useState(null)
 
   const columnas = [
     { clave: 'c', titulo: 'Comprador', render: (x) => <><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">Alta {fecha(x.fecha_alta)}</div></> },
@@ -53,10 +55,11 @@ export default function Compradores() {
     { clave: 'contacto', titulo: 'Contacto', render: (x) => <>{x.contacto}{x.contacto_cargo && ` (${x.contacto_cargo})`}{x.telefono && <div className="text-xs text-texto-suave">{x.telefono}</div>}</> },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
-        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" aria-label={`Plan de ${x.razon_social}`}
-          value={x.plan.id} onChange={(e) => c.cambiarPlan(x.id, Number(e.target.value))}>
-          {c.datos.planes.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-        </select>
+        <>
+          <div>{x.plan.nombre}</div>
+          {x.plan_hasta && <div className="text-xs text-texto-suave">Hasta {fecha(x.plan_hasta)}</div>}
+          {c.datos.puede_cambiar_plan && <button type="button" className="text-xs text-primario underline" aria-label={`Cambiar el plan de ${x.razon_social}`} onClick={() => setPlanDe(x)}>Cambiar</button>}
+        </>
       ),
     },
     { clave: 'estado', titulo: 'Estado', render: (x) => <Insignia>{x.estado}</Insignia> },
@@ -76,6 +79,7 @@ export default function Compradores() {
 
   return (
     <div>
+      {planDe && <ModalPlan empresa={planDe} planes={c.datos.planes} alCerrar={() => setPlanDe(null)} alGuardar={c.cambiarPlan} />}
       {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
       <EncabezadoPagina titulo="Compradores" descripcion="Compradores venezolanos registrados. Los nuevos ingresan en estado pendiente hasta ser aprobados."
         acciones={<BotonActualizar alActualizar={c.recargar} cargando={c.cargando} />} />

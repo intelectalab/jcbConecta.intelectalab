@@ -1,7 +1,8 @@
 import contrato from '../contrato.json' with { type: 'json' }
 import { base, transaccion } from '../base.ts'
 import { registrar } from '../bitacora.ts'
-import { comprobarClave, crearHuella } from '../cifrado.ts'
+import { crearHuella } from '../cifrado.ts'
+import { claveCorrecta, exigirClave } from '../clave.ts'
 import { config } from '../config.ts'
 import { confirmar, desactivar, prepararConfiguracion, verificar } from '../dosPasos.ts'
 import { ErrorApi, errorValidacion } from '../errores.ts'
@@ -20,7 +21,7 @@ export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): voi
   /** Anota en la bitácora una acción sobre la propia cuenta, dentro de su transacción. */
   const anotar = (tx: Parameters<typeof registrar>[0], { r, usuario, token }: Contexto, accion: string, modulo = 'Mi cuenta') =>
     registrar(tx, { accion, modulo, usuario, token, entidad: ['User', usuario.id], ip: r.ip })
-  const claveActual = (c: Contexto): Regla => async (v) => (typeof v === 'string' && await comprobarClave(v, c.usuario.password) ? null : { clave: 'current_password' })
+  const claveActual = (c: Contexto): Regla => async (v) => (await claveCorrecta(c, v) ? null : { clave: 'current_password' })
 
   privada('cuenta.perfil', async (c) => {
     const d = await validar(c.r.body, { nombre: [obligatorio, texto, maximo(160)] })
@@ -110,8 +111,11 @@ export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): voi
     return { message: 'Sesión cerrada.' }
   })
 
-  privada('cuenta.dos-pasos.iniciar', async ({ usuario }) => {
+  privada('cuenta.dos-pasos.iniciar', async (c) => {
+    const { usuario } = c
     if (usuario.two_factor_confirmado_at) throw errorValidacion({ codigo: 'La verificación en dos pasos ya está activa.' })
+    // E93: quien activa los dos pasos decide quién entra después.
+    await exigirClave(c, 'Para activar la verificación en dos pasos escribe tu contraseña actual.')
     return prepararConfiguracion(usuario)
   })
   privada('cuenta.dos-pasos.confirmar', async (c) => {

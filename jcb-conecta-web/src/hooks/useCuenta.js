@@ -80,7 +80,7 @@ export function useCambiarContrasena() {
 export function useDosPasos() {
   const { refrescarUsuario } = useAuth()
   return {
-    iniciar: () => formulario(cuentaApi.iniciarDosPasos),
+    iniciar: (clave) => formulario(() => cuentaApi.iniciarDosPasos(clave)),
     confirmar: (codigo, alTerminar) => formulario(async () => { avisar(await cuentaApi.confirmarDosPasos(codigo)); alTerminar?.(); await refrescarUsuario() }),
     desactivar: (password, alTerminar) => formulario(async () => { avisar(await cuentaApi.desactivarDosPasos(password)); alTerminar?.(); await refrescarUsuario() }),
   }

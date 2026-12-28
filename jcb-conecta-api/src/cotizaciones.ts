@@ -94,7 +94,8 @@ export async function detalle(c: Contexto, q: Fila) {
     escalas_sugeridas: parte === 'fabricante' && q.estado === 'Solicitada' ? escalas(precioDe({ precio_unitario: q.precio_producto, precio_incluye_impuesto: q.producto_incluye }, tasa), q.pedido_minimo, a) : null,
     condiciones_pago: CONDICIONES_PAGO, validez_por_defecto: Math.trunc(a.numero('cotizacion_validez_dias', 15)),
     // E22: contraoferta sugerida con el descuento configurable.
-    precio_sugerido_contraoferta: precio === null ? null : conDescuento(aMonto(precio), a.decimal('contraoferta_descuento_sugerido', '5')),
+    // E96: solo mientras se negocia; después, en modalidad B, dejaría calcular el precio del fabricante.
+    precio_sugerido_contraoferta: precio === null || q.estado !== 'Respondida' ? null : conDescuento(aMonto(precio), a.decimal('contraoferta_descuento_sugerido', '5')),
     motivo_anulacion: q.motivo_anulacion, puede_anular: !parte && puede(c.usuario, 'cotizaciones', 'aprobar') && SIN_ORDEN.includes(q.estado) && !q.orden_id,
   }
 }
@@ -137,7 +138,7 @@ async function revisar(comprador: Fila, p: Fila, d: Datos, tx: Base = base): Pro
   const cantidad = variantes.length ? variantes.reduce((t, v) => t + v.cantidad, 0) : Number(d.cantidad ?? 0)
   if (cantidad > CANTIDAD_MAXIMA) throw errorValidacion({ cantidad: `La cantidad no puede superar ${miles(CANTIDAD_MAXIMA)} unidades.` })
   if (cantidad < p.pedido_minimo) throw errorValidacion({ cantidad: `El pedido mínimo es ${p.pedido_minimo} unidades (tienes ${cantidad}).` })
-  await exigirSinContacto({ indicaciones: d.indicaciones, especificaciones: d.especificaciones }, false, tx)
+  await exigirSinContacto({ indicaciones: d.indicaciones, especificaciones: d.especificaciones, ...Object.fromEntries(variantes.flatMap((v, i) => [[`variantes.${i}.color`, v.color], [`variantes.${i}.talla`, v.talla]])) }, false, tx)
   return { cantidad, variantes }
 }
 /** Se bloquea la fila del comprador: dos solicitudes en paralelo no superan el límite mensual (E26). */

@@ -7,7 +7,7 @@ import { conFormulario } from '../formulario.ts'
 import { alternarPausa, crearProducto, editarProducto, eliminarProducto, MAX_IMAGENES, moderar, propio, usoPlan } from '../productos.ts'
 import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
-import { booleano, desde, entero, existe, hasta, lista, maximo, mayorQue, numerico, obligatorio, prohibido, texto, uno, validar, type Regla } from '../validar.ts'
+import { booleano, desde, entero, existe, hasta, lista, maximo, montoMinimo, numerico, obligatorio, prohibido, texto, uno, validar, type Regla } from '../validar.ts'
 
 const categoriaActiva = existe((v) => (/^\d{1,15}$/.test(String(v)) ? base.una('SELECT 1 FROM categorias WHERE id = $1 AND activa', [v]) : Promise.resolve(null)))
 const enEstado = (estado: string) => ({ prueba: (p: Fila) => p.estado === estado })
@@ -17,7 +17,7 @@ const MODERACION: Definicion<Fila> = {
   texto: (p) => [p.nombre, p.categoria, p.razon_social],
 }
 const reglas = (nuevo: boolean): Record<string, Regla[]> => ({
-  nombre: [obligatorio, texto, maximo(160)], categoria_id: [obligatorio, categoriaActiva], precio_unitario: [obligatorio, numerico, mayorQue(0), hasta(100000)], precio_incluye_impuesto: [obligatorio, booleano],
+  nombre: [obligatorio, texto, maximo(160)], categoria_id: [obligatorio, categoriaActiva], precio_unitario: [obligatorio, numerico, montoMinimo, hasta(100000)], precio_incluye_impuesto: [obligatorio, booleano],
   pedido_minimo: [obligatorio, entero, desde(1), hasta(1000000)], tallas: [texto, maximo(60)], composicion: [texto, maximo(160)], gramaje: [texto, maximo(60)], tejido: [texto, maximo(80)], cuidado: [texto, maximo(160)],
   capacidad_mensual: [entero, desde(1), hasta(10000000)], dias_produccion: [entero, desde(1), hasta(365)],
   imagenes: [lista, maximo(MAX_IMAGENES)], 'imagenes.*': reglasImagen, quitar_imagenes: nuevo ? [prohibido, lista] : [lista], 'quitar_imagenes.*': [entero],

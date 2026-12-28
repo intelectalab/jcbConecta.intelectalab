@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import * as api from '../services/empresas'
-import { mensajeError } from '../utils/errores'
+import { erroresCampos, mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
 export default function useCompradores() {
@@ -16,7 +16,10 @@ export default function useCompradores() {
   return {
     ...recurso, documentos,
     accion: (id, a) => ejecutar(() => api.accionComprador(id, a)),
-    cambiarPlan: (id, planId) => ejecutar(() => api.planComprador(id, planId)),
+    /** Devuelve los errores por campo; vacío si se guardó. */
+    cambiarPlan: async (id, datos) => {
+      try { toast.success((await api.planComprador(id, datos)).message); await recurso.recargar(); return null } catch (e) { toast.error(mensajeError(e)); return erroresCampos(e) }
+    },
     verDocumentos: (id) => api.documentosComprador(id).then(setDocumentos).catch((e) => toast.error(mensajeError(e))),
     subiendo,
     subir: async (tipo, archivo) => {

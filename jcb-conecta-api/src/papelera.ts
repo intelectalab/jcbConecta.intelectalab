@@ -4,7 +4,7 @@ import { anotar } from './bitacora.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { paraBase } from './fechas.ts'
 import { paginar } from './paginar.ts'
-import { puede } from './permisos.ts'
+import { puede, type Nivel } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
 import type { Usuario } from './usuario.ts'
 
@@ -60,10 +60,11 @@ const ENTIDADES: Record<string, Entidad> = {
 }
 /** Las que la persona puede ver, según el módulo de cada una. */
 export const entidadesDe = (u: Usuario) => Object.entries(ENTIDADES).filter(([, e]) => puede(u, e.modulo)).map(([clave, e]) => ({ clave, etiqueta: e.etiqueta }))
-function entidad(u: Usuario, clave: string): Entidad {
+function entidad(u: Usuario, clave: string, nivel: Nivel = 'ver'): Entidad {
   const e = Object.hasOwn(ENTIDADES, clave) ? ENTIDADES[clave] : undefined
   if (!e) throw new ErrorApi(404, 'La entidad no existe en la papelera.')
   if (!puede(u, e.modulo)) throw new ErrorApi(403, 'No tienes permiso para ver esta parte de la papelera.')
+  if (!puede(u, e.modulo, nivel)) throw new ErrorApi(403, `Tu nivel en ${e.etiqueta} es solo de consulta.`)
   return e
 }
 export function listarPapelera(r: FastifyRequest, u: Usuario, clave: string, q: string | null) {
@@ -72,7 +73,7 @@ export function listarPapelera(r: FastifyRequest, u: Usuario, clave: string, q: 
     `FROM ${e.tabla} t ${e.con ?? ''} WHERE t.deleted_at IS NOT NULL AND ($1::text IS NULL OR ${parecido(e.buscar ?? e.titulo, 1)})`, 't.deleted_at DESC, t.id', [q ? `%${q}%` : null])
 }
 export async function restaurar(c: Contexto, clave: string, id: number): Promise<void> {
-  const e = entidad(c.usuario, clave)
+  const e = entidad(c.usuario, clave, 'editar')
   await transaccion(async (tx) => {
     const f = await tx.una(`SELECT * FROM ${e.tabla} WHERE id = $1 AND deleted_at IS NOT NULL FOR UPDATE`, [id])
     if (!f) throw new ErrorApi(404, 'El registro no existe.')

@@ -15,7 +15,7 @@ import { puede } from '../permisos.ts'
 import type { Contexto, creadorDeRutas } from '../ruta.ts'
 import { emitir, enTrading, facturaExportacion, facturaFabricante, inventario, ordenTrading, PASOS, propiedad, resumenTrading } from '../trading.ts'
 import type { Usuario } from '../usuario.ts'
-import { entero, entre, fecha, hasta, hastaHoy, maximo, mayorQue, noCero, numerico, obligatorio, obligatorioCuando, texto, uno, validar } from '../validar.ts'
+import { entero, entre, fecha, hasta, hastaHoy, maximo, montoMinimo, noCero, numerico, obligatorio, obligatorioCuando, texto, uno, validar } from '../validar.ts'
 
 const DOCUMENTOS: Record<string, string[]> = {
   A: ['Contrato de intermediación', 'Factura del fabricante al comprador', 'Detalle de comisión y servicios de JCB'],
@@ -75,7 +75,7 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
     if (c.usuario.empresa?.tipo !== 'comprador') throw new ErrorApi(403, 'Los anticipos los registra el comprador.')
     const comprador = await miEmpresa(c, 'comprador')
     const a = await conFormulario(c.r, FORMULARIO_DOCUMENTO, async (cuerpo) => {
-      const d = await validar(cuerpo, { monto: [obligatorio, numerico, mayorQue(0), hasta(10000000)], referencia: [obligatorio, texto, maximo(120)], fecha_pago: [obligatorio, fecha, hastaHoy], orden_id: [entero], comprobante: [obligatorio, ...reglasDocumento] },
+      const d = await validar(cuerpo, { monto: [obligatorio, numerico, montoMinimo, hasta(10000000)], referencia: [obligatorio, texto, maximo(120)], fecha_pago: [obligatorio, fecha, hastaHoy], orden_id: [entero], comprobante: [obligatorio, ...reglasDocumento] },
         { mensajes: { ...COMPROBANTE, 'fecha_pago.before_or_equal': 'La fecha del pago no puede ser futura.', 'monto.gt': 'Indica un monto válido.', 'comprobante.required': 'Adjunta el comprobante del pago.' }, nombres: { fecha_pago: 'fecha del pago', referencia: 'número de operación' } })
       return registrarAnticipo(c, comprador, d, d.comprobante)
     })
@@ -125,7 +125,7 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
   })
   privada('pagos-fabricante.solicitar', async (c) => {
     await pagable(c)
-    const d = await validar(c.r.body, { concepto: [obligatorio, uno(CONCEPTOS)], monto: [obligatorio, numerico, mayorQue(0), hasta(10000000)], nota: [texto, maximo(300)] }, { mensajes: { 'monto.gt': 'Indica un importe válido.' }, nombres: { monto: 'importe' } })
+    const d = await validar(c.r.body, { concepto: [obligatorio, uno(CONCEPTOS)], monto: [obligatorio, numerico, montoMinimo, hasta(10000000)], nota: [texto, maximo(300)] }, { mensajes: { 'monto.gt': 'Indica un importe válido.' }, nombres: { monto: 'importe' } })
     const codigo = await solicitarPago(c, c.id, { concepto: d.concepto, monto: centavos(d.monto), nota: d.nota ?? null })
     c.respuesta.code(201)
     return { message: `Solicitud ${codigo} enviada a aprobación.` }

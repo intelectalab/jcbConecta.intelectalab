@@ -519,7 +519,7 @@ export default {
       tareas: [
         { titulo: 'Actualizar los datos de la empresa', pasos: ['En la pestaña «Perfil», edita contacto, teléfono, correo o ciudad.', 'Pulsa «Guardar cambios».'] },
         { titulo: 'Agregar una dirección de entrega', pasos: ['Ve a la pestaña «Direcciones de entrega».', 'Pulsa «Agregar».', 'Escribe el nombre y la dirección con ciudad.', 'Pulsa «Guardar».'] },
-        { titulo: 'Activar la verificación en dos pasos', pasos: ['Ve a la pestaña «Seguridad».', 'Activa el interruptor «App autenticadora».', 'Agrega la clave en tu app autenticadora.', 'Escribe el código de 6 dígitos y pulsa «Activar».'] },
+        { titulo: 'Activar la verificación en dos pasos', pasos: ['Ve a la pestaña «Seguridad».', 'Activa el interruptor «App autenticadora» y confirma con tu contraseña.', 'Agrega la clave en tu app autenticadora.', 'Escribe el código de 6 dígitos y pulsa «Activar».'] },
         { titulo: 'Elegir tus notificaciones', pasos: ['Ve a la pestaña «Notificaciones».', 'Activa o desactiva cada evento en la app, por correo o por WhatsApp.'] },
         { titulo: 'Recibir avisos por WhatsApp', pasos: ['Ve a la pestaña «Notificaciones».', 'Escribe tu número con el código de país y marca «Acepto recibir avisos…».', 'Pulsa «Guardar».', 'Activa en la columna WhatsApp los avisos que quieres recibir.'] },
       ],

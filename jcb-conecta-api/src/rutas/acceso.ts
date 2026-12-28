@@ -73,16 +73,22 @@ export function rutasAcceso({ publica, privada }: ReturnType<typeof creadorDeRut
   publica('auth.restablecer', async ({ r }) => {
     const d = await validar(r.body, { token: [obligatorio, texto], correo: [obligatorio, correo], password: claveNueva }, { clave: 'password' })
     const u = await usuarioPorCorreo(String(d.correo))
-    if (!u) throw errorValidacion({ token: 'Si el correo está registrado, te enviamos un enlace para crear una contraseña nueva.' })
     const huella = await crearHuella(String(d.password))
+    // E92: con un correo sin cuenta se hace el mismo trabajo y se responde lo mismo.
+    const noValido = () => errorValidacion({ token: 'El enlace para restablecer la contraseña no es válido o ya venció.' })
+    if (!u) {
+      for (let i = 0; i < 2; i++) await comprobarClave(String(d.token), HUELLA_FALSA)
+      throw noValido()
+    }
     await transaccion(async (tx) => {
       // El enlace puede ser de recuperación (60 minutos) o de primer acceso (72 horas).
       let valido = false
       for (const [tabla, minutos] of [['password_reset_tokens', config.recuperarMinutos], ['password_creation_tokens', config.crearClaveMinutos]] as const) {
         const f = await tx.una(`SELECT token, created_at FROM ${tabla} WHERE email = $1 FOR UPDATE`, [u.email])
-        if (f && Date.parse(f.created_at) + minutos * 60_000 > Date.now() && await comprobarClave(String(d.token), f.token)) { valido = true; break }
+        const coincide = await comprobarClave(String(d.token), f?.token ?? HUELLA_FALSA)
+        if (f && coincide && Date.parse(f.created_at) + minutos * 60_000 > Date.now()) { valido = true; break }
       }
-      if (!valido) throw errorValidacion({ token: 'El enlace para restablecer la contraseña no es válido o ya venció.' })
+      if (!valido) throw noValido()
       await tx.ejecutar('UPDATE users SET password = $2, remember_token = NULL, updated_at = $3 WHERE id = $1', [u.id, huella, paraBase()])
       await cerrarTodas(u.id, 0, tx)
       for (const tabla of ['password_reset_tokens', 'password_creation_tokens']) await tx.ejecutar(`DELETE FROM ${tabla} WHERE email = $1`, [u.email])

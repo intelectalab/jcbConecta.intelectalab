@@ -75,6 +75,14 @@ export async function crearPdf(h: Hoja): Promise<Buffer> {
 }
 /** Entrega el PDF como descarga. */
 export async function entregarPdf(respuesta: FastifyReply, nombre: string, h: Hoja): Promise<FastifyReply> {
-  const archivo = await crearPdf(h)
-  return respuesta.header('Content-Type', 'application/pdf').header('Content-Disposition', disposicion(`${nombre}.pdf`).replace(/^inline/, 'attachment')).send(archivo)
+  return enviarPdf(respuesta, nombre, await crearPdf(h))
+}
+const enviarPdf = (respuesta: FastifyReply, nombre: string, archivo: Buffer) =>
+  respuesta.header('Content-Type', 'application/pdf').header('Content-Disposition', disposicion(`${nombre}.pdf`).replace(/^inline/, 'attachment')).send(archivo)
+const fijos = new Map<string, Promise<Buffer>>()
+/** E99: formatos públicos que no cambian: se arman una vez y se guardan en memoria. Un fallo no se guarda. */
+export async function entregarFijo(respuesta: FastifyReply, nombre: string, h: Hoja): Promise<FastifyReply> {
+  const archivo = fijos.get(nombre) ?? crearPdf(h)
+  fijos.set(nombre, archivo)
+  return enviarPdf(respuesta, nombre, await archivo.catch((e) => { fijos.delete(nombre); throw e }))
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, beforeEach, test } from 'node:test'
-import { app, base, cerrarTodo, crearComprador, crearFabricante, crearUsuario, DISCO, enviados, formulario, ingresar, limpiar, pdf, pedir, png, sesion } from './entorno.ts'
+import { app, base, cerrarTodo, CLAVE, crearComprador, crearFabricante, crearUsuario, DISCO, enviados, formulario, ingresar, limpiar, pdf, pedir, png, sesion } from './entorno.ts'
 
 beforeEach(limpiar)
 after(cerrarTodo)
@@ -156,7 +156,8 @@ test('cambiar el plan: valida el tipo, avisa y no repite', async () => {
   const admin = await sesion('administrador')
   const id = await crearFabricante()
   const planes = await base.filas('SELECT id, tipo, nombre FROM planes ORDER BY orden, id')
-  const cambiar = (plan_id: unknown) => pedir('PATCH', `fabricantes/${id}/plan`, { token: admin, cuerpo: { plan_id } })
+  const hasta = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+  const cambiar = (plan_id: unknown) => pedir('PATCH', `fabricantes/${id}/plan`, { token: admin, cuerpo: { plan_id, motivo: 'Prueba de plan', plan_hasta: hasta } })
   assert.equal((await cambiar(planes.find((p) => p.tipo === 'comprador')!.id)).datos.errors.plan_id[0], 'El plan no corresponde al tipo de empresa.')
   assert.equal((await cambiar('abc')).estado, 422)
   const otro = planes.filter((p) => p.tipo === 'fabricante')[1]!
@@ -171,7 +172,7 @@ test('mi empresa: usa la del usuario, avisa si cambia la cuenta y valida la cuen
   const token = await sesion('fabricante', id)
   const base_ = { contacto: 'Rosa', ciudad: 'Lima', punto_produccion: 'Jr. Uno 1', id: 999, estado: 'Suspendido' }
   assert.equal((await pedir('PUT', 'mi-empresa', { token, cuerpo: { ...base_, banco: 'BCP' } })).datos.errors.cuenta_numero[0], 'Completa el número de cuenta.')
-  const r = await pedir('PUT', 'mi-empresa', { token, cuerpo: { ...base_, banco: 'BCP', cuenta_titular: 'Uno', cuenta_numero: '191-000000', cuenta_moneda: 'PEN' } })
+  const r = await pedir('PUT', 'mi-empresa', { token, cuerpo: { ...base_, banco: 'BCP', cuenta_titular: 'Uno', cuenta_numero: '191-000000', cuenta_moneda: 'PEN', password_actual: CLAVE } })
   assert.equal(r.estado, 200, JSON.stringify(r.datos))
   const e = (await pedir('GET', 'mi-empresa', { token })).datos
   assert.deepEqual([e.estado, e.identificador, e.cuenta.banco, e.plan.tipo], ['Aprobado', '20111', 'BCP', 'fabricante'])

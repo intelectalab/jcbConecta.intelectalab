@@ -32,6 +32,8 @@ const TEXTO = (u) => [u.nombre, u.correo, u.rol?.nombre]
 export default function EquipoPermisos() {
   const equipo = useEquipo()
   const { usuario: yo } = useAuth()
+  // E89: solo un Administrador cambia el equipo y los permisos.
+  const administra = yo.rol?.clave === 'administrador'
   const [agregando, setAgregando] = useState(false)
   const [confirmar, setConfirmar] = useState(null)
   const f = useFiltrosLista(equipo.usuarios, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
@@ -42,7 +44,7 @@ export default function EquipoPermisos() {
     { clave: 'usuario', titulo: 'Usuario', render: (u) => <><div className="font-medium">{u.nombre}</div><div className="text-xs text-texto-suave">{u.correo}</div></> },
     {
       clave: 'rol', titulo: 'Rol', render: (u) => (
-        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={u.rol.id} disabled={u.id === yo.id}
+        <select className="rounded-control border border-borde bg-superficie px-2 py-1 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={u.rol.id} disabled={u.id === yo.id || !administra}
           aria-label={`Rol de ${u.nombre}`} onChange={(e) => equipo.cambiarRol(u.id, Number(e.target.value))}>
           {equipo.roles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
         </select>
@@ -53,7 +55,7 @@ export default function EquipoPermisos() {
       clave: 'acciones', titulo: '', className: 'text-right', render: (u) => u.id === yo.id ? null : (
         <div className="flex justify-end gap-2">
           <Boton variante="fantasma" tamano="sm" icono={Mail} onClick={() => equipo.reenviarAcceso(u.id)}>Reenviar acceso</Boton>
-          <Boton variante="secundario" tamano="sm" onClick={() => setConfirmar(u)}>{u.activo ? 'Desactivar' : 'Activar'}</Boton>
+          {administra && <Boton variante="secundario" tamano="sm" onClick={() => setConfirmar(u)}>{u.activo ? 'Desactivar' : 'Activar'}</Boton>}
         </div>
       ),
     },
@@ -63,7 +65,7 @@ export default function EquipoPermisos() {
     <div className="flex flex-col gap-5">
       <EncabezadoPagina titulo="Equipo y permisos"
         descripcion="Usuarios internos de JCB por área. Cada rol ve y usa solo los módulos que tiene asignados en la matriz de permisos, con nivel Ver, Editar o Aprobar."
-        acciones={<><BotonActualizar alActualizar={equipo.recargar} cargando={equipo.cargando} /><Boton icono={Plus} onClick={() => setAgregando(true)}>Agregar usuario</Boton></>} />
+        acciones={<><BotonActualizar alActualizar={equipo.recargar} cargando={equipo.cargando} />{administra && <Boton icono={Plus} onClick={() => setAgregando(true)}>Agregar usuario</Boton>}</>} />
       {equipo.error ? <MensajeError mensaje={equipo.error} alReintentar={equipo.recargar} /> : (
         <>
           <div>
@@ -77,7 +79,7 @@ export default function EquipoPermisos() {
             <Tabla columnas={columnas} filas={f.filtrados} cargando={equipo.cargando}
               vacio={f.activos ? 'Ningún usuario coincide con los filtros.' : 'Aún no hay usuarios internos.'} />
           </div>
-          <MatrizPermisos matriz={equipo.matriz} alCambiar={equipo.cambiarNivel} />
+          <MatrizPermisos matriz={equipo.matriz} editable={administra} alCambiar={equipo.cambiarNivel} />
         </>
       )}
       <ModalUsuario abierto={agregando} roles={equipo.roles} alCerrar={() => setAgregando(false)} alGuardar={equipo.agregar} />

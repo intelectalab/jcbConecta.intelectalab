@@ -6,7 +6,7 @@ import { guia } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
 import { carta, nombreFormato, plantilla, terminos, type DatosCarta } from '../formatos.ts'
 import { conFormulario, type Archivo } from '../formulario.ts'
-import { entregarPdf } from '../pdf.ts'
+import { entregarFijo, entregarPdf } from '../pdf.ts'
 import { IDENTIFICADOR, invitacionVigente, registrar, tiposDocumento } from '../registro.ts'
 import type { creadorDeRutas } from '../ruta.ts'
 import { aceptado, booleano, correo, formato, lista, maximo, obligatorio, obligatorioCon, obligatorioCuando, obligatorioSi, si, texto, unico, uno, validar, type Regla } from '../validar.ts'
@@ -60,8 +60,8 @@ export function rutasRegistro({ publica }: ReturnType<typeof creadorDeRutas>): v
   }), { limite: 'publica' })
 
   // --- PDF: términos, carta de responsabilidad (en blanco o con los datos ya escritos) y formatos para llenar. No guardan nada.
-  const formato = (respuesta: FastifyReply, clave: string) => { const { nombre, hoja } = plantilla(clave); return entregarPdf(respuesta, nombre, hoja) }
-  publica('registro.terminos', ({ respuesta }) => entregarPdf(respuesta, 'Terminos y condiciones', terminos()))
+  const formato = (respuesta: FastifyReply, clave: string) => { const { nombre, hoja } = plantilla(clave); return entregarFijo(respuesta, nombre, hoja) }
+  publica('registro.terminos', ({ respuesta }) => entregarFijo(respuesta, 'Terminos y condiciones', terminos()))
   publica('registro.carta', ({ respuesta }) => formato(respuesta, 'carta_responsabilidad'))
   publica('registro.plantilla', ({ respuesta, ids }) => formato(respuesta, ids[0]!), { formas: { clave: '^[a-z_]{1,60}$' } })
   publica('registro.carta.llena', ({ r, respuesta }) => conFormulario(r, FORMULARIO_REGISTRO, async (cuerpo) => {
@@ -86,7 +86,8 @@ function validarRegistro(cuerpo: unknown, enviar = true) {
     contacto_pais: [obligatorio, uno(Object.keys(POR_PAIS))], contacto_tipo_documento: [obligatorio, uno(Object.hasOwn(POR_PAIS, pais) ? POR_PAIS[pais]! : [])],
     contacto_documento: [obligatorio, texto, maximo(30), formato(new RegExp(propio(FORMATOS) ?? '^[A-Za-z0-9-]{5,20}$'))],
     contacto_nombres: [obligatorio, texto, maximo(55)], contacto_apellidos: [obligatorio, texto, maximo(60)], contacto_cargo: [obligatorio, texto, maximo(80)], telefono: [obligatorio, texto, maximo(40), TELEFONO],
-    correo: [obligatorio, correo, maximo(160), unico((v) => base.una('SELECT 1 FROM users WHERE email = $1', [v]))],
+    // E92: la carta no dice si el correo ya tiene cuenta.
+    correo: [obligatorio, correo, maximo(160), ...(enviar ? [unico((v) => base.una('SELECT 1 FROM users WHERE email = $1', [v]))] : [])],
     razon_social: [obligatorio, texto, maximo(160)], identificador: [obligatorio, texto, maximo(30), ...(fabricante ? [formato(/^(10|15|16|17|20)\d{9}$/)] : [])],
     rubro: [texto, maximo(120)], ciudad: [obligatorio, texto, maximo(80)], direccion: [obligatorio, texto, maximo(200)],
     ...(fabricante ? {
