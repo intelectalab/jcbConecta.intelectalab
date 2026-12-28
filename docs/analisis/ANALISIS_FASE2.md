@@ -410,6 +410,7 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-52 Diseño general (26/12/2026):** el logo y los colores se guardan en la tabla `diseno` (una sola fila) y se leen sin ingresar en `GET /api/publico/diseno`. Solo publica el rol administrador, aunque otro rol tenga permiso de editar la configuración. El logo se guarda siempre como PNG, para no servir SVG subidos. `utils/marca.js` corrige los colores que no dejarían leer un texto.
 - **D-53 Configuración simple y avanzada (26/12/2026):** `configuracion.basico` marca los parámetros de la vista simple. Una pantalla de configuración nueva usa `useModo` y `SelectorModo`. En la simple siguen a la vista los parámetros avanzados con un cambio sin guardar o un error.
 - **D-54 El comprador no presenta documentos (28/12/2026):** lo pidió el usuario. Solo el fabricante adjunta documentos y usa formatos al registrarse. JCB aprueba al comprador con sus datos. Los que ya se adjuntaron se conservan. Reemplaza en D-26, D-30 y D-32 lo referido al comprador. Los documentos de las órdenes no cambian.
+- **D-55 El fabricante se registra sin invitación (28/12/2026):** lo pidió el usuario. Crea su cuenta, en la web o en la app, con sus datos, su cuenta bancaria y los documentos obligatorios, y queda «En revisión» hasta que JCB lo evalúa. La invitación sigue disponible, pero es opcional. Reemplaza en D-32 «el fabricante se registra solo con invitación».
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

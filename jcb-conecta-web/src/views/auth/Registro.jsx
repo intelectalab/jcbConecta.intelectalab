@@ -51,9 +51,7 @@ export default function Registro() {
           {r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Registro por invitación de JCB para {r.invitacion.nombre}.</p>}
           {ref && !r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Te registras con el código de recomendación {ref}.</p>}
           <Campo etiqueta="Tipo de cuenta" opciones={TIPOS} value={r.datos.tipo} disabled={Boolean(r.invitacion)} onChange={(e) => r.cambiarTipo(e.target.value)} />
-          {r.faltaInvitacion ? (
-            <p className="rounded-control bg-aviso-fondo p-3 text-sm text-aviso">Los fabricantes se registran con una invitación de JCB. Abre el enlace que llegó a tu correo o, si aún no la tienes, pídela a JCB.</p>
-          ) : r.esFabricante && (
+          {r.esFabricante && (
             <div className="text-sm text-texto-suave">
               <p className="font-medium text-texto">Ten a la mano, en foto o PDF:</p>
               <ul className="mt-1 list-disc pl-5">{r.config.documentos.map((d) => <li key={d.clave}>{d.nombre}{!d.obligatorio && ' (opcional)'}</li>)}</ul>
@@ -142,7 +140,7 @@ export default function Registro() {
       {r.mensaje && <p className="mt-3 text-sm text-peligro" role="alert">{r.mensaje}</p>}
       <div className="mt-5 flex justify-between gap-2">
         {r.paso > 0 ? <Boton variante="secundario" onClick={r.atras}>Atrás</Boton> : <span />}
-        {r.paso < 3 ? <Boton disabled={r.faltaInvitacion} onClick={r.siguiente}>Continuar</Boton> : <Boton cargando={r.enviando} onClick={r.enviar}>Enviar solicitud</Boton>}
+        {r.paso < 3 ? <Boton onClick={r.siguiente}>Continuar</Boton> : <Boton cargando={r.enviando} onClick={r.enviar}>Enviar solicitud</Boton>}
       </div>
     </AuthLayout>
   )

@@ -1470,16 +1470,81 @@ void main() {
       expect(find.textContaining('Te avisaremos por correo'), findsOneWidget);
     });
 
-    testWidgets('crear cuenta de fabricante: pide la invitación de JCB y no continúa', (tester) async {
-      await abrirApp(tester, apiRegistro());
+    testWidgets('crear cuenta de fabricante: sin invitación, con cuenta bancaria y sus documentos (D-55)', (tester) async {
+      final archivo = File('${Directory.systemTemp.path}/ficha_prueba.pdf')..writeAsStringSync('pdf');
+      final api = await abrirApp(tester, apiRegistro(), overrides: [
+        selectorDocumentoProvider.overrideWithValue(() async => ArchivoElegido(ruta: archivo.path, nombre: 'ficha.pdf')),
+        compartirArchivoProvider.overrideWithValue((bytes, nombre) async {}),
+      ]);
+      Future<void> pulsar(Finder f) async {
+        await bajarHasta(tester, f);
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> llenar(Map<String, String> campos) async {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await tester.pumpAndSettle();
+        for (final e in campos.entries) {
+          await bajarHasta(tester, find.widgetWithText(TextField, e.key));
+          await tester.enterText(find.widgetWithText(TextField, e.key), e.value);
+        }
+      }
+
       await tester.ensureVisible(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Fabricante'));
       await tester.pumpAndSettle();
-      expect(find.text('Necesitas la invitación de JCB'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continuar')).onPressed, isNull);
+      expect(find.textContaining('• Ficha RUC'), findsOneWidget);
+      await pulsar(find.text('Continuar'));
+      expect(find.text('DNI'), findsOneWidget);
+      await llenar({'Número de documento': '45678912', 'Nombres': 'Rosa', 'Apellidos': 'Pérez', 'Cargo': 'Gerente', 'Teléfono': '+51 987 654 321', 'Correo electrónico': 'rosa@textiles.test'});
+      await pulsar(find.text('Continuar'));
+      await llenar({'RUC': '123', 'Razón social': 'Textiles SAC', 'Dirección del local o fábrica': 'Jr. Gamarra 1', 'Ciudad': 'Lima'});
+      await pulsar(find.text('Continuar'));
+      expect(find.text('Revisa los datos marcados.'), findsOneWidget);
+      await llenar({'RUC': '20999999991', 'Banco': 'BCP', 'Número de cuenta': '191-0000000'});
+      await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Moneda de la cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Moneda de la cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Soles (S/)').last);
+      await tester.pumpAndSettle();
+      await pulsar(find.text('Mi empresa no tiene cuenta de detracciones'));
+      await pulsar(find.text('Continuar'));
+
+      expect(find.text('Documentos y responsabilidades'), findsOneWidget);
+      await pulsar(find.text('Enviar solicitud'));
+      expect(find.text('Falta adjuntar: Ficha RUC, Carta de responsabilidad de servicios.'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Descargar con mis datos'));
+      await tester.pumpAndSettle();
+      expect((api.pedidos.firstWhere((p) => p.path == '/registro/carta').data as Map)['tipo'], 'fabricante');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Adjuntar').first);
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('ficha.pdf'), findsNWidgets(2));
+      await pulsar(find.text('Abrir los términos y condiciones'));
+      for (final t in ['Leí y acepto', 'Autorizo el uso', 'Declaro que represento a Textiles SAC y que los datos y documentos']) {
+        await pulsar(find.textContaining(t));
+      }
+      await bajarHasta(tester, find.text('Enviar solicitud'));
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Enviar solicitud'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
+      final envio = api.pedidos.firstWhere((p) => p.path == '/registro');
+      final campos = camposDe(envio);
+      expect([campos['tipo'], campos['contacto_pais'], campos['identificador'], campos['cuenta_moneda'], campos['sin_detracciones']], ['fabricante', 'Perú', '20999999991', 'PEN', '1']);
+      expect((envio.data as FormData).files.map((f) => f.key), ['documentos[ficha_ruc]', 'documentos[carta_responsabilidad]']);
+      expect(find.text('Solicitud enviada'), findsOneWidget);
     });
   });
 

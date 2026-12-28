@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## El fabricante se registra sin invitación (28/12/2026) - sin publicar en licoria
+
+Cambian la API, la web y la app. Sin migraciones.
+
+- **Registro:** el fabricante crea su cuenta directamente, con sus datos, su cuenta bancaria y sus cuatro documentos obligatorios. Queda «En revisión» hasta que JCB lo evalúa y lo aprueba.
+- **App:** ahora también se registra el fabricante; antes lo enviaba a la web.
+- **Invitación:** JCB puede seguir enviándola, pero ya no es obligatoria.
+- **Términos y condiciones:** versión 3; se quitó que los fabricantes ingresan solo por invitación.
+
+**Pruebas:** 149 de la API y 76 de la app aprobadas. En el navegador, con una copia de la base, un fabricante se registró sin invitación con sus cuatro documentos y quedó «En revisión».
+
 ## El comprador se registra sin documentos y app 1.0.6 (28/12/2026) - publicado en licoria
 
 Cambian la API, la web y la app, con la migración `0006_registro_comprador_sin_documentos.sql`. Se publicó junto con E84 a E100.

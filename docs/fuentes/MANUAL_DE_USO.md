@@ -67,7 +67,7 @@ Cada usuario pertenece a un solo tipo y a un solo rol. Las pantallas que compart
 
 ### 1.3 Ciclo de una operación
 
-1. **Registro.** El comprador crea su cuenta con sus datos. El fabricante recibe una invitación de JCB y adjunta sus documentos.
+1. **Registro.** El comprador crea su cuenta con sus datos. El fabricante crea la suya con sus datos y documentos, por su cuenta o con una invitación de JCB.
 2. **Verificación.** JCB aprueba al comprador con sus datos. Al fabricante le revisa los documentos y lo evalúa en cuatro criterios antes de aprobarlo.
 3. **Catálogo.** El fabricante sube sus productos y JCB los modera antes de publicarlos.
 4. **Cotización.** El comprador pide una cotización (con o sin muestra). El fabricante responde con precios por volumen, plazo, validez y condición de pago. El comprador puede enviar una contraoferta.
@@ -1473,10 +1473,10 @@ JCB la activa al verificar el pago, y termina sola al cumplir los días. Mientra
 
 ### 8.1 Crear cuenta
 
-**Quién:** compradores nuevos y fabricantes con invitación de JCB (ver 8.3).
+**Quién:** compradores y fabricantes nuevos.
 
 1. En la pantalla de ingreso, abre la pestaña **Crear cuenta**.
-2. **Tipo de cuenta:** elige **Comprador** y pulsa **Continuar**. **Fabricante** solo continúa desde el enlace de la invitación.
+2. **Tipo de cuenta:** elige **Comprador** o **Fabricante** y pulsa **Continuar**. Al fabricante se le muestra qué documentos debe tener a la mano.
 3. **Datos personales:** país, documento, nombres, apellidos, cargo, teléfono y correo de quien representa a la empresa. Con ese correo ingresarás.
 4. **Datos de la empresa:** RUC o RIF, razón social, dirección, ciudad y rubro (opcional). El fabricante también indica su cuenta bancaria y su cuenta de detracciones.
 5. **Términos y responsabilidades:** el fabricante, además, descarga la carta con sus datos, la firma y la adjunta con los demás documentos (ver 8.2). Abre los términos, marca las tres aceptaciones y pulsa **Enviar solicitud**.
@@ -1507,7 +1507,7 @@ Los demás (constancias, marca, muestras, referencias, declaración y logo) se a
 
 ### 8.3 Registro por invitación
 
-Cuando JCB invita a un fabricante, este recibe un enlace (válido 14 días). Al abrirlo, la pantalla **Crear cuenta** indica «Registro por invitación de JCB para …», con el tipo Fabricante fijo y los datos precargados. Sigue los mismos pasos.
+La invitación es opcional: un fabricante también puede registrarse por su cuenta. Cuando JCB lo invita, recibe un enlace (válido 14 días). Al abrirlo, la pantalla **Crear cuenta** indica «Registro por invitación de JCB para …», con el tipo Fabricante fijo y los datos precargados. Sigue los mismos pasos.
 
 ![Registro por invitación](../capturas/registro-y-pagos/01-fabricante-invitacion.jpg)
 

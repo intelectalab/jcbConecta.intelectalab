@@ -60,7 +60,7 @@ export const nombreFormato = (clave: string) => (contrato.documentos_empresa as 
 
 /** D-32: resume las reglas que la plataforma ya aplica. Si cambia el texto, sube también «terminos_version» en el contrato. */
 const TERMINOS: [string, string[]][] = [
-  ['Quiénes participan', [`La plataforma une a compradores y fabricantes. ${jcb} verifica a las empresas, respalda cada operación y administra los pagos entre las partes.`, 'Toda cuenta nueva la revisa una persona de JCB. Nadie compra ni vende antes de esa aprobación. Los fabricantes ingresan solo por invitación.']],
+  ['Quiénes participan', [`La plataforma une a compradores y fabricantes. ${jcb} verifica a las empresas, respalda cada operación y administra los pagos entre las partes.`, 'Toda cuenta nueva la revisa una persona de JCB. Nadie compra ni vende antes de esa aprobación. El fabricante presenta sus documentos al registrarse.']],
   ['Datos y documentos', ['Quien registra la empresa declara que la representa y que sus datos y documentos son verdaderos y están vigentes.', 'JCB puede pedir información, observar documentos o suspender una cuenta, e indicará el motivo.']],
   ['Cotizaciones y órdenes', ['Al aceptar una cotización se crea una orden. El precio, la cantidad, el plazo y la modalidad quedan fijos desde ese momento.', 'La producción empieza cuando JCB confirma el anticipo y ambas partes aceptan los términos de la orden.']],
   ['Pagos', ['Los pagos se hacen a JCB y se registran con su comprobante. Un número de operación se usa una sola vez.', 'La mercadería no sale ni se entrega mientras la orden tenga un saldo pendiente.', 'JCB paga al fabricante por la orden según lo acordado y nunca antes de recibir el dinero del comprador.']],

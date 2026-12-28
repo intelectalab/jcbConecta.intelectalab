@@ -56,8 +56,8 @@ export async function registrar(c: Actor, d: Datos, archivos: Record<string, Arc
     if (await tx.una(`SELECT 1 FROM ${TABLA[tipo]} WHERE regexp_replace(upper(${COLUMNA[tipo]}), '[^A-Z0-9]', '', 'g') = $1 AND deleted_at IS NULL LIMIT 1`, [sinSignos(d.identificador)])) {
       throw errorValidacion({ identificador: `Ya existe una empresa registrada con ese ${IDENTIFICADOR[tipo]}.` })
     }
-    const invitacion = d.invitacion ? await invitacionVigente(d.invitacion, tx, true) : undefined
-    if (tipo === 'fabricante' && !invitacion) throw errorValidacion({ invitacion: 'La invitación no es válida o ya venció. Pide una nueva a JCB.' })
+    const invitacion = tipo === 'fabricante' && d.invitacion ? await invitacionVigente(d.invitacion, tx, true) : undefined
+    if (tipo === 'fabricante' && d.invitacion && !invitacion) throw errorValidacion({ invitacion: 'La invitación no es válida o ya venció. Pide una nueva a JCB o regístrate sin ella.' })
     // D-54: solo el fabricante presenta documentos. Si llega uno de un comprador (una versión anterior de la web), no se guarda.
     const tipos = tipo === 'fabricante' ? await tiposDocumento(tipo, tx) : []
     const faltan = tipos.filter((t) => t.obligatorio_registro && !archivos[t.clave]).map((t) => t.nombre)
@@ -66,7 +66,7 @@ export async function registrar(c: Actor, d: Datos, archivos: Record<string, Arc
     const contacto = `${d.contacto_nombres} ${d.contacto_apellidos}`
     const comun = { razon_social: d.razon_social, ciudad: d.ciudad, contacto, contacto_cargo: d.contacto_cargo, ...solo(d, PERSONA), contacto_documento: String(d.contacto_documento).toUpperCase(),
       correo: d.correo, telefono: d.telefono }
-    const id = tipo === 'fabricante' ? await completarFabricante(tx, invitacion!, d, comun)
+    const id = tipo === 'fabricante' ? await guardarFabricante(tx, invitacion, d, comun)
       : await insertar(tx, 'compradores', { ...comun, rubro: d.rubro ?? null, direccion: d.direccion, rif: d.identificador, pais: 'Venezuela', plan_id: await planInicial(tx, 'comprador'),
         estado: 'Pendiente', fecha_alta: hoy(), codigo_referido: await codigoReferido(tx, 'comprador') })
     const usuarioId = await insertar(tx, 'users', { name: contacto, email: d.correo, password: clave, rol_id: (await tx.una('SELECT id FROM roles WHERE clave = $1', [tipo]))!.id, [`${tipo}_id`]: id, activo: false })
@@ -83,11 +83,14 @@ export async function registrar(c: Actor, d: Datos, archivos: Record<string, Arc
   await (tipo === 'fabricante' ? avisarModulo('evaluacion', texto, '/evaluacion-fabricantes') : avisarModulo('compradores', texto, '/compradores'))
 }
 
-async function completarFabricante(tx: Base, invitacion: Fila, d: Datos, comun: Fila): Promise<number> {
-  await actualizar(tx, 'fabricantes', invitacion.fabricante_id, { ...comun, ruc: d.identificador, rubro: d.rubro ?? 'Por definir', punto_produccion: d.direccion,
+/** Con invitación completa la empresa que JCB ya creó; sin ella (D-55), crea una nueva. En los dos casos queda «En revisión». */
+async function guardarFabricante(tx: Base, invitacion: Fila | undefined, d: Datos, comun: Fila): Promise<number> {
+  const datos = { ...comun, ruc: d.identificador, rubro: d.rubro ?? 'Por definir', punto_produccion: d.direccion,
     // La cuenta va a nombre de la empresa: el titular no se pregunta.
     banco: d.banco, cuenta_titular: d.razon_social, cuenta_numero: d.cuenta_numero, cuenta_cci: d.cuenta_cci ?? null, cuenta_moneda: d.cuenta_moneda,
-    cuenta_detracciones: si(d.sin_detracciones) ? null : d.cuenta_detracciones, estado: 'En revisión' })
+    cuenta_detracciones: si(d.sin_detracciones) ? null : d.cuenta_detracciones, estado: 'En revisión' }
+  if (!invitacion) return insertar(tx, 'fabricantes', { ...datos, plan_id: await planInicial(tx, 'fabricante'), fecha_alta: hoy(), codigo_referido: await codigoReferido(tx, 'fabricante') })
+  await actualizar(tx, 'fabricantes', invitacion.fabricante_id, datos)
   await actualizar(tx, 'invitaciones', invitacion.id, { usada_at: paraBase() })
   return invitacion.fabricante_id
 }

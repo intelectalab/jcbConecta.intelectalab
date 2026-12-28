@@ -37,8 +37,6 @@ export default function useRegistro(tokenInvitacion, codigoReferido = null) {
   const esFabricante = datos.tipo === 'fabricante'
   // La invitación llena datos del formulario: se espera a que cargue para no pisar lo que se escriba.
   const cargando = !opciones || Boolean(tokenInvitacion && !invitacion && !mensaje)
-  // Los fabricantes ingresan solo por invitación de JCB.
-  const faltaInvitacion = esFabricante && !invitacion
   const documentosPersona = config?.documentos_persona?.[datos.contacto_pais] ?? []
   const tipoDocumento = documentosPersona.includes(datos.contacto_tipo_documento) ? datos.contacto_tipo_documento : documentosPersona[0] ?? ''
 
@@ -97,7 +95,8 @@ export default function useRegistro(tokenInvitacion, codigoReferido = null) {
     const fd = new FormData()
     Object.entries(completos()).forEach(([k, v]) => fd.append(k, v))
     Object.keys(ACEPTACIONES).forEach((k) => fd.append(k, '1'))
-    if (tokenInvitacion) fd.append('invitacion', tokenInvitacion)
+    // D-55: es opcional. Si no cargó (vencida o ya usada), se envía el registro sin ella.
+    if (invitacion) fd.append('invitacion', tokenInvitacion)
     // Recomienda y gana: el código del enlace ?ref= queda ligado a quien recomendó.
     if (codigoReferido) fd.append('codigo_referido', codigoReferido)
     Object.entries(archivos).forEach(([clave, archivo]) => archivo && fd.append(`documentos[${clave}]`, archivo))
@@ -107,6 +106,6 @@ export default function useRegistro(tokenInvitacion, codigoReferido = null) {
     } catch (err) { mostrarError(err) } finally { setEnviando(false) }
   }
 
-  return { cargando, opciones, config, invitacion, faltaInvitacion, esFabricante, documentosPersona, tipoDocumento, paso: pasoActual, datos, cambiar, cambiarTipo, archivos, setArchivos,
+  return { cargando, opciones, config, invitacion, esFabricante, documentosPersona, tipoDocumento, paso: pasoActual, datos, cambiar, cambiarTipo, archivos, setArchivos,
     acepta, setAcepta, terminosAbiertos, verTerminos, carta, errores, mensaje, enviando, siguiente, atras, enviar }
 }

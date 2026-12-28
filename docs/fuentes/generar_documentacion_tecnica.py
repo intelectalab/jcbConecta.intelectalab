@@ -293,7 +293,7 @@ doc.add_heading('8.1 Registro y verificación de empresas', 2)
 vinetas(doc, [
     'La empresa crea su cuenta en 4 pasos: tipo, datos personales, datos de la empresa y aceptación de términos. Solo el fabricante adjunta documentos (D-54). El comprador '
     'queda Pendiente y el fabricante En revisión; su usuario queda sin acceso hasta la aprobación.',
-    'JCB también puede invitar a un fabricante: queda Invitado y recibe un enlace que precarga sus datos y vence según la '
+    'El fabricante se registra por su cuenta (D-55). JCB también puede invitarlo: queda Invitado y recibe un enlace que precarga sus datos y vence según la '
     'configuración (14 días por defecto).',
     'Evaluación del fabricante: JCB verifica los documentos y puntúa 4 criterios de 1 a 5. Aprobar exige los obligatorios, el mínimo de '
     'documentos verificados y el puntaje promedio configurados (4 y 3,0 por defecto); también puede pedir más información '

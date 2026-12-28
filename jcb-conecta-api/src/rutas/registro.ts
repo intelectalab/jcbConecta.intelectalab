@@ -9,7 +9,7 @@ import { conFormulario, type Archivo } from '../formulario.ts'
 import { entregarFijo, entregarPdf } from '../pdf.ts'
 import { IDENTIFICADOR, invitacionVigente, registrar, tiposDocumento } from '../registro.ts'
 import type { creadorDeRutas } from '../ruta.ts'
-import { aceptado, booleano, correo, formato, lista, maximo, obligatorio, obligatorioCon, obligatorioCuando, obligatorioSi, si, texto, unico, uno, validar, type Regla } from '../validar.ts'
+import { aceptado, booleano, correo, formato, lista, maximo, obligatorio, obligatorioCon, obligatorioSi, si, texto, unico, uno, validar, type Regla } from '../validar.ts'
 
 const PERSONA = contrato.documentos_persona
 const FORMATOS = PERSONA.formato as Record<string, string>
@@ -79,8 +79,8 @@ function validarRegistro(cuerpo: unknown, enviar = true) {
   return validar(cuerpo, {
     // La carta se pide antes de aceptar y de adjuntar los documentos.
     ...(enviar ? { acepta_terminos: [aceptado], acepta_datos: [aceptado], acepta_veracidad: [aceptado], codigo_referido: [texto, maximo(12)],
-      // D-32: no hay autorregistro de fabricantes; JCB los invita.
-      invitacion: [obligatorioCuando('tipo', 'fabricante'), texto, maximo(100)], documentos: [lista], 'documentos.*': reglasDocumento } : {}),
+      // D-55: la invitación es opcional; sin ella, el fabricante se registra con sus documentos.
+      invitacion: [texto, maximo(100)], documentos: [lista], 'documentos.*': reglasDocumento } : {}),
     // La carta es solo del fabricante (D-54).
     tipo: [obligatorio, uno(enviar ? ['comprador', 'fabricante'] : ['fabricante'])],
     contacto_pais: [obligatorio, uno(Object.keys(POR_PAIS))], contacto_tipo_documento: [obligatorio, uno(Object.hasOwn(POR_PAIS, pais) ? POR_PAIS[pais]! : [])],
@@ -99,7 +99,7 @@ function validarRegistro(cuerpo: unknown, enviar = true) {
       'identificador.regex': 'El RUC tiene 11 dígitos y empieza con 10, 15, 16, 17 o 20.', 'contacto_documento.regex': propio(AYUDAS) ?? 'Revisa el número del documento.',
       'contacto_tipo_documento.in': 'Elige un documento del país indicado.', ...MENSAJES_CUENTA, 'cuenta_detracciones.required': 'Escribe la cuenta de detracciones o marca que no tienes.',
       'acepta_terminos.accepted': 'Debes leer y aceptar los términos y condiciones.', 'acepta_datos.accepted': 'Debes autorizar el uso de tus datos personales.',
-      'acepta_veracidad.accepted': 'Debes declarar que los datos son verdaderos.', 'invitacion.required_if': 'Para registrarte como fabricante necesitas la invitación de JCB. Ábrela desde el enlace de tu correo.',
+      'acepta_veracidad.accepted': 'Debes declarar que los datos son verdaderos.',
       'correo.unique': 'Ya existe una cuenta con ese correo.',
     },
     nombres: { identificador: fabricante ? 'RUC' : 'RIF', razon_social: 'razón social', direccion: 'dirección', 'documentos.*': 'documento', contacto_pais: 'país', contacto_tipo_documento: 'tipo de documento',

@@ -17,10 +17,14 @@ Map<String, String> erroresCuenta(Map<String, String> v) {
 }
 
 class CamposCuenta extends StatelessWidget {
-  const CamposCuenta({super.key, required this.controles, required this.errores, required this.alCambiarMoneda});
+  const CamposCuenta({super.key, required this.controles, required this.errores, required this.alCambiarMoneda, this.sinDetracciones, this.alCambiarSinDetracciones});
   final Map<String, TextEditingController> controles;
   final Map<String, String> errores;
   final VoidCallback alCambiarMoneda;
+
+  /// Solo al crear la cuenta (D-32): el titular es la razón social y se declara si no hay cuenta de detracciones.
+  final bool? sinDetracciones;
+  final ValueChanged<bool>? alCambiarSinDetracciones;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class CamposCuenta extends StatelessWidget {
             decoration: InputDecoration(labelText: etiqueta, hintText: ejemplo, counterText: '', errorText: errores[k]),
           ),
         );
+    final registro = sinDetracciones != null;
     final moneda = controles['cuenta_moneda']!;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       campo('banco', 'Banco', max: 80, ejemplo: 'Ej.: BCP, BBVA, Interbank…'),
@@ -52,10 +57,18 @@ class CamposCuenta extends StatelessWidget {
           },
         ),
       ),
-      campo('cuenta_titular', 'Titular de la cuenta', max: 160),
+      if (!registro) campo('cuenta_titular', 'Titular de la cuenta', max: 160),
       campo('cuenta_numero', 'Número de cuenta', max: 30, teclado: TextInputType.text),
       campo('cuenta_cci', 'CCI (opcional)', max: 20, teclado: TextInputType.number),
-      campo('cuenta_detracciones', 'Cuenta de detracciones (opcional)', max: 20, ejemplo: 'Banco de la Nación'),
+      if (sinDetracciones != true) campo('cuenta_detracciones', registro ? 'Cuenta de detracciones' : 'Cuenta de detracciones (opcional)', max: 20, ejemplo: 'Banco de la Nación'),
+      if (registro)
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: sinDetracciones,
+          onChanged: (v) => alCambiarSinDetracciones?.call(v ?? false),
+          title: const Text('Mi empresa no tiene cuenta de detracciones'),
+        ),
     ]);
   }
 }

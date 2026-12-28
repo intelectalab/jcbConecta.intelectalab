@@ -31,8 +31,7 @@ test('invitación y registro de fabricante: empresa, usuario inactivo, documento
   assert.deepEqual((await pedir('GET', `registro/invitacion/${clave}`)).datos, { nombre: 'Taller Rosa', rubro: 'Por definir', correo: 'invitado@textiles.test' })
   assert.equal((await pedir('GET', 'registro/invitacion/inventada')).estado, 404)
 
-  // Sin invitación no hay registro de fabricante.
-  assert.match((await registrar({ ...FABRICANTE, ...DOCS_F })).datos.errors.invitacion[0], /necesitas la invitación de JCB/)
+  // Una invitación que no vale se rechaza: no se convierte en un registro nuevo sin avisar.
   assert.match((await registrar({ ...FABRICANTE, ...DOCS_F, invitacion: 'x' })).datos.errors.invitacion[0], /no es válida o ya venció/)
 
   const alta = await registrar({ ...FABRICANTE, ...DOCS_F, invitacion: clave })
@@ -53,6 +52,20 @@ test('invitación y registro de fabricante: empresa, usuario inactivo, documento
   // La invitación no se usa dos veces.
   assert.ok((await registrar({ ...FABRICANTE, ...DOCS_F, invitacion: clave, correo: 'otra@textiles.test', identificador: '20999999992' })).datos.errors.invitacion)
   assert.equal((await pedir('GET', `registro/invitacion/${clave}`)).estado, 404)
+})
+
+test('D-55: el fabricante se registra sin invitación, con sus documentos obligatorios, y JCB lo evalúa', async () => {
+  assert.match((await registrar({ ...FABRICANTE, 'documentos[ficha_ruc]': pdf() })).datos.errors.documentos[0], /^Adjunta los documentos obligatorios: /)
+  assert.equal((await base.una('SELECT count(*) AS n FROM fabricantes'))!.n, 0)
+  const alta = await registrar({ ...FABRICANTE, ...DOCS_F })
+  assert.equal(alta.estado, 201, JSON.stringify(alta.datos))
+  const f = (await base.una('SELECT * FROM fabricantes'))!
+  assert.deepEqual([f.estado, f.ruc, f.banco, f.cuenta_titular, f.punto_produccion], ['En revisión', '20999999991', 'BCP', 'Textiles Prueba SAC', 'Jr. Gamarra 1'])
+  assert.ok(f.plan_id && f.codigo_referido && f.fecha_alta)
+  assert.equal((await base.una('SELECT count(*) AS n FROM empresa_documentos WHERE documentable_id = $1', [f.id]))!.n, 4)
+  assert.equal((await registrar({ ...FABRICANTE, ...DOCS_F, correo: 'otra@textiles.test' })).datos.errors.identificador[0], 'Ya existe una empresa registrada con ese RUC.')
+  const admin = await sesion('administrador')
+  assert.deepEqual((await pedir('GET', `evaluacion/${f.id}`, { token: admin })).datos.acciones, ['aprobar', 'pedir_informacion', 'rechazar'])
 })
 
 test('registro de comprador: sin documentos (D-54), valida datos y RIF repetido, y no deja nada a medias', async () => {

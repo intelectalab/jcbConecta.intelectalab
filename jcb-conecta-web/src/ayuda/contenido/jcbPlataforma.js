@@ -49,6 +49,10 @@ export default {
     ],
     preguntas: [
       {
+        pregunta: '¿Es obligatorio invitar a un fabricante?',
+        respuesta: 'No. También puede registrarse por su cuenta con sus datos y documentos. En los dos casos queda «En revisión» hasta que lo evalúes.',
+      },
+      {
         pregunta: '¿Qué pasa después de enviar la invitación?',
         respuesta: 'El fabricante recibe un correo con un enlace de registro. Al completar sus datos pasa a «En revisión» y JCB decide su ingreso en Evaluación de fabricantes.',
       },

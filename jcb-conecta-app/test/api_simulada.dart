@@ -870,9 +870,14 @@ Map<String, (int, Object?)> apiRegistro() => {
           'identificador': 'RUC',
           'documentos': [
             {'clave': 'ficha_ruc', 'nombre': 'Ficha RUC', 'obligatorio': true},
+            {'clave': 'carta_responsabilidad', 'nombre': 'Carta de responsabilidad de servicios', 'obligatorio': true},
           ],
+          'documentos_persona': {
+            'Perú': ['DNI', 'Pasaporte'],
+          },
         },
       }),
       'GET /registro/terminos': (200, 'pdf'),
+      'POST /registro/carta': (200, 'pdf'),
       'POST /registro': (201, {'message': 'Solicitud enviada. JCB revisará tus datos. Te avisaremos por correo cuando tu cuenta esté activa.'}),
     };

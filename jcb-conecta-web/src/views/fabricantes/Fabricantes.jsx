@@ -82,7 +82,7 @@ export default function Fabricantes() {
     <div>
       {planDe && <ModalPlan empresa={planDe} planes={f.datos.planes} alCerrar={() => setPlanDe(null)} alGuardar={f.cambiarPlan} />}
       {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
-      <EncabezadoPagina titulo="Fabricantes" descripcion="Ingreso por invitación y aprobación de JCB. El fabricante solo publica una vez aprobado."
+      <EncabezadoPagina titulo="Fabricantes" descripcion="Se registran con sus documentos, por su cuenta o con una invitación, y JCB los aprueba. El fabricante solo publica una vez aprobado."
         acciones={<><BotonActualizar alActualizar={f.recargar} cargando={f.cargando} /><Boton icono={Plus} onClick={() => setInvitando(true)}>Invitar fabricante</Boton></>} />
       {f.error ? <MensajeError mensaje={f.error} alReintentar={f.recargar} /> : (
         <>
