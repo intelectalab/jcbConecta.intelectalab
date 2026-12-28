@@ -32,6 +32,14 @@ test('de la solicitud a la orden: respuesta, contraoferta y modalidad con el por
   assert.equal(Math.round(Number(o!.total_comprador) * 100), 90000 + Math.round(Number(o!.monto_jcb) * 100))
 })
 
+test('E83: el tope de variantes vale también si llegan como objeto', async () => {
+  const v = (n: number) => Array.from({ length: n }, () => ({ color: 'a', talla: 'b', cantidad: 1 }))
+  const pedir200 = (variantes: object) => post(e.comprador, 'cotizaciones', { producto_id: e.producto, variantes })
+  for (const x of [v(201), { ...v(201) }]) assert.match(error(await pedir200(x), 'variantes'), /no debe tener más de 200 elementos/)
+  for (const x of [v(200), { ...v(200) }]) assert.equal((await pedir200(x)).estado, 201)
+  assert.equal((await base.una('SELECT count(*) AS n FROM cotizacion_variantes'))!.n, 400)
+})
+
 test('una empresa no ve ni cambia lo de otra', async () => {
   const q = await cotizar()
   const o = await crearOrden(e)

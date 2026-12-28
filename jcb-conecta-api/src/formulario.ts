@@ -38,6 +38,8 @@ export async function tipoReal(ruta: string): Promise<string> {
 }
 
 const MB = 1024 * 1024
+/** E79: los textos quedan en memoria, así que tienen su propio tope, el mismo de una solicitud sin archivos. */
+const TEXTOS_MAXIMO = MB
 const PROHIBIDAS = ['__proto__', 'constructor', 'prototype']
 type Nodo = { [k: string]: unknown }
 
@@ -75,8 +77,14 @@ export async function conFormulario<T>(r: FastifyRequest, limite: { archivoMb: n
     const datos: Nodo = {}
     let n = 0
     let total = 0
+    let textos = 0
     for await (const p of r.parts({ limits: { fileSize: limite.archivoMb * MB + 1, files: 20, fields: 1500, fieldSize: 64 * 1024, parts: 1600 }, throwFileSizeLimit: false } as Parameters<typeof r.parts>[0])) {
-      if (p.type === 'field') { poner(datos, p.fieldname, p.value); continue }
+      if (p.type === 'field') {
+        textos += p.fieldname.length + Buffer.byteLength(String(p.value ?? ''))
+        if (textos > TEXTOS_MAXIMO) throw new ErrorApi(413, 'El formulario tiene demasiado texto.')
+        poner(datos, p.fieldname, p.value)
+        continue
+      }
       const temporal = join(carpeta, String(n++))
       p.file.on('data', (d: Buffer) => { total += d.length; if (total > limite.totalMb * MB) p.file.destroy(grande()) })
       const salida = createWriteStream(temporal)
@@ -85,6 +93,8 @@ export async function conFormulario<T>(r: FastifyRequest, limite: { archivoMb: n
     }
     return await hacer(conListas(datos))
   } finally {
+    // E79: si se rechazó a medio leer, el resto se descarta al llegar. La librería lo seguiría guardando en memoria.
+    if (!r.raw.readableEnded) { r.raw.unpipe(); r.raw.resume() }
     await rm(carpeta, { recursive: true, force: true })
   }
 }

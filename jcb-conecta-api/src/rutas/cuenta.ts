@@ -40,7 +40,7 @@ export function rutasCuenta({ privada }: ReturnType<typeof creadorDeRutas>): voi
   })
 
   privada('cuenta.preferencias.guardar', async ({ r, usuario }) => {
-    const d = await validar(r.body, { preferencias: [obligatorio, lista] })
+    const d = await validar(r.body, { preferencias: [obligatorio, lista, maximo(100)] })
     const filas = Object.values(d.preferencias as object) as Record<string, unknown>[]
     const errores: Record<string, string[]> = {}
     for (const [i, p] of filas.entries()) {

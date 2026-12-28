@@ -41,6 +41,15 @@ test('E10: el límite por correo desde varias conexiones avisa una vez al usuari
   assert.equal(await cuenta("bitacora WHERE accion = 'Ingreso bloqueado por intentos fallidos'"), 1)
 })
 
+test('E82: escribir el correo con tildes no evita el límite, y una cuenta que no existe responde igual', async () => {
+  await crearUsuario('comprador', { email: 'maria@prueba.local' })
+  for (const [i, base] of ['maria', 'nadia'].entries()) {
+    const formas = [base, base.replace('a', 'á'), base.replace('i', 'í'), base.toUpperCase(), `${base}\u200b`]
+    for (let n = 0; n < 10; n++) assert.equal((await ingresar(`${formas[n % 5]}@prueba.local`, 'mala', { ip: `10.${i}.0.${n}` })).estado, 422, formas[n % 5])
+    for (const f of formas) assert.equal((await ingresar(`${f}@prueba.local`, CLAVE, { ip: `10.${i}.1.1` })).estado, 429, f)
+  }
+})
+
 test('E10: una conexión que prueba muchos correos queda limitada', async () => {
   for (let i = 0; i < 20; i++) assert.equal((await ingresar(`x${i}@prueba.local`, 'mala')).estado, 422)
   assert.equal((await ingresar('x99@prueba.local', 'mala')).estado, 429)

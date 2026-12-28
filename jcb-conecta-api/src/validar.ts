@@ -17,6 +17,9 @@ export const esNumero = (v: unknown) => typeof v === 'number' ? Number.isFinite(
 export const si = (v: unknown) => [true, 1, '1'].includes(v as never)
 const largo = (v: unknown) => (typeof v === 'string' ? [...v].length : Array.isArray(v) ? v.length : 0)
 
+/** E83: una lista también puede llegar como objeto («{0: …, 1: …}»): se cuentan igual sus elementos. */
+const elementos = (v: unknown) => (typeof v === 'object' && v !== null ? Object.keys(v).length : null)
+
 /** Reglas que también se revisan cuando el dato no llega. */
 const SIN_DATO = new WeakSet<Regla>()
 const sinDato = (r: Regla): Regla => { SIN_DATO.add(r); return r }
@@ -39,7 +42,8 @@ export const correo: Regla = (v) => (typeof v === 'string' && /^[^\s@,;<>()[\]\\
 export const confirmado: Regla = (v, d, campo) => (d[`${campo}_confirmation`] === v ? null : { clave: 'confirmed' })
 export const maximo = (n: number): Regla => (v) => {
   if (v instanceof Archivo) return v.tamano > n * 1024 ? { clave: 'max.file', valores: { max: n } } : null
-  return largo(v) > n ? { clave: Array.isArray(v) ? 'max.array' : 'max.string', valores: { max: n } } : null
+  const cuantos = elementos(v)
+  return (cuantos ?? largo(v)) > n ? { clave: cuantos === null ? 'max.string' : 'max.array', valores: { max: n } } : null
 }
 /** Mínimo de letras de un texto o de elementos de una lista. */
 export const minimo = (n: number): Regla => (v) => (largo(v) < n ? { clave: Array.isArray(v) ? 'min.array' : 'min.string', valores: { min: n } } : null)

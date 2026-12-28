@@ -1,5 +1,15 @@
 # JCB CONECTA - Notas de versión
 
+## Correcciones de seguridad E79, E80, E82 y E83 (28/12/2026)
+
+Solo cambia la API. Sin migraciones ni cambios para las pantallas.
+
+- **E79, formularios:** los textos de un formulario con archivos tienen un tope de 1 MB en total. Si se pasa, la API responde 413 y descarta el resto sin guardarlo en memoria.
+- **E80, videos:** la medición de la duración tiene un tope de lecturas y de niveles para todo el archivo. Los videos normales se miden igual.
+- **E82, ingreso:** el límite de intentos cuenta por la cuenta, sin importar tildes ni mayúsculas en el correo.
+- **E83, listas:** los topes de elementos valen también cuando la lista llega como objeto. Las preferencias de avisos tienen ahora un tope.
+- **Pruebas:** 132 de la API aprobadas, cuatro nuevas. E79 y E80 se comprobaron además en un contenedor con la misma memoria que el servidor.
+
 ## Alertas por páginas y app 1.0.5 (27/12/2026) - publicado en licoria
 
 - **Centro de control:** las alertas llegan de a ocho, con búsqueda y filtros en el servidor (D-51). Era la única lista grande que seguía completa. Sin `?pagina` la API responde como antes.

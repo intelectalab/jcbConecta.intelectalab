@@ -1,11 +1,12 @@
 import './variables.ts'
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, beforeEach, test } from 'node:test'
 import { conDescuento, sinImpuesto } from '../src/dinero.ts'
 import { disposicion } from '../src/archivos.ts'
 import { revisar } from '../src/filtro.ts'
+import { duracionVideo } from '../src/video.ts'
 import { app, base, cerrarTodo, crearComprador, crearFabricante, DISCO, formulario, limpiar, mp4, pdf, pedir, png, sesion } from './entorno.ts'
 
 let fab: number
@@ -187,6 +188,30 @@ test('un formulario no puede ensuciar los objetos del servidor ni pasar el tamaÃ
   const grande = await pedir('POST', 'mi-empresa/documentos', { token, formulario: formulario({ tipo: 'ficha_ruc', archivo: pdf('g.pdf', 12 * 1024 * 1024) }) })
   assert.deepEqual([grande.estado, grande.datos.message], [413, 'El archivo es demasiado grande.'])
   assert.equal(readdirSync(DISCO).length, antes)
+})
+
+test('E79: los textos de un formulario tienen un tope, y uno normal pasa', async () => {
+  const textos = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`c${i}`, 'a'.repeat(60_000)]))
+  assert.equal((await subir(textos(10))).estado, 201)
+  const r = await pedir('POST', 'registro', { formulario: formulario(textos(40)) })
+  assert.deepEqual([r.estado, r.datos.message], [413, 'El formulario tiene demasiado texto.'])
+})
+
+test('E80: un video con cajas anidadas se rechaza enseguida y los reales se siguen midiendo', async () => {
+  const ruta = join(DISCO, 'v')
+  const medir = async (b: Buffer, mime: string) => { writeFileSync(ruta, b); return duracionVideo(ruta, mime) }
+  const cabecera = Buffer.from('\0\0\0\x10ftypisom\0\0\0\0', 'latin1')
+  const t = Date.now()
+  assert.equal(await medir(Buffer.concat([cabecera, Buffer.alloc(8_000_000, Buffer.from('000000006d6f6f76', 'hex'))]), 'video/mp4'), null)
+  assert.equal(await medir(Buffer.alloc(8_000_000, Buffer.from('1853806701ffffffffffffff', 'hex')), 'video/webm'), null)
+  // Un dato que dice medir 100 MB no reserva esa memoria.
+  assert.equal(await medir(Buffer.from('1853806701ffffffffffffff1549a96601ffffffffffffff448916400000', 'hex'), 'video/webm'), null)
+  assert.ok(Date.now() - t < 3000, `${Date.now() - t} ms`)
+  assert.equal(await medir(Buffer.from(await mp4(45).arrayBuffer()), 'video/mp4'), 45)
+  // WebM: Segment sin tamaÃ±o, Info con TimecodeScale (1 ms) y Duration (12 500).
+  const duracion = Buffer.alloc(4); duracion.writeFloatBE(12_500)
+  const info = Buffer.concat([Buffer.from('2ad7b1830f4240448984', 'hex'), duracion])
+  assert.equal(await medir(Buffer.concat([Buffer.from('1a45dfa384', 'hex'), Buffer.from('webm'), Buffer.from('1853806701ffffffffffffff1549a966', 'hex'), Buffer.from([0x80 | info.length]), info]), 'video/webm'), 13)
 })
 
 test('dinero: sin impuesto y descuentos exactos', () => {

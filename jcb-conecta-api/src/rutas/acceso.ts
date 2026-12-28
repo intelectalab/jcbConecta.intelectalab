@@ -18,20 +18,23 @@ const seg = config.seguridad
 /** Huella de una clave que nadie conoce: si la cuenta no existe se compara igual, para que el tiempo no lo revele. */
 const HUELLA_FALSA = await crearHuella('cuenta-que-no-existe')
 const VER_COMO_MINUTOS = 60
+/** Igual para una cuenta que no existe: si contara distinto, el bloqueo revelaría cuáles existen. */
+const sinVariantes = (correo: string) => correo.normalize('NFKD').replace(/[\p{M}\p{C}]/gu, '').toLowerCase()
 
 export function rutasAcceso({ publica, privada }: ReturnType<typeof creadorDeRutas>): void {
   publica('auth.login', async ({ r, respuesta }) => {
     const d = await validar(r.body, { correo: [obligatorio, correo], password: [obligatorio, texto] })
     // Tres límites (E10): correo e IP (corto), correo desde cualquier IP (largo, con aviso) e IP con cualquier correo.
-    const email = String(d.correo)
-    const porIp = `login:${email.toLowerCase()}|${r.ip}`
-    const porCorreo = `login-correo:${email.toLowerCase()}`
+    // E82: la base no distingue tildes ni mayúsculas; se cuenta con el correo guardado para que cada forma de escribirlo no sume aparte.
+    const u = await usuarioPorCorreo(String(d.correo))
+    const cuenta = sinVariantes(u?.email ?? String(d.correo))
+    const porIp = `login:${cuenta}|${r.ip}`
+    const porCorreo = `login-correo:${cuenta}`
     for (const [clave, max] of [[porIp, seg.loginMaxIntentos], [porCorreo, seg.loginMaxPorCorreo]] as const) {
       if ((await intentos(clave)) >= max) {
         throw new ErrorApi(429, `Demasiados intentos de ingreso. Vuelve a intentarlo en ${await segundosRestantes(clave)} segundos.`)
       }
     }
-    const u = await usuarioPorCorreo(email)
     const valida = await comprobarClave(String(d.password), u?.password ?? HUELLA_FALSA)
     if (!u || !valida) {
       await contar(porIp, seg.loginBloqueoSegundos)
