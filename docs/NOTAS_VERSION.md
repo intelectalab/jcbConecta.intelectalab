@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Correcciones de seguridad E79, E80, E82 y E83 (28/12/2026)
+## Correcciones de seguridad E79, E80, E82 y E83 (28/12/2026) - publicado en licoria
 
 Solo cambia la API. Sin migraciones ni cambios para las pantallas.
 
