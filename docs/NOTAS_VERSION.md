@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## El fabricante se registra sin invitación (28/12/2026) - sin publicar en licoria
+## El fabricante se registra sin invitación y app 1.0.7 (28/12/2026) - publicado en licoria
 
 Cambian la API, la web y la app. Sin migraciones.
 
