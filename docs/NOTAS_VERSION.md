@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## E104 y E105: vacío debajo de la página y otros errores visuales (29/12/2026) - sin publicar
+## E104 y E105: vacío debajo de la página y otros errores visuales (29/12/2026) - publicado en licoria
 
 Solo cambia la web.
 
