@@ -1,16 +1,20 @@
-import { CheckCircle2, FileDown, FileText, Paperclip, X } from 'lucide-react'
+import { Check, CheckCircle2, Factory, FileDown, FileText, Paperclip, ShoppingBag, Upload, X } from 'lucide-react'
 import { Link, useSearchParams } from '@/navegacion'
 import Boton from '../../components/common/Boton'
 import Campo from '../../components/common/Campo'
 import Cargando from '../../components/common/Cargando'
 import { CamposCuenta } from '../../components/empresas/CuentaBancaria'
 import GuiaDocumento from '../../components/empresas/GuiaDocumento'
+import Recorrido from '../../components/vida/Recorrido'
 import useRegistro, { PASO_FINAL } from '../../hooks/useRegistro'
 import AuthLayout from '../../layouts/AuthLayout'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 
 const FORMATOS = '.pdf,.jpg,.jpeg,.png,.webp'
-const TIPOS = [{ value: 'comprador', label: 'Comprador' }, { value: 'fabricante', label: 'Fabricante' }]
+const CUENTAS = [
+  { tipo: 'comprador', icono: ShoppingBag, titulo: 'Comprar en Gamarra', detalle: 'Tengo una tienda o distribuyo ropa en Venezuela', ventajas: ['Precios de fábrica', 'JCB revisa cada pedido', 'Si algo falla, JCB lo resuelve contigo'] },
+  { tipo: 'fabricante', icono: Factory, titulo: 'Vender a Venezuela', detalle: 'Tengo un taller o una marca en Perú', ventajas: ['Compradores verificados', 'Cobras a través de JCB', 'Produces con el anticipo confirmado'] },
+]
 const CARTA = 'carta_responsabilidad'
 
 export default function Registro() {
@@ -41,16 +45,26 @@ export default function Registro() {
 
   return (
     <AuthLayout pestana="registro" ancho="max-w-lg">
-      <div className="mb-4 flex gap-1" aria-label={`Paso ${r.paso + 1} de ${PASO_FINAL}`}>
-        {[0, 1, 2, 3].map((i) => <div key={i} className={`h-1.5 flex-1 rounded-full ${i <= r.paso ? 'bg-primario' : 'bg-borde'}`} />)}
-      </div>
+      <div className="mb-6"><Recorrido etiqueta={`Paso ${r.paso + 1} de ${PASO_FINAL}`} pasos={['Cuenta', 'Tus datos', 'Empresa', r.esFabricante ? 'Documentos' : 'Términos']} hechos={r.paso} /></div>
 
       {r.paso === 0 && (
         <div className="flex flex-col gap-4">
-          <div><h1 className="titular-marca text-2xl leading-tight">Crear cuenta</h1><p className="text-sm text-texto-suave">Tu solicitud será evaluada por JCB antes de activarse.</p></div>
+          <div><h1 className="titular-marca text-2xl leading-tight">¿Qué quieres hacer?</h1><p className="text-sm text-texto-suave">Tu solicitud será evaluada por JCB antes de activarse.</p></div>
           {r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Registro por invitación de JCB para {r.invitacion.nombre}.</p>}
           {ref && !r.invitacion && <p className="rounded-control bg-info-fondo p-2 text-sm text-info">Te registras con el código de recomendación {ref}.</p>}
-          <Campo etiqueta="Tipo de cuenta" opciones={TIPOS} value={r.datos.tipo} disabled={Boolean(r.invitacion)} onChange={(e) => r.cambiarTipo(e.target.value)} />
+          <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Tipo de cuenta">
+            {CUENTAS.filter((x) => !r.invitacion || x.tipo === r.datos.tipo).map((x) => {
+              const elegida = r.datos.tipo === x.tipo
+              return (
+                <button key={x.tipo} type="button" aria-pressed={elegida} onClick={() => !elegida && r.cambiarTipo(x.tipo)}
+                  className={`rol-${x.tipo} rounded-tarjeta border p-4 text-left transition hover:border-acento ${elegida ? 'border-acento bg-acento/8 ring-1 ring-acento' : 'border-borde bg-superficie'}`}>
+                  <span className="mb-3 grid size-11 place-items-center rounded-full bg-(--rol-fondo) text-(--rol)"><x.icono className="size-5" aria-hidden /></span>
+                  <b className="block text-lg leading-tight">{x.titulo}</b><span className="text-sm text-texto-suave">{x.detalle}</span>
+                  <ul className="mt-3 flex flex-col gap-1.5 text-sm">{x.ventajas.map((t) => <li key={t} className="flex items-start gap-2"><Check className="mt-0.5 size-4 shrink-0 text-acento-fuerte" aria-hidden />{t}</li>)}</ul>
+                </button>
+              )
+            })}
+          </div>
           {r.esFabricante && (
             <div className="text-sm text-texto-suave">
               <p className="font-medium text-texto">Ten a la mano, en foto o PDF:</p>
@@ -105,8 +119,9 @@ export default function Registro() {
             const error = r.errores[`documentos.${d.clave}`]
             const esCarta = d.clave === CARTA
             return (
-              <div key={d.clave} className={`flex items-center justify-between gap-3 rounded-control border p-3 ${error ? 'border-peligro' : 'border-borde'}`}>
-                <div className="min-w-0">
+              <div key={d.clave} className={`flex items-start justify-between gap-3 rounded-tarjeta border p-3 transition ${error ? 'border-peligro' : archivo ? 'border-exito bg-exito-fondo' : d.obligatorio ? 'border-borde' : 'border-dashed border-borde'}`}>
+                {archivo ? <Check className="mt-0.5 size-5 shrink-0 text-exito" aria-hidden /> : <Upload className="mt-0.5 size-5 shrink-0 text-acento-fuerte" aria-hidden />}
+                <div className="min-w-0 flex-1">
                   <div className="text-sm font-medium">{d.nombre}{!d.obligatorio && <span className="font-normal text-texto-suave"> (opcional)</span>}</div>
                   <div className="truncate text-xs text-texto-suave">{archivo ? archivo.name : 'Sin adjuntar'}</div>
                   {esCarta && <Boton className="mt-1.5" variante="secundario" tamano="sm" icono={FileDown} onClick={r.carta}>Descargar con mis datos</Boton>}

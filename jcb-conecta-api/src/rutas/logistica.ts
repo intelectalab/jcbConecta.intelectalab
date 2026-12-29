@@ -63,10 +63,12 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
     const pagina = pedido && paginaDe(pedido, todas, RECEPCION)
     const suyas = pagina ? await cargar(base, pagina.filas, ['hitos', 'casos']) : todas
     const [pedidas, inspecciones] = await Promise.all([variantesPedidas(suyas), inspeccionesDe(suyas.flatMap((o) => o.recepcion?.id ?? []))])
+    // Lo que ya hay en cada ubicación, para elegir dónde guardar.
+    const guardado = (await saldosPorOrden(await cargar(base, todas.filter((o) => o.hito_actual === 5), ['movimientos']))).filter((o) => o.saldo > 0).map((o) => ({ ubicacion: o.ubicacion, unidades: o.saldo }))
     const enHito = (n: number) => todas.filter((o) => o.hito_actual === n).length
     return {
       indicadores: { por_recibir: enHito(4), en_almacen: enHito(5), entregadas: enHito(6), con_observaciones: todas.filter((o) => o.recepcion?.estado === 'Con observaciones').length },
-      estados: ['Conforme', 'Con observaciones'], ubicaciones: sitios, puntos_control: puntos, responsables: personas,
+      estados: ['Conforme', 'Con observaciones'], ubicaciones: sitios, guardado, puntos_control: puntos, responsables: personas,
       ...(pagina && { lista: pagina.lista }),
       ordenes: suyas.map((o) => ({ ...filaOrden(r, o, null, a), logistica: LOGISTICA[o.hito_actual], despacho: fechaReal(o, 4),
         recepcion: o.recepcion ? { lote: o.recepcion.lote, fecha: desdeBase(o.recepcion.fecha), bultos: o.recepcion.bultos, peso_kg: o.recepcion.peso_kg, estado: o.recepcion.estado, observaciones: o.recepcion.observaciones } : null,

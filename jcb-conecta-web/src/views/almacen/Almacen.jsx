@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
+import MapaAlmacen from '../../components/almacen/MapaAlmacen'
+import Cargando from '../../components/common/Cargando'
 import Campo from '../../components/common/Campo'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Insignia from '../../components/common/Insignia'
@@ -50,7 +52,7 @@ const TEXTO_MOV = (m) => [m.codigo, m.orden, m.variante, m.detalle]
 
 /** Almacén e inventario (JCB, F2-3): saldo por orden, Kardex por variante y lote, ajustes y reversos con aprobación. */
 export default function Almacen() {
-  const [pestana, setPestana] = useState('saldo')
+  const [pestana, setPestana] = useState('mapa')
   const [modal, setModal] = useState(null) // { tipo: 'ingreso' | 'salida' | 'ajuste' | 'kardex' | 'revertir' | 'rechazar', ... }
   const abierta = modal?.tipo === 'kardex' ? modal.clave : undefined
   const alm = useAlmacen(SALDOS, KARDEX, { verKardex: pestana === 'kardex', fila: abierta })
@@ -128,11 +130,13 @@ export default function Almacen() {
               detalle={conValor ? `Ajustes y reversos · valor JCB ${monto(ind?.valor_jcb ?? 0)}` : 'Ajustes y reversos'} alSeleccionar={() => setPestana('aprobar')} />
           </div>
           <Pestanas activa={pestana} alCambiar={setPestana} opciones={[
+            { clave: 'mapa', etiqueta: 'Mapa' },
             { clave: 'saldo', etiqueta: 'Saldo por orden' },
             { clave: 'kardex', etiqueta: 'Kardex' },
             { clave: 'aprobar', etiqueta: `Por aprobar (${pendientes.length})` },
             { clave: 'movimientos', etiqueta: 'Movimientos recientes' },
           ]} />
+          {pestana === 'mapa' && (d ? <MapaAlmacen mapa={d.mapa} ubicaciones={d.ubicaciones} /> : <Cargando />)}
           {pestana === 'saldo' && (
             <Tarjeta titulo="Saldo por orden">
               <BarraFiltros f={f} placeholder="Buscar orden, producto, ubicación o lote" />

@@ -1,4 +1,4 @@
-import { Eye, Paperclip } from 'lucide-react'
+import { Check, Eye, FileText, Paperclip } from 'lucide-react'
 import { useVerDocumento } from '../../hooks/useArchivos'
 import { fecha } from '../../utils/formato'
 import Insignia from '../common/Insignia'
@@ -18,7 +18,8 @@ export default function ExpedienteDocumentos({ documentos, alVerificar, alSubir,
   return (
     <ul className="divide-y divide-borde">
       {documentos.map((d) => (
-        <li key={d.tipo_id} className="flex flex-wrap items-start justify-between gap-3 py-2">
+        <li key={d.tipo_id} className="flex flex-wrap items-start gap-3 py-3">
+          <span className={`grid size-9 shrink-0 place-items-center rounded-full ${d.documento?.estado === DOCUMENTO.VERIFICADO ? 'bg-exito-fondo text-exito' : 'bg-superficie-alt text-texto-suave'}`}>{d.documento?.estado === DOCUMENTO.VERIFICADO ? <Check className="size-4" aria-hidden /> : <FileText className="size-4" aria-hidden />}</span>
           <div className="min-w-0 flex-1 basis-40">
             <div className="text-sm font-medium">{d.tipo}</div>
             <div className="truncate text-xs text-texto-suave">{d.documento ? `${d.documento.nombre} · ${fecha(d.documento.subido_at)}` : 'Sin adjuntar'}</div>
