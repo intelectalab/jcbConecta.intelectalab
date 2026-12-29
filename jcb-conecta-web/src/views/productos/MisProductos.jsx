@@ -6,19 +6,15 @@ import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import ConfirmarAccion from '../../components/common/ConfirmarAccion'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
-import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
-import Tabla from '../../components/common/Tabla'
 import { Esqueleto } from '../../components/common/Cargando'
 import GrillaProductos from '../../components/catalogo/GrillaProductos'
-import { VistaLista } from '../../components/cotizaciones/TablaCotizaciones'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalProducto from '../../components/productos/ModalProducto'
 import useAbrir from '../../hooks/useAbrir'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import useMisProductos from '../../hooks/useMisProductos'
-import { duracion, monto } from '../../utils/formato'
+import { duracion } from '../../utils/formato'
 import { PRODUCTO } from '../../utils/estados'
 
 /* La API devuelve todos los productos del fabricante: se filtran en el navegador. */
@@ -42,7 +38,6 @@ export default function MisProductos() {
   const [ficha, setFicha] = useState(null)
   const [borrar, setBorrar] = useState(null)
   useAbrir((id) => setFicha({ id }))
-  const [modo, setModo] = useState('tarjetas')
   const uso = m.datos?.uso
   const vacio = f.activos ? 'Ningún producto coincide con los filtros.' : 'Aún no subes productos. Sube el primero para que JCB lo revise.'
 
@@ -53,24 +48,6 @@ export default function MisProductos() {
       <Boton variante="fantasma" tamano="sm" icono={Trash2} className="ml-auto px-2" title="Eliminar" onClick={() => setBorrar(p)} aria-label={`Eliminar ${p.nombre}`} />
     </>
   )
-  const columnas = [
-    {
-      clave: 'p', titulo: 'Producto', render: (p) => (
-        <button type="button" className="flex items-center gap-3 text-left" onClick={() => setFicha({ id: p.id })}>
-          <ImagenProducto src={p.imagen} nombre={p.nombre} categoria={p.categoria} alt="" className="size-10 shrink-0 rounded-control" />
-          <span><span className="nombre-vivo block font-medium">{p.nombre}</span><span className="text-xs text-texto-suave">{p.categoria}</span></span>
-        </button>
-      ),
-    },
-    { clave: 'precio', titulo: 'Precio', render: (p) => monto(p.precio) },
-    { clave: 'pedido_minimo', titulo: 'MOQ' },
-    { clave: 'video', titulo: 'Video', render: (p) => duracion(p.video_segundos) },
-    { clave: 'estado', titulo: 'Estado', render: (p) => <><Insignia>{p.estado}</Insignia>{p.motivo_rechazo && <div className="mt-1 max-w-48 text-xs text-peligro">{p.motivo_rechazo}</div>}</> },
-    {
-      clave: 'acciones', titulo: '', className: 'text-right', render: (p) => <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>{acciones(p)}</div>,
-    },
-  ]
-
   const lleno = uso && uso.limite_productos != null && uso.productos >= uso.limite_productos
 
   return (
@@ -92,9 +69,7 @@ export default function MisProductos() {
             <TarjetaIndicador etiqueta="Pausados" icono={PauseCircle} detalle="Ocultos del catálogo" {...tarjeta('pausados')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar producto o categoría" />
-          <VistaLista modo={modo} alCambiar={setModo} />
-          {modo === 'tabla' ? <Tabla columnas={columnas} filas={f.filtrados} cargando={m.cargando} vacio={vacio} alFila={(p) => setFicha({ id: p.id })} />
-            : !m.datos ? <Esqueleto tarjetas /> : <GrillaProductos productos={f.filtrados} vacio={vacio} conEstado alAbrir={(id) => setFicha({ id })} acciones={acciones} />}
+          {!m.datos ? <Esqueleto tarjetas /> : <GrillaProductos productos={f.filtrados} vacio={vacio} conEstado alAbrir={(id) => setFicha({ id })} acciones={acciones} />}
         </>
       )}
       {m.datos && form && <ModalProducto key={form.id ?? 'nuevo'} abierto id={form.id} categorias={m.datos.categorias} uso={uso} alCerrar={() => setForm(null)} alCargar={m.obtener} alGuardar={m.guardar} />}

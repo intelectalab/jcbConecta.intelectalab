@@ -415,6 +415,7 @@ Cada entrega incluye lo mismo que en la Fase 1: migraciones, SQL documentado, ru
 - **D-57 Nota de la muestra (29/12/2026):** el comprador revisa tela, costuras, medidas y color. Lo que falla va en una nota que lee el fabricante, con el filtro de contacto. Es opcional en la API, porque la app instalada no la envía.
 - **D-58 Turno y solución de un reclamo (29/12/2026):** JCB pide una solución, el fabricante propone y JCB decide. «Descontar su valor» crea el ajuste al fabricante a su precio, que aprueba otra persona (P-47). No repite el de la inspección ni pasa de lo que falta pagarle. No mueve dinero del comprador. Devoluciones y cancelaciones siguen igual.
 - **D-59 Habilitar en un paso (29/12/2026):** confirmar y vincular un anticipo se hacen juntos si el comprador indicó la orden. Se mantienen la separación de personas (D-31), el monto mínimo (E12) y los dos registros en la bitácora.
+- **D-60 Tarjetas para todos (29/12/2026):** lo pidió el usuario, porque se entienden mejor a simple vista. Toda lista va en tarjetas, para los tres roles y sin opción de tabla. Excepciones: el estado de cuenta, el detalle del Kardex y la matriz de permisos.
 
 **Por qué este orden:**
 - F2-1 a F2-4 no dependen de proveedores externos: se pueden empezar apenas se respondan las preguntas.

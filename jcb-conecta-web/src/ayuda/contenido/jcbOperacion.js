@@ -75,13 +75,13 @@ export default {
         pasos: [
           'Elige una pestaña de estado, por ejemplo «Solicitada» o «Respondida».',
           'Revisa el comprador, el fabricante, el producto y el precio ofertado.',
-          'Fíjate si la fila indica «Contraoferta pendiente».',
+          'Fíjate si la tarjeta indica «Contraoferta pendiente».',
         ],
       },
       {
         titulo: 'Ver el detalle de una cotización',
         pasos: [
-          'Pulsa la fila o el botón del ojo en «Acciones».',
+          'Pulsa la tarjeta.',
           'Revisa precio, total, plazo, variantes y escalas de precio.',
           'Consulta la validez de la oferta y la condición de pago.',
           'Pulsa «Ver orden» si la cotización ya fue aceptada.',
@@ -149,7 +149,7 @@ export default {
         pasos: [
           'Escribe el código, el producto o la empresa en el buscador.',
           'Usa las pestañas «En producción», «En tránsito», «Atrasadas» u otra para filtrar.',
-          'Pulsa la fila para abrir su expediente.',
+          'Pulsa la tarjeta para abrir su expediente.',
         ],
       },
       {
@@ -179,7 +179,7 @@ export default {
       {
         titulo: 'Ver las órdenes por etapa',
         pasos: [
-          'Pulsa «Tablero» junto al buscador.',
+          'Pulsa «Por etapa» junto al buscador.',
           'Revisa cada columna, una por etapa.',
           'Pulsa una tarjeta para abrir la orden.',
         ],
@@ -516,7 +516,7 @@ export default {
       {
         titulo: 'Avanzar la cadena de una orden',
         pasos: [
-          'Pulsa «Ver cadena» en la fila de la orden.',
+          'Pulsa «Ver cadena» en la tarjeta de la orden.',
           'El paso que sigue muestra su botón o su formulario.',
           '1. Emite la orden de compra nacional.',
           '2. El pago al proveedor se cumple solo cuando el saldo del fabricante llega a cero (se paga en «Pagos y registro económico»).',
@@ -689,7 +689,7 @@ export default {
       {
         titulo: 'Registrar el embalaje',
         pasos: [
-          'Pulsa «Registrar» en la fila de la orden.',
+          'Pulsa «Registrar» en la tarjeta de la orden.',
           'Completa bultos, peso total y dimensiones en la sección «Embalaje».',
           'Sube la foto del embalaje.',
           'Pulsa «Guardar».',
@@ -698,7 +698,7 @@ export default {
       {
         titulo: 'Registrar la salida del envío',
         pasos: [
-          'Pulsa «Editar» en la fila de la orden.',
+          'Pulsa «Editar» en la tarjeta de la orden.',
           'Completa consignatario, destino, modalidad de transporte, transportista y número de guía.',
           'Indica la fecha de salida.',
           'Pulsa «Guardar».',
@@ -708,7 +708,7 @@ export default {
         titulo: 'Registrar la entrega al comprador',
         pasos: [
           'Registra antes la salida de todas las unidades en Almacén.',
-          'Pulsa «Editar» en la fila de la orden.',
+          'Pulsa «Editar» en la tarjeta de la orden.',
           'Indica la fecha de entrega.',
           'Pulsa «Guardar».',
         ],

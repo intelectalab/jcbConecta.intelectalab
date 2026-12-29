@@ -10,9 +10,9 @@ import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { fechaHora } from '../../utils/formato'
 
 const COLUMNAS = [
+  { clave: 'accion', titulo: 'Acción' },
   { clave: 'fecha', titulo: 'Fecha y hora', className: 'whitespace-nowrap', render: (b) => fechaHora(b.fecha) },
   { clave: 'usuario', titulo: 'Usuario', render: (b) => <><div>{b.usuario}</div>{b.correo && <div className="text-xs text-texto-suave">{b.correo}</div>}</> },
-  { clave: 'accion', titulo: 'Acción' },
   { clave: 'modulo', titulo: 'Módulo', render: (b) => <Insignia tono="neutro">{b.modulo}</Insignia> },
 ]
 

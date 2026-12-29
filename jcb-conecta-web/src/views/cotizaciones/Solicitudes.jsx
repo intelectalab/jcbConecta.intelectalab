@@ -6,7 +6,7 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import DetalleCotizacion from '../../components/cotizaciones/DetalleCotizacion'
-import TablaCotizaciones from '../../components/cotizaciones/TablaCotizaciones'
+import ListaCotizaciones from '../../components/cotizaciones/ListaCotizaciones'
 import useCotizaciones from '../../hooks/useCotizaciones'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { COTIZACION } from '../../utils/estados'
@@ -45,7 +45,7 @@ export default function Solicitudes() {
             <TarjetaIndicador etiqueta="Aceptadas" icono={CheckCircle2} detalle="Ya son una orden" {...tarjeta('aceptadas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar solicitud, comprador o producto" />
-          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="fabricante" alAbrir={cot.abrir} alPdf={cot.pdf}
+          <ListaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="fabricante" alAbrir={cot.abrir} alPdf={cot.pdf}
             vacio={f.activos ? 'Ninguna solicitud coincide con los filtros.' : 'No tienes solicitudes.'} />
         </>
       )}

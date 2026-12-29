@@ -7,22 +7,17 @@ import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import { Esqueleto } from '../../components/common/Cargando'
 import Paginacion from '../../components/common/Paginacion'
-import { VistaLista } from '../../components/cotizaciones/TablaCotizaciones'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import Campo from '../../components/common/Campo'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
-import Tabla from '../../components/common/Tabla'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import useAbrir from '../../hooks/useAbrir'
 import { useModeracion } from '../../hooks/useCatalogoAdmin'
-import { duracion, monto } from '../../utils/formato'
 import { PRODUCTO } from '../../utils/estados'
-import { NombreEmpresa } from '../../components/vida/Enlaces'
 
 /* Filtros y tarjetas dinámicas de «Todos los productos»: los aplica y los cuenta la API. */
 const LISTA = {
@@ -36,14 +31,11 @@ const LISTA = {
 
 const MOTIVOS = ['Las fotos no se ven con claridad', 'Falta la composición de la tela', 'El video no muestra la prenda', 'Revisa las tallas y el stock']
 
-const Miniatura = ({ p }) => <ImagenProducto src={p.imagen} nombre={p.nombre} categoria={p.categoria} alt="" className="size-10 shrink-0 rounded-control" />
-
 export default function CatalogoVideos() {
   const r = useModeracion(LISTA)
   const [ficha, setFicha] = useState(null)
   const [rechazo, setRechazo] = useState(null)
   const [motivo, setMotivo] = useState('')
-  const [modo, setModo] = useState('tarjetas')
   useAbrir(setFicha)
   const { f } = r
   const vacio = f.activos ? 'Ningún producto coincide con los filtros.' : 'Aún no hay productos.'
@@ -52,15 +44,6 @@ export default function CatalogoVideos() {
   const moderar = async (id, decision, mot) => {
     if (await r.moderar(id, decision, mot)) { setFicha(null); setRechazo(null) }
   }
-
-  const columnas = [
-    { clave: 'p', titulo: 'Producto', render: (p) => <button type="button" onClick={() => setFicha(p.id)} className="flex items-center gap-3 text-left"><Miniatura p={p} /><span><span className="nombre-vivo block font-medium">{p.nombre}</span><span className="text-xs text-texto-suave">{p.categoria}</span></span></button> },
-    { clave: 'fabricante', titulo: 'Fabricante', render: (p) => <NombreEmpresa tipo="fabricante" id={p.fabricante_id}>{p.fabricante}</NombreEmpresa> },
-    { clave: 'precio', titulo: 'Precio', render: (p) => monto(p.precio) },
-    { clave: 'pedido_minimo', titulo: 'MOQ' },
-    { clave: 'video', titulo: 'Video', render: (p) => duracion(p.video_segundos) },
-    { clave: 'estado', titulo: 'Estado', render: (p) => <Insignia>{p.estado}</Insignia> },
-  ]
 
   const accionesModeracion = (f) => f?.estado === PRODUCTO.EN_REVISION && (
     <><Boton variante="secundario" onClick={() => { setMotivo(''); setRechazo(f.id) }}>Pedir cambios</Boton><Boton onClick={() => moderar(f.id, 'publicar')}>Publicar</Boton></>
@@ -86,9 +69,7 @@ export default function CatalogoVideos() {
           <TarjetaIndicador etiqueta="Pausados" icono={PauseCircle} detalle="Ocultos del catálogo" {...tarjeta('pausados')} />
         </div>
         <BarraFiltros f={f} placeholder="Buscar producto, categoría o fabricante" />
-        <VistaLista modo={modo} alCambiar={setModo} />
-        {modo === 'tabla' ? <Tabla columnas={columnas} filas={r.datos?.productos} cargando={r.cargando} vacio={vacio} paginacion={r.paginacion} alCambiarPagina={r.irAPagina} alFila={(p) => setFicha(p.id)} />
-          : !r.datos ? <Esqueleto tarjetas /> : (
+        {!r.datos ? <Esqueleto tarjetas /> : (
             <><GrillaProductos productos={r.datos.productos} vacio={vacio} conEstado alAbrir={setFicha} /><Paginacion paginacion={r.paginacion} alCambiar={r.irAPagina} /></>
           )}
       </Tarjeta>

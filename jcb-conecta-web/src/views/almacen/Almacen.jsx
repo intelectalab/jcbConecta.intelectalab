@@ -256,7 +256,7 @@ function ModalKardex({ fila, puedeEditar, alCerrar, alRevertir, alAprobar, alRec
         {fila.producto} · Lote {fila.lote ?? '—'} · Saldo actual <b className="text-texto">{fila.saldo} u.</b>
         {fila.valor !== null && <> · Valor JCB {monto(fila.valor)}</>}
       </p>
-      <Tabla columnas={columnas} filas={fila.movimientos} vacio="Sin movimientos." />
+      <Tabla tabular columnas={columnas} filas={fila.movimientos} vacio="Sin movimientos." />
     </Modal>
   )
 }

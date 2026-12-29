@@ -615,9 +615,9 @@ Para restaurar una foto o variante, restaura primero su producto. No se restaura
 
 #### 5.2.9 Diseño de la plataforma
 
-**Solo Administrador.** El botón **Diseño**, en una esquina de la pantalla, cambia el logo y los colores de la web para todos.
+**Solo Administrador.** La opción **Diseño**, en tu menú de arriba a la derecha, cambia el logo y los colores de la web para todos.
 
-1. Pulsa **Diseño**. En **Simple** eliges el logo y una combinación de colores. En **Avanzada** cambias además cada color, el menú, los botones, el fondo, las esquinas y el tamaño de letra.
+1. Abre tu menú, arriba a la derecha, y pulsa **Diseño**. En **Simple** eliges el logo y una combinación de colores. En **Avanzada** cambias además cada color, el menú, los botones, el fondo, las esquinas y el tamaño de letra.
 2. Revisa el resultado. Mientras tanto **solo lo ves tú**.
 3. Pulsa **Publicar para todos**, o **Descartar** para dejarlo como estaba.
 
@@ -781,7 +781,7 @@ El comprador ve tres espacios, siempre con la etiqueta «Publicidad»: el banner
 Todas las órdenes con su avance por hitos, entrega prometida y riesgo.
 
 - **Tarjetas:** Valor en curso, Atrasadas, Entregadas y Con reclamo. **Filtros:** comprador, fabricante, modalidad, etapa y riesgo.
-- **Tabla** o **Tablero** (una columna por etapa). Pulsa una fila o tarjeta para abrir el expediente.
+- **Tarjetas** o **Por etapa** (una columna por etapa). Pulsa una tarjeta para abrir el expediente.
 - **Marcar un hito:** en el expediente, pulsa **Marcar** con el nombre del siguiente hito y confirma con **Marcar hito**. Desde aquí solo se marcan «Producción iniciada», «Control de calidad» y «Despachado desde Gamarra», con nivel Editar. «Producción iniciada» exige que ambas partes hayan aceptado los términos.
 - **Exportar** a Excel.
 
@@ -1130,7 +1130,7 @@ Aprobar la muestra no acepta la cotización: eso se hace en Mis cotizaciones.
 
 ### 6.6 Mis órdenes
 
-**Tarjetas:** Valor en curso, Atrasadas, Entregadas y Con reclamo. Vista **Tabla** o **Tablero**. Pulsa una orden para abrir su expediente (pestañas Resumen, Producción, Documentos, Pagos y Términos; ver [5.4.1](#541-ordenes)).
+**Tarjetas:** Valor en curso, Atrasadas, Entregadas y Con reclamo. Vista **Tarjetas** o **Por etapa**. Pulsa una orden para abrir su expediente (pestañas Resumen, Producción, Documentos, Pagos y Términos; ver [5.4.1](#541-ordenes)).
 
 ![Mis órdenes del comprador](../capturas/e4/01-mis-ordenes-comprador.jpg)
 
@@ -1599,7 +1599,7 @@ Falta que pagues el saldo o que JCB confirme tu pago. Revísalo en la orden, en 
 Cada operación bancaria sirve para un solo pago. Revisa el número; si es correcto, comunícate con JCB.
 
 **¿Quién puede cambiar el logo y los colores?**
-Solo un administrador de JCB, con el botón Diseño. El cambio publicado lo ven todos.
+Solo un administrador de JCB, con la opción «Diseño» de su menú. El cambio publicado lo ven todos.
 
 **¿Se puede pagar con tarjeta?**
 Todavía no. Los pagos se hacen por transferencia y JCB los registra.

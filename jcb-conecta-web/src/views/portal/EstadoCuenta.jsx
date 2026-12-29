@@ -75,7 +75,7 @@ export default function EstadoCuenta() {
             <TarjetaIndicador etiqueta="Anticipos por confirmar" icono={Clock} detalle="Suman cuando JCB los confirma" {...tarjeta('por_confirmar', false)} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, anticipo o referencia" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+          <Tabla tabular columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
             vacio={f.activos ? 'Ningún movimiento coincide con los filtros.' : 'Aún no tienes movimientos.'} />
         </>
       )}

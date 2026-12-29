@@ -1,7 +1,8 @@
-import { ChevronDown, Eye, LifeBuoy, LogOut, Undo2, UserCog } from 'lucide-react'
+import { ChevronDown, Eye, LifeBuoy, LogOut, Palette, Undo2, UserCog } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@/navegacion'
 import { useAuth } from '../context/AuthContext'
+import { useMarca } from '../context/MarcaContext'
 import { useRutaModulo } from '../hooks/useRutas'
 import ModalVerComo from './ModalVerComo'
 
@@ -10,6 +11,8 @@ const ITEM = 'flex w-full items-center gap-2.5 px-4 py-2 text-left text-sm hover
 /** V6: menú del usuario en la barra superior: sus datos, su cuenta, «Ver como» (administrador) y cerrar sesión. */
 export default function MenuUsuario() {
   const { usuario, salir } = useAuth()
+  const { hayCambios, setPanelAbierto } = useMarca()
+  const cambiaDiseno = usuario.rol?.clave === 'administrador'
   const [abierto, setAbierto] = useState(false)
   const [verComo, setVerComo] = useState(false)
   const caja = useRef(null)
@@ -35,7 +38,7 @@ export default function MenuUsuario() {
           <span className="block text-sm font-medium leading-tight">{usuario.nombre}</span>
           <span className="block text-xs text-texto-suave">{usuario.rol?.nombre}</span>
         </span>
-        <span className="grid size-9 place-items-center rounded-full bg-lateral text-xs font-semibold text-acento-lateral" aria-hidden>{iniciales}</span>
+        <span className="relative grid size-9 place-items-center rounded-full bg-lateral text-xs font-semibold text-acento-lateral" aria-hidden>{iniciales}{cambiaDiseno && hayCambios && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-superficie bg-aviso" />}</span>
         <ChevronDown className={`size-4 text-texto-suave transition ${abierto ? 'rotate-180' : ''}`} aria-hidden />
       </button>
       {abierto && (
@@ -48,6 +51,7 @@ export default function MenuUsuario() {
           <div className="py-1">
             {rutaCuenta && <Link to={rutaCuenta} onClick={cerrar} className={ITEM}><UserCog className="size-4 text-texto-suave" aria-hidden />Mi cuenta y seguridad</Link>}
             {usuario.puede_ver_como && <button type="button" onClick={() => { cerrar(); setVerComo(true) }} className={ITEM}><Eye className="size-4 text-texto-suave" aria-hidden />Ver como otro usuario</button>}
+            {cambiaDiseno && <button type="button" onClick={() => { cerrar(); setPanelAbierto(true) }} className={ITEM}><Palette className="size-4 text-texto-suave" aria-hidden />Diseño{hayCambios && <span className="ml-auto text-xs text-aviso">Sin publicar</span>}</button>}
             {rutaAyuda && <Link to={rutaAyuda} onClick={cerrar} className={ITEM}><LifeBuoy className="size-4 text-texto-suave" aria-hidden />{usuario.empresa ? 'Ayuda y soporte' : 'Soporte (tickets)'}</Link>}
           </div>
           <div className="border-t border-borde py-1">

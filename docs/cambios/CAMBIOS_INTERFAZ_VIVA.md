@@ -35,6 +35,10 @@ La gerencia validó `CONECTA-PERU-demostracion.html`. Aquí está qué quedó en
 
 Las capturas están en `docs/capturas/interfaz-viva`.
 
+### Tarjetas para todos (D-60)
+
+Las listas de los tres roles van en tarjetas. La pieza común es `components/common/Tabla.jsx`: el primer dato es el título, el estado va arriba a la derecha y las acciones, abajo. Con `tabular` sigue siendo una tabla: solo en el estado de cuenta y el detalle del Kardex.
+
 ## 3. API
 
 - Migración `0007_interfaz_viva.sql`: la nota de la muestra y, en los reclamos, la solución preferida, la propuesta y la solución.

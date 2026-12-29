@@ -19,7 +19,7 @@ export default function TableroOrdenes({ etapas, ordenes, porEtapa, parte, alAbr
                 <span className="flex items-center justify-between"><b>{monto(o.total)}</b><span className="text-xs text-texto-suave">{fecha(o.entrega_prometida)}</span></span>
               </button>
             ))}
-            {total > lista.length && <p className="px-1 text-xs text-texto-suave">Se muestran {lista.length}. Usa los filtros o la vista Tabla para ver las demás.</p>}
+            {total > lista.length && <p className="px-1 text-xs text-texto-suave">Se muestran {lista.length}. Usa los filtros o la vista Tarjetas para ver las demás.</p>}
             {!lista.length && <p className="px-1 text-xs text-texto-suave">Sin órdenes.</p>}
           </section>
         )

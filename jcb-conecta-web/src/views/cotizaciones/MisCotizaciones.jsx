@@ -9,7 +9,7 @@ import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import Comparador from '../../components/cotizaciones/Comparador'
 import DetalleCotizacion from '../../components/cotizaciones/DetalleCotizacion'
-import TablaCotizaciones from '../../components/cotizaciones/TablaCotizaciones'
+import ListaCotizaciones from '../../components/cotizaciones/ListaCotizaciones'
 import useCotizaciones, { useUsoCotizaciones } from '../../hooks/useCotizaciones'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { COTIZACION } from '../../utils/estados'
@@ -52,7 +52,7 @@ export default function MisCotizaciones() {
             <TarjetaIndicador etiqueta="Rechazadas, vencidas o anuladas" icono={XCircle} detalle="Sin orden" {...tarjeta('cerradas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar cotización, producto u orden" />
-          <TablaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="comprador" alAbrir={cot.abrir} alPdf={cot.pdf}
+          <ListaCotizaciones filas={f.filtrados} cargando={cot.lista.cargando} ver="comprador" alAbrir={cot.abrir} alPdf={cot.pdf}
             vacio={f.activos ? 'Ninguna cotización coincide con los filtros.' : 'Aún no solicitaste cotizaciones. Elige un producto en el catálogo.'} />
         </>
       )}

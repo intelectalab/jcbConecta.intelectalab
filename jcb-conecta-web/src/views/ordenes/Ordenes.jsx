@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Download, FileWarning, LayoutGrid, Table2, Wallet } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, FileWarning, Columns3, LayoutGrid, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useLocation, useNavigate, useParams } from '@/navegacion'
@@ -10,7 +10,7 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ExpedienteOrden from '../../components/ordenes/ExpedienteOrden'
-import TablaOrdenes from '../../components/ordenes/TablaOrdenes'
+import ListaOrdenes from '../../components/ordenes/ListaOrdenes'
 import TableroOrdenes from '../../components/ordenes/TableroOrdenes'
 import useOrdenes from '../../hooks/useOrdenes'
 import { exportarExcel } from '../../utils/exportarExcel'
@@ -28,7 +28,7 @@ const LISTA = {
     { clave: 'riesgo', etiqueta: 'Riesgo', todos: 'Todos los riesgos', opciones: RIESGOS },
   ],
   tarjetas: ['en_curso', 'activas', 'atrasadas', 'entregadas', 'con_reclamo'],
-  porPagina: 8,
+  porPagina: 9,
   orden: { clave: 'codigo', dir: 'desc' },
 }
 
@@ -40,7 +40,7 @@ export function Detalle() {
 
 /** Órdenes (JCB) y Mis órdenes (comprador y fabricante): la API filtra por empresa. */
 export default function Ordenes() {
-  const [modo, setModo] = useState('tabla')
+  const [modo, setModo] = useState('tarjetas')
   const o = useOrdenes(LISTA, modo === 'tablero')
   const navegar = useNavigate()
   const [exportando, setExportando] = useState(false)
@@ -94,7 +94,7 @@ export default function Ordenes() {
           </div>
           <BarraFiltros f={barra} placeholder="Buscar orden, producto o empresa" extra={(
             <div className="flex rounded-control border border-borde bg-superficie p-0.5" role="group" aria-label="Vista">
-              {[['tabla', 'Tabla', Table2], ['tablero', 'Tablero', LayoutGrid]].map(([clave, etiqueta, Icono]) => (
+              {[['tarjetas', 'Tarjetas', LayoutGrid], ['tablero', 'Por etapa', Columns3]].map(([clave, etiqueta, Icono]) => (
                 <button key={clave} type="button" aria-pressed={modo === clave} onClick={() => setModo(clave)}
                   className={`inline-flex items-center gap-1 rounded-control px-3 py-1 text-sm ${modo === clave ? 'bg-primario text-primario-texto' : 'text-texto-suave'}`}>
                   <Icono className="size-4" aria-hidden />{etiqueta}
@@ -102,8 +102,8 @@ export default function Ordenes() {
               ))}
             </div>
           )} />
-          {modo === 'tabla'
-            ? <TablaOrdenes o={o} parte={parte} alAbrir={(id) => navegar(String(id))} />
+          {modo === 'tarjetas'
+            ? <ListaOrdenes o={o} parte={parte} alAbrir={(id) => navegar(String(id))} />
             : <TableroOrdenes etapas={d?.etapas ?? []} ordenes={d?.ordenes ?? []} porEtapa={d?.por_etapa} parte={parte} alAbrir={(id) => navegar(String(id))} />}
         </>
       )}

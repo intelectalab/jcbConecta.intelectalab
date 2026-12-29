@@ -6,8 +6,8 @@ export default {
       {
         titulo: 'Ver la plataforma como un fabricante',
         pasos: [
-          'Pulsa «Ver como» en la fila del fabricante aprobado (solo administrador).',
-          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Pulsa «Ver como» en la tarjeta del fabricante aprobado (solo administrador).',
+          'Pulsa «Ver» en la tarjeta de la persona. Se abre su inicio, con una franja dorada arriba.',
           'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
           'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
         ],
@@ -24,8 +24,8 @@ export default {
       {
         titulo: 'Cambiar el plan de un fabricante',
         pasos: [
-          'Ubica al fabricante en la tabla.',
-          'En la columna «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
+          'Ubica al fabricante en la lista.',
+          'En «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
           'Elige el plan, hasta cuándo rige y el motivo. No genera un cobro.',
           'Espera el aviso «Plan actualizado».',
         ],
@@ -34,7 +34,7 @@ export default {
         titulo: 'Suspender o reactivar a un fabricante',
         pasos: [
           'Filtra por la pestaña «Aprobado» o «Suspendido».',
-          'Haz clic en «Suspender» o «Reactivar» en la fila del fabricante.',
+          'Haz clic en «Suspender» o «Reactivar» en la tarjeta del fabricante.',
           'Confirma la acción en la ventana.',
         ],
       },
@@ -42,7 +42,7 @@ export default {
         titulo: 'Pasar a evaluar a un fabricante',
         pasos: [
           'Abre la pestaña «En revisión».',
-          'Haz clic en «Evaluar» en la fila del fabricante.',
+          'Haz clic en «Evaluar» en la tarjeta del fabricante.',
           'Continúa en la pantalla Evaluación de fabricantes, que se abre con su expediente.',
         ],
       },
@@ -148,8 +148,8 @@ export default {
       {
         titulo: 'Ver la plataforma como un comprador',
         pasos: [
-          'Pulsa «Ver como» en la fila del comprador activo (solo administrador).',
-          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Pulsa «Ver como» en la tarjeta del comprador activo (solo administrador).',
+          'Pulsa «Ver» en la tarjeta de la persona. Se abre su inicio, con una franja dorada arriba.',
           'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
           'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
         ],
@@ -165,8 +165,8 @@ export default {
       {
         titulo: 'Cambiar el plan de un comprador',
         pasos: [
-          'Ubica al comprador en la tabla.',
-          'En la columna «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
+          'Ubica al comprador en la lista.',
+          'En «Plan», pulsa «Cambiar». Lo ves si tu nivel en Membresías es «Aprobar».',
           'Elige el plan, hasta cuándo rige y el motivo. No genera un cobro.',
           'Espera el aviso «Plan actualizado».',
         ],
@@ -174,7 +174,7 @@ export default {
       {
         titulo: 'Suspender o reactivar a un comprador',
         pasos: [
-          'Haz clic en «Suspender» o «Reactivar» en la fila del comprador.',
+          'Haz clic en «Suspender» o «Reactivar» en la tarjeta del comprador.',
           'Confirma la acción en la ventana.',
         ],
       },
@@ -213,7 +213,7 @@ export default {
       },
       {
         titulo: 'Rechazar un pago',
-        pasos: ['Pulsa «Rechazar» en la fila del cobro.', 'Escribe el motivo: la empresa lo verá en su historial.', 'Pulsa «Rechazar».'],
+        pasos: ['Pulsa «Rechazar» en la tarjeta del cobro.', 'Escribe el motivo: la empresa lo verá en su historial.', 'Pulsa «Rechazar».'],
       },
       {
         titulo: 'Enviar un enlace de pago',
@@ -280,7 +280,7 @@ export default {
       },
       {
         pregunta: '¿Dónde asigno un plan sin cobro?',
-        respuesta: 'En la columna «Plan» de las pantallas Fabricantes o Compradores. Ese plan no tiene fecha de vencimiento.',
+        respuesta: 'En «Plan» de las pantallas Fabricantes o Compradores. Ese plan no tiene fecha de vencimiento.',
       },
       {
         pregunta: '¿Para qué sirve el nivel de recomendación?',
@@ -306,7 +306,7 @@ export default {
       },
       {
         titulo: 'Fijar el orden de exposición',
-        pasos: ['En una contratación activa o programada, pulsa el valor de la columna «Orden».', 'Escribe 1 para que se muestre primero, o déjalo vacío para que rote.', 'Pulsa «Guardar».'],
+        pasos: ['En una contratación activa o programada, pulsa el valor de «Orden».', 'Escribe 1 para que se muestre primero, o déjalo vacío para que rote.', 'Pulsa «Guardar».'],
       },
     ],
     preguntas: [
@@ -580,7 +580,7 @@ export default {
         titulo: 'Ver la plataforma como otro usuario',
         pasos: [
           'Pulsa tu nombre, arriba a la derecha, y elige «Ver como otro usuario» (solo administrador).',
-          'Pulsa «Ver» en la fila de la persona. Se abre su inicio, con una franja dorada arriba.',
+          'Pulsa «Ver» en la tarjeta de la persona. Se abre su inicio, con una franja dorada arriba.',
           'Revisa sus pantallas. Es solo de consulta: no se guardan cambios ni se abre su chat.',
           'Pulsa «Volver a mi cuenta» para terminar. Queda registrado en la bitácora.',
         ],
@@ -597,14 +597,14 @@ export default {
       {
         titulo: 'Cambiar el rol de un usuario',
         pasos: [
-          'Ubica al usuario en la tabla.',
-          'En la columna «Rol», elige el nuevo rol.',
+          'Ubica al usuario en la lista.',
+          'En «Rol», elige el nuevo rol.',
         ],
       },
       {
         titulo: 'Desactivar o reactivar a un usuario',
         pasos: [
-          'Haz clic en «Desactivar» o «Activar» en la fila del usuario.',
+          'Haz clic en «Desactivar» o «Activar» en la tarjeta del usuario.',
           'Confirma la acción.',
         ],
       },
@@ -654,7 +654,7 @@ export default {
       {
         titulo: 'Cambiar el logo y los colores para todos',
         pasos: [
-          'Si eres administrador, pulsa el botón «Diseño», en una esquina de la pantalla.',
+          'Si eres administrador, abre tu menú, arriba a la derecha, y pulsa «Diseño».',
           'En «Simple» eliges el logo y una combinación. En «Avanzada» cambias cada color, las esquinas y el tamaño de letra.',
           'Revisa la vista previa: mientras tanto solo la ves tú.',
           'Pulsa «Publicar para todos», o «Descartar» para dejarlo como estaba.',

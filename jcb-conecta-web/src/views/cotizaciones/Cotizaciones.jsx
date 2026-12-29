@@ -9,7 +9,7 @@ import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import DetalleCotizacion from '../../components/cotizaciones/DetalleCotizacion'
 import ModalAnular from '../../components/cotizaciones/ModalAnular'
-import TablaCotizaciones from '../../components/cotizaciones/TablaCotizaciones'
+import ListaCotizaciones from '../../components/cotizaciones/ListaCotizaciones'
 import { useCotizacionesJcb } from '../../hooks/useCotizaciones'
 import { exportarExcel } from '../../utils/exportarExcel'
 
@@ -56,7 +56,7 @@ export default function Cotizaciones() {
             <TarjetaIndicador etiqueta="Rechazadas, vencidas o anuladas" icono={XCircle} detalle="Sin orden" {...tarjeta('cerradas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar cotización, empresa u orden" />
-          <TablaCotizaciones filas={cot.lista.datos?.cotizaciones} cargando={cot.lista.cargando} paginacion={cot.lista.paginacion} alCambiarPagina={cot.lista.irAPagina} ver="jcb" alAbrir={cot.abrir} alPdf={cot.pdf}
+          <ListaCotizaciones filas={cot.lista.datos?.cotizaciones} cargando={cot.lista.cargando} paginacion={cot.lista.paginacion} alCambiarPagina={cot.lista.irAPagina} ver="jcb" alAbrir={cot.abrir} alPdf={cot.pdf}
             alAnular={cot.puedeAnular ? setAnulando : undefined}
             vacio={f.activos ? 'Ninguna cotización coincide con los filtros.' : 'Sin cotizaciones.'} />
         </>

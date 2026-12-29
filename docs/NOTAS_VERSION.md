@@ -1,5 +1,16 @@
 # JCB CONECTA - Notas de versión
 
+## Todo en tarjetas y botón «Diseño» (29/12/2026) - sin publicar
+
+Solo cambia la web.
+
+- **Tarjetas para todos (D-60):** cotizaciones, órdenes, productos y las demás listas se ven en tarjetas para JCB, compradores y fabricantes. Antes JCB abría las cotizaciones en tabla y las órdenes se veían en tabla para todos. En órdenes queda además la vista «Por etapa».
+- **Siguen en tabla:** el estado de cuenta y el detalle del Kardex, porque llevan un saldo que se acumula fila a fila, y la matriz de permisos.
+- **E102:** «Diseño» pasó al menú del administrador, arriba a la derecha. El botón flotante tapaba otros botones en el celular.
+- **App 1.0.7:** se compararon 106 consultas de comprador y fabricante entre la API anterior y la publicada: no falta ningún campo ni cambia ningún valor. No se probó en un celular real.
+
+**Pruebas:** 56 vistas de los tres roles a 1280 y 360 px, sin errores de consola ni contenido cortado.
+
 ## Interfaz viva (29/12/2026) - publicado en licoria
 
 La plataforma se ve y se usa como la demostración validada por la gerencia (E101). Cambian la API y la web, con la migración `0007_interfaz_viva.sql`. La app no cambia. Detalle: `cambios/CAMBIOS_INTERFAZ_VIVA.md`.

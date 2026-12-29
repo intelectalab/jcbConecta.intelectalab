@@ -210,7 +210,7 @@ export default {
         { titulo: 'Marcar un hito', pasos: ['Abre la orden.', 'Pulsa «Marcar» con el nombre del siguiente hito.', 'Confirma con «Marcar hito».'] },
         { titulo: 'Cargar evidencias de producción', pasos: ['Abre la orden y ve a «Producción».', 'Pulsa «Cargar evidencia».', 'Elige la foto, el video o el documento.'] },
         { titulo: 'Ver el historial de la orden', pasos: ['Abre la orden.', 'Ve a la pestaña «Historial».', 'Revisa qué pasó, cuándo y qué parte lo hizo.'] },
-        { titulo: 'Ver las órdenes por etapa', pasos: ['Pulsa «Tablero» arriba de la lista.', 'Revisa las columnas por hito.', 'Pulsa una tarjeta para abrir la orden.'] },
+        { titulo: 'Ver las órdenes por etapa', pasos: ['Pulsa «Por etapa» arriba de la lista.', 'Revisa las columnas por hito.', 'Pulsa una tarjeta para abrir la orden.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué hitos marco yo?', respuesta: 'Producción iniciada, Control de calidad y Despachado desde Gamarra. Los demás los registra JCB al vincular el anticipo, recibir la mercadería y entregarla.' },
@@ -354,7 +354,7 @@ export default {
   mis_clientes: {
     proposito: 'Lista los compradores con los que tienes órdenes, con el valor de tu mercadería y la fecha de la última orden.',
     tareas: [
-      { titulo: 'Revisar tus clientes', pasos: ['Mira la tabla de clientes.', 'Revisa órdenes, valor y última orden de cada uno.', 'Pulsa el botón de actualizar para ver los datos recientes.'] },
+      { titulo: 'Revisar tus clientes', pasos: ['Mira la tarjeta de cada cliente.', 'Revisa órdenes, valor y última orden de cada uno.', 'Pulsa el botón de actualizar para ver los datos recientes.'] },
       { titulo: 'Ver las órdenes de un cliente', pasos: ['Ve a «Mis órdenes».', 'Escribe el nombre del cliente en el buscador.', 'Pulsa una orden para abrir su expediente.'] },
     ],
     preguntas: [
@@ -513,7 +513,6 @@ export default {
       { titulo: 'Subir un producto', pasos: ['Pulsa «Subir producto».', 'Completa nombre, categoría, precio, pedido mínimo y tallas.', 'Agrega fotos, video, variantes y especificaciones.', 'Pulsa «Enviar a revisión».'] },
       { titulo: 'Cambiar precio, tallas o stock', pasos: ['Pulsa «Editar», o toca el producto y pulsa «Cambiar precio, tallas y stock».', 'Agrega colores y tallas con un toque y quítalos con la X.', 'Ajusta el stock con los botones o escribiendo la cantidad.', 'Pulsa «Guardar cambios».'] },
       { titulo: 'Cambiar fotos, video o composición', pasos: ['Toca el producto para abrir su ficha.', 'Pulsa «Editar fotos, video y detalles».', 'Cambia los datos y pulsa «Guardar».'] },
-      { titulo: 'Ver tus productos en tabla', pasos: ['Pulsa «Tabla», encima de la lista. Con «Tarjetas» vuelves a ver las fotos.'] },
       { titulo: 'Pausar o reactivar un producto', pasos: ['Pulsa «Pausar» para ocultarlo del catálogo.', 'Pulsa «Reactivar» para enviarlo de nuevo a revisión.'] },
       { titulo: 'Corregir un producto rechazado', pasos: ['Lee el motivo en rojo, en la tarjeta del producto.', 'Toca el producto y corrige lo indicado: precio, tallas y stock en la ficha; fotos, video y detalles en «Editar fotos, video y detalles».', 'Al guardar, vuelve a revisión de JCB.'] },
     ],

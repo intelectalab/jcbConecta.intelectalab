@@ -54,15 +54,14 @@ function Opciones({ titulo, opciones, valor, alElegir }) {
 }
 
 export default function PanelDiseno() {
-  const { logo, error, diseno, colores, listo, hayCambios, cambiar, descartar, publicar } = useMarca()
+  const { logo, error, diseno, colores, listo, hayCambios, cambiar, descartar, publicar, panelAbierto, setPanelAbierto: setAbierto } = useMarca()
   const { modo, avanzada, cambiar: cambiarModo } = useModo('diseno')
-  const [abierto, setAbierto] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [publicando, setPublicando] = useState(false)
   const entrada = useRef(null)
 
   // Al cerrar la sesión no queda a la vista una prueba sin publicar.
-  useEffect(() => descartar, [descartar])
+  useEffect(() => () => { descartar(); setAbierto(false) }, [descartar, setAbierto])
 
   const subir = async (e) => {
     const archivo = e.target.files?.[0]
@@ -80,14 +79,7 @@ export default function PanelDiseno() {
     try { toast.success(await publicar()) } catch (e) { toast.error(mensajeError(e)) } finally { setPublicando(false) }
   }
 
-  if (!abierto) {
-    return (
-      <button type="button" onClick={() => setAbierto(true)}
-        className="fixed bottom-20 left-4 z-50 inline-flex items-center gap-2 rounded-full bg-lateral px-4 py-2.5 text-sm font-medium text-white shadow-lg ring-1 ring-acento/40 hover:bg-lateral-hover lg:bottom-4 lg:left-auto lg:right-4">
-        <Palette className="size-4 text-acento-lateral" aria-hidden /> Diseño{hayCambios && ' · sin publicar'}
-      </button>
-    )
-  }
+  if (!panelAbierto) return null
 
   const paleta = paletaDesde(colores)
   return (

@@ -77,7 +77,9 @@ export function MarcaProvider({ children }) {
     return r.message
   }
 
-  const valor = { logo, error, diseno: d, colores, listo, hayCambios: Boolean(borrador) && !igual(borrador, general), cambiar, descartar, publicar }
+  // El panel lo abre el menú del usuario (E102): un botón flotante tapaba los de cada pantalla.
+  const [panelAbierto, setPanelAbierto] = useState(false)
+  const valor = { panelAbierto, setPanelAbierto, logo, error, diseno: d, colores, listo, hayCambios: Boolean(borrador) && !igual(borrador, general), cambiar, descartar, publicar }
   return <MarcaContext.Provider value={valor}>{children}</MarcaContext.Provider>
 }
 
