@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## E103: Configuración y Reportes en el celular (29/12/2026) - sin publicar
+## E103: Configuración y Reportes en el celular (29/12/2026) - publicado en licoria
 
 Solo cambia la web.
 
