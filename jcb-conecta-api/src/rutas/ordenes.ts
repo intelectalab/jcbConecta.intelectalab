@@ -2,9 +2,9 @@ import { ajustes, type Ajustes } from '../ajustes.ts'
 import { entregar, nombreNeutro, reglasEvidencia } from '../archivos.ts'
 import { base, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
-import { abrirCaso, analizar, aprobarCancelacion, ASUNTOS, casoPropio, cerrarCaso, ESTADOS_CASO, listarCasos, motivoNoAprobar, PRIORIDADES, reembolsoDe, requiereFabricante, responderCancelacion, responderCaso, TIPOS, tiposDisponibles, vencido } from '../casos.ts'
+import { abrirCaso, admitePropuesta, analizar, aprobarCancelacion, ASUNTOS, casoPropio, cerrarCaso, diasParaResponder, espera, ESTADOS_CASO, listarCasos, motivoNoAprobar, PREFERENCIAS, PRIORIDADES, PROPUESTAS, proponerSolucion, reembolsoDe, requiereFabricante, responderCancelacion, responderCaso, SOLUCIONES, TIPOS, tiposDisponibles, valorUnidad, vencido } from '../casos.ts'
 import { imagenDe } from '../catalogo.ts'
-import { centavos } from '../dinero.ts'
+import { aMonto, centavos } from '../dinero.ts'
 import { PARA_DOCUMENTOS, pdfOrden } from '../documentos.ts'
 import { ErrorApi } from '../errores.ts'
 import { aceptarTerminos, calificar, expediente, registrarSaldo, resolverSaldo, subirEvidencia } from '../expediente.ts'
@@ -123,17 +123,20 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
 
   // --- Casos ---
   const nombreAdjunto = (m: Fila, parte: Parte): string => (parte === null || m.parte === parte || m.parte === 'jcb' ? m.adjunto_nombre ?? '' : nombreNeutro('Adjunto', m.adjunto_mime))
-  const fila = (k: Fila) => ({ id: k.id, codigo: k.codigo, tipo: k.tipo, estado: k.estado, asunto: k.asunto, prioridad: k.prioridad, orden: { id: k.orden_id, codigo: k.orden, cancelada: Boolean(k.cancelada_at) }, comprador: k.comprador, comprador_id: k.comprador_id,
-    fabricante: k.fabricante, fabricante_id: k.fabricante_id, area: k.area, plazo: k.plazo_at, vencido: vencido(k), fecha: k.created_at })
+  const fila = (r: Contexto['r'], k: Fila, dias: (hasta: string) => number, parte: Parte) => ({ id: k.id, codigo: k.codigo, tipo: k.tipo, estado: k.estado, asunto: k.asunto, prioridad: k.prioridad, orden: { id: k.orden_id, codigo: k.orden, cancelada: Boolean(k.cancelada_at) }, comprador: k.comprador, comprador_id: k.comprador_id,
+    fabricante: k.fabricante, fabricante_id: k.fabricante_id, area: k.area, plazo: k.plazo_at, vencido: vencido(k), fecha: k.created_at,
+    producto: k.producto, producto_id: k.producto_id, imagen: imagenDe(r, k.imagen_id), cantidad: k.orden_cantidad, cantidad_afectada: k.cantidad_afectada, solucion: k.solucion,
+    // D-58: a quién le toca y cuántos días hábiles quedan.
+    espera: espera(k), te_toca: espera(k) === (parte ?? 'jcb'), dias_habiles: enCurso(k) ? dias(k.plazo_at) : null })
   privada('casos.index', async ({ r, usuario }) => {
     const { estado } = await validar(r.query, { estado: [uno([...ESTADOS_CASO, 'en_curso', 'vencidos'])] })
-    const { filas, resumen } = await listarCasos(usuario, estado ?? null)
-    return { data: filas.map(fila), resumen, tipos: TIPOS, estados: ESTADOS_CASO, puede_abrir: Boolean(usuario.empresa) || puede(usuario, 'casos', 'editar') }
+    const [{ filas, resumen }, dias] = await Promise.all([listarCasos(usuario, estado ?? null), diasParaResponder()])
+    return { data: filas.map((k) => fila(r, k, dias, parteDe(usuario))), resumen, tipos: TIPOS, estados: ESTADOS_CASO, puede_abrir: Boolean(usuario.empresa) || puede(usuario, 'casos', 'editar') }
   })
   /** Órdenes sobre las que la persona puede abrir un caso, con los tipos disponibles en cada una. */
-  privada('casos.opciones', async ({ usuario }) => {
+  privada('casos.opciones', async ({ r, usuario }) => {
     const [lista, a] = await Promise.all([ordenes(base, visibles(usuario), [], [], 'o.id DESC LIMIT 200'), ajustes()])
-    const opciones = await Promise.all(lista.map(async (o) => ({ id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, etapa: etapa(o), tipos: tiposDisponibles(o, usuario, await horasIncidencia(o, a)) })))
+    const opciones = await Promise.all(lista.map(async (o) => ({ id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, imagen: imagenDe(r, o.imagen_id), cantidad: o.cantidad, etapa: etapa(o), tipos: tiposDisponibles(o, usuario, await horasIncidencia(o, a)) })))
     return opciones.filter((o) => Object.values(o.tipos).includes(null))
   })
   privada('casos.show', async (c) => {
@@ -141,24 +144,24 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
     const parte = parteDe(c.usuario)
     const jcb = parte === null
     const cancelacion = k.tipo === 'Cancelación'
-    const [mensajes, autor, areas, reembolso] = await Promise.all([
+    const [mensajes, autor, areas, reembolso, dias] = await Promise.all([
       base.filas('SELECT m.*, u.name AS autor FROM caso_mensajes m LEFT JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL WHERE m.caso_id = $1 AND m.deleted_at IS NULL ORDER BY m.id', [k.id]),
       jcb ? base.una('SELECT name FROM users WHERE id = $1 AND deleted_at IS NULL', [k.user_id]) : undefined, jcb ? base.filas("SELECT id, nombre FROM roles WHERE tipo = 'interno' ORDER BY orden, id") : [],
       // P-58: lo que se reembolsaría hoy. El fabricante no ve el anticipo del comprador (E7).
-      cancelacion && enCurso(k) && parte !== 'fabricante' ? reembolsoDe(k.orden_id, jcb) : null])
+      cancelacion && enCurso(k) && parte !== 'fabricante' ? reembolsoDe(k.orden_id, jcb) : null, diasParaResponder()])
     const abierto = enCurso(k)
     const editar = jcb && puede(c.usuario, 'casos', 'editar')
     const aprobar = jcb && puede(c.usuario, 'casos', 'aprobar')
-    return { ...fila(k), motivo: k.motivo, cantidad_afectada: k.cantidad_afectada, abierto_por: k.abierto_por, autor: autor?.name ?? null, resolucion: k.resolucion, resuelto_at: k.resuelto_at,
+    return { ...fila(c.r, k, dias, parte), motivo: k.motivo, solucion_preferida: k.solucion_preferida, propuesta: k.propuesta, valor_unidad: parte === 'comprador' ? null : aMonto(valorUnidad(k)), abierto_por: k.abierto_por, autor: autor?.name ?? null, resolucion: k.resolucion, resuelto_at: k.resuelto_at,
       monto_reembolso: k.monto_reembolso !== null && parte !== 'fabricante' ? Number(k.monto_reembolso) : null, requiere_fabricante: requiereFabricante(k), fabricante_acepta: k.fabricante_acepta, reembolso,
       mensajes: mensajes.map((m) => ({ id: m.id, parte: m.parte, texto: m.texto, fecha: m.created_at, autor: jcb || m.parte === parte ? m.autor : null, adjunto: m.adjunto_ruta ? { nombre: nombreAdjunto(m, parte), mime: m.adjunto_mime } : null })), areas,
-      acciones: { responder: abierto && (!jcb || editar), analizar: editar && k.estado === 'Abierto', cerrar: abierto && editar && !cancelacion, responder_cancelacion: abierto && parte === 'fabricante' && requiereFabricante(k) && k.fabricante_acepta === null,
+      acciones: { responder: abierto && (!jcb || editar), analizar: editar && k.estado === 'Abierto', cerrar: abierto && editar && !cancelacion, pedir_solucion: editar && admitePropuesta(k) && espera(k) === 'jcb', proponer: parte === 'fabricante' && admitePropuesta(k) && espera(k) === 'fabricante', responder_cancelacion: abierto && parte === 'fabricante' && requiereFabricante(k) && k.fabricante_acepta === null,
         aprobar_cancelacion: aprobar && motivoNoAprobar(k, c.usuario) === null, rechazar_cancelacion: abierto && cancelacion && aprobar } }
   })
   privada('casos.store', async (c) => {
     const o = await propia(c, c.id)
     const k = await conFormulario(c.r, FORMULARIO_EVIDENCIA, async (cuerpo) => {
-      const { evidencia, ...d } = await validar(cuerpo, { tipo: [obligatorio, uno(TIPOS)], motivo: [obligatorio, texto, minimo(10), maximo(2000)], asunto: [uno(ASUNTOS)], prioridad: [uno(PRIORIDADES)], cantidad_afectada: [entero, desde(1), hasta(o.cantidad)], evidencia: reglasEvidencia },
+      const { evidencia, ...d } = await validar(cuerpo, { tipo: [obligatorio, uno(TIPOS)], motivo: [obligatorio, texto, minimo(10), maximo(2000)], asunto: [uno(ASUNTOS)], prioridad: [uno(PRIORIDADES)], cantidad_afectada: [entero, desde(1), hasta(o.cantidad)], solucion_preferida: [uno(PREFERENCIAS)], evidencia: reglasEvidencia },
         { mensajes: { 'motivo.min': 'Describe el motivo con al menos 10 caracteres.', 'cantidad_afectada.max': `La orden es de ${o.cantidad} unidades.` }, nombres: { cantidad_afectada: 'cantidad afectada' } })
       return abrirCaso(c, o, d as Parameters<typeof abrirCaso>[2], evidencia ?? undefined)
     })
@@ -184,15 +187,24 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
   const gestionable = async (c: Contexto) => { const k = await casoPropio(c, c.id); if (c.usuario.empresa) throw new ErrorApi(403, 'No tienes permiso para gestionar casos.'); return k }
   privada('casos.analizar', async (c) => {
     await gestionable(c)
-    const d = await validar(c.r.body, { area_rol_id: [existe((v) => (/^\d{1,15}$/.test(String(v)) ? base.una("SELECT 1 FROM roles WHERE id = $1 AND tipo = 'interno'", [v]) : Promise.resolve(null)))] })
-    return { message: `Caso ${await analizar(c, c.id, d.area_rol_id ? Number(d.area_rol_id) : null)} en análisis.` }
+    const d = await validar(c.r.body, { area_rol_id: [existe((v) => (/^\d{1,15}$/.test(String(v)) ? base.una("SELECT 1 FROM roles WHERE id = $1 AND tipo = 'interno'", [v]) : Promise.resolve(null)))], pedir_solucion: [booleano] })
+    const pedir = si(d.pedir_solucion)
+    const codigo = await analizar(c, c.id, d.area_rol_id ? Number(d.area_rol_id) : null, pedir)
+    return { message: pedir ? `Le pedimos una solución al fabricante para ${codigo}.` : `Caso ${codigo} en análisis.` }
+  })
+  privada('casos.proponer', async (c) => {
+    await casoPropio(c, c.id)
+    const d = await validar(c.r.body, { propuesta: [obligatorio, uno(PROPUESTAS)], texto: [obligatorio, texto, minimo(5), maximo(2000)] }, { nombres: { texto: 'mensaje para JCB' } })
+    await proponerSolucion(c, c.id, d.propuesta, d.texto)
+    return { message: 'Propuesta enviada. JCB decidirá.' }
   })
   const RESOLUCION = { mensajes: { 'resolucion.required': 'Escribe la respuesta para las partes.' }, nombres: { resolucion: 'respuesta' } }
   const resolucion = [obligatorio, texto, minimo(5), maximo(2000)]
   privada('casos.cerrar', async (c) => {
     await gestionable(c)
-    const d = await validar(c.r.body, { estado: [obligatorio, uno(['Resuelto', 'Rechazado'])], resolucion }, RESOLUCION)
-    return { message: `Caso ${await cerrarCaso(c, c.id, d.estado, d.resolucion)}: ${d.estado}.` }
+    const d = await validar(c.r.body, { estado: [obligatorio, uno(['Resuelto', 'Rechazado'])], resolucion, solucion: [uno(SOLUCIONES)], cantidad_afectada: [entero, desde(1)] }, RESOLUCION)
+    const k = await cerrarCaso(c, c.id, d.estado, d.resolucion, false, d.solucion ?? null, d.cantidad_afectada ? Number(d.cantidad_afectada) : null)
+    return { message: `Caso ${k.codigo}: ${d.estado}.${k.ajuste ? ` El descuento ${k.ajuste} está en Pagos al fabricante y lo aprueba otra persona.` : ''}`, ajuste: k.ajuste }
   })
   privada('casos.cancelacion.responder', async (c) => {
     await casoPropio(c, c.id)
@@ -208,6 +220,6 @@ export function rutasOrdenes({ privada }: ReturnType<typeof creadorDeRutas>): vo
   privada('casos.cancelacion.rechazar', async (c) => {
     await gestionable(c)
     const d = await validar(c.r.body, { resolucion }, RESOLUCION)
-    return { message: `Solicitud de cancelación ${await cerrarCaso(c, c.id, 'Rechazado', d.resolucion, true)} rechazada.` }
+    return { message: `Solicitud de cancelación ${(await cerrarCaso(c, c.id, 'Rechazado', d.resolucion, true)).codigo} rechazada.` }
   })
 }

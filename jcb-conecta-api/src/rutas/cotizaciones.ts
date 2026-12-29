@@ -1,13 +1,13 @@
 import { base, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
-import { tasaImpuesto } from '../catalogo.ts'
+import { imagenDe, tasaImpuesto } from '../catalogo.ts'
 import { aceptar, agregarAlCarrito, anular, CANTIDAD_MAXIMA, CARRITO_MAXIMO, CONDICIONES_PAGO, contraofertar, detalle, enviarCarrito, ESTADOS, filaCotizacion, INCOTERMS, itemDelCarrito, lasDe, listar, livianas, MUESTRA_ACCIONES, MUESTRA_ESTADOS, muestras,
   moverMuestra, presentarCarrito, productoPedible, propia, rechazar, recomprar, resolverContraoferta, responder, solicitar, uso } from '../cotizaciones.ts'
 import { aMonto, centavos, cociente, dolares, miles, sumar } from '../dinero.ts'
 import { pdfCotizacion } from '../documentos.ts'
 import { calificaciones, miEmpresa, solo } from '../empresas.ts'
 import { ErrorApi } from '../errores.ts'
-import { dia } from '../fechas.ts'
+import { dia, diaONulo } from '../fechas.ts'
 import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
@@ -121,16 +121,16 @@ export function rutasCotizaciones({ privada }: ReturnType<typeof creadorDeRutas>
   })
 
   // --- Muestras ---
-  privada('muestras.index', async ({ usuario }) => {
+  privada('muestras.index', async ({ r, usuario }) => {
     const filas = await muestras(usuario)
     return { resumen: Object.fromEntries(MUESTRA_ESTADOS.map((e) => [e, filas.filter((m) => m.estado === e).length])),
-      muestras: filas.map((m) => solo(m, ['id', 'codigo', 'estado', 'guia', 'cotizacion', 'producto', 'producto_id', 'comprador', 'comprador_id', 'fabricante', 'fabricante_id'])) }
+      muestras: filas.map((m) => ({ ...solo(m, ['id', 'codigo', 'estado', 'guia', 'nota', 'cotizacion', 'cotizacion_id', 'cotizacion_estado', 'cantidad', 'producto', 'producto_id', 'comprador', 'comprador_id', 'fabricante', 'fabricante_id']), imagen: imagenDe(r, m.imagen_id), fechas: { Solicitada: diaONulo(m.created_at), Enviada: diaONulo(m.enviada_at), Recibida: diaONulo(m.recibida_at), Resuelta: diaONulo(m.resuelta_at) } })) }
   })
   privada('muestras.accion', async (c) => {
     const [m] = await muestras(c.usuario, c.id)
     if (!m) throw new ErrorApi(404, 'La muestra no existe.')
-    const d = await validar(c.r.body, { accion: [obligatorio, uno(Object.keys(MUESTRA_ACCIONES))], guia: [texto, maximo(120)] }, { nombres: { guia: 'courier y guía' } })
-    return { message: `Muestra ${m.codigo}: ${await moverMuestra(c, m, d.accion, d.guia ?? null)}.` }
+    const d = await validar(c.r.body, { accion: [obligatorio, uno(Object.keys(MUESTRA_ACCIONES))], guia: [texto, maximo(120)], nota: [texto, maximo(500)] }, { nombres: { guia: 'courier y guía', nota: 'observación' } })
+    return { message: `Muestra ${m.codigo}: ${await moverMuestra(c, m, d.accion, d.guia ?? null, d.nota ?? null)}.` }
   })
 
   // --- Mis proveedores y Mis clientes ---

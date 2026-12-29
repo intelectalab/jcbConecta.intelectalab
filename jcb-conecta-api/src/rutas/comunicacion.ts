@@ -1,4 +1,4 @@
-import { abrirHilo, apelar, enviarMensaje, hiloPropio, leerHilo, listarHilos, pantallaRevision, presentarHilo, resolverApelacion, revisarMensaje } from '../chat.ts'
+import { abrirHilo, apelar, enviarMensaje, hiloPropio, leerHilo, listarHilos, pantallaRevision, presentarHilo, resolverApelacion, revisarMensaje, revisarTexto } from '../chat.ts'
 import { actualizar, base, transaccion } from '../base.ts'
 import { anotar } from '../bitacora.ts'
 import { config } from '../config.ts'
@@ -17,12 +17,16 @@ const numero = (v: unknown) => (v == null ? null : Number(v))
 /** Chat protegido, WhatsApp, ayuda y soporte, asistente y comunicados. */
 export function rutasComunicacion({ privada }: ReturnType<typeof creadorDeRutas>): void {
   // --- Chat protegido y su revisión
-  privada('chat.index', ({ usuario }) => listarHilos(usuario))
+  privada('chat.index', ({ r, usuario }) => listarHilos(r, usuario))
   privada('chat.abrir', async ({ r, usuario }) => {
     const d = await validar(r.body, { fabricante_id: [obligatorioSin('cotizacion_id'), entero], cotizacion_id: [entero] })
     return { id: await abrirHilo(usuario, numero(d.fabricante_id), numero(d.cotizacion_id)) }
   })
-  privada('chat.show', async ({ usuario, id }) => presentarHilo(await hiloPropio(usuario, id), usuario))
+  privada('chat.show', async ({ r, usuario, id }) => presentarHilo(r, await hiloPropio(usuario, id), usuario))
+  privada('chat.revisar', async (c) => {
+    if (await contar(`chat-revisar:${c.usuario.id}`, 60) > 90) throw new ErrorApi(429, 'Espera un momento.')
+    return revisarTexto((await validar(c.r.body, { texto: [obligatorio, texto, maximo(2000)] }, { nombres: { texto: 'mensaje' } })).texto)
+  })
   privada('chat.enviar', async (c) => {
     const h = await hiloPropio(c.usuario, c.id)
     if (await contar(`chat:${c.usuario.id}`, 60) > 30) throw new ErrorApi(429, 'Enviaste muchos mensajes seguidos. Espera un minuto.')

@@ -101,3 +101,28 @@ test('el asistente entiende variantes de una palabra y deriva a un ticket una so
   assert.deepEqual(r.map((x) => x.estado).sort(), [201, 422])
   assert.equal(await n('tickets'), 1)
 })
+
+test('el chat avisa antes de enviar con el mismo filtro que retiene, y no guarda nada', async () => {
+  const revisar = async (texto: string) => (await post(e.comprador, 'chat/revisar', { texto })).datos
+  assert.deepEqual(await revisar('¿Tienen stock?'), { motivo: null, limpio: '¿Tienen stock?' })
+  assert.deepEqual(await revisar('Hola, mi correo es ana@gmail.com gracias'), { motivo: 'Correo electrónico', limpio: 'Hola, mi correo es gracias' })
+  assert.equal(await n('chat_mensajes'), 0)
+  assert.equal((await post(e.admin, 'chat/revisar', { texto: 'x' })).estado < 500, true)
+})
+
+test('la conversación de una cotización dice de qué trata y a quién le toca; JCB ve lo que se entregaría', async () => {
+  bien(await post(e.comprador, 'cotizaciones', { producto_id: e.producto, cantidad: 200 }))
+  const q = (await base.una('SELECT max(id) AS id FROM cotizaciones'))!.id
+  hilo = (await post(e.comprador, 'chat/hilos', { cotizacion_id: q })).datos.id
+  bien(await enviar(e.comprador, '¿Pueden poner mi etiqueta?'))
+  const de = async (t: string) => (await ver(t, 'chat/hilos')).find((h: any) => h.id === hilo)
+  const [f, c] = [await de(e.fabricante), await de(e.comprador)]
+  assert.deepEqual([f.te_toca, c.te_toca, f.cotizacion.id, f.cotizacion.cantidad, f.cotizacion.estado], [true, false, q, 200, 'Solicitada'])
+  assert.equal((await ver(e.fabricante, `chat/hilos/${hilo}`)).cotizacion.producto, 'Polo piqué')
+  assert.equal((await base.una("SELECT enlace FROM notificaciones WHERE texto LIKE 'Nuevo mensaje%' ORDER BY id DESC LIMIT 1"))!.enlace, `/chat?hilo=${hilo}`)
+  await enviar(e.fabricante, 'Sí. Escríbeme a taller@gmail.com')
+  const r = (await ver(e.admin, 'chat-revision')).retenidos[0]
+  assert.ok(r.texto_oculto.includes('[dato oculto]') && !r.texto_oculto.includes('gmail'))
+  assert.deepEqual([r.empresa, r.para, r.hilo_id], ['Textiles Uno', 'Compradora', hilo])
+  assert.equal((await de(e.comprador)).te_toca, false, 'lo retenido no se nota')
+})

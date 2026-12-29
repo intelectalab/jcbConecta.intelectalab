@@ -6,10 +6,11 @@ import { anotar } from './bitacora.ts'
 import { aMonto, centavos, dolares } from './dinero.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { enTexto, hoy, paraBase } from './fechas.ts'
-import { sumarHabiles } from './feriados.ts'
+import { contadorHabiles, sumarHabiles } from './feriados.ts'
 import { exigirSinContacto } from './filtro.ts'
 import type { Archivo } from './formulario.ts'
-import { anticipoRecibido, bloquearOrden, CASO_EN_CURSO, enCurso, hitoDe, horasIncidencia, ordenes, pagadoFabricante, parteDe, SOLICITUD_PENDIENTE, type Orden, type Parte } from './ordenes.ts'
+import { anticipoRecibido, bloquearOrden, CASO_EN_CURSO, enCurso, exigirVigente, hitoDe, horasIncidencia, ordenes, pagadoFabricante, parteDe, precioUnitario, SOLICITUD_PENDIENTE, totalFabricante, type Orden, type Parte } from './ordenes.ts'
+import { insertarAjuste } from './pagos.ts'
 import { puede } from './permisos.ts'
 import type { Contexto } from './ruta.ts'
 import { codigo } from './secuencias.ts'
@@ -27,20 +28,40 @@ export const TIPOS: TipoCaso[] = ['Reclamo', 'Devolución', 'Cancelación']
 export const ESTADOS_CASO = [...CASO_EN_CURSO, 'Resuelto', 'Rechazado']
 export const ASUNTOS = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro']
 export const PRIORIDADES = ['Baja', 'Media', 'Alta']
+/**
+ * D-58: soluciones de un reclamo. En una demora se propone otra fecha; en los demás, reponer o descontar. El fabricante también puede
+ * explicar lo que pasó, y JCB decidir que no procede. Devoluciones y cancelaciones siguen con sus reglas.
+ */
+const REPONER = 'Reponer las unidades'
+const DESCONTAR = 'Descontar su valor'
+const NUEVA_FECHA = 'Nueva fecha de entrega'
+const NO_PROCEDE = 'No procede'
+export const PREFERENCIAS = [REPONER, DESCONTAR]
+export const PROPUESTAS = [REPONER, DESCONTAR, NUEVA_FECHA, 'Explicar lo que pasó']
+export const SOLUCIONES = [REPONER, DESCONTAR, NUEVA_FECHA, NO_PROCEDE]
+const corresponde = (asunto: string | null | undefined, solucion: string) => (solucion === NUEVA_FECHA ? asunto === 'Demora' : ![REPONER, DESCONTAR].includes(solucion) || asunto !== 'Demora')
 /** E99: topes por orden y parte, y por caso. */
 const CASOS_MAXIMO = 10
 const ADJUNTOS_MAXIMO = 40
 /** Parámetro con el plazo de respuesta (días hábiles), su valor por defecto y el área responsable. */
 const PLAZO: Record<TipoCaso, [string, number, string]> = { Reclamo: ['caso_plazo_reclamo', 5, 'comercial'], 'Devolución': ['caso_plazo_devolucion', 7, 'almacen'], 'Cancelación': ['caso_plazo_cancelacion', 3, 'comercial'] }
 
-const CASOS = `SELECT k.*, o.codigo AS orden, o.hito_actual, o.cancelada_at, c.razon_social AS comprador, f.razon_social AS fabricante, a.nombre AS area
-  FROM casos k JOIN ordenes o ON o.id = k.orden_id JOIN compradores c ON c.id = k.comprador_id JOIN fabricantes f ON f.id = k.fabricante_id LEFT JOIN roles a ON a.id = k.area_rol_id WHERE k.deleted_at IS NULL`
+const CASOS = `SELECT k.*, o.codigo AS orden, o.hito_actual, o.cancelada_at, c.razon_social AS comprador, f.razon_social AS fabricante, a.nombre AS area, o.cantidad AS orden_cantidad, o.valor_mercaderia, o.producto_id, p.nombre AS producto,
+    (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id
+  FROM casos k JOIN ordenes o ON o.id = k.orden_id JOIN compradores c ON c.id = k.comprador_id JOIN fabricantes f ON f.id = k.fabricante_id JOIN productos p ON p.id = o.producto_id LEFT JOIN roles a ON a.id = k.area_rol_id WHERE k.deleted_at IS NULL`
 /** El comprador ve los de sus órdenes, menos los que abrió el fabricante (son entre el fabricante y JCB). */
 const visibles = (u: Usuario) => (u.empresa ? `k.${u.empresa.tipo}_id = ${Number(u.empresa.id)}${u.empresa.tipo === 'comprador' ? " AND k.abierto_por <> 'fabricante'" : ''}` : puede(u, 'casos') || puede(u, 'ordenes') ? 'true' : 'false')
 const EN_CURSO = `k.estado IN ('${CASO_EN_CURSO.join("', '")}')`
 
 export const vencido = (k: Fila) => enCurso(k) && k.plazo_at < hoy()
 export const requiereFabricante = (k: Fila) => k.tipo === 'Cancelación' && k.hito_actual >= 2
+/** D-58: a quién le toca. El fabricante responde lo que JCB le pidió o una cancelación con la producción iniciada; lo demás lo atiende JCB. */
+export const espera = (k: Fila): 'fabricante' | 'jcb' | null => (!enCurso(k) ? null : k.tipo === 'Cancelación' ? (requiereFabricante(k) && k.fabricante_acepta === null ? 'fabricante' : 'jcb') : k.pedida_at && !k.propuesta ? 'fabricante' : 'jcb')
+/** Un reclamo que abrió el fabricante no se le devuelve para que proponga. */
+export const admitePropuesta = (k: Fila) => enCurso(k) && k.tipo === 'Reclamo' && k.abierto_por !== 'fabricante'
+/** Lo que el fabricante cobra por cada unidad: base del descuento. Nunca va al comprador. */
+export const valorUnidad = (k: Fila) => precioUnitario({ cantidad: k.orden_cantidad, valor_mercaderia: k.valor_mercaderia })
+export const diasParaResponder = () => contadorHabiles(base, hoy())
 export async function listarCasos(u: Usuario, estado: string | null) {
   const condicion = !estado ? 'true' : estado === 'en_curso' ? EN_CURSO : estado === 'vencidos' ? `${EN_CURSO} AND k.plazo_at < $1` : 'k.estado = $1'
   const [filas, resumen] = await Promise.all([base.filas(`${CASOS} AND ${visibles(u)} AND ${condicion} ORDER BY k.id DESC LIMIT 300`, condicion.includes('$1') ? [estado === 'vencidos' ? hoy() : estado] : []),
@@ -82,10 +103,10 @@ async function avisarPartes(c: Contexto, k: Fila, texto: string): Promise<void> 
 const mensaje = async (tx: Base, guardar: Guardar | null, c: Contexto, casoId: number, parte: string, texto: string, adjunto?: Archivo) =>
   insertar(tx, 'caso_mensajes', { caso_id: casoId, user_id: c.usuario.id, parte, texto, ...(guardar ? await adjuntar(guardar, adjunto, `casos/${casoId}`, 'adjunto') : {}) })
 
-interface NuevoCaso { tipo: TipoCaso; motivo: string; asunto?: string; prioridad?: string; cantidad_afectada?: number | string }
+interface NuevoCaso { tipo: TipoCaso; motivo: string; asunto?: string; prioridad?: string; cantidad_afectada?: number | string; solucion_preferida?: string }
 async function insertarCaso(tx: Base, c: Contexto, o: Orden, abiertoPor: string, d: NuevoCaso): Promise<Fila> {
   const [parametro, porDefecto, area] = PLAZO[d.tipo]
-  const datos = { codigo: await codigo(tx, 'RC'), tipo: d.tipo, asunto: d.asunto || undefined, prioridad: d.prioridad || undefined, cantidad_afectada: d.cantidad_afectada || undefined, orden_id: o.id, comprador_id: o.comprador_id, fabricante_id: o.fabricante_id,
+  const datos = { codigo: await codigo(tx, 'RC'), tipo: d.tipo, asunto: d.asunto || undefined, prioridad: d.prioridad || undefined, cantidad_afectada: d.cantidad_afectada || undefined, solucion_preferida: d.solucion_preferida || undefined, orden_id: o.id, comprador_id: o.comprador_id, fabricante_id: o.fabricante_id,
     abierto_por: abiertoPor, user_id: c.usuario.id, motivo: d.motivo, area_rol_id: (await tx.una('SELECT id FROM roles WHERE clave = $1', [area]))?.id, plazo_at: await sumarHabiles(tx, hoy(), Math.trunc((await ajustes(tx)).numero(parametro, porDefecto))),
     estado: 'Abierto', created_by: c.usuario.id, updated_by: c.usuario.id }
   return { ...datos, id: await insertar(tx, 'casos', datos) }
@@ -96,6 +117,7 @@ export async function abrirCaso(c: Contexto, o: Orden, d: NuevoCaso, evidencia?:
     const actual = await bloquearOrden(tx, o.id)
     const error = motivoNoAbrir(actual, d.tipo, parteDe(u), puedeAbrir(u), await horasIncidencia(actual, await ajustes(tx)))
     if (error) throw errorValidacion({ tipo: error })
+    if (d.solucion_preferida && (d.tipo !== 'Reclamo' || !corresponde(d.asunto, d.solucion_preferida))) throw errorValidacion({ solucion_preferida: 'Esa solución no corresponde a este caso.' })
     await exigirSinContacto({ motivo: d.motivo }, false, tx)
     const parte = parteDe(u) ?? 'jcb'
     if (parte !== 'jcb' && (await tx.una('SELECT count(*) AS n FROM casos WHERE orden_id = $1 AND abierto_por = $2 AND estado = ANY($3) AND deleted_at IS NULL', [o.id, parte, CASO_EN_CURSO]))!.n >= CASOS_MAXIMO) {
@@ -115,8 +137,8 @@ export async function abrirCaso(c: Contexto, o: Orden, d: NuevoCaso, evidencia?:
  * F2-3 (P-53): reclamo que abre JCB cuando la inspección de la recepción tiene observaciones, en nombre de quien inspeccionó.
  * Se llama dentro de la transacción; devuelve el caso y el aviso por enviar al terminar.
  */
-export async function abrirPorInspeccion(tx: Base, c: Contexto, o: Orden, motivo: string): Promise<{ id: number; avisar: () => Promise<void> }> {
-  const k = await insertarCaso(tx, c, o, 'jcb', { tipo: 'Reclamo', motivo, asunto: ASUNTOS[0] })
+export async function abrirPorInspeccion(tx: Base, c: Contexto, o: Orden, motivo: string, faltan = 0): Promise<{ id: number; avisar: () => Promise<void> }> {
+  const k = await insertarCaso(tx, c, o, 'jcb', { tipo: 'Reclamo', motivo, asunto: faltan ? 'Cantidad incompleta' : ASUNTOS[0], cantidad_afectada: faltan })
   await anotar(tx, c, `Abrió el caso ${k.codigo} (Reclamo) por la inspección de ${o.codigo}`, 'Reclamos y casos', ['Caso', k.id])
   const texto = `Nuevo caso: Reclamo ${k.codigo} en ${o.codigo} por la inspección de la recepción`
   return { id: k.id, avisar: async () => { await avisarModulo('casos', texto, `/casos/${k.id}`); await avisarPartes(c, k, texto) } }
@@ -144,33 +166,76 @@ export async function responderCaso(c: Contexto, id: number, texto: string, adju
   if (parte !== 'jcb') await avisarModulo('casos', `Mensaje nuevo en ${k.codigo}`, `/casos/${id}`)
   await avisarPartes(c, k, `Mensaje nuevo en el caso ${k.codigo}`)
 }
-/** JCB toma el caso: pasa a «En análisis» y, si se indica, cambia el área responsable. */
-export async function analizar(c: Contexto, id: number, area: number | null): Promise<string> {
+/** JCB toma el caso: pasa a «En análisis» y, si se indica, cambia el área responsable. Con `pedir`, le toca al fabricante proponer una solución (D-58). */
+export async function analizar(c: Contexto, id: number, area: number | null, pedir = false): Promise<string> {
   const k = await transaccion(async (tx) => {
-    exigirEnCurso(await bloquearCaso(tx, id), 'estado')
-    await actualizar(tx, 'casos', id, { estado: 'En análisis', area_rol_id: area ?? undefined, updated_by: c.usuario.id })
+    const previo = await bloquearCaso(tx, id)
+    exigirEnCurso(previo, 'estado')
+    if (pedir && !admitePropuesta(previo)) throw errorValidacion({ pedir_solucion: 'En este caso no se pide una solución al fabricante.' })
+    if (pedir && espera(previo) === 'fabricante') throw errorValidacion({ pedir_solucion: 'Ya se le pidió una solución al fabricante.' })
+    await actualizar(tx, 'casos', id, { estado: 'En análisis', area_rol_id: area ?? undefined, ...(pedir ? { pedida_at: paraBase(), propuesta: null, propuesta_at: null } : {}), updated_by: c.usuario.id })
+    if (pedir) await mensaje(tx, null, c, id, 'jcb', 'JCB pidió una solución al fabricante.')
     const caso = (await tx.una(`${CASOS} AND k.id = $1`, [id]))!
-    await anotar(tx, c, `Caso ${caso.codigo} en análisis (área: ${caso.area ?? ''})`, 'Reclamos y casos', ['Caso', id])
+    await anotar(tx, c, `${pedir ? `Pidió una solución al fabricante en ${caso.codigo}` : `Caso ${caso.codigo} en análisis`} (área: ${caso.area ?? ''})`, 'Reclamos y casos', ['Caso', id])
     return caso
   })
-  await avisarPartes(c, k, `JCB está analizando el caso ${k.codigo}`)
+  if (pedir) await avisarEmpresa({ tipo: 'fabricante', id: k.fabricante_id }, 'caso', `JCB te pide una solución para ${k.codigo} de ${k.orden}`, `/mis-casos/${id}`)
+  else await avisarPartes(c, k, `JCB está analizando el caso ${k.codigo}`)
   return k.codigo
 }
-async function finalizar(tx: Base, c: Contexto, k: Fila, estado: string, resolucion: string): Promise<void> {
-  exigirEnCurso(k, 'estado')
-  await actualizar(tx, 'casos', k.id, { estado, resolucion, resuelto_por: c.usuario.id, resuelto_at: paraBase(), updated_by: c.usuario.id })
-  await anotar(tx, c, `Caso ${k.codigo}: ${estado}`, 'Reclamos y casos', ['Caso', k.id])
-}
-/** Cierra un reclamo o una devolución, o rechaza una cancelación (nivel «Aprobar», P-58), con la respuesta de JCB. */
-export async function cerrarCaso(c: Contexto, id: number, estado: string, resolucion: string, cancelacion = false): Promise<string> {
+/** D-58: el fabricante responde con una propuesta concreta. JCB decide. */
+export async function proponerSolucion(c: Contexto, id: number, propuesta: string, texto: string): Promise<void> {
+  if (parteDe(c.usuario) !== 'fabricante') throw new ErrorApi(403, 'La solución la propone el fabricante.')
   const k = await transaccion(async (tx) => {
     const caso = await bloquearCaso(tx, id)
-    if (cancelacion !== (caso.tipo === 'Cancelación')) throw errorValidacion(cancelacion ? { caso: 'Este caso no es una cancelación.' } : { estado: 'La cancelación se aprueba o se rechaza con el nivel «Aprobar».' })
-    await finalizar(tx, c, caso, estado, resolucion)
+    if (!admitePropuesta(caso) || espera(caso) !== 'fabricante') throw errorValidacion({ propuesta: enCurso(caso) ? 'JCB está revisando este caso: por ahora no te toca proponer.' : `El caso está «${caso.estado}».` })
+    if (!corresponde(caso.asunto, propuesta)) throw errorValidacion({ propuesta: 'Esa solución no corresponde a este caso.' })
+    await exigirSinContacto({ texto }, false, tx)
+    await actualizar(tx, 'casos', id, { propuesta, propuesta_at: paraBase(), updated_by: c.usuario.id })
+    await mensaje(tx, null, c, id, 'fabricante', `${propuesta}. ${texto}`)
+    await anotar(tx, c, `Propuso «${propuesta}» en el caso ${caso.codigo}`, 'Reclamos y casos', ['Caso', id])
     return caso
   })
-  await avisarPartes(c, k, `Caso ${k.codigo}: ${estado}`)
-  return k.codigo
+  await avisarModulo('casos', `${k.codigo}: el fabricante propone ${propuesta.toLowerCase()}`, `/casos/${id}`)
+}
+async function finalizar(tx: Base, c: Contexto, k: Fila, estado: string, resolucion: string, mas: { solucion?: string; cantidad_afectada?: number } = {}): Promise<void> {
+  exigirEnCurso(k, 'estado')
+  await actualizar(tx, 'casos', k.id, { ...mas, estado, resolucion, resuelto_por: c.usuario.id, resuelto_at: paraBase(), updated_by: c.usuario.id })
+  await anotar(tx, c, `Caso ${k.codigo}: ${estado}${mas.solucion ? ` (${mas.solucion.toLowerCase()})` : ''}`, 'Reclamos y casos', ['Caso', k.id])
+}
+/**
+ * D-58: «Descontar su valor» propone el ajuste al fabricante, que otra persona aprueba en Pagos al fabricante (P-47). El de la inspección no
+ * se repite. Lo que se le compense al comprador se registra aparte.
+ */
+async function descontar(tx: Base, c: Contexto, o: Orden, k: Fila, unidades: number) {
+  const previo = await tx.una("SELECT codigo FROM ajustes_fabricante WHERE caso_id = $1 AND estado IN ('Solicitado', 'Aprobado') AND deleted_at IS NULL LIMIT 1", [k.id])
+  if (previo) return { codigo: previo.codigo as string, avisar: undefined }
+  if (!unidades) throw errorValidacion({ cantidad_afectada: 'Indica cuántas unidades se descuentan.' })
+  exigirVigente(o, 'solucion')
+  if (o.hito_actual < 1) throw errorValidacion({ solucion: 'Se descuenta al fabricante desde «Anticipo confirmado».' })
+  const monto = unidades * precioUnitario(o)
+  if (totalFabricante(o) - monto < pagadoFabricante(o)) throw errorValidacion({ solucion: 'Al fabricante ya se le pagó esta orden: no queda de dónde descontar ese valor. Elige otra solución o acuérdalo con él.' })
+  return insertarAjuste(tx, c, o, { monto: -monto, motivo: k.asunto === 'Cantidad incompleta' ? 'Diferencia de cantidad' : 'Calidad', detalle: `${k.codigo}: se descuenta el valor de ${unidades} u.`, origen: 'Reclamo', caso_id: k.id })
+}
+/** Cierra un reclamo o una devolución, o rechaza una cancelación (nivel «Aprobar», P-58), con la respuesta de JCB. */
+export async function cerrarCaso(c: Contexto, id: number, estado: string, resolucion: string, cancelacion = false, solucion: string | null = null, afectadas: number | null = null): Promise<{ codigo: string; ajuste: string | null }> {
+  const { k, ajuste } = await transaccion(async (tx) => {
+    // La orden se bloquea antes que el caso, igual que al cancelar.
+    const o = solucion === DESCONTAR ? await bloquearOrden(tx, (await tx.una('SELECT orden_id FROM casos WHERE id = $1', [id]))!.orden_id, ['pagos', 'ajustes']) : null
+    const caso = await bloquearCaso(tx, id)
+    if (cancelacion !== (caso.tipo === 'Cancelación')) throw errorValidacion(cancelacion ? { caso: 'Este caso no es una cancelación.' } : { estado: 'La cancelación se aprueba o se rechaza con el nivel «Aprobar».' })
+    exigirEnCurso(caso, 'estado')
+    if (solucion && (caso.tipo !== 'Reclamo' || !corresponde(caso.asunto, solucion))) throw errorValidacion({ solucion: 'Esa solución no corresponde a este caso.' })
+    if (solucion && (solucion === NO_PROCEDE) !== (estado === 'Rechazado')) throw errorValidacion({ solucion: '«No procede» rechaza el reclamo; las demás soluciones lo resuelven.' })
+    const unidades = afectadas ?? caso.cantidad_afectada ?? 0
+    if (unidades > caso.orden_cantidad) throw errorValidacion({ cantidad_afectada: `La orden es de ${caso.orden_cantidad} unidades.` })
+    const nuevo = o ? await descontar(tx, c, o, caso, unidades) : null
+    await finalizar(tx, c, caso, estado, resolucion, { solucion: solucion ?? undefined, cantidad_afectada: afectadas ?? undefined })
+    return { k: caso, ajuste: nuevo }
+  })
+  await ajuste?.avisar?.()
+  await avisarPartes(c, k, `Caso ${k.codigo}: ${estado}${solucion && solucion !== NO_PROCEDE ? ` · ${solucion.toLowerCase()}` : ''}`)
+  return { codigo: k.codigo, ajuste: ajuste?.codigo ?? null }
 }
 
 // --- Cancelación ------------------------------------------------------------------------------------------------

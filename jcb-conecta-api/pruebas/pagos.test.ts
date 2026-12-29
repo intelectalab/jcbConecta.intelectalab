@@ -135,3 +135,17 @@ test('trading: los pasos van en orden y solo en la modalidad B', async () => {
   bien(await forma(e.admin, `trading/${b.id}/factura-fabricante`, { numero: 'E001-1', archivo: pdf() }))
   bien(await post(e.admin, `trading/${b.id}/propiedad`))
 })
+
+test('el comprador ve qué le toca pagar y JCB compara cada pago con lo acordado', async () => {
+  const [a, b] = [await crearOrden(e), await crearOrden(e, 'A', 4)]
+  bien(await forma(e.comprador, 'anticipos', { monto: '100', referencia: 'OP-9', fecha_pago: HOY, orden_id: String(a.id), comprobante: pdf() }))
+  const suyo = (await pedir('GET', 'anticipos', { token: e.comprador })).datos
+  assert.deepEqual(suyo.saldos_por_pagar.map((o: any) => [o.id, o.toca, o.por_confirmar, o.monto]), [[b.id, true, false, b.total]])
+  const jcb = (await pedir('GET', 'anticipos', { token: e.admin })).datos
+  assert.deepEqual([jcb.saldos_por_pagar, jcb.anticipos[0].acordado, jcb.anticipos[0].producto, jcb.anticipos[0].total_orden], [null, a.total / 2, 'Polo piqué', a.total])
+  const ajeno = await sesion('comprador', await crearComprador())
+  assert.deepEqual((await pedir('GET', 'anticipos', { token: ajeno })).datos.saldos_por_pagar, [])
+  // El fabricante no recibe nada de lo que paga el comprador.
+  const cobros = (await pedir('GET', 'mis-pagos', { token: e.fabricante })).datos.ordenes
+  assert.ok(cobros[0].producto && !JSON.stringify(cobros).includes('total_comprador'))
+})

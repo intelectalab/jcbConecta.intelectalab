@@ -359,11 +359,12 @@ export const MUESTRA_ESTADOS = ['Solicitada', 'Enviada', 'Recibida', 'Aprobada',
 /** Acción: estado de origen, parte que la hace y estado final. */
 export const MUESTRA_ACCIONES: Record<string, [string, 'comprador' | 'fabricante', string]> = { enviar: ['Solicitada', 'fabricante', 'Enviada'], recibir: ['Enviada', 'comprador', 'Recibida'], aprobar: ['Recibida', 'comprador', 'Aprobada'], rechazar: ['Recibida', 'comprador', 'Rechazada'] }
 /** JCB ve todas; comprador y fabricante, las suyas. */
-export const muestras = (u: Usuario, id: number | null = null) => base.filas(`SELECT m.*, q.codigo AS cotizacion, p.nombre AS producto, q.producto_id, c.razon_social AS comprador, q.comprador_id, f.razon_social AS fabricante, q.fabricante_id
+export const muestras = (u: Usuario, id: number | null = null) => base.filas(`SELECT m.*, q.codigo AS cotizacion, q.estado AS cotizacion_estado, q.cantidad, p.nombre AS producto,
+    (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id, q.producto_id, c.razon_social AS comprador, q.comprador_id, f.razon_social AS fabricante, q.fabricante_id
   FROM muestras m JOIN cotizaciones q ON q.id = m.cotizacion_id AND q.deleted_at IS NULL JOIN productos p ON p.id = q.producto_id JOIN compradores c ON c.id = q.comprador_id JOIN fabricantes f ON f.id = q.fabricante_id
   WHERE m.deleted_at IS NULL AND ($1::bigint IS NULL OR m.id = $1) ${u.empresa ? `AND q.${u.empresa.tipo}_id = ${Number(u.empresa.id)}` : ''} ORDER BY m.id DESC`, [id])
 
-export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: string | null): Promise<string> {
+export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: string | null, nota: string | null): Promise<string> {
   const [origen, parte, destino] = MUESTRA_ACCIONES[accion]!
   if (c.usuario.empresa?.tipo !== parte) throw errorValidacion({ accion: 'Esta acción le corresponde a la otra parte.' })
   await transaccion(async (tx) => {
@@ -374,8 +375,11 @@ export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: s
       // E13: la guía la ve la otra parte; no puede llevar correos, canales ni enlaces.
       await exigirSinContacto({ guia }, true, tx)
     }
+    const revisada = ['aprobar', 'rechazar'].includes(accion)
+    // D-57: la nota la lee el fabricante.
+    if (revisada && nota) await exigirSinContacto({ nota }, false, tx)
     const ahora = paraBase()
-    await actualizar(tx, 'muestras', m.id, { estado: destino, ...(accion === 'enviar' ? { guia, enviada_at: ahora } : accion === 'recibir' ? { recibida_at: ahora } : { resuelta_at: ahora }) })
+    await actualizar(tx, 'muestras', m.id, { estado: destino, ...(accion === 'enviar' ? { guia, enviada_at: ahora } : accion === 'recibir' ? { recibida_at: ahora } : { resuelta_at: ahora, nota }) })
     await anotar(tx, c, `Muestra ${m.codigo} (${m.cotizacion}): ${destino}`, 'Muestras', ['Muestra', m.id])
   })
   const otra = parte === 'comprador' ? 'fabricante' : 'comprador'

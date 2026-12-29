@@ -27,7 +27,7 @@ export const estadoPago = (o: Orden): string => {
   return o.cancelada_at ? 'Cancelada' : saldoFabricante(o) <= 0 ? 'Pagado' : pendientes.some((s) => s.estado === 'Aprobado') ? 'Aprobado' : pendientes.length ? 'Solicitado' : 'Por pagar'
 }
 export const filaPago = (o: Orden) => ({
-  id: o.id, codigo: o.codigo, fabricante: o.fabricante, fabricante_id: o.fabricante_id, modalidad: o.modalidad, modalidad_nombre: MODALIDADES[o.modalidad], etapa: etapa(o), cancelada: Boolean(o.cancelada_at),
+  id: o.id, codigo: o.codigo, fabricante: o.fabricante, fabricante_id: o.fabricante_id, producto: o.producto, producto_id: o.producto_id, total_comprador: Number(o.total_comprador), modalidad: o.modalidad, modalidad_nombre: MODALIDADES[o.modalidad], etapa: etapa(o), cancelada: Boolean(o.cancelada_at),
   valor: Number(o.valor_mercaderia), monto_jcb: Number(o.monto_jcb), ajustes_aprobados: aMonto(ajustesAprobados(o)), total: aMonto(totalFabricante(o)), pagado: aMonto(pagadoFabricante(o)), saldo: aMonto(saldoFabricante(o)),
   comprometido: aMonto(comprometido(o)), disponible: motivoNoPagable(o) ? 0 : aMonto(disponible(o)), cobrado: aMonto(cobrado(o)), motivo_no_pagable: o.cancelada_at ? null : motivoNoPagable(o), estado_pago: estadoPago(o),
 })

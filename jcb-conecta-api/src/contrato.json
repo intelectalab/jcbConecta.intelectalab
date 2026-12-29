@@ -447,6 +447,16 @@
             "nivel": "ver"
         },
         {
+            "nombre": "casos.proponer",
+            "metodo": "POST",
+            "ruta": "/api/casos/{id}/proponer",
+            "permiso": [
+                "mis_casos",
+                "mis_ordenes"
+            ],
+            "nivel": "editar"
+        },
+        {
             "nombre": "casos.show",
             "metodo": "GET",
             "ruta": "/api/casos/{id}",
@@ -596,6 +606,15 @@
                 "chat"
             ],
             "nivel": "ver"
+        },
+        {
+            "nombre": "chat.revisar",
+            "metodo": "POST",
+            "ruta": "/api/chat/revisar",
+            "permiso": [
+                "chat"
+            ],
+            "nivel": "editar"
         },
         {
             "nombre": "chat.show",

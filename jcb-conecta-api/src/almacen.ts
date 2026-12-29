@@ -288,7 +288,7 @@ export async function recibir(c: Contexto, id: number, d: Recibido): Promise<{ o
       const partes = [...(diferencia < 0 ? [`llegaron ${recibidas} de ${o.cantidad} u. (faltan ${-diferencia})`] : []), ...malos.map((p) => `${p.nombre} no conforme: ${p.nota}`)]
       const resumen = `Inspección de la recepción ${lote}: ${partes.join('; ')}.`
       const ajuste = diferencia < 0 ? await insertarAjuste(tx, c, o, { monto: diferencia * precioUnitario(o), motivo: 'Diferencia de cantidad', detalle: [...resumen].slice(0, 500).join(''), origen: 'Inspección' }) : null
-      const caso = await abrirPorInspeccion(tx, c, o, resumen)
+      const caso = await abrirPorInspeccion(tx, c, o, resumen, Math.max(0, -diferencia))
       if (ajuste) await actualizar(tx, 'ajustes_fabricante', ajuste.id, { caso_id: caso.id })
       await actualizar(tx, 'inspecciones', inspeccion, { ajuste_fabricante_id: ajuste?.id, caso_id: caso.id })
       avisos.push(caso.avisar, ...(ajuste ? [ajuste.avisar] : []))

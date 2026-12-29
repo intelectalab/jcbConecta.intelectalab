@@ -116,3 +116,79 @@ test('un reclamo se conversa y se cierra; una orden ajena no admite casos', asyn
   assert.equal((await post(e.admin, `casos/${id}/cerrar`, { estado: 'Resuelto', resolucion: 'Se repone la mercadería' })).estado, 200)
   assert.equal((await post(e.admin, `casos/${id}/cerrar`, { estado: 'Resuelto', resolucion: 'Se repone la mercadería' })).estado, 422)
 })
+
+test('D-57: la muestra dice de qué cotización es y guarda lo que observó el comprador', async () => {
+  assert.equal((await post(e.comprador, 'cotizaciones', { producto_id: e.producto, cantidad: 200, solicita_muestra: true })).estado, 201)
+  const lista = async (t: string) => (await pedir('GET', 'muestras', { token: t })).datos.muestras[0]
+  const m = await lista(e.fabricante)
+  assert.deepEqual([m.cotizacion_estado, m.cantidad, m.nota, m.estado], ['Solicitada', 200, null, 'Solicitada'])
+  assert.ok(m.cotizacion_id && 'imagen' in m)
+  const mover = (t: string, accion: string, mas: object = {}) => post(t, `muestras/${m.id}/accion`, { accion, ...mas })
+  assert.equal((await mover(e.fabricante, 'enviar', { guia: 'Courier 123' })).estado, 200)
+  assert.equal((await mover(e.comprador, 'recibir')).estado, 200)
+  assert.ok(error(await mover(e.comprador, 'rechazar', { nota: 'Escríbeme a ana@gmail.com' }), 'nota'))
+  assert.equal((await mover(e.comprador, 'rechazar', { nota: 'Mejorar costuras: hilos sueltos' })).estado, 200)
+  assert.equal((await lista(e.fabricante)).nota, 'Mejorar costuras: hilos sueltos')
+  assert.ok((await lista(e.comprador)).fechas.Resuelta)
+})
+
+const reclamar = async (o: { id: number }, mas: Record<string, string> = {}) => {
+  const r = await pedir('POST', `ordenes/${o.id}/casos`, { token: e.comprador, formulario: formulario({ tipo: 'Reclamo', motivo: 'La costura llegó abierta', asunto: 'Calidad de la mercadería', cantidad_afectada: '8', ...mas }) })
+  return { r, id: r.datos.id as number }
+}
+const verCaso = async (t: string, id: number) => (await pedir('GET', `casos/${id}`, { token: t })).datos
+
+test('D-58: el turno de un reclamo pasa de JCB al fabricante y vuelve, y el descuento queda por aprobar', async () => {
+  const o = await crearOrden(e, 'A', 6)
+  await saldar(o.id)
+  const { r, id } = await reclamar(o, { solucion_preferida: 'Reponer las unidades' })
+  assert.equal(r.estado, 201, JSON.stringify(r.datos))
+  const propuesta = { propuesta: 'Descontar su valor', texto: 'Aceptamos descontar las 8 unidades' }
+  const a = await verCaso(e.admin, id)
+  assert.deepEqual([a.espera, a.te_toca, a.dias_habiles > 0, a.solucion_preferida, a.valor_unidad, a.acciones.pedir_solucion], ['jcb', true, true, 'Reponer las unidades', 5, true])
+  assert.equal((await post(e.fabricante, `casos/${id}/proponer`, propuesta)).estado, 422, 'aún no se le pidió')
+  assert.equal((await post(e.admin, `casos/${id}/analizar`, { pedir_solucion: true })).estado, 200)
+  assert.equal((await post(e.admin, `casos/${id}/analizar`, { pedir_solucion: true })).estado, 422)
+  const f = await verCaso(e.fabricante, id)
+  assert.deepEqual([f.espera, f.te_toca, f.acciones.proponer], ['fabricante', true, true])
+  assert.equal((await post(e.comprador, `casos/${id}/proponer`, propuesta)).estado, 403)
+  assert.ok(error(await post(e.fabricante, `casos/${id}/proponer`, { propuesta: 'Nueva fecha de entrega', texto: 'La otra semana' }), 'propuesta'))
+  assert.equal((await post(e.fabricante, `casos/${id}/proponer`, propuesta)).estado, 200)
+  assert.equal((await post(e.fabricante, `casos/${id}/proponer`, propuesta)).estado, 422)
+  // El comprador no ve lo que cobra el fabricante por unidad.
+  assert.equal((await verCaso(e.comprador, id)).valor_unidad, null)
+  const cerrar = (d: object) => post(e.admin, `casos/${id}/cerrar`, { estado: 'Resuelto', resolucion: 'Se descuenta el valor', solucion: 'Descontar su valor', ...d })
+  assert.ok(error(await cerrar({ estado: 'Rechazado' }), 'solucion'))
+  assert.ok(error(await cerrar({ cantidad_afectada: 201 }), 'cantidad_afectada'))
+  const c = await cerrar({})
+  assert.equal(c.estado, 200, JSON.stringify(c.datos))
+  const j = await base.filas('SELECT codigo, monto::float8 AS monto, estado, origen, caso_id FROM ajustes_fabricante')
+  assert.deepEqual(j, [{ codigo: c.datos.ajuste, monto: -40, estado: 'Solicitado', origen: 'Reclamo', caso_id: id }])
+  const fin = await verCaso(e.comprador, id)
+  assert.deepEqual([fin.espera, fin.dias_habiles, fin.solucion], [null, null, 'Descontar su valor'])
+  assert.equal((await cerrar({})).estado, 422)
+  assert.equal((await base.una('SELECT count(*) AS n FROM ajustes_fabricante'))!.n, 1)
+})
+
+test('D-58: no se descuenta de una orden ya pagada al fabricante, y una demora pide otra fecha', async () => {
+  const o = await crearOrden(e, 'A', 6)
+  await saldar(o.id)
+  const { id } = await reclamar(o)
+  await base.ejecutar("INSERT INTO pagos_fabricante (orden_id, monto, concepto, referencia, fecha) VALUES ($1, $2, 'Total', 'T1', now())", [o.id, o.valor])
+  const cerrar = (i: number, d: object) => post(e.admin, `casos/${i}/cerrar`, { estado: 'Resuelto', resolucion: 'Queda resuelto', ...d })
+  assert.match(error(await cerrar(id, { solucion: 'Descontar su valor' }), 'solucion'), /ya se le pagó/)
+  assert.equal((await cerrar(id, {})).estado, 200, 'la app cierra sin indicar solución')
+  assert.equal((await reclamar(o, { asunto: 'Demora', solucion_preferida: 'Reponer las unidades' })).r.estado, 422)
+  const demora = (await reclamar(o, { asunto: 'Demora' })).id
+  assert.equal((await cerrar(demora, { solucion: 'Reponer las unidades' })).estado, 422)
+  assert.equal((await cerrar(demora, { solucion: 'Nueva fecha de entrega' })).estado, 200)
+})
+
+test('D-58: el ajuste de la inspección no se repite al cerrar su reclamo', async () => {
+  const o = await crearOrden(e, 'A', 5)
+  const { id } = await reclamar(o)
+  await base.ejecutar("INSERT INTO ajustes_fabricante (codigo, orden_id, caso_id, monto, motivo, detalle, origen, estado) VALUES ('AJ-9', $1, $2, -40, 'Calidad', 'x', 'Inspección', 'Solicitado')", [o.id, id])
+  const r = await post(e.admin, `casos/${id}/cerrar`, { estado: 'Resuelto', resolucion: 'Se descuenta', solucion: 'Descontar su valor' })
+  assert.deepEqual([r.estado, r.datos.ajuste], [200, 'AJ-9'])
+  assert.equal((await base.una('SELECT count(*) AS n FROM ajustes_fabricante'))!.n, 1)
+})
