@@ -147,20 +147,21 @@ export default {
     comprador: {
       proposito: 'Sigues las muestras que pediste antes de comprar, desde que el fabricante las envía hasta que las apruebas o rechazas.',
       tareas: [
-        { titulo: 'Confirmar que recibiste la muestra', pasos: ['Busca la muestra en estado «Enviada».', 'Revisa la guía de seguimiento.', 'Pulsa «Recibí la muestra» cuando llegue.'] },
-        { titulo: 'Aprobar o rechazar una muestra', pasos: ['Busca la muestra en estado «Recibida».', 'Pulsa «Aprobar» o «Rechazar».'] },
+        { titulo: 'Confirmar que recibiste la muestra', pasos: ['Busca la muestra en estado «Enviada».', 'Revisa el seguimiento que registró el fabricante.', 'Pulsa «Ya la tengo» cuando llegue.'] },
+        { titulo: 'Revisar una muestra', pasos: ['En la muestra «Recibida», pulsa «Revisar y decidir».', 'Marca con el pulgar cómo están la tela, las costuras, las medidas y el color.', 'Si todo está bien, pulsa «Aprobar la muestra».', 'Si algo está por mejorar, escribe qué y pulsa «No aprobar y explicar».'] },
       ],
       preguntas: [
         { pregunta: '¿Cómo pido una muestra?', respuesta: 'Al solicitar la cotización, marca «Quiero una muestra antes de producir» o «Solicitar muestra». La muestra se crea junto con la cotización.' },
-        { pregunta: '¿Dónde veo cómo viene la muestra?', respuesta: 'En la columna «Guía» aparece el courier y el número de seguimiento que registró el fabricante.' },
-        { pregunta: '¿Aprobar la muestra acepta la cotización?', respuesta: 'No. La cotización la aceptas aparte en «Mis cotizaciones».' },
+        { pregunta: '¿Dónde veo cómo viene la muestra?', respuesta: 'En su tarjeta, junto a «Seguimiento», aparecen el courier y el número que registró el fabricante.' },
+        { pregunta: '¿Aprobar la muestra acepta la cotización?', respuesta: 'No. La cotización la aceptas aparte: si la oferta sigue vigente, la tarjeta te lleva a decidirla.' },
+        { pregunta: '¿El fabricante lee lo que marqué?', respuesta: 'Sí. Cuando no apruebas una muestra, lee qué puntos debe mejorar y lo que escribiste. No incluyas datos de contacto.' },
       ],
     },
     fabricante: {
       proposito: 'Gestionas las muestras que te piden los compradores y registras su envío.',
       tareas: [
-        { titulo: 'Registrar el envío de una muestra', pasos: ['Busca la muestra en estado «Solicitada».', 'Pulsa «Marcar enviada».', 'Escribe el courier y la guía de seguimiento.', 'Pulsa «Marcar enviada» para confirmar.'] },
-        { titulo: 'Ver la respuesta del comprador', pasos: ['Revisa la columna «Estado».', 'Espera a que pase a «Recibida» y luego a «Aprobada» o «Rechazada».'] },
+        { titulo: 'Registrar el envío de una muestra', pasos: ['Busca la muestra en estado «Solicitada».', 'Pulsa «Enviar la muestra».', 'Escribe el courier y la guía de seguimiento.', 'Pulsa «Avisar al comprador».'] },
+        { titulo: 'Ver la respuesta del comprador', pasos: ['Mira los pasos de la tarjeta: pedida, enviada, recibida y aprobada.', 'Si no la aprobó, lee debajo qué debes mejorar.'] },
       ],
       preguntas: [
         { pregunta: '¿Qué escribo en la guía?', respuesta: 'Solo el courier y el número de seguimiento, por ejemplo «Olva · 4471288». No se aceptan correos, enlaces ni otros canales de contacto.' },
@@ -171,8 +172,8 @@ export default {
     jcb: {
       proposito: 'Supervisas todas las muestras entre compradores y fabricantes: estado, guía y cotización relacionada.',
       tareas: [
-        { titulo: 'Revisar el estado de las muestras', pasos: ['Mira los indicadores por estado arriba de la tabla.', 'Revisa la tabla con comprador, fabricante, cotización y guía.', 'Pulsa el botón de actualizar para ver los últimos cambios.'] },
-        { titulo: 'Ver la cotización de una muestra', pasos: ['Anota el código de la columna «Cotización».', 'Ve a «Cotizaciones».', 'Abre la cotización con ese código.'] },
+        { titulo: 'Revisar el estado de las muestras', pasos: ['Mira los indicadores por estado; pulsa uno para filtrar.', 'En cada tarjeta ves las partes, la cotización, los pasos con su fecha y la guía.', 'Pulsa el botón de actualizar para ver los últimos cambios.'] },
+        { titulo: 'Ver la cotización de una muestra', pasos: ['Anota el código de la cotización que figura en la tarjeta.', 'Ve a «Cotizaciones».', 'Abre la cotización con ese código.'] },
       ],
       preguntas: [
         { pregunta: '¿Puedo cambiar el estado de una muestra?', respuesta: 'No. El fabricante marca el envío y el comprador la recepción y la aprobación. Desde JCB la pantalla es de consulta.' },
@@ -224,40 +225,46 @@ export default {
     comprador: {
       proposito: 'Gestionas tus reclamos, devoluciones y cancelaciones de órdenes. Cada caso tiene un área responsable de JCB y un plazo de respuesta en días hábiles.',
       tareas: [
-        { titulo: 'Abrir un caso', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige el tipo: reclamo, devolución o cancelación.', 'Indica sobre qué es, la prioridad y, si aplica, las unidades afectadas.', 'Describe el motivo y adjunta evidencia si tienes.', 'Pulsa «Registrar».'] },
-        { titulo: 'Seguir la conversación de un caso', pasos: ['Pulsa el caso en la tabla.', 'Lee los mensajes en «Conversación».', 'Escribe tu mensaje y adjunta un archivo si hace falta.', 'Pulsa «Enviar».'] },
-        { titulo: 'Ver casos fuera de plazo', pasos: ['Elige la pestaña «Plazo vencido».', 'Revisa la fecha en «Responder hasta».'] },
+        { titulo: 'Abrir un caso', pasos: ['Pulsa «Tengo un problema».', 'Elige la orden, qué necesitas (reclamo, devolución o cancelación) y qué pasó.', 'Pulsa «Seguir».', 'Indica cuántas unidades, describe el problema y agrega una foto si tienes.', 'Si quieres, elige la solución que prefieres.', 'Pulsa «Enviar a JCB».'] },
+        { titulo: 'Seguir la conversación de un caso', pasos: ['Pulsa el caso.', 'Arriba ves a quién le toca y cuántos días hábiles quedan; debajo, «Qué ha pasado».', 'Escribe tu mensaje y adjunta un archivo si hace falta.', 'Pulsa «Enviar».'] },
+        { titulo: 'Ver casos fuera de plazo', pasos: ['Pulsa la tarjeta «Plazo vencido».', 'Cada caso dice desde cuándo está vencido.'] },
       ],
       preguntas: [
         { pregunta: '¿Cuándo pido devolución y cuándo cancelación?', respuesta: 'La cancelación se pide antes del despacho desde Gamarra. Después del despacho corresponde una devolución.' },
         { pregunta: '¿Recupero mi anticipo si cancelo?', respuesta: 'Si la producción no empezó, se reembolsa completo. Si ya empezó, el fabricante debe aceptar y se descuenta lo ya pagado al taller. JCB aprueba la cancelación.' },
         { pregunta: '¿Por qué un tipo de caso aparece deshabilitado?', respuesta: 'No aplica a la etapa de esa orden. Debajo del tipo se explica el motivo, por ejemplo que el plazo desde la entrega ya venció.' },
         { pregunta: '¿Quién resuelve mi caso?', respuesta: 'Un área de JCB. Primero lo pasa a «En análisis» y luego lo marca como «Resuelto» o «Rechazado» con una respuesta.' },
+        { pregunta: '¿Se cumple siempre la solución que prefiero?', respuesta: 'JCB la toma en cuenta junto con la propuesta del fabricante, y decide. Si se descuenta el valor de las unidades, JCB te explica en su respuesta cómo se te compensa.' },
       ],
     },
     fabricante: {
       proposito: 'Ves los casos de tus órdenes, abres reclamos y respondes las solicitudes de cancelación de los compradores.',
       tareas: [
-        { titulo: 'Abrir un reclamo', pasos: ['Pulsa «Nuevo caso».', 'Elige la orden.', 'Elige «Reclamo», sobre qué es y su prioridad.', 'Describe el motivo y pulsa «Registrar».'] },
+        { titulo: 'Abrir un reclamo', pasos: ['Pulsa «Tengo un problema».', 'Elige la orden y qué pasó, y pulsa «Seguir».', 'Describe el problema y pulsa «Enviar a JCB».'] },
+        { titulo: 'Proponer una solución', pasos: ['Pulsa la tarjeta «Te toca» y abre el reclamo.', 'En «Tu propuesta», elige reponer las unidades, descontar su valor, otra fecha de entrega o explicar lo que pasó.', 'Revisa el mensaje y pulsa «Enviar a JCB».'] },
         { titulo: 'Responder una cancelación', pasos: ['Abre el caso de cancelación.', 'Revisa la tarjeta «Cancelación de la orden».', 'Pulsa «Aceptar la cancelación» o «No aceptar».', 'Escribe un comentario y confirma.'] },
         { titulo: 'Escribir en un caso', pasos: ['Abre el caso.', 'Escribe en «Escribe un mensaje».', 'Pulsa «Enviar».'] },
       ],
       preguntas: [
         { pregunta: '¿Puedo pedir una cancelación o devolución?', respuesta: 'No. El fabricante solo puede abrir reclamos. Las devoluciones y cancelaciones las solicita el comprador.' },
         { pregunta: '¿Cuándo debo responder una cancelación?', respuesta: 'Solo cuando la producción ya se inició. Si aceptas, JCB puede aprobarla y se descuenta del reembolso lo que JCB ya te pagó.' },
+        { pregunta: '¿Cuándo puedo proponer una solución?', respuesta: 'Cuando JCB te la pide: recibes un aviso y el reclamo dice «Te toca». JCB decide con tu propuesta.' },
+        { pregunta: '¿Me descuentan de inmediato?', respuesta: 'No. El descuento lo aprueba otra persona de JCB y recién entonces aparece en «Mis pagos y saldos», con su motivo.' },
         { pregunta: '¿El comprador ve mis reclamos?', respuesta: 'No. Los reclamos que abres son entre tu taller y JCB.' },
       ],
     },
   },
 
   mis_anticipos: {
-    proposito: 'Registras las transferencias de anticipo y sigues su verificación en JCB. El dinero queda protegido y se aplica a una sola orden.',
+    proposito: 'Ves qué te toca pagar, registras tus anticipos y sigues en qué paso va cada uno. El dinero queda protegido y se aplica a una sola orden.',
     tareas: [
-      { titulo: 'Registrar un anticipo', pasos: ['Pulsa «Registrar anticipo».', 'Elige la orden si ya la tienes.', 'Revisa el monto sugerido.', 'Escribe el número de operación y la fecha del pago, y adjunta el comprobante (es obligatorio).', 'Pulsa «Registrar».'] },
-      { titulo: 'Corregir un anticipo «Observado»', pasos: ['Lee qué debes corregir debajo del estado.', 'Pulsa «Registrar anticipo».', 'Regístralo de nuevo con el dato corregido y su comprobante.'] },
-      { titulo: 'Ver un comprobante', pasos: ['Busca el anticipo en la tabla.', 'Pulsa «Ver» en la columna «Comprobante».'] },
+      { titulo: 'Registrar un anticipo', pasos: ['En la orden que espera el pago, pulsa «Ya pagué, registrar».', 'Revisa el monto: la barra muestra cuánto quedaría por pagar.', 'Escribe el número de operación y la fecha del pago.', 'Sube la foto o el PDF del comprobante (es obligatorio).', 'Pulsa «Enviar a JCB».'] },
+      { titulo: 'Corregir un anticipo «Observado»', pasos: ['Lee en el pago qué pide corregir JCB.', 'Pulsa «Registrarlo de nuevo».', 'Regístralo con el dato corregido y su comprobante.'] },
+      { titulo: 'Ver un comprobante', pasos: ['Busca el pago en «Tus pagos».', 'Pulsa «Ver comprobante».'] },
     ],
     preguntas: [
+      { pregunta: '¿Cómo pago el saldo?', respuesta: 'Cuando tu mercadería sale de Gamarra, aparece arriba el saldo que falta. Haz la transferencia como siempre: JCB la registra y la confirma. La mercadería no se entrega con saldo pendiente.' },
+      { pregunta: '¿Puedo pagar el anticipo en dos partes?', respuesta: 'Por ahora no: la orden se habilita con un solo pago que cubra el anticipo acordado.' },
       { pregunta: '¿Qué significan los estados?', respuesta: 'Pendiente: registrado. En verificación: JCB revisa el pago. Observado: JCB te pide corregirlo. Confirmado: el pago es válido. Comprometido: vinculado a una orden. Aplicado: la orden fue entregada.' },
       { pregunta: '¿Por qué el monto sugerido no es el total?', respuesta: 'Se calcula con el porcentaje de anticipo de la condición de pago acordada en la cotización.' },
       { pregunta: '¿Por qué dice que el número de operación ya se registró?', respuesta: 'Cada número de operación se usa una sola vez. Revisa el que figura en tu comprobante; si es otro pago, comunícate con JCB.' },
@@ -269,11 +276,12 @@ export default {
   seguimiento: {
     proposito: 'Sigues dónde está tu mercadería desde el almacén de JCB en Lima hasta la entrega, tramo por tramo.',
     tareas: [
-      { titulo: 'Ver dónde está una orden', pasos: ['Busca la orden o pulsa una tarjeta, por ejemplo «En tránsito».', 'En su tarjeta ves el consolidado, la vía y cada tramo con su fecha.'] },
+      { titulo: 'Ver dónde está una orden', pasos: ['Busca la orden o pulsa una tarjeta, por ejemplo «En tránsito».', 'La frase grande dice dónde está; debajo ves cada tramo con su fecha y, desde la salida, el transportista y la guía.'] },
     ],
     preguntas: [
       { pregunta: '¿Qué es un consolidado?', respuesta: 'Es la expedición en la que JCB junta tu mercadería con otras que van al mismo destino. Solo ves tus órdenes.' },
-      { pregunta: '¿Por qué mi orden dice «Aún no consolidada»?', respuesta: 'Todavía no llega al almacén de JCB o aún no se arma su consolidado. Aparecerá aquí cuando JCB la incluya en una expedición.' },
+      { pregunta: '¿Por qué mi orden dice «por embarcar»?', respuesta: 'Ya está en el almacén de JCB y falta asignarle un viaje. Sus tramos aparecen cuando JCB la incluye en una expedición.' },
+      { pregunta: '¿Cuándo llega?', respuesta: 'No mostramos una fecha porque depende del transportista y la aduana. Te avisamos en cada tramo.' },
       { pregunta: '¿Me avisan de cada avance?', respuesta: 'Sí. Cada nuevo tramo te llega como notificación (en la app y por correo, según tus preferencias de «Avance de la orden»).' },
     ],
   },
@@ -311,7 +319,7 @@ export default {
       {
         titulo: 'Ver los pagos de una orden',
         pasos: [
-          'Pulsa «Detalle» en la fila de la orden.',
+          'La barra de cada orden muestra lo cobrado y lo que falta. Pulsa «Ver detalle».',
           'Revisa los pagos recibidos y los ajustes aplicados.',
           'Pulsa «Comprobante» para descargar el comprobante de un pago.',
         ],
@@ -361,10 +369,11 @@ export default {
       proposito: 'Conversas con los fabricantes dentro de la plataforma. Los mensajes con teléfonos, correos, redes o enlaces se retienen para revisión de JCB.',
       tareas: [
         { titulo: 'Iniciar una conversación', pasos: ['Abre la ficha de un producto o el perfil de un fabricante.', 'Pulsa «Consultar por chat» o «Chat».', 'Escribe tu mensaje y pulsa «Enviar».'] },
-        { titulo: 'Responder un mensaje', pasos: ['Elige la conversación en la lista.', 'Escribe tu mensaje.', 'Pulsa «Enviar».'] },
+        { titulo: 'Responder un mensaje', pasos: ['Elige la conversación; un punto marca las que te toca responder.', 'Escribe tu mensaje o usa una de las frases rápidas.', 'Pulsa «Enviar».'] },
         { titulo: 'Apelar un mensaje retenido', pasos: ['Busca el mensaje marcado como retenido.', 'Pulsa «Apelar».', 'Explica por qué debería publicarse.', 'Pulsa «Enviar apelación».'] },
       ],
       preguntas: [
+        { pregunta: '¿Qué hago si me avisa de un dato de contacto?', respuesta: 'Pulsa «Quitar ese dato» y envía el resto. Si lo envías así, el mensaje queda retenido hasta que JCB lo revise.' },
         { pregunta: '¿Por qué se retuvo mi mensaje?', respuesta: 'Detectó datos de contacto directo, como un teléfono, un correo, una red social o un enlace. No se envió y queda en revisión de JCB.' },
         { pregunta: '¿Qué pasa si JCB acepta mi apelación?', respuesta: 'El mensaje se publica con los datos de contacto ocultos. Cada mensaje se puede apelar una sola vez.' },
         { pregunta: '¿Qué significa la referencia de la conversación?', respuesta: 'Indica de qué trata: una consulta general, una cotización o una orden. Cada referencia tiene su propia conversación.' },
@@ -378,6 +387,7 @@ export default {
         { titulo: 'Apelar un mensaje retenido', pasos: ['Busca el mensaje marcado como retenido.', 'Pulsa «Apelar».', 'Explica el motivo y pulsa «Enviar apelación».'] },
       ],
       preguntas: [
+        { pregunta: '¿Qué hago si me avisa de un dato de contacto?', respuesta: 'Pulsa «Quitar ese dato» y envía el resto. Si lo envías así, el mensaje queda retenido hasta que JCB lo revise.' },
         { pregunta: '¿Puedo iniciar una consulta con un comprador?', respuesta: 'No. Las consultas generales las inicia el comprador. Tú puedes escribir desde una cotización o una orden en la que participes.' },
         { pregunta: '¿Por qué se retuvo mi mensaje?', respuesta: 'Contenía datos de contacto directo, como un teléfono, un correo o un enlace. No se envió y queda en revisión de JCB.' },
         { pregunta: '¿Puedo compartir mi contacto después de la venta?', respuesta: 'No durante la operación. Los términos de cada orden restringen el contacto comercial fuera de la plataforma.' },
@@ -481,7 +491,7 @@ export default {
   },
 
   verificacion: {
-    proposito: 'Muestra el estado del expediente de tu empresa ante JCB: documentos adjuntos y la evaluación de JCB por criterio.',
+    proposito: 'Muestra cuánto te falta para completar tu expediente ante JCB: el anillo cuenta los documentos verificados y, debajo, está tu evaluación por criterio.',
     tareas: [
       { titulo: 'Adjuntar un documento', pasos: ['Busca el documento en la tarjeta «Documentos».', 'Pulsa «Adjuntar».', 'Elige un archivo PDF o imagen.'] },
       { titulo: 'Llenar un formato de JCB', pasos: ['Busca el documento.', 'Pulsa «Descargar formato».', 'Llénalo con letra clara y fírmalo.', 'Escanéalo o tómale una foto legible y adjúntalo.'] },

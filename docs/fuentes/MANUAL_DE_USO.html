@@ -1128,7 +1128,7 @@ li { margin: 0.6mm 0; }
 <p>Supervisión de todas las muestras: estado, guía y cotización relacionada. Es de consulta: el fabricante marca el envío y el comprador la recepción y la aprobación. Revisa las que siguen en «Solicitada» o «Enviada» para detectar demoras.</p>
 <h4 id="533-chat-revision">5.3.3 Chat · revisión</h4>
 <ul>
-<li><strong>Mensajes retenidos:</strong> lee el texto y el motivo. <strong>Aprobar ocultando</strong> lo publica con los datos de contacto reemplazados por «[dato oculto]»; <strong>Bloquear</strong> impide que se publique.</li>
+<li><strong>Mensajes retenidos:</strong> a un lado ves lo que se escribió, con el dato resaltado; al otro, lo que recibiría la otra parte. <strong>Entregar con el dato oculto</strong> lo publica con los datos de contacto reemplazados por «[dato oculto]»; <strong>No entregar</strong> impide que se publique. <strong>Leer la conversación</strong> abre el hilo completo.</li>
 <li><strong>Apelaciones de usuarios:</strong> <strong>Aceptar apelación</strong> (se publica con los datos ocultos) o <strong>Rechazar</strong> (queda bloqueado). Cada mensaje se apela una sola vez.</li>
 <li><strong>Conversaciones activas (supervisión):</strong> ábrelas para leerlas en solo lectura. Cada lectura queda en la bitácora.</li>
 </ul>
@@ -1292,14 +1292,14 @@ li { margin: 0.6mm 0; }
 <h4 id="551-advance-control">5.5.1 ADVANCE CONTROL</h4>
 <p>Controla los anticipos de los compradores. <strong>Tarjetas:</strong> Por verificar, Disponibles, Comprometidos y Aplicados.</p>
 <ol>
-<li><strong>Verificar y confirmar:</strong> en «Pendiente», pulsa <strong>Ver</strong> en Comprobante, búscalo en el banco y pulsa <strong>Verificar pago</strong>. Otra persona, con nivel Aprobar, pulsa <strong>Confirmar</strong>. Si el pago tiene un error, pulsa <strong>Pedir corrección</strong> y escribe el motivo: queda «Observado» y el comprador lo registra de nuevo.</li>
-<li><strong>Vincular a orden:</strong> en un anticipo «Confirmado», pulsa <strong>Vincular a orden</strong>, elige la orden (la que indicó el comprador aparece marcada) y pulsa <strong>Vincular</strong>. El anticipo pasa a «Comprometido», la orden registra el hito 1 y se avisa al fabricante. Solo aparecen órdenes del mismo comprador, sin anticipo y sin iniciar; una orden se deshabilita si el anticipo no cubre el porcentaje de su condición de pago.</li>
+<li><strong>Verificar y habilitar:</strong> elige el pago en la lista. Ves su comprobante y tres revisiones: si cubre el anticipo acordado, que el número de operación no se repite y si el dinero está en la cuenta. Búscalo en el banco y pulsa <strong>El dinero está en la cuenta</strong>. Otra persona, con nivel Aprobar, pulsa <strong>Habilitar la orden</strong>: confirma el pago y lo vincula a la orden que indicó el comprador. Si el pago es menor que el anticipo acordado, el botón queda apagado y dice cuánto falta. Si tiene un error, pulsa <strong>Pedir corrección</strong> y escribe el motivo: queda «Observado» y el comprador lo registra de nuevo.</li>
+<li><strong>Pago que llegó sin orden:</strong> pulsa <strong>Confirmar</strong> y después <strong>Vincular a orden</strong>. Para vincular, pulsa <strong>Vincular a orden</strong>, elige la orden (la que indicó el comprador aparece marcada) y pulsa <strong>Vincular</strong>. El anticipo pasa a «Comprometido», la orden registra el hito 1 y se avisa al fabricante. Solo aparecen órdenes del mismo comprador, sin anticipo y sin iniciar; una orden se deshabilita si el anticipo no cubre el porcentaje de su condición de pago.</li>
 <li><strong>Reembolsar:</strong> solo anticipos «Confirmado» y con nivel Aprobar. No se puede deshacer. Los reembolsos por cancelación se aprueban en Reclamos y casos.</li>
 <li><strong>Cerrar:</strong> en «Aplicado» o «Reembolsado», pulsa <strong>Cerrar</strong> y confirma.</li>
 </ol>
 <p>El anticipo pasa a «Aplicado» automáticamente cuando la orden llega a «Entregado al comprador».</p>
 <ol start="5">
-<li><strong>Saldos por confirmar:</strong> arriba de la tabla aparecen los pagos del saldo que registró Finanzas. Con nivel Aprobar, y si no los registraste tú, pulsa <strong>Confirmar</strong> cuando el dinero esté en la cuenta, o <strong>Devolver</strong> con un motivo para que se registre de nuevo.</li>
+<li><strong>Saldos por confirmar:</strong> arriba de los pagos aparecen los pagos del saldo que registró Finanzas. Con nivel Aprobar, y si no los registraste tú, pulsa <strong>Confirmar</strong> cuando el dinero esté en la cuenta, o <strong>Devolver</strong> con un motivo para que se registre de nuevo.</li>
 </ol>
 <figure><img src="../capturas/pendientes-reunion/13-saldo-por-confirmar.jpg" alt="Confirmar el saldo de una orden"><figcaption>Confirmar el saldo de una orden</figcaption></figure>
 <figure><img src="../capturas/e4/05-advance-control-pendiente.jpg" alt="AN-0001 por verificar"><figcaption>AN-0001 por verificar</figcaption></figure>
@@ -1309,12 +1309,13 @@ li { margin: 0.6mm 0; }
 <p>Lo que JCB paga al fabricante por cada orden. <strong>Saldo = valor de la mercadería ± ajustes aprobados − pagos.</strong> JCB paga el valor completo, en uno o varios pagos, desde que la orden llega a «Anticipo confirmado».</p>
 <ul>
 <li><strong>Tarjetas:</strong> Por aprobar, Aprobado por pagar, Saldo por pagar y Pagado. <strong>Filtros:</strong> fabricante, modalidad, estado del pago y etapa.</li>
-<li><strong>Pendientes de aprobar o pagar:</strong> bandeja arriba de la tabla con las solicitudes y ajustes de todas las órdenes y sus botones.</li>
+<li><strong>Barra de cada orden:</strong> lo pagado, lo solicitado, lo que puedes solicitar y lo que aún no está disponible, con lo cobrado del comprador.</li>
+<li><strong>Pendientes de aprobar o pagar:</strong> bandeja arriba de las órdenes con las solicitudes y ajustes de todas las órdenes y sus botones.</li>
 </ul>
 <p><strong>Solicitar un pago:</strong></p>
 <ol>
-<li>Pulsa <strong>Ver</strong> en la orden. Verás valor, ajustes, total, pagado, saldo y lo que aún se puede solicitar.</li>
-<li>En <strong>Solicitudes y pagos</strong>, elige el concepto (<strong>Adelanto al taller</strong> o <strong>Saldo</strong>), el importe y, si quieres, una nota.</li>
+<li>Pulsa <strong>Solicitar pago</strong> en la orden. Verás valor, ajustes, total, pagado, saldo y lo que aún se puede solicitar.</li>
+<li>En <strong>Solicitudes y pagos</strong>, elige el concepto (<strong>Adelanto al taller</strong> o <strong>Saldo</strong>), mueve la regla o escribe el importe y, si quieres, una nota.</li>
 <li>Pulsa <strong>Enviar a aprobación</strong>. Se crea SP-0001.</li>
 </ol>
 <p><strong>Aprobar o rechazar:</strong> en la bandeja, pulsa <strong>Aprobar</strong>, o <strong>Rechazar</strong> con un motivo. Exige nivel Aprobar y que no seas quien lo solicitó. Una solicitud aprobada todavía se puede rechazar para liberar el monto.</p>
@@ -1346,11 +1347,10 @@ li { margin: 0.6mm 0; }
 <h3 id="56-almacen-y-exportaciones">5.6 Almacén y Exportaciones</h3>
 <h4 id="561-recepcion-e-inspeccion">5.6.1 Recepción e inspección</h4>
 <ol>
-<li>Pulsa la tarjeta <strong>Por recibir</strong> (órdenes «Despachado desde Gamarra») y luego <strong>Registrar recepción</strong>.</li>
-<li>Completa fecha (hoy o pasada), responsable, bultos, peso y ubicación.</li>
-<li>Escribe las unidades que llegaron de cada talla y color.</li>
-<li>En <strong>Control de calidad</strong>, desmarca los puntos que no son conformes y describe qué falla.</li>
-<li>Revisa el resultado que calcula la ventana y pulsa <strong>Registrar inspección</strong>.</li>
+<li>Pulsa la tarjeta <strong>Por recibir</strong> (órdenes «Despachado desde Gamarra») y luego <strong>Recibir ahora</strong>.</li>
+<li><strong>Contar:</strong> ajusta con + y − las unidades de cada talla y color, y escribe los bultos, el peso y la fecha (hoy o pasada). Si faltan unidades, la ventana avisa qué pasará al guardar.</li>
+<li><strong>Revisar:</strong> marca <strong>Bien</strong> o <strong>Con falla</strong> en cada punto de control y describe qué falla.</li>
+<li><strong>Guardar:</strong> toca en el mapa dónde la dejas, indica quién es el responsable si no eres tú y pulsa <strong>Guardar en…</strong>.</li>
 </ol>
 <p>La orden pasa a «Recibido en JCB», se crea su lote (LT-0001), las unidades entran al almacén y se avisa a las partes.</p>
 <p>El resultado no se elige a mano: queda <strong>Con observaciones</strong> si faltan unidades o algún punto no es conforme. En ese caso se abre un reclamo de JCB en la orden. Si faltan unidades, además se propone un ajuste al saldo del fabricante, que aprueba Finanzas.</p>
@@ -1384,15 +1384,15 @@ li { margin: 0.6mm 0; }
 <p>Si la orden viaja en un consolidado, su salida y su entrega se registran en <strong>Consolidación y exportación</strong>. Aquí solo registras su embalaje.</p>
 <h4 id="564-consolidacion-y-exportacion">5.6.4 Consolidación y exportación</h4>
 <p>Junta en una expedición la mercadería de varios fabricantes y compradores que va al mismo destino.</p>
-<p><strong>Crear un consolidado:</strong></p>
+<p><strong>Armar un envío:</strong></p>
 <ol>
-<li>Pulsa <strong>Crear consolidado</strong> y elige la vía y el destino. Aparecen las órdenes recibidas en JCB que van ahí.</li>
-<li>Marca las que viajan juntas y completa bultos, peso, volumen, transportista y guía, si ya los tienes.</li>
+<li>Pulsa <strong>Armar un envío</strong> y toca las órdenes que viajan juntas. Las que van a otro destino se apagan y dicen por qué.</li>
+<li>Elige la vía. Los pedidos, los bultos y los kilos se suman solos; en <strong>Datos de la carga</strong> puedes corregirlos y escribir el transportista y la guía, si ya los tienes.</li>
 <li>Pulsa <strong>Crear consolidado</strong>. Mientras esté «En preparación» puedes cambiar sus órdenes o eliminarlo.</li>
 </ol>
 <figure><img src="../capturas/f2-4/01_crear_consolidado.jpg" alt="Crear un consolidado"><figcaption>Crear un consolidado</figcaption></figure>
-<p><strong>Documentos:</strong> pulsa <strong>Ver</strong> y abre la pestaña <strong>Documentos</strong>. El packing list se genera solo (<strong>Ver PDF</strong>). La factura, las guías y el certificado de origen se suben con su número y fecha.</p>
-<p><strong>Tracking:</strong> en la pestaña <strong>Tracking</strong>, elige el nuevo tramo, la fecha y, si quieres, una nota, y pulsa <strong>Actualizar tracking</strong>. Los compradores reciben el aviso. El tracking solo avanza.</p>
+<p><strong>Documentos:</strong> pulsa <strong>Ver detalle</strong> y abre la pestaña <strong>Documentos</strong>. El packing list se genera solo (<strong>Ver PDF</strong>). La factura, las guías y el certificado de origen se suben con su número y fecha.</p>
+<p><strong>El viaje:</strong> pulsa <strong>Avanzar el viaje</strong>, elige la fecha y, si quieres, una nota, y pulsa <strong>Avanzar</strong>: el botón dice a qué tramo pasa. Los compradores reciben el aviso. El viaje solo avanza.</p>
 <ul>
 <li><strong>Al salir</strong>, cada orden recibe su ficha de envío y se despacha su saldo del almacén. Exige bultos, peso, transportista y guía. Si una orden tiene saldo por pagar, el consolidado no sale: registra el pago o retira la orden.</li>
 <li><strong>En «Entregado al comprador»</strong>, todas sus órdenes quedan entregadas y sus anticipos, aplicados.</li>
@@ -1480,10 +1480,12 @@ li { margin: 0.6mm 0; }
 <p><strong>Rechazar:</strong> pulsa <strong>Rechazar</strong>. Una oferta vencida ya no se puede aceptar: pide una nueva. <strong>Nueva cotización</strong> te lleva al catálogo.</p>
 <h3 id="65-muestras">6.5 Muestras</h3>
 <ol>
-<li>Cuando la muestra esté «Enviada», revisa la <strong>Guía</strong> (courier y número de seguimiento).</li>
-<li>Al llegar, pulsa <strong>Recibí la muestra</strong>.</li>
-<li>Pulsa <strong>Aprobar</strong> o <strong>Rechazar</strong>.</li>
+<li>Cuando la muestra esté «Enviada», su tarjeta muestra el courier y el número de seguimiento.</li>
+<li>Al llegar, pulsa <strong>Ya la tengo</strong>.</li>
+<li>Pulsa <strong>Revisar y decidir</strong> y marca con el pulgar cómo están la tela, las costuras, las medidas y el color.</li>
+<li>Si todo está bien, pulsa <strong>Aprobar la muestra</strong>. Si algo está por mejorar, escribe qué y pulsa <strong>No aprobar y explicar</strong>: el fabricante lo leerá.</li>
 </ol>
+<figure><img src="../capturas/interfaz-viva/13-muestras.jpg" alt="Revisar una muestra"><figcaption>Revisar una muestra</figcaption></figure>
 <p>Aprobar la muestra no acepta la cotización: eso se hace en Mis cotizaciones.</p>
 <h3 id="66-mis-ordenes">6.6 Mis órdenes</h3>
 <p><strong>Tarjetas:</strong> Valor en curso, Atrasadas, Entregadas y Con reclamo. Vista <strong>Tabla</strong> o <strong>Tablero</strong>. Pulsa una orden para abrir su expediente (pestañas Resumen, Producción, Documentos, Pagos y Términos; ver <a href="#541-ordenes">5.4.1</a>).</p>
@@ -1491,7 +1493,7 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/e4/02-expediente-comprador.jpg" alt="Expediente del comprador"><figcaption>Expediente del comprador</figcaption></figure>
 <p><strong>Aceptar los términos:</strong> pulsa <strong>Revisar términos</strong> o la pestaña <strong>Términos</strong>, marca <strong>Leí y acepto los términos de esta orden</strong> y pulsa <strong>Aceptar términos</strong>. La producción empieza cuando JCB confirma tu anticipo y tú y el fabricante aceptan los términos.</p>
 <figure><img src="../capturas/e4/04-terminos-comprador.jpg" alt="Términos aceptados por el comprador"><figcaption>Términos aceptados por el comprador</figcaption></figure>
-<p><strong>Registrar el anticipo:</strong> en la pestaña <strong>Pagos</strong>, pulsa <strong>Registrar anticipo</strong>, revisa el <strong>monto sugerido</strong> (el porcentaje de tu condición de pago), escribe el número de operación y la fecha de la transferencia, adjunta el comprobante (obligatorio; PDF de hasta 10 MB o imagen de hasta 5 MB) y pulsa <strong>Registrar</strong>.</p>
+<p><strong>Registrar el anticipo:</strong> en la pestaña <strong>Pagos</strong>, pulsa <strong>Registrar anticipo</strong>, revisa el <strong>monto sugerido</strong> (el porcentaje de tu condición de pago), escribe el número de operación y la fecha de la transferencia, sube el comprobante (obligatorio; PDF de hasta 10 MB o imagen de hasta 5 MB) y pulsa <strong>Enviar a JCB</strong>.</p>
 <figure><img src="../capturas/e4/03-registrar-anticipo.jpg" alt="Registrar anticipo"><figcaption>Registrar anticipo</figcaption></figure>
 <p><strong>Seguir la producción:</strong> la pestaña <strong>Producción</strong> muestra los hitos con fecha plan y real, y las fotos, videos o informes que carga el fabricante.</p>
 <p><strong>Documentos</strong> (se habilitan a medida que avanza la orden; los que aún no aplican dicen «Pendiente»): proforma, comprobante de anticipo, fotos y video de producción, informe de control de calidad, acta de recepción en JCB, guía de remisión Gamarra, packing list, factura comercial (informativa) y constancia de entrega.</p>
@@ -1504,14 +1506,16 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/e4/19-calificar.jpg" alt="Calificar al fabricante"><figcaption>Calificar al fabricante</figcaption></figure>
 <figure><img src="../capturas/e4/20-calificacion-registrada.jpg" alt="Calificación registrada"><figcaption>Calificación registrada</figcaption></figure>
 <h3 id="67-mis-anticipos">6.7 Mis anticipos</h3>
-<p>Registra tus transferencias y sigue su verificación. <strong>Tarjetas:</strong> En verificación, Confirmados, Aplicados a tus órdenes y Órdenes por pagar.</p>
+<p>Arriba ves qué te toca pagar ahora: el anticipo de cada orden por iniciar y el saldo de la mercadería que ya salió de Gamarra. <strong>Tarjetas:</strong> Órdenes por pagar, En verificación, Confirmados y Aplicados a tus órdenes.</p>
 <ol>
-<li>Pulsa <strong>Registrar anticipo</strong>.</li>
-<li>Elige la orden si ya la tienes (es opcional: JCB puede vincularlo después). Solo aparecen órdenes sin anticipo y sin iniciar.</li>
-<li>Revisa el monto sugerido, escribe el número de operación y la fecha, adjunta el comprobante (obligatorio) y pulsa <strong>Registrar</strong>. Cada número de operación se usa una sola vez.</li>
-<li>Si queda «Observado», lee qué debes corregir y regístralo de nuevo.</li>
+<li>En la orden, pulsa <strong>Ya pagué, registrar</strong>. Para un pago sin orden, usa <strong>Registrar anticipo</strong>: JCB lo vincula después.</li>
+<li>Revisa el monto: la barra muestra cuánto quedaría por pagar y avisa si es menor que el anticipo acordado.</li>
+<li>Escribe el número de operación y la fecha, sube el comprobante (obligatorio) y pulsa <strong>Enviar a JCB</strong>. Cada número de operación se usa una sola vez.</li>
+<li>Sigue sus tres pasos: registrado, dinero verificado y orden habilitada. Si queda «Observado», lee qué debes corregir y pulsa <strong>Registrarlo de nuevo</strong>.</li>
 </ol>
-<p>Estados: Pendiente (registrado), En verificación (JCB revisa), Confirmado (pago válido), Comprometido (vinculado a una orden), Aplicado (orden entregada). <strong>Ver</strong> en Comprobante abre el archivo.</p>
+<p>El pago del saldo lo registra JCB cuando recibe tu transferencia.</p>
+<figure><img src="../capturas/interfaz-viva/09-mis-anticipos.jpg" alt="Lo que toca pagar y los pasos de cada pago"><figcaption>Lo que toca pagar y los pasos de cada pago</figcaption></figure>
+<p>Estados: Pendiente (registrado), En verificación (JCB revisa), Confirmado (pago válido), Comprometido (vinculado a una orden), Aplicado (orden entregada). <strong>Ver comprobante</strong> abre el archivo.</p>
 <h3 id="68-reclamos-y-devoluciones">6.8 Reclamos y devoluciones</h3>
 <table>
 <thead>
@@ -1537,13 +1541,13 @@ li { margin: 0.6mm 0; }
 </table>
 <p><strong>Abrir un caso:</strong></p>
 <ol>
-<li>Pulsa <strong>Nuevo caso</strong> (o <strong>Abrir caso</strong> en la orden).</li>
-<li>Elige la orden y el tipo. Los tipos que no aplican se ven deshabilitados con el motivo.</li>
-<li>Describe el motivo, adjunta evidencia si tienes y pulsa <strong>Registrar</strong>.</li>
+<li>Pulsa <strong>Tengo un problema</strong> (o <strong>Abrir caso</strong> en la orden).</li>
+<li>Elige la orden, qué necesitas (reclamo, devolución o cancelación) y qué pasó. Lo que no aplica se ve deshabilitado con el motivo. Pulsa <strong>Seguir</strong>.</li>
+<li>Indica cuántas unidades, describe el problema, agrega una foto si tienes y, si quieres, la solución que prefieres. Pulsa <strong>Enviar a JCB</strong>.</li>
 </ol>
-<p>El caso muestra el área responsable de JCB y la fecha <strong>Responder hasta</strong>. Sigue la <strong>Conversación</strong> y escribe cuando haga falta. La tarjeta <strong>Plazo vencido</strong> muestra los casos en curso fuera de plazo; también hay filtros por estado y tipo.</p>
+<p>El caso muestra el área responsable de JCB y la fecha <strong>Responder hasta</strong>. Arriba dice a quién le toca y cuántos días hábiles quedan. En <strong>Qué ha pasado</strong> sigues los mensajes y escribes cuando haga falta. La tarjeta <strong>Plazo vencido</strong> muestra los casos en curso fuera de plazo; también hay filtros por estado y tipo.</p>
 <p><strong>Cancelación y reembolso:</strong> si la producción no empezó, se reembolsa el anticipo completo. Si ya empezó, el fabricante debe aceptar y se descuenta lo que JCB ya pagó al taller. JCB aprueba la cancelación.</p>
-<figure><img src="../capturas/f2-1/01_nuevo_caso_comprador.jpg" alt="Tipos de caso disponibles"><figcaption>Tipos de caso disponibles</figcaption></figure>
+<figure><img src="../capturas/interfaz-viva/16-abrir-reclamo.jpg" alt="Abrir un caso"><figcaption>Abrir un caso</figcaption></figure>
 <figure><img src="../capturas/f2-1/02_caso_cancelacion_comprador.jpg" alt="Caso de cancelación con el reembolso previsto"><figcaption>Caso de cancelación con el reembolso previsto</figcaption></figure>
 <figure><img src="../capturas/autoayuda/08_casos_comprador_en_curso.jpg" alt="Casos en curso del comprador"><figcaption>Casos en curso del comprador</figcaption></figure>
 <h3 id="69-estado-de-cuenta">6.9 Estado de cuenta</h3>
@@ -1673,9 +1677,9 @@ li { margin: 0.6mm 0; }
 <p>Si el comprador acepta, se crea una orden y te llega un aviso.</p>
 <h3 id="74-muestras">7.4 Muestras</h3>
 <ol>
-<li>En una muestra «Solicitada», pulsa <strong>Marcar enviada</strong>.</li>
-<li>Escribe el courier y el número de seguimiento (por ejemplo «Olva · 4471288»; no se aceptan correos ni enlaces) y confirma.</li>
-<li>El comprador la marca como recibida y luego la aprueba o la rechaza; recibes un aviso en cada cambio.</li>
+<li>En una muestra «Solicitada», pulsa <strong>Enviar la muestra</strong>.</li>
+<li>Escribe el courier y el número de seguimiento (por ejemplo «Olva · 4471288»; no se aceptan correos ni enlaces) y pulsa <strong>Avisar al comprador</strong>.</li>
+<li>El comprador la marca como recibida y luego la aprueba o no; recibes un aviso en cada cambio. Si no la aprueba, lees qué puntos mejorar.</li>
 </ol>
 <figure><img src="../capturas/e3/07-muestra-enviada.jpg" alt="Muestra enviada con guía"><figcaption>Muestra enviada con guía</figcaption></figure>
 <h3 id="75-mis-ordenes">7.5 Mis órdenes</h3>
@@ -1693,7 +1697,8 @@ li { margin: 0.6mm 0; }
 <figure><img src="../capturas/e5/21-pdf-guia-remision.png" alt="Guía de remisión Gamarra (PDF)"><figcaption>Guía de remisión Gamarra (PDF)</figcaption></figure>
 <h3 id="76-reclamos-y-devoluciones">7.6 Reclamos y devoluciones</h3>
 <ul>
-<li>Puedes abrir <strong>reclamos</strong> (por ejemplo por un pago): pulsa <strong>Nuevo caso</strong>, elige la orden, elige <strong>Reclamo</strong>, describe el motivo y pulsa <strong>Registrar</strong>. Estos reclamos son entre tu taller y JCB; el comprador no los ve.</li>
+<li>Puedes abrir <strong>reclamos</strong> (por ejemplo por un pago): pulsa <strong>Tengo un problema</strong>, elige la orden y qué pasó, describe el problema y pulsa <strong>Enviar a JCB</strong>. Estos reclamos son entre tu taller y JCB; el comprador no los ve.</li>
+<li><strong>Proponer una solución:</strong> cuando JCB te la pide, el reclamo dice «Te toca». Elige reponer las unidades, descontar su valor, otra fecha de entrega o explicar lo que pasó, y pulsa <strong>Enviar a JCB</strong>. JCB decide.</li>
 <li>Las devoluciones y cancelaciones las pide el comprador.</li>
 <li><strong>Responder una cancelación:</strong> cuando la producción ya se inició, abre el caso, revisa la tarjeta <strong>Cancelación de la orden</strong> y pulsa <strong>Aceptar la cancelación</strong> o <strong>No aceptar</strong>, con un comentario. Si aceptas, JCB puede aprobarla.</li>
 </ul>

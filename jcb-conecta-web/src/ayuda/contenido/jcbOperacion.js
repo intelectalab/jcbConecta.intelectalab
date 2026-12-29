@@ -215,15 +215,15 @@ export default {
       {
         titulo: 'Abrir un reclamo en nombre de JCB',
         pasos: [
-          'Pulsa «Nuevo caso» y elige la orden.',
-          'Elige «Reclamo», sobre qué es, la prioridad y las unidades afectadas.',
-          'Describe el motivo, adjunta evidencia si tienes y pulsa «Registrar».',
+          'Pulsa «Nuevo caso», elige la orden y qué pasó, y pulsa «Seguir».',
+          'Indica las unidades afectadas y la prioridad.',
+          'Describe el problema, agrega evidencia si tienes y pulsa «Enviar a JCB».',
         ],
       },
       {
         titulo: 'Tomar un caso nuevo',
         pasos: [
-          'Abre el caso desde la pestaña «En curso».',
+          'Pulsa la tarjeta «Te toca» y abre el caso.',
           'Pulsa «Analizar».',
           'Elige el área responsable o mantén la actual.',
           'Confirma con el botón «Pasar a En análisis».',
@@ -233,13 +233,30 @@ export default {
         titulo: 'Responder a las partes',
         pasos: [
           'Abre el caso.',
-          'Escribe tu mensaje en la sección «Conversación».',
+          'Escribe tu mensaje en «Qué ha pasado».',
           'Adjunta una evidencia si hace falta.',
           'Pulsa «Enviar».',
         ],
       },
       {
-        titulo: 'Cerrar un reclamo o una devolución',
+        titulo: 'Pedir una solución al fabricante',
+        pasos: [
+          'Abre el reclamo.',
+          'En «Decidir», pulsa «Pedir solución al fabricante».',
+          'El turno pasa al fabricante; cuando responde, vuelve a JCB.',
+        ],
+      },
+      {
+        titulo: 'Cerrar un reclamo',
+        pasos: [
+          'En «Decidir», mira qué propone el fabricante y qué prefiere el comprador.',
+          'Elige reponer las unidades, descontar su valor, otra fecha de entrega o «No procede».',
+          'Escribe lo que leerán las partes.',
+          'Pulsa «Cerrar con esta solución».',
+        ],
+      },
+      {
+        titulo: 'Cerrar una devolución',
         pasos: [
           'Abre el caso.',
           'Pulsa «Resolver» o «Rechazar».',
@@ -258,6 +275,14 @@ export default {
       },
     ],
     preguntas: [
+      {
+        pregunta: '¿Qué hace «Descontar su valor»?',
+        respuesta: 'Propone un ajuste al fabricante por las unidades indicadas, a su precio. Lo aprueba otra persona en «Pagos y registro económico». Si la inspección ya había propuesto un ajuste, no se repite. Al comprador no se le devuelve dinero en automático: explícale en la respuesta cómo se le compensa.',
+      },
+      {
+        pregunta: '¿Por qué no me deja descontar?',
+        respuesta: 'Porque al fabricante ya se le pagó esa orden y no queda de dónde descontar. Elige otra solución o acuérdalo con él.',
+      },
       {
         pregunta: '¿Cuál es el plazo para responder un caso?',
         respuesta: 'Por defecto, 5 días hábiles para reclamos, 7 para devoluciones y 3 para cancelaciones, contados desde que se abre. No cuentan sábados, domingos ni los feriados registrados en Configuración.',
@@ -330,12 +355,11 @@ export default {
     proposito: 'Controla los anticipos que pagan los compradores: Finanzas los verifica y otra persona, con nivel «Aprobar», los confirma y los vincula a una orden para que pueda iniciar. También gestionas reembolsos y cierres.',
     tareas: [
       {
-        titulo: 'Verificar y confirmar un anticipo',
+        titulo: 'Verificar y habilitar un anticipo',
         pasos: [
-          'Elige la pestaña «Pendiente».',
-          'Pulsa «Ver» en la columna Comprobante para revisar el pago.',
-          'Búscalo en el banco y pulsa «Verificar pago» si coincide.',
-          'Otra persona, con nivel «Aprobar», pulsa «Confirmar».',
+          'Elige el pago en la lista: a la derecha ves su comprobante y las revisiones.',
+          'Búscalo en el banco y, si coincide, pulsa «El dinero está en la cuenta».',
+          'Otra persona, con nivel «Aprobar», pulsa «Habilitar la orden»: confirma el pago y lo vincula a la orden que indicó el comprador.',
         ],
       },
       {
@@ -358,7 +382,7 @@ export default {
       {
         titulo: 'Vincular un anticipo a una orden',
         pasos: [
-          'Busca el anticipo en estado «Confirmado».',
+          'Sirve para un pago que llegó sin orden: primero pulsa «Confirmar».',
           'Pulsa «Vincular a orden».',
           'Elige la orden; la indicada por el comprador aparece marcada.',
           'Pulsa «Vincular».',
@@ -375,13 +399,17 @@ export default {
       {
         titulo: 'Cerrar un anticipo',
         pasos: [
-          'Elige la pestaña «Aplicado» o «Reembolsado».',
-          'Pulsa «Cerrar» en la fila del anticipo.',
+          'Filtra por el estado «Aplicado» o «Reembolsado» y elige el anticipo.',
+          'Pulsa «Cerrar».',
           'Confirma la acción.',
         ],
       },
     ],
     preguntas: [
+      {
+        pregunta: '¿Por qué «Habilitar la orden» está apagado?',
+        respuesta: 'Porque el pago es menor que el anticipo acordado: la pantalla dice cuánto falta. Usa «Pedir corrección» para que el comprador lo complete con un solo pago.',
+      },
       {
         pregunta: '¿Por qué no sale la mercadería si el saldo ya está registrado?',
         respuesta: 'Porque falta confirmarlo. Hasta que otra persona lo confirme, la orden no se despacha ni se entrega.',
@@ -399,8 +427,8 @@ export default {
         respuesta: 'Automáticamente, cuando la orden llega a «Entregado al comprador». No hay un botón para hacerlo a mano.',
       },
       {
-        pregunta: '¿Por qué no veo «Verificar» o «Confirmar»?',
-        respuesta: 'Verificar es de quien tiene nivel «Editar» (Finanzas); confirmar, vincular y reembolsar, de quien tiene «Aprobar» (Gerencia). Quien verificó un pago no lo confirma. El Administrador puede hacer ambas cosas y queda anotado en la bitácora.',
+        pregunta: '¿Por qué no veo los botones para verificar o habilitar?',
+        respuesta: 'Verificar es de quien tiene nivel «Editar» (Finanzas); habilitar, confirmar, vincular y reembolsar, de quien tiene «Aprobar» (Gerencia). Quien verificó un pago no lo confirma. El Administrador puede hacer ambas cosas y queda anotado en la bitácora.',
       },
       {
         pregunta: '¿Por qué no puedo reembolsar?',
@@ -415,17 +443,16 @@ export default {
       {
         titulo: 'Solicitar un pago al fabricante',
         pasos: [
-          'Pulsa «Ver» en la fila de la orden.',
-          'En «Solicitudes y pagos», revisa el saldo y lo que aún se puede solicitar.',
+          'La barra de cada orden muestra lo pagado, lo que puedes solicitar y lo que aún no está disponible. Pulsa «Solicitar pago».',
           'Elige el concepto: «Adelanto al taller» o «Saldo».',
-          'Escribe el importe y, si quieres, una nota para quien aprueba.',
+          'Mueve la regla o escribe el importe y, si quieres, una nota para quien aprueba.',
           'Pulsa «Enviar a aprobación».',
         ],
       },
       {
         titulo: 'Aprobar o rechazar una solicitud o un ajuste',
         pasos: [
-          'Revisa la lista «Pendientes de aprobar o pagar», arriba de la tabla.',
+          'Revisa la lista «Pendientes de aprobar o pagar», arriba de las órdenes.',
           'Pulsa «Aprobar», o «Rechazar» y escribe el motivo.',
           'Si no ves los botones, es porque tú lo solicitaste o no tienes el nivel «Aprobar» en este módulo.',
         ],
@@ -442,7 +469,7 @@ export default {
       {
         titulo: 'Proponer un ajuste al saldo',
         pasos: [
-          'Pulsa «Ver» en la fila de la orden y abre la pestaña «Ajustes».',
+          'Pulsa «Solicitar pago» o «Ver detalle» en la orden y abre la pestaña «Ajustes».',
           'Elige si es un descuento al fabricante o a su favor, el importe y el motivo.',
           'Si viene de un reclamo, elige el reclamo relacionado.',
           'Escribe el detalle (lo verá el fabricante) y pulsa «Enviar a aprobación».',
@@ -528,18 +555,17 @@ export default {
         titulo: 'Registrar una recepción con su inspección',
         pasos: [
           'Pulsa la tarjeta «Por recibir» para ver las órdenes despachadas.',
-          'Pulsa «Registrar recepción» en la orden.',
-          'Completa fecha, responsable, bultos, peso y ubicación.',
-          'Escribe las unidades que llegaron de cada talla y color.',
-          'En «Control de calidad», desmarca los puntos que no son conformes y describe qué falla.',
-          'Revisa el resultado que calcula la ventana y pulsa «Registrar inspección».',
+          'Pulsa «Recibir ahora» en la orden.',
+          'Contar: ajusta con + y − las unidades de cada talla y color, y escribe los bultos y el peso.',
+          'Revisar: marca «Bien» o «Con falla» en cada punto y describe qué falla.',
+          'Guardar: toca en el mapa dónde la dejas y pulsa «Guardar en…».',
         ],
       },
       {
         titulo: 'Revisar las recepciones con observaciones',
         pasos: [
           'Pulsa la tarjeta «Con observaciones».',
-          'En la columna «Recepción e inspección» ves el lote, las unidades recibidas, los puntos no conformes, el reclamo y el ajuste propuesto.',
+          'En cada tarjeta ves el lote, las unidades recibidas, los puntos no conformes, el reclamo y el ajuste propuesto.',
           'Pulsa el reclamo para seguirlo en «Reclamos y casos».',
         ],
       },
@@ -575,6 +601,14 @@ export default {
   almacen: {
     proposito: 'Lleva el inventario del almacén de JCB por pedido, talla, color y lote (Kardex), con ingresos, salidas a despacho, ajustes y reversos.',
     tareas: [
+      {
+        titulo: 'Ver qué hay en cada ubicación',
+        pasos: [
+          'En la pestaña «Mapa», toca una ubicación ocupada.',
+          'A la derecha ves el pedido, para quién es y si ya puede salir.',
+          'Si falta el saldo del comprador, la tarjeta dice cuánto y te lleva a la orden.',
+        ],
+      },
       {
         titulo: 'Registrar un ingreso adicional',
         pasos: [
@@ -708,29 +742,29 @@ export default {
     proposito: 'Reúne en un consolidado la mercadería de varios fabricantes y compradores que va al mismo destino, con sus documentos de exportación y el tracking por tramos que ve cada comprador.',
     tareas: [
       {
-        titulo: 'Crear un consolidado',
+        titulo: 'Armar un envío',
         pasos: [
-          'Pulsa «Crear consolidado».',
-          'Elige la vía y el destino: aparecen las órdenes recibidas en JCB que van ahí.',
-          'Marca las órdenes que viajan juntas.',
-          'Completa bultos, peso, volumen, transportista y guía, si ya los tienes.',
+          'Pulsa «Armar un envío».',
+          'Toca las órdenes que viajan juntas: las que van a otro destino se apagan y dicen por qué.',
+          'Elige la vía y mira cómo suman los pedidos, los bultos y los kilos.',
+          'Si ya los tienes, abre «Datos de la carga» y corrige bultos y peso, o escribe el transportista y la guía.',
           'Pulsa «Crear consolidado».',
         ],
       },
       {
         titulo: 'Cargar los documentos de exportación',
         pasos: [
-          'Pulsa «Ver» en el consolidado y abre la pestaña «Documentos».',
+          'Pulsa «Ver detalle» en el consolidado y abre la pestaña «Documentos».',
           'El packing list consolidado se genera solo: pulsa «Ver PDF».',
           'Para la factura, las guías y el certificado de origen, pulsa «Subir», elige el archivo y escribe su número y fecha.',
         ],
       },
       {
-        titulo: 'Actualizar el tracking',
+        titulo: 'Avanzar el viaje',
         pasos: [
-          'Pulsa «Ver» en el consolidado y abre la pestaña «Tracking».',
+          'Pulsa «Avanzar el viaje» en el consolidado.',
           'Elige el nuevo tramo, la fecha y, si quieres, una nota.',
-          'Pulsa «Actualizar tracking». Los compradores reciben el aviso.',
+          'Pulsa el botón «Avanzar», que dice a qué tramo pasa. Los compradores reciben el aviso.',
         ],
       },
     ],
@@ -773,9 +807,9 @@ export default {
         titulo: 'Revisar un mensaje retenido',
         pasos: [
           'Ubica el mensaje en «Mensajes retenidos».',
-          'Lee el texto y el motivo de la retención.',
-          'Pulsa «Aprobar ocultando» para publicarlo sin los datos de contacto.',
-          'O pulsa «Bloquear» para que no se publique.',
+          'Compara lo que se escribió, con el dato resaltado, y lo que recibiría la otra parte.',
+          'Pulsa «Entregar con el dato oculto» para publicarlo sin los datos de contacto.',
+          'O pulsa «No entregar» para que no se publique.',
         ],
       },
       {

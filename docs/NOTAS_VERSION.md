@@ -1,5 +1,18 @@
 # JCB CONECTA - Notas de versión
 
+## Interfaz viva (29/12/2026) - sin publicar
+
+La plataforma se ve y se usa como la demostración validada por la gerencia (E101). Cambian la API y la web, con la migración `0007_interfaz_viva.sql`. La app no cambia. Detalle: `cambios/CAMBIOS_INTERFAZ_VIVA.md`.
+
+- **Fabricante:** edita precio, tallas y stock en la ficha, ve sus cobros con barras y propone una solución cuando JCB se la pide en un reclamo.
+- **Comprador:** ve qué le toca pagar y en qué paso va cada pago, revisa las muestras punto por punto y sigue su pedido con una frase clara.
+- **JCB:** revisa cada pago junto a su comprobante y habilita la orden con un botón, recibe la mercadería en tres pasos, ve el mapa del almacén y arma los envíos tocando los pedidos.
+- **Chat:** avisa antes de enviar un dato de contacto.
+- **Crear cuenta:** dos caminos claros y pasos con su nombre.
+- **Pendiente de JCB:** cómo se compensa al comprador por un reclamo y qué medios de pago se aceptan.
+
+**Pruebas:** 159 de la API aprobadas. 48 pantallas de los tres roles revisadas a 1280 y 360 px, sin errores.
+
 ## El fabricante se registra sin invitación y app 1.0.7 (28/12/2026) - publicado en licoria
 
 Cambian la API, la web y la app. Sin migraciones.
