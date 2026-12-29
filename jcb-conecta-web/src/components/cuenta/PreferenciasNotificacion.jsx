@@ -57,15 +57,15 @@ export default function PreferenciasNotificacion() {
     <Tarjeta titulo="Preferencias de notificación">
       <WhatsappCuenta w={w} />
       <table className="w-full text-sm">
-        <thead className="text-xs text-texto-suave"><tr><th scope="col" className="py-2 text-left font-medium">Evento</th><th scope="col" className="py-2 font-medium">En la app</th>
-          <th scope="col" className="py-2 font-medium">Correo</th>{conWhatsapp && <th scope="col" className="py-2 font-medium">WhatsApp</th>}</tr></thead>
+        <thead className="text-xs text-texto-suave"><tr><th scope="col" className="py-2 text-left font-medium">Evento</th><th scope="col" className="px-1.5 py-2 font-medium">En la app</th>
+          <th scope="col" className="px-1.5 py-2 font-medium">Correo</th>{conWhatsapp && <th scope="col" className="px-1.5 py-2 font-medium">WhatsApp</th>}</tr></thead>
         <tbody>
           {p.datos.map((e) => (
             <tr key={e.evento} className="border-t border-borde">
               <td className="py-2">{e.etiqueta}</td>
-              <td className="py-2 text-center"><Interruptor activo={e.app} etiqueta={`${e.etiqueta} en la app`} alCambiar={(v) => p.cambiar(e.evento, 'app', v)} /></td>
-              <td className="py-2 text-center"><Interruptor activo={e.correo} etiqueta={`${e.etiqueta} por correo`} alCambiar={(v) => p.cambiar(e.evento, 'correo', v)} /></td>
-              {conWhatsapp && <td className="py-2 text-center"><Interruptor activo={e.whatsapp} etiqueta={`${e.etiqueta} por WhatsApp`} deshabilitado={!aceptado}
+              <td className="px-1.5 py-2 text-center"><Interruptor activo={e.app} etiqueta={`${e.etiqueta} en la app`} alCambiar={(v) => p.cambiar(e.evento, 'app', v)} /></td>
+              <td className="px-1.5 py-2 text-center"><Interruptor activo={e.correo} etiqueta={`${e.etiqueta} por correo`} alCambiar={(v) => p.cambiar(e.evento, 'correo', v)} /></td>
+              {conWhatsapp && <td className="px-1.5 py-2 text-center"><Interruptor activo={e.whatsapp} etiqueta={`${e.etiqueta} por WhatsApp`} deshabilitado={!aceptado}
                 alCambiar={(v) => p.cambiar(e.evento, 'whatsapp', v)} /></td>}
             </tr>
           ))}

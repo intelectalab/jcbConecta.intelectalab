@@ -70,18 +70,21 @@ export default function Chat() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Chat protegido"
-        descripcion={`Las conversaciones se mantienen dentro de ${nombreApp}. Los datos de contacto directo (teléfonos, correos, redes, enlaces) se retienen y pasan a revisión.`} />
-      {!chat.hilos.error && (
-        <>
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <TarjetaIndicador etiqueta="Activas esta semana" icono={MessageCircle} detalle={`Con mensajes en los últimos ${DIAS_RECIENTE} días`} {...tarjeta('recientes')} />
-            <TarjetaIndicador etiqueta="Te toca responder" icono={Reply} detalle="El último mensaje es de la otra parte" {...tarjeta('te_toca')} />
-            <TarjetaIndicador etiqueta="Sin mensajes" icono={MessageSquareDashed} detalle="Abiertas, aún sin conversación" {...tarjeta('sin_mensajes')} />
-          </div>
-          <BarraFiltros f={f} placeholder="Buscar empresa, código o mensaje" />
-        </>
-      )}
+      {/* En el celular, con una conversación abierta, se ve solo la conversación. */}
+      <div className={chat.elegido ? 'max-md:hidden' : ''}>
+        <EncabezadoPagina titulo="Chat protegido"
+          descripcion={`Las conversaciones se mantienen dentro de ${nombreApp}. Los datos de contacto directo (teléfonos, correos, redes, enlaces) se retienen y pasan a revisión.`} />
+        {!chat.hilos.error && (
+          <>
+            <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+              <TarjetaIndicador etiqueta="Activas esta semana" icono={MessageCircle} detalle={`Con mensajes en los últimos ${DIAS_RECIENTE} días`} {...tarjeta('recientes')} />
+              <TarjetaIndicador etiqueta="Te toca responder" icono={Reply} detalle="El último mensaje es de la otra parte" {...tarjeta('te_toca')} />
+              <TarjetaIndicador etiqueta="Sin mensajes" icono={MessageSquareDashed} detalle="Abiertas, aún sin conversación" {...tarjeta('sin_mensajes')} />
+            </div>
+            <BarraFiltros f={f} placeholder="Buscar empresa, código o mensaje" />
+          </>
+        )}
+      </div>
       <div className="grid grid-cols-1 overflow-hidden rounded-tarjeta border border-borde bg-superficie md:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
         <aside className={`border-borde md:max-h-[70vh] md:overflow-y-auto md:border-r ${chat.elegido ? 'max-md:hidden' : ''}`} aria-label="Conversaciones">
           {chat.hilos.error ? <div className="p-3"><MensajeError mensaje={chat.hilos.error} alReintentar={chat.hilos.recargar} /></div> : !chat.hilos.datos ? <Cargando /> : !chat.hilos.datos.length ? <EstadoVacio mensaje="Todavía no tienes conversaciones." detalle="Inicia una desde la ficha de un producto o una cotización." />
@@ -93,9 +96,9 @@ export default function Chat() {
                     className={`flex w-full items-center gap-3 p-3 text-left text-sm transition hover:bg-acento/8 ${chat.activo === h.id ? 'md:bg-acento/10' : ''}`}>
                     <ImagenProducto src={h.cotizacion?.imagen} nombre={h.cotizacion?.producto} className="size-12 shrink-0 rounded-control" />
                     <span className="min-w-0 flex-1">
-                      <b className="block truncate">{h.contraparte}</b>
+                      <b className="block break-words">{h.contraparte}</b>
                       <span className="block truncate text-texto-suave">{h.ultimo ?? 'Sin mensajes'}</span>
-                      <span className="block truncate text-xs text-texto-suave">{h.referencia}{h.cotizacion && ` · ${h.cotizacion.producto}`}</span>
+                      <span className="block break-words text-xs text-texto-suave">{h.referencia}{h.cotizacion && ` · ${h.cotizacion.producto}`}</span>
                     </span>
                     {h.te_toca && <span className="size-2.5 shrink-0 rounded-full bg-acento" role="img" aria-label="Te toca responder" title="Te toca responder" />}
                   </button>
@@ -108,7 +111,7 @@ export default function Chat() {
           {!chat.activo ? <EstadoVacio mensaje="Selecciona una conversación" /> : !chat.hilo && chat.errorHilo ? <div className="p-3"><MensajeError mensaje={chat.errorHilo} alReintentar={chat.recargarHilo} /></div> : !chat.hilo ? <Cargando /> : (
             <>
               <CabeceraHilo hilo={chat.hilo} parte={parte} alVolver={() => elegir(null)} />
-              <div ref={caja} className="flex h-[46vh] min-h-64 flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
+              <div ref={caja} className="flex h-[calc(100dvh-25rem)] min-h-64 md:h-[46vh] flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
                 <p className="mx-auto flex items-center gap-1.5 rounded-full bg-fondo px-3 py-1 text-center text-xs text-texto-suave"><Shield className="size-3.5 shrink-0" aria-hidden />Teléfonos, correos, redes y enlaces quedan retenidos por la seguridad de ambos</p>
                 {chat.hilo.mensajes.length === 0 && <p className="m-auto text-sm text-texto-suave">Aún no hay mensajes. Escribe el primero.</p>}
                 {chat.hilo.mensajes.map((m) => <BurbujaMensaje key={m.id} m={m} alApelar={(x) => { setMotivo(''); setApelando(x) }} />)}
@@ -121,7 +124,7 @@ export default function Chat() {
                       <span className="min-w-0 flex-1 basis-56">Tu mensaje parece incluir un dato de contacto (<b>{aviso.motivo.toLowerCase()}</b>). Si lo envías así, quedará retenido hasta que JCB lo revise.</span>
                       <Boton tamano="sm" variante="secundario" onClick={() => escribir(aviso.limpio)}>Quitar ese dato</Boton>
                     </div>
-                  ) : !texto && <Frases className="mb-2" frases={RAPIDAS[parte]} alElegir={escribir} />}
+                  ) : !texto && <Frases enFila className="mb-2" frases={RAPIDAS[parte]} alElegir={escribir} />}
                   <form className="flex items-end gap-2" onSubmit={enviar}>
                     <textarea ref={cuadro} rows={1} maxLength={2000} placeholder="Escribe un mensaje…" aria-label="Mensaje" value={texto} onChange={(e) => setTexto(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}

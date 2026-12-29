@@ -89,7 +89,7 @@ export default function Reportes() {
             <Tarjeta titulo="Top fabricantes por calificación">
               {!d.top_fabricantes.length ? <EstadoVacio mensaje="Aún no hay calificaciones." /> : (
                 <ul className="flex flex-col divide-y divide-borde">
-                  {d.top_fabricantes.map((f) => <li key={f.fabricante} className="flex items-center justify-between py-2 text-sm"><b>{f.fabricante}</b><Calificacion datos={f} /></li>)}
+                  {d.top_fabricantes.map((f) => <li key={f.fabricante} className="flex items-center justify-between gap-3 py-2 text-sm"><b className="min-w-0 break-words">{f.fabricante}</b><Calificacion datos={f} /></li>)}
                 </ul>
               )}
             </Tarjeta>

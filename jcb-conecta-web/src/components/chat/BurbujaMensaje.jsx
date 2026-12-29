@@ -15,10 +15,12 @@ export default function BurbujaMensaje({ m, alApelar, supervision = false }) {
       </div>
       <div className="mt-0.5 text-xs text-texto-suave">{m.emisor === 'comprador' ? 'Comprador' : 'Fabricante'} · {fechaHora(m.fecha)}{m.estado === CHAT_MENSAJE.APROBADO ? ' · publicado con datos ocultos' : ''}</div>
       {retenido && (m.propio || supervision) && (
-        <div className="mt-1 flex max-w-[80%] flex-wrap items-center gap-2 text-xs text-aviso" role="status">
-          <AlertTriangle className="size-3" aria-hidden />
-          {m.estado === CHAT_MENSAJE.PENDIENTE ? `Mensaje retenido por JCB: «${m.motivo}». Está en revisión y no fue enviado.` : `Mensaje bloqueado por JCB: «${m.motivo}».`}
-          {m.apelacion ? <span>Apelación: {m.apelacion}</span> : alApelar && <Boton variante="fantasma" tamano="sm" onClick={() => alApelar(m)}>Apelar</Boton>}
+        <div className="mt-1 flex max-w-[80%] items-start gap-1.5 text-xs text-aviso" role="status">
+          <AlertTriangle className="mt-0.5 size-3 shrink-0" aria-hidden />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{m.estado === CHAT_MENSAJE.PENDIENTE ? `Mensaje retenido por JCB: «${m.motivo}». Está en revisión y no fue enviado.` : `Mensaje bloqueado por JCB: «${m.motivo}».`}</span>
+            {m.apelacion ? <span>Apelación: {m.apelacion}</span> : alApelar && <Boton variante="fantasma" tamano="sm" onClick={() => alApelar(m)}>Apelar</Boton>}
+          </div>
         </div>
       )}
     </div>

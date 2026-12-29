@@ -15,7 +15,7 @@ const HITOS = ['Anticipo confirmado', 'Producción iniciada', 'Control de calida
 export default function AuthLayout({ children, pestana, ancho = 'max-w-sm' }) {
   return (
     <div className="flex min-h-full flex-col bg-superficie lg:flex-row">
-      <aside className="relative hidden w-[44%] max-w-2xl shrink-0 flex-col gap-10 overflow-hidden bg-lateral px-12 py-10 text-lateral-texto lg:flex">
+      <aside className="sticky top-0 hidden h-dvh min-h-[38rem] w-[44%] max-w-2xl shrink-0 flex-col gap-10 overflow-hidden bg-lateral px-12 py-10 text-lateral-texto lg:flex">
         <Logo sobre="oscuro" className="h-14 self-start" />
         <div className="max-w-md">
           <h2 className="titular-marca text-[2rem] leading-[1.15] text-white">De Gamarra a Venezuela, cada orden a la vista.</h2>

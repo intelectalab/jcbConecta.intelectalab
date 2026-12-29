@@ -24,7 +24,7 @@ export default function HiloTurno({ nombres = {}, turno, miRol, cierre = 'Este p
               <div className={`rol-${c} flex w-20 min-w-0 flex-col items-center gap-1 text-center sm:w-28`}>
                 <span className={`grid size-10 place-items-center rounded-full transition ${activo ? 'pulso scale-110 bg-(--rol) text-white' : 'bg-(--rol-fondo) text-(--rol)'}`}><Icono className="size-5" aria-hidden /></span>
                 <span className="text-xs font-semibold">{titulo}{c === miRol && <span className="font-normal text-texto-suave"> (tú)</span>}</span>
-                {nombres[c] && <span className="line-clamp-2 text-xs text-texto-suave">{nombres[c]}</span>}
+                {nombres[c] && <span className="break-words text-xs text-texto-suave">{nombres[c]}</span>}
               </div>
             </Fragment>
           )

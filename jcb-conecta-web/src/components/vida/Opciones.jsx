@@ -16,11 +16,11 @@ export default function Opciones({ opciones, valor, alElegir, leyenda, columnas 
   )
 }
 
-/** Frases de un toque para llenar un campo. */
-export function Frases({ frases, alElegir, className = '' }) {
+/** Frases de un toque para llenar un campo. enFila: en el celular, en una sola línea que se desliza. */
+export function Frases({ frases, alElegir, className = '', enFila = false }) {
   return (
-    <div className={`flex flex-wrap gap-1.5 ${className}`}>
-      {frases.map((t) => <button key={t} type="button" onClick={() => alElegir(t)} className="rounded-full border border-borde bg-superficie px-3 py-1 text-sm transition hover:border-acento">{t}</button>)}
+    <div className={`flex gap-1.5 ${enFila ? 'max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap' : 'flex-wrap'} ${className}`}>
+      {frases.map((t) => <button key={t} type="button" onClick={() => alElegir(t)} className={`rounded-full border border-borde bg-superficie px-3 py-1 text-sm transition hover:border-acento ${enFila ? 'max-sm:shrink-0' : ''}`}>{t}</button>)}
     </div>
   )
 }

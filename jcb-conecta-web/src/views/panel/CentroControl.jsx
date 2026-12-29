@@ -84,7 +84,7 @@ export default function CentroControl() {
                   {d.alertas.map((a, i) => (
                     <li key={i} className="flex items-center gap-3 py-2 text-sm">
                       <span className={`size-2.5 shrink-0 rounded-full ${SEVERIDAD[a.severidad]}`} aria-label={`Severidad ${a.severidad}`} />
-                      <div className="min-w-0 flex-1"><div className="font-medium">{a.titulo}</div><div className="truncate text-xs text-texto-suave">{a.detalle}</div></div>
+                      <div className="min-w-0 flex-1"><div className="font-medium">{a.titulo}</div><div className="line-clamp-2 text-xs text-texto-suave" title={a.detalle}>{a.detalle}</div></div>
                       {puedeIr(a.ruta) && <Boton tamano="sm" variante="secundario" onClick={() => navegar(a.ruta)}>{a.accion}</Boton>}
                     </li>
                   ))}

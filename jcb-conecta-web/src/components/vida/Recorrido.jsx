@@ -36,18 +36,18 @@ export default function Recorrido({ pasos, hechos, vertical = false, detenido = 
   }
   return (
     <div className="@container">
-    <ol className="flex items-start" aria-label={etiqueta}>
-      {lista.map((p, i) => (
-        <Fragment key={`${i}-${p.nombre}`}>
-          {i > 0 && <li aria-hidden className={`hilo mt-3 min-w-2 flex-1 ${i < hechos ? 'text-acento' : i === hechos && !detenido ? 'hilo-corre text-acento' : 'text-borde'}`} />}
-          <li className="flex w-16 shrink-0 flex-col items-center gap-1 text-center @sm:w-20" aria-current={actual(i)}>
-            {sello(i, 'size-6')}
-            <span className={`text-xs leading-tight ${i < hechos ? 'font-medium' : 'text-texto-suave'}`}>{p.nombre}</span>
-            {i < hechos && p.fecha && <span className="text-[0.6875rem] leading-tight text-texto-suave">{fecha(p.fecha)}</span>}
-          </li>
-        </Fragment>
-      ))}
-    </ol>
+      <ol className="flex items-start" aria-label={etiqueta}>
+        {lista.map((p, i) => (
+          <Fragment key={`${i}-${p.nombre}`}>
+            {i > 0 && <li aria-hidden className={`hilo mt-3 min-w-2 flex-1 ${i < hechos ? 'text-acento' : i === hechos && !detenido ? 'hilo-corre text-acento' : 'text-borde'}`} />}
+            <li className="flex w-16 shrink-0 flex-col items-center gap-1 text-center @sm:w-20" aria-current={actual(i)}>
+              {sello(i, 'size-6')}
+              <span className={`text-[0.6875rem] leading-tight @sm:text-xs ${i < hechos ? 'font-medium' : 'text-texto-suave'}`}>{p.nombre}</span>
+              {i < hechos && p.fecha && <span className="text-[0.6875rem] leading-tight text-texto-suave">{fecha(p.fecha)}</span>}
+            </li>
+          </Fragment>
+        ))}
+      </ol>
     </div>
   )
 }

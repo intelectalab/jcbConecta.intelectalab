@@ -97,13 +97,13 @@ function Gantt({ ordenes, etapas, esFabricante, vacio }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="mb-1 flex items-center gap-4 text-xs text-texto-suave">
+      <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-texto-suave">
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-full bg-exito" />Hito cumplido</span>
         <span className="flex items-center gap-1"><span className="size-2.5 rounded-full border-2 border-primario bg-superficie" />Hito planificado</span>
         <span className="flex items-center gap-1"><span className="h-3 w-px bg-peligro" />Hoy</span>
       </div>
-      <div className="grid grid-cols-[minmax(9rem,14rem)_1fr] gap-3 text-xs text-texto-suave" aria-hidden>
-        <span />
+      <div className="grid gap-3 text-xs text-texto-suave sm:grid-cols-[minmax(9rem,14rem)_1fr]" aria-hidden>
+        <span className="max-sm:hidden" />
         <div className="relative h-4">
           <span className="absolute left-0">{fecha(new Date(rango.inicio).toISOString().slice(0, 10))}</span>          <span className="absolute right-0">{fecha(new Date(rango.inicio + rango.total).toISOString().slice(0, 10))}</span>
         </div>
@@ -112,10 +112,10 @@ function Gantt({ ordenes, etapas, esFabricante, vacio }) {
         const primero = o.hitos[0].plan
         const ultimo = o.hitos[o.hitos.length - 1].plan
         return (
-          <div key={o.id} className="grid grid-cols-[minmax(9rem,14rem)_1fr] items-center gap-3 border-t border-borde py-2 text-sm">
+          <div key={o.id} className="grid items-center gap-x-3 gap-y-1 border-t sm:grid-cols-[minmax(9rem,14rem)_1fr] border-borde py-2 text-sm">
             <button type="button" className="text-left disabled:cursor-default" disabled={!rutaOrdenes} onClick={() => navegar(`${rutaOrdenes}/${o.id}`)}>
               <b className="text-primario">{o.codigo}</b> <InsigniaRiesgo riesgo={o.riesgo} />
-              <div className="truncate text-xs text-texto-suave">{o.producto} · {o.cantidad.toLocaleString('es-PE')} u.{esFabricante ? '' : ` · ${o.fabricante}`}</div>
+              <div className="break-words text-xs text-texto-suave">{o.producto} · {o.cantidad.toLocaleString('es-PE')} u.{esFabricante ? '' : ` · ${o.fabricante}`}</div>
             </button>
             <div className="relative h-7" aria-label={`Cronograma de ${o.codigo}`}>
               <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-superficie-alt" style={{ left: pos(primero), width: `calc(${pos(ultimo)} - ${pos(primero)})` }} />

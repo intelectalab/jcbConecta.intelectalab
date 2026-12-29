@@ -28,14 +28,14 @@ export function Recorrido({ hitos, hito, elegido, alElegir }) {
   const h = hitos.find((x) => x.numero === elegido) ?? hitos.find((x) => x.numero === hito + 1) ?? hitos.at(-1)
   return (
     <div>
-      <ol className="flex overflow-x-auto pb-1 pt-2">
+      <ol className="grid grid-cols-3 gap-y-3 pb-1 pt-2 sm:flex sm:overflow-x-auto">
         {hitos.map((x, i) => {
           const Icono = ICONO_HITO[x.numero] ?? Flag
           const hecho = x.numero <= hito
           const actual = x.numero === hito + 1
           return (
-            <li key={x.numero} className="relative min-w-20 flex-1" style={{ '--i': i }}>
-              {i > 0 && <span className={`hilo absolute right-1/2 top-5 w-full ${hecho ? 'crece text-acento' : actual ? 'hilo-corre text-acento' : 'text-borde'}`} aria-hidden />}
+            <li key={x.numero} className="relative min-w-0 sm:min-w-20 sm:flex-1" style={{ '--i': i }}>
+              {i > 0 && <span className={`hilo absolute right-1/2 top-5 w-full ${i % 3 === 0 ? 'max-sm:hidden' : ''} ${hecho ? 'crece text-acento' : actual ? 'hilo-corre text-acento' : 'text-borde'}`} aria-hidden />}
               <button type="button" onClick={() => alElegir(x.numero)} aria-pressed={h?.numero === x.numero} className="group relative flex w-full flex-col items-center gap-1.5 px-1 text-center">
                 <span className={`grid size-10 place-items-center rounded-full border-2 transition group-hover:scale-110 ${hecho ? 'border-acento bg-acento text-acento-texto' : actual ? 'pulso border-acento bg-superficie text-acento-fuerte' : 'border-borde bg-superficie text-texto-suave'}`}><Icono className="size-5" aria-hidden /></span>
                 <span className={`text-xs leading-tight ${h?.numero === x.numero ? 'font-semibold underline decoration-acento decoration-2 underline-offset-4' : hecho || actual ? 'font-medium' : 'text-texto-suave'}`}>{x.nombre}</span>

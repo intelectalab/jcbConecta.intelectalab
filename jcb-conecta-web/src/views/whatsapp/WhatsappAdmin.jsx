@@ -84,7 +84,7 @@ export default function WhatsappAdmin() {
     try { toast.success((await api.enviarPrueba(prueba)).message); r.recargar() } catch (x) { setErrorPrueba(erroresCampos(x).telefono ?? mensajeError(x)) } finally { setEnviando(false) }
   }
   const columnas = [
-    { clave: 'fecha', titulo: 'Fecha', render: (m) => <>{fechaHora(m.fecha)}{m.prueba && <div className="text-xs text-texto-suave">Prueba de {m.enviado_por}</div>}</> },
+    { clave: 'fecha', titulo: 'Fecha', render: (m) => <>{fechaHora(m.fecha)}{m.prueba && <div className="text-xs text-texto-suave">{m.enviado_por ? `Prueba de ${m.enviado_por}` : 'Mensaje de prueba'}</div>}</> },
     { clave: 'destino', titulo: 'Destino', render: (m) => <><div className="font-medium">{m.usuario ?? '—'}</div><div className="text-xs text-texto-suave">{m.telefono}</div></> },
     { clave: 'texto', titulo: 'Mensaje', render: (m) => <><div className="text-xs text-texto-suave">{m.evento}</div><div className="max-w-md">{m.texto}</div></> },
     { clave: 'estado', titulo: 'Estado', render: (m) => <><Insignia tono={{ Enviado: 'exito', Simulado: 'info', Fallido: 'peligro' }[m.estado]}>{m.estado}</Insignia>{m.error && <div className="text-xs text-peligro">{m.error}</div>}</> },

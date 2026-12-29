@@ -117,7 +117,7 @@ function ListaPlanes({ titulo, planes, detalle, alEditar }) {
         {planes.map((p) => (
           <li key={p.id} className="flex items-center justify-between gap-3 py-2">
             <div><div className="font-medium">{p.nombre}</div><div className="text-xs text-texto-suave">{detalle(p)}</div></div>
-            <div className="flex items-center gap-2"><b className="text-sm">{precioPlan(p)}</b>
+            <div className="flex items-center gap-2"><b className="whitespace-nowrap text-sm">{precioPlan(p)}</b>
               <button type="button" onClick={() => alEditar(p)} className="rounded-control p-1.5 text-texto-suave hover:bg-superficie-alt" aria-label={`Editar plan ${p.nombre}`}><Pencil className="size-4" /></button></div>
           </li>
         ))}

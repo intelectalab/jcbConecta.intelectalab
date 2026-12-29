@@ -81,7 +81,7 @@ export default function Asistente({ alDerivar }) {
         <div ref={fin} />
       </div>
       <form onSubmit={enviar} className="flex gap-2 border-t border-borde p-3">
-        <input className="h-10 flex-1 rounded-control border border-borde bg-superficie px-3 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20"
+        <input className="h-10 min-w-0 flex-1 rounded-control border border-borde bg-superficie px-3 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20"
           placeholder="Escribe tu pregunta, por ejemplo: ¿cómo registro un anticipo?" aria-label="Tu pregunta" maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
         <Boton type="submit" icono={Send} cargando={enviando} disabled={!texto.trim()}>Preguntar</Boton>
       </form>

@@ -36,7 +36,7 @@ export default function MainLayout({ children }) {
         <header className="flex h-16 items-center gap-3 border-b border-borde bg-superficie px-4 lg:px-6">
           <button type="button" className="rounded-control p-1.5 lg:hidden" onClick={() => setAbiertoMovil(true)} aria-label="Abrir menú"><MenuIcono className="size-5" /></button>
           <nav className="min-w-0 flex-1 truncate text-sm text-texto-suave" aria-label="Ubicación">
-            {seccion && <span className="hidden sm:inline">{seccion.seccion} / </span>}<b className="font-semibold text-texto">{actual?.titulo ?? 'Inicio'}</b>
+            {seccion && <span className="hidden sm:inline">{seccion.seccion} / </span>}<b className="font-semibold text-texto max-sm:sr-only">{actual?.titulo ?? 'Inicio'}</b>
           </nav>
           <BuscadorGlobal />
           <button type="button" onClick={() => setAyuda(true)} aria-haspopup="dialog" title="Ayuda de esta pantalla"

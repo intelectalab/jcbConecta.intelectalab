@@ -1,5 +1,20 @@
 # JCB CONECTA - Notas de versión
 
+## E104 y E105: vacío debajo de la página y otros errores visuales (29/12/2026) - sin publicar
+
+Solo cambia la web.
+
+- **E104:** en «Chat, revisión» y «Mi verificación» la página se alargaba y dejaba un gran vacío debajo, con dos barras de desplazamiento. La causa eran textos ocultos para lectores de pantalla que estiraban el documento. Se corrigió en `index.css` para todas las pantallas: lo que se desplaza por dentro ya retiene sus elementos.
+- **E105, en el celular:**
+  - Chat: al abrir una conversación se ve solo la conversación, con el cuadro para escribir a la vista. Las frases rápidas van en una línea.
+  - Orden: los seis pasos se ven completos, en dos filas.
+  - Planificación: las fechas del cronograma ya no se enciman.
+  - Asistente: el botón «Preguntar» ya no se sale de su caja.
+  - Notificaciones: los interruptores ya no se tocan. Membresías: el precio del plan va en una línea.
+  - La cabecera ya no repite el título cortado («Mis …»).
+- **E105, en todos los tamaños:** el aviso de mensaje retenido lleva su icono al lado; los nombres de empresa y los detalles de las alertas ya no se cortan; los deslizadores usan los colores de la marca; el panel lateral de Privacidad ya no se estira.
+- **Pruebas:** 204 vistas de la versión compilada (68 pantallas y 34 detalles, ventanas o pestañas, en ancho de celular y de escritorio) sin página alargada, contenido fuera de su caja ni errores de consola. Tipos, lint y compilación sin errores. También se revisaron las páginas públicas. No se probó en un celular real.
+
 ## E103: Configuración y Reportes en el celular (29/12/2026) - publicado en licoria
 
 Solo cambia la web.

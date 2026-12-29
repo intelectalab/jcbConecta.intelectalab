@@ -62,7 +62,7 @@ export default function RecomendacionesAdmin() {
             {avanzada && <div className="flex flex-col gap-4">
               {parametros.map((p) => (
                 <label key={p.clave} className="flex flex-col gap-1 text-sm">
-                  <span className="flex justify-between"><span>{p.etiqueta}</span><b>{valor(p)}</b></span>
+                  <span className="flex justify-between gap-3"><span>{p.etiqueta}</span><b>{valor(p)}</b></span>
                   <input type="range" min={p.minimo ?? 0} max={p.maximo ?? 100} value={valor(p)} onChange={(e) => setEditados({ ...editados, [p.clave]: Number(e.target.value) })} />
                 </label>
               ))}
