@@ -34,9 +34,9 @@ export default {
   catalogo: {
     proposito: 'Muestra los productos de fabricantes de Gamarra verificados por JCB. Puedes filtrarlos, ver su ficha, guardarlos en favoritos y pedir una cotización.',
     tareas: [
-      { titulo: 'Pedir una cotización', pasos: ['Pulsa un producto para abrir su ficha.', 'Escribe la cantidad y, si quieres, las indicaciones.', 'Marca «Quiero una muestra antes de producir» si la necesitas.', 'Pulsa «Solicitar cotización».'] },
+      { titulo: 'Pedir una cotización', pasos: ['Pulsa un producto para abrir su ficha.', 'En «Arma tu pedido», elige la cantidad: el total cambia al instante y te avisa si conviene pedir más.', 'Toca un color y los pedidos frecuentes, o escribe tus indicaciones.', 'Marca «Quiero una muestra antes de producir» si la necesitas.', 'Pulsa «Solicitar cotización».'] },
       { titulo: 'Juntar varios productos', pasos: ['En cada ficha, escribe la cantidad y pulsa «Agregar al carrito».', 'Abre «Mi carrito».', 'Revisa los productos y pulsa «Pedir cotizaciones».'] },
-      { titulo: 'Cotizar por tallas y colores', pasos: ['Abre la ficha del producto.', 'Pulsa «Elegir tallas y colores».', 'Escribe las cantidades por color y talla.', 'Elige el Incoterm, la fecha requerida y las especificaciones.', 'Pulsa «Enviar solicitud».'] },
+      { titulo: 'Cotizar por tallas y colores', pasos: ['Abre la ficha del producto.', 'Pulsa «Detallar tallas y colores».', 'Escribe las cantidades por color y talla.', 'Elige el Incoterm, la fecha requerida y las especificaciones.', 'Pulsa «Enviar solicitud».'] },
       { titulo: 'Filtrar productos', pasos: ['Escribe en «Buscar producto o fabricante».', 'Elige la categoría, el fabricante o el precio máximo, y el orden.', 'Pulsa una tarjeta (por ejemplo, «Tus favoritos» o «Con video») para ver solo esos productos; púlsala de nuevo para quitar el filtro.', 'Pulsa «Limpiar filtros» para volver a ver todo.'] },
       { titulo: 'Guardar un favorito', pasos: ['Toca el corazón en la tarjeta del producto.', 'O pulsa «Guardar» dentro de la ficha.'] },
     ],
@@ -92,7 +92,7 @@ export default {
   carrito: {
     proposito: 'Reúne los productos que te interesan para pedir todas sus cotizaciones de una vez. No es una compra: cada fabricante te responde con su precio y plazo.',
     tareas: [
-      { titulo: 'Agregar un producto', pasos: ['Abre el producto en el catálogo.', 'Escribe la cantidad o pulsa «Elegir tallas y colores».', 'Pulsa «Agregar al carrito».'] },
+      { titulo: 'Agregar un producto', pasos: ['Abre el producto en el catálogo.', 'Escribe la cantidad o pulsa «Detallar tallas y colores».', 'Pulsa «Agregar al carrito».'] },
       { titulo: 'Pedir las cotizaciones', pasos: ['Revisa cantidades e indicaciones de cada producto.', 'Quita la marca a los que quieras dejar para después.', 'Elige la entrega y la fecha en que los necesitas.', 'Pulsa «Pedir cotizaciones». Se crea una por producto en «Mis cotizaciones».'] },
       { titulo: 'Quitar un producto', pasos: ['Pulsa «Quitar» en el producto.'] },
     ],
@@ -109,7 +109,8 @@ export default {
     proposito: 'Aquí sigues las cotizaciones que solicitaste: ves las ofertas de los fabricantes, contraofertas, y aceptas o rechazas.',
     tareas: [
       { titulo: 'Aceptar una cotización', pasos: ['Abre una cotización en estado «Respondida».', 'Revisa precio, plazo, escalas y validez.', 'Pulsa «Aceptar».', 'Elige la modalidad A o B.', 'Pulsa «Aceptar y crear orden».'] },
-      { titulo: 'Enviar una contraoferta', pasos: ['Abre una cotización «Respondida».', 'Escribe tu precio propuesto y un comentario.', 'Pulsa «Enviar contraoferta».', 'Espera la respuesta del fabricante.'] },
+      { titulo: 'Comparar ofertas', pasos: ['Con dos o más ofertas, pulsa «Comparar ofertas».', 'Elige hasta tres. El precio solo se compara entre prendas de la misma categoría.'] },
+      { titulo: 'Enviar una contraoferta', pasos: ['Abre una cotización «Respondida».', 'Pulsa «¿Quieres negociar el precio?» y mueve la regla: verás cuánto ahorrarías.', 'Pulsa «Enviar contraoferta».', 'Espera la respuesta del fabricante.'] },
       { titulo: 'Rechazar una oferta', pasos: ['Abre la cotización «Respondida».', 'Pulsa «Rechazar».'] },
       { titulo: 'Pedir una cotización nueva', pasos: ['Pulsa «Nueva cotización».', 'Elige un producto en el catálogo.', 'Solicita la cotización desde su ficha.'] },
       { titulo: 'Descargar una cotización en PDF', pasos: ['Busca una cotización con precio.', 'Pulsa el botón del documento en «Acciones», o «Descargar PDF» dentro del detalle.'] },
@@ -500,14 +501,16 @@ export default {
     proposito: 'Administras los productos que publicas en el catálogo. Los productos nuevos pasan por revisión de JCB antes de publicarse.',
     tareas: [
       { titulo: 'Subir un producto', pasos: ['Pulsa «Subir producto».', 'Completa nombre, categoría, precio, pedido mínimo y tallas.', 'Agrega fotos, video, variantes y especificaciones.', 'Pulsa «Enviar a revisión».'] },
-      { titulo: 'Editar un producto', pasos: ['Pulsa «Editar» en la fila del producto.', 'Cambia los datos.', 'Pulsa «Guardar».'] },
+      { titulo: 'Cambiar precio, tallas o stock', pasos: ['Pulsa «Editar», o toca el producto y pulsa «Cambiar precio, tallas y stock».', 'Agrega colores y tallas con un toque y quítalos con la X.', 'Ajusta el stock con los botones o escribiendo la cantidad.', 'Pulsa «Guardar cambios».'] },
+      { titulo: 'Cambiar fotos, video o composición', pasos: ['Toca el producto para abrir su ficha.', 'Pulsa «Editar fotos, video y detalles».', 'Cambia los datos y pulsa «Guardar».'] },
+      { titulo: 'Ver tus productos en tabla', pasos: ['Pulsa «Tabla», encima de la lista. Con «Tarjetas» vuelves a ver las fotos.'] },
       { titulo: 'Pausar o reactivar un producto', pasos: ['Pulsa «Pausar» para ocultarlo del catálogo.', 'Pulsa «Reactivar» para enviarlo de nuevo a revisión.'] },
-      { titulo: 'Corregir un producto rechazado', pasos: ['Lee el motivo en la columna «Estado».', 'Pulsa «Editar» y corrige lo indicado.', 'Pulsa «Guardar» para enviarlo de nuevo a revisión.'] },
+      { titulo: 'Corregir un producto rechazado', pasos: ['Lee el motivo en rojo, en la tarjeta del producto.', 'Toca el producto y corrige lo indicado: precio, tallas y stock en la ficha; fotos, video y detalles en «Editar fotos, video y detalles».', 'Al guardar, vuelve a revisión de JCB.'] },
     ],
     preguntas: [
       { pregunta: '¿Editar un producto publicado lo saca del catálogo?', respuesta: 'Si cambias precio, pedido mínimo u otros datos, se actualiza de inmediato. Si cambias fotos o video, vuelve a revisión de JCB.' },
       { pregunta: '¿Por qué no puedo subir más productos?', respuesta: 'Llegaste al límite de tu plan. Todos tus productos cuentan, también los pausados. Puedes eliminar alguno o pagar un plan superior en «Mi membresía».' },
-      { pregunta: '¿Cuánto puede durar el video?', respuesta: 'Depende de tu plan; el límite aparece arriba de la tabla. Si no se puede leer la duración, expórtalo como MP4.' },
+      { pregunta: '¿Cuánto puede durar el video?', respuesta: 'Depende de tu plan; el límite aparece arriba de la lista. Si no se puede leer la duración, expórtalo como MP4.' },
       { pregunta: '¿Cuántas fotos puedo subir?', respuesta: 'Hasta 4 fotos por producto.' },
       { pregunta: '¿Puedo poner mi teléfono en la descripción?', respuesta: 'No. Los textos de la ficha no pueden incluir datos de contacto; el sistema los rechaza.' },
     ],

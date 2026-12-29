@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import Proveedores from '@/components/Proveedores'
 import '@/index.css'
+import '@/vida.css'
 
 const nombre = process.env.NEXT_PUBLIC_APP_NAME ?? 'JCB CONECTA'
 

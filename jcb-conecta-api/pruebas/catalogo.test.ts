@@ -231,3 +231,33 @@ test('filtro de contacto y nombres de archivo', () => {
   assert.equal(revisar('Escríbeme al 987654321 el 2026-12-25').texto, '[dato oculto] el 2026-12-25')
   assert.equal(disposicion('a/b"c.pdf'), 'inline; filename=a-bc.pdf; filename*=utf-8\'\'a-b%22c.pdf')
 })
+
+test('E101: la edición en la ficha cambia precio y stock sin borrar lo demás, y los avisos abren el producto', async () => {
+  const admin = await sesion('administrador')
+  await subir({ composicion: 'Algodón 100 %', gramaje: '180 g/m²', dias_produccion: '20', ...variante(0, 'Negro', 'M', '100') })
+  const id = (await base.una('SELECT id FROM productos'))!.id
+  const enlaces = async (t: string) => (await pedir('GET', 'notificaciones', { token: t })).datos.items.map((n: { enlace: string }) => n.enlace)
+  assert.ok((await enlaces(admin)).includes(`/catalogo-videos?abrir=${id}`))
+  await pedir('PATCH', `catalogo-admin/${id}/moderar`, { token: admin, cuerpo: { decision: 'publicar' } })
+  assert.ok((await enlaces(token)).includes(`/mis-productos?abrir=${id}`))
+  // La ficha reenvía el producto completo con lo que cambió, como hace la web (campos vacíos incluidos).
+  const p = (await pedir('GET', `mis-productos/${id}`, { token })).datos
+  const completo = Object.fromEntries(['nombre', 'categoria_id', 'tallas', 'composicion', 'gramaje', 'tejido', 'cuidado', 'capacidad_mensual', 'dias_produccion'].map((k) => [k, String(p[k] ?? '')]))
+  const r = await pedir('POST', `mis-productos/${id}`, { token, formulario: formulario({ ...completo, precio_incluye_impuesto: '0', precio_unitario: '5.10', pedido_minimo: '150', ...variante(0, 'Negro', 'M', '90'), ...variante(1, 'Rojo', 'M', '30') }) })
+  assert.deepEqual([r.estado, r.datos.message], [200, 'Producto actualizado.'], JSON.stringify(r.datos))
+  const q = (await pedir('GET', `mis-productos/${id}`, { token })).datos
+  assert.deepEqual([q.precio_unitario, q.pedido_minimo, q.composicion, q.gramaje, q.dias_produccion, q.estado], ['5.10', 150, 'Algodón 100 %', '180 g/m²', 20, 'Publicado'])
+  assert.deepEqual(q.variantes, [{ color: 'Negro', talla: 'M', stock: 90 }, { color: 'Rojo', talla: 'M', stock: 30 }])
+  assert.equal((await pedir('GET', `catalogo/${id}`, { token })).datos.es_propio, true)
+})
+
+test('D-56: abrir una cotización no suma visitas al producto', async () => {
+  const id = await publicado()
+  const comprador = await sesion('comprador', await crearComprador())
+  const vistas = async () => (await base.una('SELECT count(*) AS n FROM producto_vistas'))!.n
+  assert.equal((await pedir('GET', `catalogo/${id}?origen=cotizacion`, { token: comprador })).estado, 200)
+  assert.equal(await vistas(), 0)
+  await pedir('GET', `catalogo/${id}`, { token: comprador })
+  assert.equal(await vistas(), 1)
+  assert.equal((await pedir('GET', `catalogo/${id}?origen=otro`, { token: comprador })).estado, 422)
+})

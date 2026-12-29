@@ -2,7 +2,8 @@ import api from '../api/axios'
 
 // Catálogo del comprador
 export const buscarCatalogo = (filtros) => api.get('/catalogo', { params: filtros }).then((r) => r.data)
-export const fichaProducto = (id) => api.get(`/catalogo/${id}`).then((r) => r.data)
+// origen: 'cotizacion' cuando se consulta para comparar precios: no cuenta como visita al producto.
+export const fichaProducto = (id, origen) => api.get(`/catalogo/${id}`, { params: { origen } }).then((r) => r.data)
 export const alternarFavorito = (id) => api.post(`/favoritos/${id}`).then((r) => r.data)
 export const listarFavoritos = () => api.get('/favoritos').then((r) => r.data)
 export const listarRecomendados = () => api.get('/recomendados').then((r) => r.data)

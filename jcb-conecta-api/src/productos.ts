@@ -31,7 +31,7 @@ export async function propio(fabricanteId: number, id: number, tx: Base = base, 
   if (!p) throw new ErrorApi(404, 'El producto no existe.')
   return p
 }
-const porModerar = (nombre: string) => avisarModulo('catalogo_moderacion', `Producto «${nombre}» por moderar`, '/catalogo-videos')
+const porModerar = (id: number, nombre: string) => avisarModulo('catalogo_moderacion', `Producto «${nombre}» por moderar`, `/catalogo-videos?abrir=${id}`)
 
 /** Q2: la duración la mide el servidor; el dato del navegador solo sirve para el aviso previo en pantalla. */
 async function medirVideo(fabricanteId: number, video: Archivo | undefined): Promise<number | null> {
@@ -64,7 +64,7 @@ export async function crearProducto(c: Contexto, fabricanteId: number, d: Datos)
   limite(await planDe(fabricanteId), await cuantos(fabricanteId))
   const dura = await medirVideo(fabricanteId, video)
   await sinContacto(d)
-  await conArchivos((guardar) => transaccion(async (tx) => {
+  const nuevo = await conArchivos((guardar) => transaccion(async (tx) => {
     // Con la empresa bloqueada, dos envíos a la vez no pasan juntos el límite del plan.
     await empresa('fabricante', fabricanteId, tx, true)
     limite(await planDe(fabricanteId, tx), await cuantos(fabricanteId, tx))
@@ -73,8 +73,9 @@ export async function crearProducto(c: Contexto, fabricanteId: number, d: Datos)
     if (video) await actualizar(tx, 'productos', id, { video_ruta: await guardar(video, `productos/${id}/video`), video_mime: video.mime, video_duracion_segundos: dura })
     await cambiarVariantes(tx, id, d.variantes)
     await anotar(tx, c, `Subió el producto «${d.nombre}» (en revisión)`, 'Catálogo', ['Producto', id])
+    return id
   }))
-  await porModerar(d.nombre)
+  await porModerar(nuevo, d.nombre)
 }
 
 /**
@@ -105,7 +106,7 @@ export async function editarProducto(c: Contexto, fabricanteId: number, producto
     await anotar(tx, c, `Editó el producto «${d.nombre}»${aRevision ? ' (vuelve a revisión)' : ''}`, 'Catálogo', ['Producto', p.id])
     return aRevision ? 'En revisión' : p.estado as string
   }))
-  if (estado === 'En revisión') await porModerar(d.nombre)
+  if (estado === 'En revisión') await porModerar(productoId, d.nombre)
   return estado
 }
 
@@ -119,7 +120,7 @@ export async function alternarPausa(c: Contexto, fabricanteId: number, id: numbe
     await anotar(tx, c, `${destino === 'Pausado' ? 'Pausó' : 'Reactivó'} el producto «${p.nombre}»`, 'Catálogo', ['Producto', id])
     return [destino, p.nombre as string]
   })
-  if (estado === 'En revisión') await porModerar(nombre)
+  if (estado === 'En revisión') await porModerar(id, nombre)
   return estado
 }
 
@@ -147,5 +148,5 @@ export async function moderar(c: Contexto, id: number, publicar: boolean, motivo
     await anotar(tx, c, `${publicar ? 'Publicó' : 'Rechazó'} el producto «${p.nombre}»`, 'Catálogo', ['Producto', id])
     return p
   })
-  await avisarEmpresa({ tipo: 'fabricante', id: p.fabricante_id }, 'novedades', `Tu producto «${p.nombre}» fue ${publicar ? 'publicado' : 'rechazado'}${motivo && !publicar ? `: ${motivo}` : '.'}`, '/mis-productos')
+  await avisarEmpresa({ tipo: 'fabricante', id: p.fabricante_id }, 'novedades', `Tu producto «${p.nombre}» fue ${publicar ? 'publicado' : 'rechazado'}${motivo && !publicar ? `: ${motivo}` : '.'}`, `/mis-productos?abrir=${id}`)
 }

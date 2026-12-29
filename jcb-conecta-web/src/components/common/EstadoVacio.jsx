@@ -1,11 +1,13 @@
-import { Inbox } from 'lucide-react'
+import Carrete from '../vida/Ilustracion'
 
-export default function EstadoVacio({ mensaje = 'No hay registros.', detalle, icono: Icono = Inbox }) {
+/** Lista sin datos. accion: botón con el siguiente paso. */
+export default function EstadoVacio({ mensaje = 'No hay registros.', detalle, icono: Icono, accion }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-texto-suave">
-      <Icono className="size-8" aria-hidden />
-      <p className="text-sm">{mensaje}</p>
-      {detalle && <p className="text-xs">{detalle}</p>}
+    <div className="entra flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+      {Icono ? <Icono className="size-8 text-texto-suave" aria-hidden /> : <Carrete className="h-20" />}
+      <p className="max-w-sm text-sm font-medium">{mensaje}</p>
+      {detalle && <p className="max-w-sm text-xs text-texto-suave">{detalle}</p>}
+      {accion && <div className="mt-2">{accion}</div>}
     </div>
   )
 }

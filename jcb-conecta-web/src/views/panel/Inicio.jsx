@@ -4,7 +4,6 @@ import GrillaProductos from '../../components/catalogo/GrillaProductos'
 import ModalesExploracion from '../../components/catalogo/ModalesExploracion'
 import Boton from '../../components/common/Boton'
 import Cargando from '../../components/common/Cargando'
-import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
 import { Calificacion } from '../../components/common/Estrellas'
 import GraficoBarras from '../../components/common/GraficoBarras'
@@ -12,6 +11,9 @@ import MensajeError from '../../components/common/MensajeError'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { BarraAvance } from '../../components/ordenes/Avance'
+import BienvenidaRol from '../../components/vida/BienvenidaRol'
+import { NombreProducto } from '../../components/vida/Enlaces'
+import ImagenProducto from '../../components/vida/ImagenProducto'
 import useExploracion from '../../hooks/useExploracion'
 import useRutas from '../../hooks/useRutas'
 import { useInicio } from '../../hooks/usePaneles'
@@ -67,23 +69,27 @@ function InicioComprador({ d, exp }) {
   const i = d.indicadores
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoPagina titulo={`Hola, ${d.empresa.contacto?.split(' ')[0] ?? ''}`} descripcion={`${d.empresa.razon_social} · ${d.empresa.ciudad ?? ''}`}
-        acciones={<Boton icono={Search} onClick={() => navegar('/catalogo')}>Explorar catálogo</Boton>} />
-      <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <BienvenidaRol rol="comprador" nombre={d.empresa.contacto?.split(' ')[0]} detalle={[d.empresa.razon_social, d.empresa.ciudad].filter(Boolean).join(' · ')}
+        tareas={[
+          { n: i.por_aceptar, uno: 'oferta lista para que decidas', varios: 'ofertas listas para que decidas', ruta: '/mis-cotizaciones', tarjeta: 'por_decidir', icono: Tag },
+          { n: i.ordenes_en_curso, uno: 'pedido en camino: mira en qué va', varios: 'pedidos en camino: mira en qué van', ruta: '/mis-ordenes', tarjeta: 'en_curso', icono: ShieldCheck, informativa: true },
+        ]}
+        libre={{ icono: Search, titulo: 'Encuentra tu próxima prenda', texto: 'Explora el catálogo y pide precio en un minuto.', ruta: '/catalogo' }} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <TarjetaIndicador etiqueta="Cotizaciones del mes" icono={FileText} valor={`${i.cotizaciones_mes}${i.limite != null ? ` / ${i.limite}` : ''}`} detalle={`Plan ${i.plan}`} {...irA('/mis-cotizaciones')} />
         <TarjetaIndicador etiqueta="Órdenes en curso" icono={ShieldCheck} valor={i.ordenes_en_curso} detalle={`${i.ordenes} en total`} {...irA('/mis-ordenes', 'en_curso')} />
         <TarjetaIndicador etiqueta="Por aceptar" icono={Tag} valor={i.por_aceptar} detalle="Cotizaciones respondidas" {...irA('/mis-cotizaciones', 'por_decidir')} />
         <TarjetaIndicador etiqueta="Anticipos" icono={Banknote} valor={monto(i.anticipos_activos)} detalle="Activos" {...irA('/mis-anticipos')} />
       </div>
       <BannerReferidos r={d.referidos} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Mis compras por mes (US$)"><GraficoBarras datos={serieMensual(d.compras_por_mes)} formato={monto} /></Tarjeta>
         <Tarjeta titulo="Mis favoritos" acciones={<Boton tamano="sm" variante="fantasma" onClick={() => navegar('/favoritos')}>Ver todos</Boton>}>
           {!d.favoritos.length ? <EstadoVacio mensaje="Sin favoritos aún." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.favoritos.map((p) => (
                 <li key={p.id}><button type="button" onClick={() => exp.abrir(p.id)} className="flex w-full items-center gap-3 py-2 text-left text-sm">
-                  {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded-control object-cover" /> : <span className="size-10 rounded-control bg-superficie-alt" />}
+                  <ImagenProducto src={p.imagen} nombre={p.nombre} categoria={p.categoria} alt="" className="size-12 shrink-0 rounded-control" />
                   <span><b>{p.nombre}</b><span className="block text-xs text-texto-suave">{p.fabricante.razon_social} · {monto(p.precio)}</span></span>
                 </button></li>
               ))}
@@ -94,7 +100,7 @@ function InicioComprador({ d, exp }) {
       <Tarjeta titulo="Recomendados para ti" acciones={<Boton tamano="sm" variante="fantasma" onClick={() => navegar('/recomendados')}>Ver todos</Boton>}>
         <GrillaProductos productos={d.recomendados} vacio="Aún no hay productos publicados." alAbrir={exp.abrir} alFavorito={exp.favorito} />
       </Tarjeta>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Mis órdenes" acciones={d.ordenes.length < i.ordenes && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/mis-ordenes')}>Ver las {i.ordenes}</Boton>}>
           {!d.ordenes.length ? <EstadoVacio mensaje="Sin órdenes." /> : (
             <ul className="flex flex-col divide-y divide-borde">
@@ -113,7 +119,7 @@ function InicioComprador({ d, exp }) {
               {d.por_aceptar.map((q) => (
                 <li key={q.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span><b>{q.codigo}</b> · {q.producto}<span className="block text-xs text-texto-suave">Oferta {monto(q.precio)} · {q.plazo_dias} días</span></span>
-                  <Boton tamano="sm" onClick={() => navegar('/mis-cotizaciones')}>Revisar</Boton>
+                  <Boton tamano="sm" onClick={() => navegar(`/mis-cotizaciones?abrir=${q.id}`)}>Revisar</Boton>
                 </li>
               ))}
             </ul>
@@ -131,9 +137,13 @@ function InicioFabricante({ d }) {
   const usoProductos = i.limite_productos ? Math.round((i.productos / i.limite_productos) * 100) : 0
   return (
     <div className="flex flex-col gap-4">
-      <EncabezadoPagina titulo={`Panel de ${d.empresa.razon_social}`} descripcion={[d.empresa.rubro, d.empresa.punto_produccion].filter(Boolean).join(' · ')}
-        acciones={<Boton icono={Plus} onClick={() => navegar('/mis-productos')}>Subir producto</Boton>} />
-      <div className="-mt-1 grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <BienvenidaRol rol="fabricante" nombre={d.empresa.razon_social} detalle={[d.empresa.rubro, d.empresa.punto_produccion].filter(Boolean).join(' · ')}
+        tareas={[
+          { n: i.solicitudes, uno: 'comprador espera tu precio', varios: 'compradores esperan tu precio', ruta: '/solicitudes', tarjeta: 'por_responder', icono: Tag },
+          { n: i.ordenes_activas, uno: 'orden en marcha: actualiza su avance', varios: 'órdenes en marcha: actualiza su avance', ruta: '/mis-ordenes', tarjeta: 'en_curso', icono: ShieldCheck, informativa: true },
+        ]}
+        libre={{ icono: Plus, titulo: 'Haz que te encuentren', texto: 'Sube un producto o actualiza tus tallas y stock.', ruta: '/mis-productos' }} />
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <TarjetaIndicador etiqueta="Solicitudes nuevas" icono={FileText} valor={i.solicitudes} detalle="Por cotizar" {...irA('/solicitudes', 'por_responder')} />
         <TarjetaIndicador etiqueta="Órdenes activas" icono={ShieldCheck} valor={i.ordenes_activas} detalle={`${i.ordenes} en total`} {...irA('/mis-ordenes', 'en_curso')} />
         <TarjetaIndicador etiqueta="Productos" icono={Package} valor={`${i.productos}${i.limite_productos ? ` / ${i.limite_productos}` : ''}`} detalle={`Plan ${i.plan}`} {...irA('/mis-productos')} />
@@ -141,15 +151,15 @@ function InicioFabricante({ d }) {
           detalle={`${i.calificacion.entregados} pedidos entregados`} a="/perfil-fabricante" />
       </div>
       <BannerReferidos r={d.referidos} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Ventas por mes (US$)"><GraficoBarras datos={serieMensual(d.ventas_por_mes)} formato={monto} /></Tarjeta>
         <Tarjeta titulo="Mis productos más vistos" acciones={<span className="text-xs text-texto-suave">Este mes</span>}>
           {!d.mas_vistos.length ? <EstadoVacio mensaje="Sube tu primer producto." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.mas_vistos.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 py-2 text-sm">
-                  {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded-control object-cover" /> : <span className="size-10 rounded-control bg-superficie-alt" />}
-                  <span className="flex-1"><b>{p.nombre}</b><span className="block text-xs text-texto-suave">{p.vistas} vistas este mes</span></span>
+                  <ImagenProducto src={p.imagen} nombre={p.nombre} categoria={p.categoria} alt="" className="size-12 shrink-0 rounded-control" />
+                  <span className="flex-1"><NombreProducto id={p.id} className="font-semibold">{p.nombre}</NombreProducto><span className="block text-xs text-texto-suave">{p.vistas} vistas este mes</span></span>
                   <span className="text-xs text-texto-suave">{p.cotizaciones} cotiz.</span>
                 </li>
               ))}
@@ -157,14 +167,14 @@ function InicioFabricante({ d }) {
           )}
         </Tarjeta>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Solicitudes por cotizar" acciones={d.solicitudes.length < i.solicitudes && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/solicitudes')}>Ver las {i.solicitudes}</Boton>}>
           {!d.solicitudes.length ? <EstadoVacio mensaje="No tienes solicitudes pendientes." /> : (
             <ul className="flex flex-col divide-y divide-borde">
               {d.solicitudes.map((q) => (
                 <li key={q.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <span><b>{q.codigo}</b> · {q.producto}<span className="block text-xs text-texto-suave">{q.cantidad.toLocaleString('es-PE')} u. · {q.ciudad}</span></span>
-                  <Boton tamano="sm" onClick={() => navegar('/solicitudes')}>Cotizar</Boton>
+                  <Boton tamano="sm" onClick={() => navegar(`/solicitudes?abrir=${q.id}`)}>Cotizar</Boton>
                 </li>
               ))}
             </ul>

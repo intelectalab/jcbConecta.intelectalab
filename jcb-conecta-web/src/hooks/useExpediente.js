@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import toast from 'react-hot-toast'
 import * as api from '../services/ordenes'
+import { celebrar } from '../utils/celebrar'
 import { mensajeError } from '../utils/errores'
 import useRecurso from './useRecurso'
 
@@ -23,7 +24,7 @@ export default function useExpediente(id) {
 
   return {
     exp,
-    marcarHito: (numero) => ejecutar(() => api.marcarHito(id, numero)),
+    marcarHito: async (numero) => { const ok = await ejecutar(() => api.marcarHito(id, numero)); if (ok && numero === 6) celebrar(); return ok },
     aceptarTerminos: () => ejecutar(() => api.aceptarTerminos(id)),
     subirEvidencia: (archivo) => ejecutar(() => api.subirEvidencia(id, archivo)),
     calificar: (estrellas, comentario) => ejecutar(() => api.calificarOrden(id, estrellas, comentario)),

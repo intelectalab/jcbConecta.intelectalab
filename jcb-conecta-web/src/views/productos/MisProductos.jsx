@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, ImageOff, PauseCircle, Pencil, Plus, Trash2, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, PauseCircle, Pencil, Plus, Trash2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import FichaProducto from '../../components/catalogo/FichaProducto'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -9,8 +9,13 @@ import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Tabla from '../../components/common/Tabla'
+import { Esqueleto } from '../../components/common/Cargando'
+import GrillaProductos from '../../components/catalogo/GrillaProductos'
+import { VistaLista } from '../../components/cotizaciones/TablaCotizaciones'
+import ImagenProducto from '../../components/vida/ImagenProducto'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalProducto from '../../components/productos/ModalProducto'
+import useAbrir from '../../hooks/useAbrir'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import useMisProductos from '../../hooks/useMisProductos'
 import { duracion, monto } from '../../utils/formato'
@@ -36,14 +41,24 @@ export default function MisProductos() {
   const [form, setForm] = useState(null)
   const [ficha, setFicha] = useState(null)
   const [borrar, setBorrar] = useState(null)
+  useAbrir((id) => setFicha({ id }))
+  const [modo, setModo] = useState('tarjetas')
   const uso = m.datos?.uso
+  const vacio = f.activos ? 'Ningún producto coincide con los filtros.' : 'Aún no subes productos. Sube el primero para que JCB lo revise.'
 
+  const acciones = (p) => (
+    <>
+      <Boton variante="fantasma" tamano="sm" icono={Pencil} onClick={() => setFicha({ id: p.id, editar: true })}>Editar</Boton>
+      {p.estado !== PRODUCTO.RECHAZADO && <Boton variante="secundario" tamano="sm" onClick={() => m.pausa(p.id)}>{p.estado === PRODUCTO.PAUSADO ? 'Reactivar' : 'Pausar'}</Boton>}
+      <Boton variante="fantasma" tamano="sm" icono={Trash2} className="ml-auto px-2" title="Eliminar" onClick={() => setBorrar(p)} aria-label={`Eliminar ${p.nombre}`} />
+    </>
+  )
   const columnas = [
     {
       clave: 'p', titulo: 'Producto', render: (p) => (
-        <button type="button" className="flex items-center gap-3 text-left" onClick={() => setFicha(p.id)}>
-          {p.imagen ? <img src={p.imagen} alt="" className="size-10 rounded-control object-cover" /> : <span className="flex size-10 items-center justify-center rounded-control bg-superficie-alt"><ImageOff className="size-4 text-texto-suave" aria-hidden /></span>}
-          <span><span className="block font-medium">{p.nombre}</span><span className="text-xs text-texto-suave">{p.categoria}</span></span>
+        <button type="button" className="flex items-center gap-3 text-left" onClick={() => setFicha({ id: p.id })}>
+          <ImagenProducto src={p.imagen} nombre={p.nombre} categoria={p.categoria} alt="" className="size-10 shrink-0 rounded-control" />
+          <span><span className="nombre-vivo block font-medium">{p.nombre}</span><span className="text-xs text-texto-suave">{p.categoria}</span></span>
         </button>
       ),
     },
@@ -52,13 +67,7 @@ export default function MisProductos() {
     { clave: 'video', titulo: 'Video', render: (p) => duracion(p.video_segundos) },
     { clave: 'estado', titulo: 'Estado', render: (p) => <><Insignia>{p.estado}</Insignia>{p.motivo_rechazo && <div className="mt-1 max-w-48 text-xs text-peligro">{p.motivo_rechazo}</div>}</> },
     {
-      clave: 'acciones', titulo: '', className: 'text-right', render: (p) => (
-        <div className="flex justify-end gap-1">
-          <Boton variante="fantasma" tamano="sm" icono={Pencil} onClick={() => setForm({ id: p.id })}>Editar</Boton>
-          {p.estado !== PRODUCTO.RECHAZADO && <Boton variante="secundario" tamano="sm" onClick={() => m.pausa(p.id)}>{p.estado === PRODUCTO.PAUSADO ? 'Reactivar' : 'Pausar'}</Boton>}
-          <Boton variante="fantasma" tamano="sm" icono={Trash2} onClick={() => setBorrar(p)} aria-label={`Eliminar ${p.nombre}`}>Eliminar</Boton>
-        </div>
-      ),
+      clave: 'acciones', titulo: '', className: 'text-right', render: (p) => <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>{acciones(p)}</div>,
     },
   ]
 
@@ -83,12 +92,14 @@ export default function MisProductos() {
             <TarjetaIndicador etiqueta="Pausados" icono={PauseCircle} detalle="Ocultos del catálogo" {...tarjeta('pausados')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar producto o categoría" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={m.cargando}
-            vacio={f.activos ? 'Ningún producto coincide con los filtros.' : 'Aún no subes productos. Sube el primero para que JCB lo revise.'} />
+          <VistaLista modo={modo} alCambiar={setModo} />
+          {modo === 'tabla' ? <Tabla columnas={columnas} filas={f.filtrados} cargando={m.cargando} vacio={vacio} alFila={(p) => setFicha({ id: p.id })} />
+            : !m.datos ? <Esqueleto tarjetas /> : <GrillaProductos productos={f.filtrados} vacio={vacio} conEstado alAbrir={(id) => setFicha({ id })} acciones={acciones} />}
         </>
       )}
       {m.datos && form && <ModalProducto key={form.id ?? 'nuevo'} abierto id={form.id} categorias={m.datos.categorias} uso={uso} alCerrar={() => setForm(null)} alCargar={m.obtener} alGuardar={m.guardar} />}
-      <FichaProducto id={ficha} alCerrar={() => setFicha(null)} />
+      <FichaProducto id={ficha?.id} editarAlAbrir={ficha?.editar} alCerrar={() => setFicha(null)} alGuardado={m.recargar}
+        pie={(p) => p && <Boton variante="secundario" icono={Pencil} onClick={() => { setFicha(null); setForm({ id: p.id }) }}>Editar fotos, video y detalles</Boton>} />
       <ConfirmarAccion abierto={Boolean(borrar)} titulo="Eliminar producto" peligro textoConfirmar="Eliminar"
         mensaje={`¿Eliminar «${borrar?.nombre}»? Dejará de verse en el catálogo. JCB puede restaurarlo desde la papelera.`}
         alCerrar={() => setBorrar(null)} alConfirmar={async () => { await m.eliminar(borrar.id); setBorrar(null) }} />

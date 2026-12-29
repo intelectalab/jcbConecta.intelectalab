@@ -1,13 +1,11 @@
-import { Ban, FileDown, MessageSquare, ShieldCheck } from 'lucide-react'
+import { Ban, FileDown, FileText, MessageSquare, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from '@/navegacion'
 import { useAuth } from '../../context/AuthContext'
 import useAbrirChat from '../../hooks/useAbrirChat'
 import { useRutaModulo } from '../../hooks/useRutas'
-import { erroresCampos, mensajeError } from '../../utils/errores'
 import { fecha, monto } from '../../utils/formato'
 import Boton from '../common/Boton'
-import Campo from '../common/Campo'
 import Insignia from '../common/Insignia'
 import Modal from '../common/Modal'
 import { NombreEmpresa, NombreOrden, NombreProducto } from '../vida/Enlaces'
@@ -16,7 +14,11 @@ import { rolDe, turnoCotizacion } from '../../utils/turnos'
 import ModalAceptar from './ModalAceptar'
 import ModalAnular from './ModalAnular'
 import ModalResponder from './ModalResponder'
-import { CONTRAOFERTA, COTIZACION } from '../../utils/estados'
+import AyudaCotizacion from './AyudaCotizacion'
+import Negociacion from './Negociacion'
+import useFicha from '../../hooks/useFicha'
+import { useVida } from '../../context/VidaContext'
+import { COTIZACION } from '../../utils/estados'
 
 /** Recuadro de una de las partes o de un grupo de datos, como en una cotización impresa. */
 function Bloque({ titulo, children }) {
@@ -44,40 +46,6 @@ function Matriz({ variantes }) {
   )
 }
 
-function Negociacion({ q, esComprador, esFabricante, cot }) {
-  const [precio, setPrecio] = useState(q.precio_sugerido_contraoferta != null ? Number(q.precio_sugerido_contraoferta).toFixed(2) : '')
-  const [comentario, setComentario] = useState('')
-  const [errores, setErrores] = useState({})
-  const [mensaje, setMensaje] = useState(null)
-  const c = q.contraoferta
-
-  const enviar = async () => {
-    setErrores({}); setMensaje(null)
-    try { await cot.contraofertar(q.id, Number(precio), comentario || null) } catch (e) { setErrores(erroresCampos(e)); setMensaje(mensajeError(e)) }
-  }
-
-  if (c) {
-    return (
-      <div className="rounded-control border border-borde p-3 text-sm">
-        <p>{esComprador ? 'Contraoferta enviada' : 'El comprador propone'}: <b>{monto(c.precio)}</b> por unidad · <Insignia>{c.estado}</Insignia></p>
-        {c.comentario && <p className="text-texto-suave">«{c.comentario}»</p>}
-        {esFabricante && c.estado === CONTRAOFERTA.PENDIENTE && (
-          <div className="mt-2 flex gap-2"><Boton tamano="sm" onClick={() => cot.resolverContraoferta(q.id, true)}>Aceptar</Boton><Boton variante="secundario" tamano="sm" onClick={() => cot.resolverContraoferta(q.id, false)}>Mantener mi precio</Boton></div>
-        )}
-      </div>
-    )
-  }
-  if (!esComprador || q.estado !== COTIZACION.RESPONDIDA) return null
-  return (
-    <div className="grid gap-2 rounded-control border border-borde p-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-      <Campo etiqueta="Tu precio propuesto (US$/u., sin impuesto)" type="number" step="0.01" min="0" value={precio} onChange={(e) => setPrecio(e.target.value)} error={errores.precio} />
-      <Campo etiqueta="Comentario" placeholder="Ej.: recompra mensual" value={comentario} onChange={(e) => setComentario(e.target.value)} error={errores.comentario} />
-      <Boton variante="secundario" onClick={enviar}>Enviar contraoferta</Boton>
-      {mensaje && !Object.keys(errores).length && <p className="text-sm text-peligro sm:col-span-3">{mensaje}</p>}
-    </div>
-  )
-}
-
 /**
  * Detalle de una cotización para el comprador, el fabricante o JCB. E45: con el formato de una cotización formal
  * (encabezado, partes, detalle con importe, condiciones y escalas) y la opción de descargarla en PDF.
@@ -92,6 +60,11 @@ export default function DetalleCotizacion({ cot }) {
   const navegar = useNavigate()
   // La orden se abre en el módulo que tenga el rol: Órdenes (JCB) o Mis órdenes (comprador y fabricante).
   const rutaOrdenes = useRutaModulo('ordenes', 'mis_ordenes')
+  const rol = rolDe(usuario)
+  const turno = q ? turnoCotizacion(q) : null
+  // La ficha del producto permite comparar la oferta con el catálogo. Solo se pide mientras se está decidiendo.
+  const vida = useVida()
+  const { ficha } = useFicha(turno && vida?.puedeProducto ? q.producto_id : null, rol === 'jcb', { origen: 'cotizacion', enSilencio: true })
   if (!q) return null
   const esComprador = usuario.empresa?.tipo === 'comprador'
   const esFabricante = usuario.empresa?.tipo === 'fabricante'
@@ -105,15 +78,20 @@ export default function DetalleCotizacion({ cot }) {
       {q.orden_id && rutaOrdenes && <Boton variante="secundario" icono={ShieldCheck} onClick={() => navegar(`${rutaOrdenes}/${q.orden_id}`)}>Ver orden</Boton>}
       {esComprador && q.estado === COTIZACION.RESPONDIDA && <>
         <Boton variante="secundario" onClick={() => cot.rechazar(q.id)}>Rechazar</Boton>
-        <Boton disabled={Boolean(q.motivo_no_aceptable)} title={q.motivo_no_aceptable ?? undefined} onClick={() => setAceptando(true)}>Aceptar</Boton>
+        <Boton disabled={Boolean(q.motivo_no_aceptable)} title={q.motivo_no_aceptable ?? undefined} onClick={() => setAceptando(true)}>Aceptar oferta</Boton>
       </>}
-      {esFabricante && q.estado === COTIZACION.SOLICITADA && <Boton onClick={() => setRespondiendo(true)}>Cotizar</Boton>}
+      {esFabricante && q.estado === COTIZACION.SOLICITADA && <Boton onClick={() => setRespondiendo(true)}>Poner mi precio</Boton>}
     </>
   )
 
   return (
-    <Modal abierto titulo={`Cotización ${q.codigo}`} alCerrar={cot.cerrar} ancho="max-w-3xl" pie={pie}>
-      <div className="flex flex-col gap-4">
+    <Modal abierto titulo={`Cotización ${q.codigo}`} alCerrar={cot.cerrar} icono={FileText} ancho="max-w-3xl" pie={pie}>
+      <div className="flex flex-col gap-5">
+        <HiloTurno turno={turno} miRol={rol} nombres={{ comprador: q.comprador, fabricante: q.fabricante, jcb: 'Verifica y respalda' }}
+          cierre={q.orden ? `Acuerdo cerrado: ya es la orden ${q.orden}.` : `Cotización ${q.estado.toLowerCase()}.`} />
+        <AyudaCotizacion q={q} ficha={ficha} rol={rol} />
+        <Negociacion key={q.id} q={q} esComprador={esComprador} esFabricante={esFabricante} cot={cot} />
+
         {/* Encabezado del documento */}
         <div className="flex flex-wrap items-end justify-between gap-3 border-b-2 border-primario pb-3">
           <div>
@@ -127,8 +105,6 @@ export default function DetalleCotizacion({ cot }) {
             {q.muestra && <Insignia tono="neutro">Muestra {q.muestra.codigo}: {q.muestra.estado}</Insignia>}
           </div>
         </div>
-
-        {turnoCotizacion(q) && <HiloTurno turno={turnoCotizacion(q)} miRol={rolDe(usuario)} />}
 
         {q.motivo_anulacion && <p className="rounded-control bg-peligro-fondo px-3 py-2 text-sm text-peligro"><b>Anulada por JCB.</b> {q.motivo_anulacion}</p>}
 
@@ -179,10 +155,9 @@ export default function DetalleCotizacion({ cot }) {
         </Bloque>
 
         {q.motivo_no_aceptable && q.estado === COTIZACION.RESPONDIDA && <p className="text-sm text-aviso">{q.motivo_no_aceptable}</p>}
-        <Negociacion q={q} esComprador={esComprador} esFabricante={esFabricante} cot={cot} />
       </div>
       {aceptando && <ModalAceptar cotizacion={q} alCerrar={() => setAceptando(false)} alAceptar={async (id, m) => { if (await cot.aceptar(id, m)) setAceptando(false) }} />}
-      {respondiendo && <ModalResponder cotizacion={q} alCerrar={() => setRespondiendo(false)} alResponder={cot.responder} />}
+      {respondiendo && <ModalResponder cotizacion={q} ficha={ficha} alCerrar={() => setRespondiendo(false)} alResponder={cot.responder} />}
       {anulando && <ModalAnular cotizacion={q} alCerrar={() => setAnulando(false)} alAnular={cot.anular} />}
     </Modal>
   )

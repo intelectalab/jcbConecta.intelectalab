@@ -1,9 +1,9 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { Toaster } from 'react-hot-toast'
 import { AuthProvider, useAuth } from '../context/AuthContext'
 import { MarcaProvider } from '../context/MarcaContext'
+import Avisos from './vida/Avisos'
 
 const PanelDiseno = dynamic(() => import('./diseno/PanelDiseno'), { ssr: false })
 
@@ -19,7 +19,7 @@ export default function Proveedores({ children }) {
       <AuthProvider>
         {children}
         <Diseno />
-        <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
+        <Avisos />
       </AuthProvider>
     </MarcaProvider>
   )

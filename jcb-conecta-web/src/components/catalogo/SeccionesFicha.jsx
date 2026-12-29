@@ -1,5 +1,6 @@
 import { escalaDe } from '../../utils/escalas'
 import { duracion, monto } from '../../utils/formato'
+import { colorPrenda } from '../../utils/variantes'
 
 /** Sección de la ficha con su título en una banda, para distinguir una de otra (V2). */
 export function Seccion({ titulo, icono: Icono, nota, children }) {
@@ -14,22 +15,11 @@ export function Seccion({ titulo, icono: Icono, nota, children }) {
   )
 }
 
-/** Muestra de los colores más comunes de las prendas; los demás se ven sin muestra. */
-const COLORES = {
-  negro: '#111827', blanco: '#ffffff', gris: '#9ca3af', plomo: '#6b7280', azul: '#1d4ed8', celeste: '#7dd3fc', marino: '#1e3a5f', rojo: '#dc2626',
-  vino: '#7f1d1d', guinda: '#7f1d1d', rosado: '#f9a8d4', rosa: '#f9a8d4', fucsia: '#db2777', verde: '#15803d', amarillo: '#facc15', mostaza: '#ca8a04',
-  naranja: '#f97316', morado: '#7e22ce', lila: '#c4b5fd', beige: '#e7d8c0', crema: '#f5efe0', marron: '#78350f', camel: '#c19a6b',
-}
-const muestra = (nombre) => {
-  const palabras = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/)
-  return COLORES[palabras.findLast((p) => COLORES[p])] ?? null
-}
-
-/** Stock declarado por color y talla: verde si alcanza el pedido mínimo, ámbar si es menos y rojo si está agotado. */
-export function TablaStock({ variantes: v, minimo }) {
+/** Stock declarado por color y talla: verde si alcanza el pedido mínimo, ámbar si es menos; sin stock, se produce a pedido. */
+export function TablaStock({ variantes: v, minimo, elegido, alElegir }) {
   const celda = (s) => {
     if (s === undefined) return <span className="text-texto-suave">—</span>
-    if (s === 0) return <span className="inline-block min-w-16 rounded-control bg-peligro-fondo px-2 py-1 text-xs font-medium text-peligro">Agotado</span>
+    if (s === 0) return <span className="inline-block min-w-16 rounded-control border border-dashed border-borde px-2 py-0.5 text-xs text-texto-suave">A pedido</span>
     return <span className={`inline-block min-w-16 rounded-control px-2 py-1 font-semibold ${s >= minimo ? 'bg-exito-fondo text-exito' : 'bg-aviso-fondo text-aviso'}`}>{s.toLocaleString('es-PE')}</span>
   }
   const total = (c) => v.tallas.reduce((a, t) => a + (v.stock[`${c}|${t}`] ?? 0), 0)
@@ -46,9 +36,9 @@ export function TablaStock({ variantes: v, minimo }) {
           </thead>
           <tbody>
             {v.colores.map((c) => (
-              <tr key={c} className="border-b border-borde last:border-0">
+              <tr key={c} onClick={alElegir ? () => alElegir(c) : undefined} className={`border-b border-borde transition last:border-0 ${alElegir ? 'cursor-pointer hover:bg-acento/8' : ''} ${elegido === c ? 'bg-acento/10' : ''}`}>
                 <td className="whitespace-nowrap px-3 py-2 font-medium">
-                  <span className="inline-flex items-center gap-2">{muestra(c) && <span className="size-4 rounded-full border border-borde" style={{ background: muestra(c) }} aria-hidden />}{c}</span>
+                  <span className="inline-flex items-center gap-2">{colorPrenda(c) && <span className="size-4 rounded-full border border-borde" style={{ background: colorPrenda(c) }} aria-hidden />}{c}</span>
                 </td>
                 {v.tallas.map((t) => <td key={t} className="px-2 py-2 text-center">{celda(v.stock[`${c}|${t}`])}</td>)}
                 <td className="px-3 py-2 text-right font-semibold">{total(c).toLocaleString('es-PE')}</td>
@@ -62,23 +52,29 @@ export function TablaStock({ variantes: v, minimo }) {
   )
 }
 
-/** Escalas de precio en tarjetas; se resalta la que corresponde a la cantidad elegida. */
-export function EscalasPrecio({ escalas, cantidad }) {
+/** Escalas de precio: cuánto baja la unidad al pedir más. Con alElegir, al tocar una se toma su cantidad. */
+export function EscalasPrecio({ escalas, cantidad, alElegir }) {
   const vigente = escalaDe(escalas, cantidad)
+  const base = escalas[0]?.precio
   return (
     <>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {escalas.map((e) => {
           const activa = e === vigente
+          const ahorro = base ? Math.round((1 - e.precio / base) * 100) : 0
+          const Caja = alElegir ? 'button' : 'div'
           return (
-            <li key={e.desde} className={`rounded-control border px-3 py-2 ${activa ? 'border-acento bg-acento/10' : 'border-borde'}`}>
-              <div className="text-xs text-texto-suave">{e.hasta ? `${e.desde} a ${e.hasta} u.` : `${e.desde} u. o más`}</div>
-              <div className="text-base font-semibold">{monto(e.precio)}<span className="text-xs font-normal text-texto-suave"> / ud</span></div>
+            <li key={e.desde}>
+              <Caja {...(alElegir ? { type: 'button', onClick: () => alElegir(e.desde), 'aria-pressed': activa } : {})}
+                className={`w-full rounded-control border px-3 py-2.5 text-left transition ${activa ? 'border-acento bg-acento/10 ring-1 ring-acento' : 'border-borde'} ${alElegir ? 'hover:-translate-y-0.5 hover:border-acento hover:shadow-md' : ''}`}>
+                <span className="flex items-center justify-between gap-2 text-xs text-texto-suave">{e.hasta ? `${e.desde} a ${e.hasta} u.` : `${e.desde} u. o más`}{ahorro > 0 && <b className="text-exito">−{ahorro} %</b>}</span>
+                <span className="cifra block text-lg font-semibold">{monto(e.precio)}</span>
+              </Caja>
             </li>
           )
         })}
       </ul>
-      <p className="mt-2 text-xs text-texto-suave">Escalas referenciales; el fabricante confirma en su cotización.</p>
+      <p className="mt-2 text-xs text-texto-suave">{alElegir ? 'Toca una escala para usar su cantidad. ' : ''}Precios referenciales; el fabricante confirma en su cotización.</p>
     </>
   )
 }

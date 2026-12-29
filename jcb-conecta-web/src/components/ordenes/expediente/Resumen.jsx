@@ -1,4 +1,4 @@
-import { ImageOff, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { fecha, monto } from '../../../utils/formato'
 import Boton from '../../common/Boton'
 import { Calificacion } from '../../common/Estrellas'
@@ -8,6 +8,7 @@ import Tarjeta from '../../common/Tarjeta'
 import { NombreCotizacion, NombreEmpresa, NombreProducto } from '../../vida/Enlaces'
 import { BarraAvance, InsigniaRiesgo } from '../Avance'
 import { Link } from '@/navegacion'
+import ImagenProducto from '../../vida/ImagenProducto'
 import { useRutaCasos } from '../../../hooks/useCasos'
 
 /** Pestaña Resumen: producto, partes, modalidad, riesgo, recepción, reclamos y casos (P-57) y calificación. */
@@ -18,11 +19,10 @@ export default function Resumen({ o, alNuevoCaso, alCalificar }) {
   const siguiente = o.hitos.find((h) => h.numero === o.hito + 1)
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Producto">
           <div className="flex gap-4">
-            {o.producto.imagen ? <img src={o.producto.imagen} alt="" className="size-28 shrink-0 rounded-control object-cover" />
-              : <span className="flex size-28 shrink-0 items-center justify-center rounded-control bg-superficie-alt"><ImageOff className="size-6 text-texto-suave" aria-hidden /></span>}
+            <ImagenProducto src={o.producto.imagen} nombre={o.producto.nombre} categoria={o.producto.categoria} alt="" className="size-28 shrink-0 rounded-control" />
             <div className="text-sm">
               <NombreProducto id={o.producto.id} className="text-base font-bold">{o.producto.nombre}</NombreProducto>
               <div className="text-xs text-texto-suave">{o.producto.categoria}{o.producto.tallas ? ` · tallas ${o.producto.tallas}` : ''}</div>
@@ -41,7 +41,7 @@ export default function Resumen({ o, alNuevoCaso, alCalificar }) {
         </Tarjeta>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Modalidad comercial" acciones={<Insignia tono="aviso"><Lock className="mr-1 size-3" aria-hidden />Bloqueada</Insignia>}>
           <b>{o.modalidad.nombre}</b>
           {o.modalidad.monto_jcb != null && (

@@ -32,3 +32,9 @@ export function turnoOrden(o) {
   }[o.hito]
   return { rol, tarea }
 }
+
+const DIA = 86400000
+/** Días enteros desde una fecha hasta hoy (negativo si es futura). */
+export const diasDesde = (fecha) => (fecha ? Math.floor((Date.now() - new Date(fecha).getTime()) / DIA) : null)
+export const enDias = (dias) => new Date(Date.now() + dias * DIA)
+export const haceDias = (n) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`)

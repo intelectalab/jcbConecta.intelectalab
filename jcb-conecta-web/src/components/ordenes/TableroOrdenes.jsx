@@ -9,10 +9,10 @@ export default function TableroOrdenes({ etapas, ordenes, porEtapa, parte, alAbr
         const lista = ordenes.filter((o) => o.hito === i)
         const total = porEtapa?.[i] ?? lista.length
         return (
-          <section key={etapa} className="flex w-60 shrink-0 flex-col gap-2 rounded-tarjeta bg-superficie-alt p-2" aria-label={etapa}>
+          <section key={etapa} className="flex w-60 shrink-0 flex-col gap-2 rounded-xl bg-superficie-alt p-2" aria-label={etapa}>
             <h3 className="flex items-center justify-between px-1 text-xs font-semibold text-texto-suave">{etapa}<span>{total}</span></h3>
             {lista.map((o) => (
-              <button key={o.id} type="button" onClick={() => alAbrir(o.id)} className="flex flex-col gap-1 rounded-control border border-borde bg-superficie p-3 text-left text-sm hover:border-primario">
+              <button key={o.id} type="button" onClick={() => alAbrir(o.id)} className="flex flex-col gap-1 producto entra rounded-control border border-borde bg-superficie p-3 text-left text-sm">
                 <span className="flex items-center justify-between gap-2"><b>{o.codigo}</b><InsigniaRiesgo riesgo={o.riesgo} /></span>
                 <span className="text-texto-suave">{o.producto} · {o.cantidad.toLocaleString('es-PE')} u.</span>
                 <span className="text-xs text-texto-suave">{parte === 'comprador' ? o.fabricante : o.comprador}</span>

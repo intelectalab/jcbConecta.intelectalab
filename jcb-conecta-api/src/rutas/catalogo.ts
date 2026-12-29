@@ -38,8 +38,9 @@ export function rutasCatalogo({ privada, publica }: ReturnType<typeof creadorDeR
     const esPropio = e?.tipo === 'fabricante' && e.id === p.fabricante_id
     if (!(esInterno(usuario) ? niveles.has('catalogo_moderacion') || niveles.has('fabricantes') : esPropio || p.visible)) throw noExiste()
     const compradorId = e?.tipo === 'comprador' ? e.id : undefined
-    // V5: el administrador que mira como un comprador no suma visitas.
-    if (compradorId && !token.visto_por) await base.ejecutar('INSERT INTO producto_vistas (producto_id, comprador_id, fecha) VALUES ($1, $2, $3)', [id, compradorId, paraBase()])
+    // V5: el administrador que mira como un comprador no suma visitas. Tampoco la cotización, que pide la ficha para comparar precios (D-56).
+    const { origen } = await validar(r.query, { origen: [uno(['cotizacion'])] })
+    if (compradorId && !token.visto_por && !origen) await base.ejecutar('INSERT INTO producto_vistas (producto_id, comprador_id, fecha) VALUES ($1, $2, $3)', [id, compradorId, paraBase()])
     return { ...await ficha(r, id, compradorId), es_propio: esPropio }
   })
 

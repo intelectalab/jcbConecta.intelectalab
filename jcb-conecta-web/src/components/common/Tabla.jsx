@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
-import Cargando from './Cargando'
+import { Esqueleto } from './Cargando'
 import EstadoVacio from './EstadoVacio'
 import Paginacion from './Paginacion'
 
@@ -10,7 +10,7 @@ import Paginacion from './Paginacion'
  * orden: { clave, dir: 'asc' | 'desc' } y alOrdenar(clave) para las columnas ordenables.
  */
 export default function Tabla({ columnas, filas, cargando, vacio = 'No hay registros.', claveFila = 'id', paginacion, alCambiarPagina, orden, alOrdenar, alFila }) {
-  if (cargando && !filas?.length) return <Cargando />
+  if (cargando && !filas?.length) return <Esqueleto />
   if (!filas?.length) return <EstadoVacio mensaje={vacio} />
   return (
     <div>
@@ -30,10 +30,10 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
             ))}</tr>
           </thead>
           <tbody className={cargando ? 'opacity-60' : ''}>
-            {filas.map((f) => (
-              <tr key={f[claveFila]} className={`border-t border-borde ${alFila ? 'cursor-pointer hover:bg-superficie-alt' : ''}`} onClick={alFila ? () => alFila(f) : undefined}
+            {filas.map((f, i) => (
+              <tr key={f[claveFila]} style={{ '--i': i }} className={`entra border-t border-borde transition-colors ${alFila ? 'fila-viva cursor-pointer hover:bg-acento/8 focus-visible:bg-acento/8' : ''}`} onClick={alFila ? () => alFila(f) : undefined}
                 tabIndex={alFila ? 0 : undefined} onKeyDown={alFila ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) alFila(f) } : undefined}>
-                {columnas.map((c) => <td key={c.clave} className={`px-3 py-2 align-middle ${c.className ?? ''}`}>{c.render ? c.render(f) : f[c.clave]}</td>)}
+                {columnas.map((c) => <td key={c.clave} className={`px-3 py-3 align-middle ${c.className ?? ''}`}>{c.render ? c.render(f) : f[c.clave]}</td>)}
               </tr>
             ))}
           </tbody>

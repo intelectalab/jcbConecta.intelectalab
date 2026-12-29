@@ -1,4 +1,5 @@
 import * as api from '../services/catalogo'
+import { celebrar } from '../utils/celebrar'
 import useListaPaginada from './useListaPaginada'
 import useOperacion, { useAcciones } from './useOperacion'
 
@@ -7,7 +8,11 @@ export function useModeracion(config) {
   const lista = useListaPaginada(api.listarModeracion, config)
   const { ejecutar } = useAcciones(lista.recargar)
   /** Publica o rechaza el producto. Devuelve true si salió bien. */
-  const moderar = async (id, decision, motivo) => (await ejecutar(() => api.moderarProducto(id, decision, motivo))).ok
+  const moderar = async (id, decision, motivo) => {
+    const { ok } = await ejecutar(() => api.moderarProducto(id, decision, motivo))
+    if (ok && decision === 'publicar') celebrar()
+    return ok
+  }
   return { ...lista, moderar }
 }
 

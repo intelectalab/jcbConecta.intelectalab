@@ -53,7 +53,11 @@ test('centro de control: las alertas por páginas son las mismas que sin página
   const criticas = await ver('centro-control', { pagina: 1, por_pagina: 100, tarjeta: 'criticas' })
   assert.deepEqual([criticas.alertas, criticas.lista.conteos.criticas], [altas, altas.length])
   const area = await ver('centro-control', { pagina: 1, por_pagina: 100, filtro_area: '/cotizaciones' })
-  assert.deepEqual(area.alertas, todo.alertas.filter((a: any) => a.ruta === '/cotizaciones'))
+  assert.deepEqual(area.alertas, todo.alertas.filter((a: any) => a.ruta.startsWith('/cotizaciones?abrir=')))
+  // La portada agrupa todas las alertas por pantalla, primero lo crítico.
+  assert.equal(todo.por_area.reduce((t: number, x: any) => t + x.cantidad, 0), todo.alertas.length)
+  assert.equal(todo.por_area.reduce((t: number, x: any) => t + x.criticas, 0), altas.length)
+  assert.ok(todo.por_area[0].criticas >= todo.por_area.at(-1).criticas)
   assert.equal((await pedir('GET', 'centro-control?pagina=1', { token: e.comprador })).estado, 403)
 })
 

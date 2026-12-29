@@ -87,7 +87,7 @@ export async function registrarAnticipo(c: Contexto, comprador: Fila, d: Record<
     await anotar(tx, c, `Registró el anticipo ${cod} por ${dolares(monto)}${sugerida ? ` para ${sugerida.codigo}` : ''}`, 'ADVANCE CONTROL', ['Anticipo', id])
     return { id, codigo: cod }
   }))
-  await avisarModulo('advance', `Anticipo ${a.codigo} por verificar`, '/advance-control')
+  await avisarModulo('advance', `Anticipo ${a.codigo} por verificar`, `/advance-control?abrir=${a.id}`)
   return a
 }
 
@@ -125,8 +125,8 @@ export async function moverAnticipo(c: Contexto, id: number, accion: string, ord
     return { a: actual, orden: o }
   })
   if (orden) await avisarEmpresa({ tipo: 'fabricante', id: orden.fabricante_id }, 'avance_orden', `${orden.codigo}: Anticipo confirmado. Puedes iniciar la producción cuando ambas partes acepten los términos.`, `/mis-ordenes/${orden.id}`)
-  if (accion === 'verificar') await avisarModulo('advance', `Anticipo ${a.codigo} verificado: falta confirmarlo`, '/advance-control')
-  await avisarEmpresa({ tipo: 'comprador', id: a.comprador_id }, 'anticipo_confirmado', accion === 'observar' ? `Corrige tu pago ${a.codigo}: ${motivo} Regístralo de nuevo con el dato corregido.` : `Tu anticipo ${a.codigo} ahora está: ${destino}`, '/mis-anticipos')
+  if (accion === 'verificar') await avisarModulo('advance', `Anticipo ${a.codigo} verificado: falta confirmarlo`, `/advance-control?abrir=${id}`)
+  await avisarEmpresa({ tipo: 'comprador', id: a.comprador_id }, 'anticipo_confirmado', accion === 'observar' ? `Corrige tu pago ${a.codigo}: ${motivo} Regístralo de nuevo con el dato corregido.` : `Tu anticipo ${a.codigo} ahora está: ${destino}`, `/mis-anticipos?abrir=${id}`)
   return `Anticipo ${a.codigo}: ${destino}.`
 }
 

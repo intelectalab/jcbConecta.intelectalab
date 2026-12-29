@@ -4,6 +4,7 @@ const VARIANTES = {
   primario: 'bg-primario text-primario-texto hover:bg-primario-hover border-transparent',
   // E47: el secundario lleva un tono del color principal para no verse blanco.
   secundario: 'bg-primario/8 text-primario border-primario/15 hover:bg-primario/15 hover:border-primario/25',
+  acento: 'bg-acento text-acento-texto border-transparent hover:brightness-105',
   peligro: 'bg-peligro text-white border-transparent hover:opacity-90',
   fantasma: 'bg-transparent text-texto border-transparent hover:bg-superficie-alt',
 }
@@ -17,7 +18,7 @@ export default function Boton({ variante = 'primario', tamano = 'md', icono: Ico
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTES[variante]} ${TAMANOS[tamano]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control border font-medium transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTES[variante]} ${TAMANOS[tamano]} ${className}`}
       {...props}
       disabled={cargando || disabled}
       aria-busy={cargando || undefined}

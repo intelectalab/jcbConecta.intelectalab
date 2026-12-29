@@ -37,7 +37,14 @@ const TONO_POR_ESTADO = {
   Anulado: 'neutro', Vencido: 'neutro', Cancelado: 'neutro', Publicidad: 'aviso',
 }
 
+/** Estados que esperan a alguien: llevan un punto que late. */
+const EN_ESPERA = new Set(['Solicitada', 'Respondida', 'Pendiente', 'En revisión', 'Abierto', 'En análisis', 'En verificación', 'En curso', 'En tránsito', 'Por aprobar', 'Solicitado'])
+
 export default function Insignia({ children, tono }) {
   const t = tono ?? TONO_POR_ESTADO[children] ?? 'neutro'
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONOS[t]}`}>{children}</span>
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${TONOS[t]}`}>
+      {EN_ESPERA.has(children) && <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-current motion-reduce:animate-none" aria-hidden />}{children}
+    </span>
+  )
 }

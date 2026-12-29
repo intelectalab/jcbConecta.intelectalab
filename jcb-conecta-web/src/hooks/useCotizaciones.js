@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from '@/navegacion'
 import toast from 'react-hot-toast'
 import * as api from '../services/cotizaciones'
 import { descargarArchivo } from '../services/archivos'
+import { celebrar } from '../utils/celebrar'
 import { erroresCampos, mensajeError } from '../utils/errores'
 import useListaPaginada from './useListaPaginada'
 import useRecurso from './useRecurso'
@@ -42,7 +43,7 @@ function useAccionesCotizacion(lista) {
   return {
     lista, detalle, abrir, cerrar: () => setDetalle(null),
     responder: (id, datos) => accion(() => api.responderCotizacion(id, datos), id),
-    aceptar: seguro((id, modalidad) => accion(() => api.aceptarCotizacion(id, modalidad), id, true)),
+    aceptar: seguro(async (id, modalidad) => { const r = await accion(() => api.aceptarCotizacion(id, modalidad), id, true); celebrar(); return r }),
     rechazar: seguro((id) => accion(() => api.rechazarCotizacion(id), id, true)),
     contraofertar: (id, precio, comentario) => accion(() => api.enviarContraoferta(id, precio, comentario), id),
     resolverContraoferta: seguro((id, aceptar) => accion(() => api.resolverContraoferta(id, aceptar), id)),

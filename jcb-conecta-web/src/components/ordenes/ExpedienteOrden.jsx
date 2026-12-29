@@ -12,7 +12,7 @@ import Cargando from '../common/Cargando'
 import ConfirmarAccion from '../common/ConfirmarAccion'
 import MensajeError from '../common/MensajeError'
 import Pestanas from '../common/Pestanas'
-import { InsigniaRiesgo } from './Avance'
+import { InsigniaRiesgo, Recorrido } from './Avance'
 import Costeo from './expediente/Costeo'
 import Documentos from './expediente/Documentos'
 import Historial from './expediente/Historial'
@@ -34,6 +34,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
   const [modal, setModal] = useState(null) // { tipo }
   const rutaCasos = useRutaCasos()
   const navegar = useNavigate()
+  const [paso, setPaso] = useState(null)
   const [marcando, setMarcando] = useState(false)
   const cerrar = () => setModal(null)
 
@@ -68,6 +69,11 @@ export default function ExpedienteOrden({ id, alVolver }) {
         </div>
       </div>
 
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section className="rounded-tarjeta border border-borde bg-superficie p-4" aria-label="Recorrido de la orden"><Recorrido hitos={o.hitos} hito={o.hito} elegido={paso} alElegir={setPaso} /></section>
+        <HiloTurno turno={turnoOrden(o)} miRol={o.parte ?? 'jcb'} nombres={{ comprador: o.comprador.razon_social, fabricante: o.fabricante.razon_social, jcb: 'Verifica y respalda' }} cierre={o.cancelada_at ? 'La orden fue cancelada.' : 'La orden fue entregada al comprador.'} />
+      </div>
+
       <dl className="mb-4 grid grid-cols-2 gap-3 rounded-tarjeta border border-borde bg-superficie p-4 text-sm md:grid-cols-5">
         <div><dt className="text-xs text-texto-suave">{o.parte === 'fabricante' ? 'Valor' : 'Total'}</dt><dd className="font-semibold">{monto(valor)}</dd></div>
         <div><dt className="text-xs text-texto-suave">Modalidad</dt><dd className="font-semibold">{o.modalidad.nombre}</dd></div>
@@ -75,8 +81,6 @@ export default function ExpedienteOrden({ id, alVolver }) {
         <div><dt className="text-xs text-texto-suave">Entrega prometida</dt><dd className="font-semibold">{fecha(o.entrega_prometida)}</dd></div>
         <div><dt className="text-xs text-texto-suave">Riesgo</dt><dd><InsigniaRiesgo riesgo={o.riesgo} /></dd></div>
       </dl>
-
-      {!o.cancelada_at && <div className="mb-4"><HiloTurno turno={turnoOrden(o)} miRol={o.parte ?? 'jcb'} cierre="La orden fue entregada al comprador." /></div>}
 
       {o.cancelada_at && (
         <div className="mb-4 rounded-control border border-borde bg-neutro-fondo px-3 py-2 text-sm text-neutro">

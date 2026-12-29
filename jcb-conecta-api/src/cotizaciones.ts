@@ -26,6 +26,7 @@ const TOTAL_MAXIMO = 999_999_999_999
 const SIN_ORDEN = ['Solicitada', 'Respondida']
 
 const COTIZACIONES = `SELECT q.*, c.razon_social AS comprador, c.ciudad, f.razon_social AS fabricante, p.nombre AS producto, p.pedido_minimo, p.precio_unitario AS precio_producto, p.precio_incluye_impuesto AS producto_incluye,
+    (SELECT g.nombre FROM categorias g WHERE g.id = p.categoria_id) AS categoria,
     (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id,
     o.id AS orden_id, o.codigo AS orden, o.modalidad, o.total_comprador, m.codigo AS muestra_codigo, m.estado AS muestra_estado,
     k.id AS contra_id, k.precio AS contra_precio, k.precio_incluye_impuesto AS contra_incluye, k.comentario AS contra_comentario, k.estado AS contra_estado
@@ -71,7 +72,7 @@ export function filaCotizacion(r: FastifyRequest, q: Fila, comprador: boolean, t
   const precio = precioDeCotizacion(q, tasa)
   return {
     id: q.id, codigo: q.codigo, fecha: q.created_at, estado: q.estado, comprador: q.comprador, comprador_id: q.comprador_id, ciudad: q.ciudad, fabricante: q.fabricante, fabricante_id: q.fabricante_id,
-    producto: q.producto, producto_id: q.producto_id, imagen: imagenDe(r, q.imagen_id), cantidad: q.cantidad, precio_incluye_impuesto: Boolean(q.precio_incluye_impuesto),
+    producto: q.producto, producto_id: q.producto_id, categoria: q.categoria, imagen: imagenDe(r, q.imagen_id), cantidad: q.cantidad, precio_incluye_impuesto: Boolean(q.precio_incluye_impuesto),
     precio: reventa ? cociente(centavos(q.total_comprador), q.cantidad * 100, 2) : precio === null ? null : aMonto(precio), total: reventa ? Number(q.total_comprador) : precio === null ? null : aMonto(precio * q.cantidad),
     plazo_dias: q.plazo_dias, solicita_muestra: q.solicita_muestra, muestra: q.muestra_codigo ? { codigo: q.muestra_codigo, estado: q.muestra_estado } : null, orden: q.orden, orden_id: q.orden_id, contraoferta_pendiente: q.contra_estado === 'Pendiente',
   }
@@ -378,7 +379,7 @@ export async function moverMuestra(c: Contexto, m: Fila, accion: string, guia: s
     await anotar(tx, c, `Muestra ${m.codigo} (${m.cotizacion}): ${destino}`, 'Muestras', ['Muestra', m.id])
   })
   const otra = parte === 'comprador' ? 'fabricante' : 'comprador'
-  await avisarEmpresa({ tipo: otra, id: m[`${otra}_id`] }, 'muestra', `Muestra ${m.codigo}: ${destino}`, '/muestras')
+  await avisarEmpresa({ tipo: otra, id: m[`${otra}_id`] }, 'muestra', `Muestra ${m.codigo}: ${destino}`, `/muestras?abrir=${m.id}`)
   return destino
 }
 

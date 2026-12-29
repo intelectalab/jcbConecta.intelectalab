@@ -35,9 +35,10 @@ const COTIZACIONES = `SELECT q.id, q.codigo, q.estado, q.cantidad, q.precio_unit
 // --- Centro de control ------------------------------------------------------------------------------------------
 
 interface Alerta { severidad: string; titulo: string; detalle: string; ruta: string; accion: string }
+const areaDe = (a: Alerta) => `/${a.ruta.split(/[/?]/)[1]}`
 /** Alertas por páginas (D-51). El área es la pantalla a la que lleva la alerta; su nombre lo pone la web con el menú. */
 export const ALERTAS: Definicion<Alerta> = {
-  filtros: { severidad: (a) => a.severidad, area: (a) => `/${a.ruta.split('/')[1]}` },
+  filtros: { severidad: (a) => a.severidad, area: areaDe },
   texto: (a) => [a.titulo, a.detalle],
   tarjetas: { criticas: { prueba: (a) => a.severidad === 'alta' } },
 }
@@ -50,7 +51,10 @@ export async function centroControl(pedido: Pedido | null = null) {
   const respondidas = cotizaciones.filter((q) => q.estado === 'Respondida')
   const [avisos, red, fase2] = await Promise.all([alertas(lista, cotizaciones, a), redDe(lista, cotizaciones, a), indicadoresFase2(lista, null, null)])
   const pagina = pedido && paginaDe(pedido, avisos, ALERTAS)
+  // Lo pendiente de cada pantalla, primero las que tienen algo crítico (portada del Centro de control).
+  const porArea = [...Map.groupBy(avisos, areaDe)].map(([ruta, l]) => ({ ruta, cantidad: l.length, criticas: l.filter((x) => x.severidad === 'alta').length })).sort((x, y) => y.criticas - x.criticas || y.cantidad - x.cantidad)
   return {
+    por_area: porArea,
     indicadores: { valor_transado: aMonto(valor), ordenes: lista.length, ingreso_jcb: aMonto(ingreso), ingreso_pct: valor > 0 ? cociente(ingreso * 100, valor, 1) : 0,
       pipeline: aMonto(respondidas.reduce((t, q) => t + (precioDeCotizacion(q, tasa) ?? 0) * q.cantidad, 0)), por_aceptar: respondidas.length },
     alertas: pagina ? pagina.filas : avisos, ...(pagina && { lista: pagina.lista }), embudo: embudo(cotizaciones, lista), valor_por_mes: serie(lista, 'valor_mercaderia'), red, actividad, fase2,
@@ -58,28 +62,28 @@ export async function centroControl(pedido: Pedido | null = null) {
 }
 async function alertas(lista: Orden[], cotizaciones: Fila[], a: Ajustes): Promise<Alerta[]> {
   const [anticipos, casos, retenidos, cobros, publicidad, productos] = await Promise.all([
-    base.filas("SELECT a.codigo, a.monto, a.estado, c.razon_social FROM anticipos a JOIN compradores c ON c.id = a.comprador_id WHERE a.estado IN ('Pendiente', 'En verificación') AND a.deleted_at IS NULL ORDER BY a.id"),
+    base.filas("SELECT a.id, a.codigo, a.monto, a.estado, c.razon_social FROM anticipos a JOIN compradores c ON c.id = a.comprador_id WHERE a.estado IN ('Pendiente', 'En verificación') AND a.deleted_at IS NULL ORDER BY a.id"),
     base.filas('SELECT k.*, o.codigo AS orden FROM casos k JOIN ordenes o ON o.id = k.orden_id WHERE k.estado = ANY($1) AND k.deleted_at IS NULL ORDER BY k.plazo_at, k.id', [CASO_EN_CURSO]),
     base.una("SELECT count(*) AS n FROM chat_mensajes WHERE estado = 'Pendiente' AND deleted_at IS NULL"),
     base.filas(`SELECT k.codigo, k.monto, COALESCE(c.razon_social, f.razon_social, '') AS empresa FROM cobros k LEFT JOIN compradores c ON k.empresa_type = 'comprador' AND c.id = k.empresa_id AND c.deleted_at IS NULL
       LEFT JOIN fabricantes f ON k.empresa_type = 'fabricante' AND f.id = k.empresa_id AND f.deleted_at IS NULL WHERE k.concepto = 'membresia' AND k.estado = 'Pendiente' AND k.deleted_at IS NULL ORDER BY k.id`),
     base.filas(`SELECT k.codigo, e.nombre AS espacio, COALESCE(f.razon_social, '') AS fabricante FROM contrataciones_publicidad k JOIN espacios_publicidad e ON e.id = k.espacio_id LEFT JOIN fabricantes f ON f.id = k.fabricante_id AND f.deleted_at IS NULL
       WHERE k.estado = 'Solicitado' AND k.deleted_at IS NULL ORDER BY k.id`),
-    base.filas("SELECT p.nombre, f.razon_social FROM productos p JOIN fabricantes f ON f.id = p.fabricante_id WHERE p.estado = 'En revisión' AND p.deleted_at IS NULL ORDER BY p.id")])
+    base.filas("SELECT p.id, p.nombre, f.razon_social FROM productos p JOIN fabricantes f ON f.id = p.fabricante_id WHERE p.estado = 'En revisión' AND p.deleted_at IS NULL ORDER BY p.id")])
   const alerta = (severidad: string, titulo: string, detalle: string, ruta: string, accion: string) => ({ severidad, titulo, detalle, ruta, accion })
   const monto = (v: string) => dolares(centavos(v))
   const corto = (t: string) => ([...t].length > 90 ? `${[...t].slice(0, 90).join('').trimEnd()}...` : t)
   const todas = [
-    ...anticipos.map((x) => alerta('alta', `Anticipo ${x.codigo} por verificar`, `${monto(x.monto)} · ${x.razon_social} · ${x.estado}`, '/advance-control', 'Verificar')),
+    ...anticipos.map((x) => alerta('alta', `Anticipo ${x.codigo} por verificar`, `${monto(x.monto)} · ${x.razon_social} · ${x.estado}`, `/advance-control?abrir=${x.id}`, 'Verificar')),
     ...lista.filter(saldoPorConfirmar).map((o) => alerta('alta', `Saldo de ${o.codigo} por confirmar`, `${monto(o.saldo_monto)} · ${o.comprador}`, '/advance-control', 'Confirmar')),
-    ...cotizaciones.filter((q) => q.estado === 'Solicitada').map((q) => alerta('media', `Cotización ${q.codigo} sin responder`, `${q.fabricante} · solicitada el ${enTexto(q.created_at)}`, '/cotizaciones', 'Ver')),
+    ...cotizaciones.filter((q) => q.estado === 'Solicitada').map((q) => alerta('media', `Cotización ${q.codigo} sin responder`, `${q.fabricante} · solicitada el ${enTexto(q.created_at)}`, `/cotizaciones?abrir=${q.id}`, 'Ver')),
     ...lista.map((o) => ({ o, r: riesgo(o, a) })).filter(({ r }) => ['atrasada', 'riesgo'].includes(r.tipo))
       .map(({ o, r }) => alerta(r.tipo === 'atrasada' ? 'alta' : 'media', `Orden ${o.codigo} fuera de plan`, `${r.etiqueta} · ${o.fabricante} · ${etapa(o)}`, `/ordenes/${o.id}`, 'Abrir')),
     ...casos.map((k) => alerta(vencido(k) || k.tipo === 'Cancelación' ? 'alta' : 'media', `${k.tipo} ${k.codigo} en ${k.orden}${vencido(k) ? ' · plazo vencido' : ''}`, `${corto(k.motivo)} · responder hasta el ${enTexto(k.plazo_at)}`, `/casos/${k.id}`, 'Abrir')),
     ...(retenidos!.n ? [alerta('baja', `${retenidos!.n} mensaje(s) retenido(s) en el chat`, 'Pendientes de revisión por JCB', '/chat-revision', 'Revisar')] : []),
     ...cobros.map((k) => alerta('media', `Pago de membresía ${k.codigo} por verificar`, `${monto(k.monto)} · ${k.empresa}`, '/membresias', 'Verificar')),
     ...publicidad.map((k) => alerta('baja', `Publicidad ${k.codigo} por aprobar`, `${k.espacio} · ${k.fabricante}`, '/publicidad', 'Revisar')),
-    ...productos.map((p) => alerta('baja', `Producto por moderar: ${p.nombre}`, p.razon_social, '/catalogo-videos', 'Moderar')),
+    ...productos.map((p) => alerta('baja', `Producto por moderar: ${p.nombre}`, p.razon_social, `/catalogo-videos?abrir=${p.id}`, 'Moderar')),
   ]
   return ['alta', 'media', 'baja'].flatMap((s) => todas.filter((x) => x.severidad === s))
 }
@@ -96,7 +100,7 @@ async function redDe(lista: Orden[], cotizaciones: Fila[], a: Ajustes) {
     const c = capacidad(suyas, f.capacidad_mensual, a)
     const horas = cotizaciones.filter((q) => q.fabricante_id === f.id && q.respondida_at !== null).map((q) => (Date.parse(q.respondida_at) - Date.parse(q.created_at)) / 3_600_000)
     const hitos = suyas.flatMap((o) => o.hitos).filter((h) => h.fecha_real !== null)
-    return { fabricante: f.razon_social, carga: c.en_produccion, capacidad: c.capacidad, uso: c.uso, nivel: c.nivel, respuesta_horas: horas.length ? Math.round((horas.reduce((t, h) => t + h, 0) / horas.length) * 10) / 10 : null,
+    return { fabricante: f.razon_social, fabricante_id: f.id, carga: c.en_produccion, capacidad: c.capacidad, uso: c.uso, nivel: c.nivel, respuesta_horas: horas.length ? Math.round((horas.reduce((t, h) => t + h, 0) / horas.length) * 10) / 10 : null,
       cumplimiento: hitos.length ? pct(hitos.filter((h) => dia(h.fecha_real) <= h.fecha_plan).length, hitos.length) : null }
   })
 }

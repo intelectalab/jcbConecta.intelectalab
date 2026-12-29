@@ -1,0 +1,89 @@
+/*
+  Movimiento y respuesta de la interfaz. Todo parte de una idea: el hilo que une a comprador, fabricante y JCB.
+  Con «reducir movimiento» activado en el dispositivo, nada se anima.
+*/
+:root {
+  --rol-comprador: #1f6f78; --rol-comprador-fondo: #dff0f1;
+  --rol-fabricante: #9c4722; --rol-fabricante-fondo: #f8e8df;
+  --rol-jcb: #1b2430; --rol-jcb-fondo: #f3eadb;
+  --salida: cubic-bezier(.2, .8, .2, 1);
+}
+.rol-comprador { --rol: var(--rol-comprador); --rol-fondo: var(--rol-comprador-fondo); }
+.rol-fabricante { --rol: var(--rol-fabricante); --rol-fondo: var(--rol-fabricante-fondo); }
+.rol-jcb { --rol: var(--rol-jcb); --rol-fondo: var(--rol-jcb-fondo); }
+
+/* Hilo: línea de puntadas en el color del texto. */
+.hilo { height: 2px; background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 12px); }
+.hilo-corre { background-size: 12px 2px; animation: hilo-corre .7s linear infinite; }
+@keyframes hilo-corre { to { background-position-x: 12px; } }
+
+/* Ventanas: suben al abrir; en el celular salen desde abajo. */
+.velo { animation: aparecer .18s ease-out; }
+.ventana { animation: ventana-abrir .28s var(--salida); }
+@keyframes aparecer { from { opacity: 0; } }
+@keyframes ventana-abrir { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@media (max-width: 639px) { .ventana { animation-name: ventana-subir; } }
+@keyframes ventana-subir { from { transform: translateY(100%); } }
+
+/* Entrada escalonada de tarjetas y filas. --i es su posición. */
+.entra { animation: entra .4s var(--salida) backwards; animation-delay: calc(min(var(--i, 0), 10) * 35ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* Avisos */
+.aviso { animation: aviso-entrar .32s var(--salida); }
+.aviso[data-visible="false"] { opacity: 0; transform: translateX(24px); transition: .2s ease-in; }
+@keyframes aviso-entrar { from { opacity: 0; transform: translateX(40px); } }
+.aviso-tiempo { transform-origin: left; animation: aviso-tiempo var(--dura, 4s) linear forwards; }
+.aviso:hover .aviso-tiempo { animation-play-state: paused; }
+@keyframes aviso-tiempo { to { transform: scaleX(0); } }
+
+/* Respuestas al toque */
+.late { animation: late .4s var(--salida); }
+@keyframes late { 40% { transform: scale(1.35); } }
+.pulso { position: relative; }
+.pulso::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 var(--rol, var(--color-acento)); animation: pulso 1.8s ease-out infinite; pointer-events: none; }
+@keyframes pulso { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rol, var(--color-acento)) 55%, transparent); } to { box-shadow: 0 0 0 11px transparent; } }
+.suena { animation: suena .7s ease-in-out; transform-origin: top; }
+@keyframes suena { 20% { transform: rotate(16deg); } 40% { transform: rotate(-13deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+
+/* Tarjeta de producto */
+.producto { transition: transform .25s var(--salida), box-shadow .25s, border-color .25s; }
+.producto-foto { transition: transform .6s var(--salida); }
+.producto-accion { transition: transform .25s var(--salida), opacity .2s; }
+@media (hover: hover) {
+  .producto:hover { transform: translateY(-4px); box-shadow: 0 14px 28px -14px rgb(27 36 48 / .35); border-color: var(--color-acento); }
+  .producto:hover .producto-foto { transform: scale(1.06); }
+  .producto-accion { opacity: 0; transform: translateY(8px); }
+  .producto:hover .producto-accion, .producto:focus-within .producto-accion { opacity: 1; transform: none; }
+}
+
+/* Filas que se abren: la puntada dorada marca dónde estás. */
+.fila-viva > td:first-child { position: relative; }
+.fila-viva > td:first-child::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; transform: scaleY(0); transition: transform .2s var(--salida);
+  background: repeating-linear-gradient(to bottom, var(--color-acento) 0 6px, transparent 6px 9px); }
+.fila-viva:hover > td:first-child::before, .fila-viva:focus-visible > td:first-child::before { transform: none; }
+
+.nombre-vivo { text-align: left; text-decoration: underline; text-decoration-style: dashed; text-decoration-color: var(--color-acento); text-underline-offset: 4px; transition: text-underline-offset .15s; }
+.nombre-vivo:hover { text-decoration-style: solid; text-underline-offset: 3px; color: var(--color-acento-fuerte); }
+
+.esqueleto { background: linear-gradient(100deg, var(--color-superficie-alt) 40%, var(--color-superficie) 50%, var(--color-superficie-alt) 60%) 0 / 300% 100%; animation: esqueleto 1.4s linear infinite; }
+@keyframes esqueleto { from { background-position-x: 100%; } to { background-position-x: 0; } }
+
+.crece { transform-origin: left; animation: crece .8s var(--salida) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes crece { from { transform: scaleX(0); } }
+
+/* Celebración: retazos de hilo que caen una sola vez. */
+.retazo { position: fixed; z-index: 90; pointer-events: none; border-radius: 2px; animation: retazo var(--t) cubic-bezier(.15, .6, .4, 1) forwards; }
+@keyframes retazo { to { transform: translate(var(--x), var(--y)) rotate(var(--g)); opacity: 0; } }
+
+.regla { -webkit-appearance: none; appearance: none; height: 28px; background: transparent; width: 100%; cursor: pointer; }
+.regla::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(to right, var(--color-acento) var(--p), var(--color-borde) var(--p)); }
+.regla::-moz-range-track { height: 6px; border-radius: 9px; background: linear-gradient(to right, var(--color-acento) var(--p), var(--color-borde) var(--p)); }
+.regla::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: var(--color-primario); border: 3px solid var(--color-superficie); box-shadow: 0 1px 5px rgb(0 0 0 / .35); transition: transform .15s; }
+.regla::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--color-primario); border: 3px solid var(--color-superficie); box-shadow: 0 1px 5px rgb(0 0 0 / .35); }
+.regla:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hilo-corre, .velo, .ventana, .entra, .aviso, .aviso-tiempo, .late, .pulso::after, .suena, .esqueleto, .crece, .retazo { animation: none; }
+  .producto, .producto-foto, .producto-accion { transition: none; }
+}

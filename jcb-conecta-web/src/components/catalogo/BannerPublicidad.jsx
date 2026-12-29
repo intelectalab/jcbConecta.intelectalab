@@ -1,4 +1,4 @@
-import { ImageOff } from 'lucide-react'
+import ImagenProducto from '../vida/ImagenProducto'
 
 /**
  * Marcas con publicidad vigente (F2-5, D-13): banner del catálogo (hasta 3) o destacado de la categoría (1).
@@ -11,9 +11,9 @@ export default function BannerPublicidad({ marcas, titulo, alVer }) {
       <div className={`grid gap-3 ${marcas.length > 1 ? 'md:grid-cols-3' : ''}`}>
         {marcas.map((m) => (
           <button key={m.id} type="button" onClick={() => alVer(m.id)}
-            className="flex items-center gap-3 rounded-tarjeta border border-borde bg-superficie p-3 text-left hover:border-primario">
+            className="flex items-center gap-3 producto rounded-xl border border-borde bg-superficie p-3 text-left">
             <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-control bg-superficie-alt">
-              {m.imagen ? <img src={m.imagen} alt="" className="size-full object-cover" loading="lazy" /> : <ImageOff className="size-6 text-texto-suave" aria-hidden />}
+              <ImagenProducto src={m.imagen} nombre={m.rubro ?? m.razon_social} alt="" className="size-full" />
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="w-fit rounded bg-aviso-fondo px-1.5 py-0.5 text-xs font-medium text-aviso">Publicidad</span>

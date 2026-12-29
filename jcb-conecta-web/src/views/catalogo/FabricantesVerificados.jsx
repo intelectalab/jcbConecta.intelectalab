@@ -51,8 +51,8 @@ export default function FabricantesVerificados() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {f.filtrados.map((x) => (
-                <div key={x.id} className="flex flex-col gap-2 rounded-tarjeta border border-borde bg-superficie p-4">
-                  <div className="flex items-center justify-between gap-2"><b>{x.razon_social}</b><Insignia tono="info">{x.plan}</Insignia></div>
+                <div key={x.id} className="producto entra flex flex-col gap-2 rounded-xl border border-borde bg-superficie p-4">
+                  <div className="flex items-center justify-between gap-2"><button type="button" onClick={() => exp.verFabricante(x.id)} className="nombre-vivo font-semibold">{x.razon_social}</button><Insignia tono="info">{x.plan}</Insignia></div>
                   <div className="text-sm text-texto-suave">{x.rubro}</div>
                   <div className="text-sm">{x.productos_publicados} productos publicados</div>
                   <Calificacion datos={x.calificacion} />
