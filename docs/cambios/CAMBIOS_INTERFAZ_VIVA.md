@@ -1,6 +1,6 @@
 # Interfaz viva: la demostración de Máximo en la plataforma
 
-Fecha: 29/12/2026. Error E101 y decisiones D-56 a D-61. **Publicado en el servidor el 29/12/2026** (`docs/DESPLIEGUE.md`), salvo D-61, que aún no se publica.
+Fecha: 29/12/2026. Error E101 y decisiones D-56 a D-61. **Publicado en el servidor el 29/12/2026** (`docs/DESPLIEGUE.md`), también D-61.
 
 La gerencia validó `CONECTA-PERU-demostracion.html`. Aquí está qué quedó en la plataforma, qué es distinto a propósito y qué falta decidir.
 

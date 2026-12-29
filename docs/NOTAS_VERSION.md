@@ -1,8 +1,8 @@
 # JCB CONECTA - Notas de versión
 
-## Tarjetas grandes con imagen (29/12/2026) - sin publicar
+## Tarjetas grandes con imagen (29/12/2026) - publicado en licoria
 
-Cambian la web y tres consultas de la API. Sin migraciones: se publican juntas. La app no cambia.
+Cambian la web y tres consultas de la API. Sin migraciones. La app no cambia.
 
 - **Tarjetas grandes (D-61):** cotizaciones, órdenes, muestras, reclamos, pagos, anticipos, recepción, envíos, trading, almacén, empresas, membresías, publicidad y referidos se ven como «Mis productos» de la demostración: imagen grande con el estado encima, nombre, el dato principal en grande, una frase simple y botones con texto.
 - **Evaluación de fabricantes y «Red de fabricantes»** dejan la tabla.
