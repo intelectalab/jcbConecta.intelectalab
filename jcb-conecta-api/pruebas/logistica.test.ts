@@ -71,7 +71,10 @@ test('la entrega exige salida, saldo pagado y almacén en cero', async () => {
   await base.ejecutar('UPDATE ordenes SET saldo_registrado_at = now() WHERE id = $1', [o.id])
   assert.match((await post(e.admin, `almacen/${o.id}/salida`, { cantidad: 10 })).datos.message, /por confirmar/)
   assert.equal(await saldo(o.id), 200)
+  const enMapa = async () => (await pedir('GET', 'almacen?pagina=1', { token: e.admin })).datos.mapa.find((x: any) => x.id === o.id)
+  assert.deepEqual([(await enMapa()).falta, (await enMapa()).por_confirmar, (await enMapa()).unidades], [o.total, true, 200])
   await saldar(o.id)
+  assert.equal((await enMapa()).falta, 0)
   bien(await guardar())
   assert.match((await guardar({ fecha_entrega: HOY })).datos.message, /quedan 200 u\. en el almacén/)
   bien(await post(e.admin, `almacen/${o.id}/salida`, { cantidad: 200 }))
@@ -87,12 +90,16 @@ test('un consolidado sale con todo pagado, despacha el almacén y entrega sus ó
   assert.deepEqual(r.map((x) => x.estado).sort(), [201, 422], JSON.stringify(r.map((x) => x.datos)))
   const k = (await base.una('SELECT id, json_array_length(tramos) - 1 AS ultimo FROM consolidados'))!
   bien(await pedir('PATCH', `exportacion/${k.id}`, { token: e.admin, cuerpo: { volumen_m3: 1.5 } }))
+  // Antes de salir, el comprador no recibe transportista ni guía.
+  const viaje = async () => (await pedir('GET', 'seguimiento-exportacion', { token: e.comprador })).datos.ordenes[0]
+  assert.deepEqual([(await viaje()).guia, (await viaje()).transportista], [null, null])
   await saldar(a.id)
   assert.match((await post(e.admin, `exportacion/${k.id}/tramo`, { tramo: 1, fecha: HOY })).datos.message, /saldo pendiente/)
   assert.equal(await saldo(a.id), 200)
   await saldar(b.id)
   bien(await post(e.admin, `exportacion/${k.id}/tramo`, { tramo: 1, fecha: HOY }))
   assert.deepEqual([await saldo(a.id), await saldo(b.id)], [0, 0])
+  assert.equal((await viaje()).guia, 'G1')
   assert.equal((await pedir('DELETE', `exportacion/${k.id}`, { token: e.admin })).estado, 422)
   bien(await post(e.admin, `exportacion/${k.id}/tramo`, { tramo: k.ultimo, fecha: HOY }))
   assert.deepEqual([await hito(a.id), await hito(b.id)], [6, 6])

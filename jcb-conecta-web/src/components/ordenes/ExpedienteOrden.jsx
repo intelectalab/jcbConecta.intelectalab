@@ -106,7 +106,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
 
       <ConfirmarAccion abierto={modal?.tipo === 'hito'} titulo="Marcar hito" cargando={marcando} alConfirmar={marcar} alCerrar={cerrar}
         mensaje={p.hito_siguiente ? `Se registrará «${p.hito_siguiente.nombre}» con la fecha de hoy y se avisará a las partes.` : ''} textoConfirmar="Marcar hito" />
-      <ModalNuevoCaso abierto={modal?.tipo === 'caso'} ordenFija={{ id: o.id, codigo: o.codigo, tipos: p.casos }} alCerrar={cerrar}
+      <ModalNuevoCaso abierto={modal?.tipo === 'caso'} ordenFija={{ id: o.id, codigo: o.codigo, producto: o.producto.nombre, cantidad: o.cantidad, tipos: p.casos }} alCerrar={cerrar}
         alCreado={(idCaso) => (rutaCasos ? navegar(`${rutaCasos}/${idCaso}`) : e.exp.recargar())} />
       <ModalSaldo abierto={modal?.tipo === 'saldo'} saldo={o.pagos?.saldo} alEnviar={e.registrarSaldo} alCerrar={cerrar} />
       <ConfirmarAccion abierto={modal?.tipo === 'saldo-confirmar'} titulo="Confirmar el pago del saldo" textoConfirmar="Confirmar" cargando={marcando} alCerrar={cerrar}
@@ -116,7 +116,7 @@ export default function ExpedienteOrden({ id, alVolver }) {
         ayuda="El pago se borra de la orden y Finanzas lo registra de nuevo con el dato correcto." alEnviar={(motivo) => e.resolverSaldo('devolver', motivo)} alCerrar={cerrar} />
       <ModalCalificar abierto={modal?.tipo === 'calificar'} fabricante={o.fabricante.razon_social} alEnviar={e.calificar} alCerrar={cerrar} />
       <ModalRegistrarAnticipo abierto={modal?.tipo === 'anticipo'} ordenFija={o.id} alCerrar={cerrar} alEnviar={e.registrarAnticipo}
-        ordenes={[{ id: o.id, codigo: o.codigo, producto: o.producto.nombre, sugerido: o.anticipo_sugerido, porcentaje: o.porcentaje_anticipo }]} />
+        ordenes={[{ id: o.id, codigo: o.codigo, producto: o.producto.nombre, total: o.montos.total_comprador, sugerido: o.anticipo_sugerido, porcentaje: o.porcentaje_anticipo }]} />
     </div>
   )
 }

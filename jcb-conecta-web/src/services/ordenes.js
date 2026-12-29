@@ -20,6 +20,7 @@ export const listarAnticipos = (params) => api.get('/anticipos', { params }).the
 export const registrarAnticipo = (datos) => api.post('/anticipos', formulario(datos)).then((r) => r.data)
 export const accionAnticipo = (id, accion, extra = {}) => api.post(`/anticipos/${id}/accion`, { accion, ...extra }).then((r) => r.data)
 export const ordenesVinculables = (id) => api.get(`/anticipos/${id}/ordenes`).then((r) => r.data)
+export const leerComprobante = (id) => api.get(`/anticipos/${id}/comprobante`, { responseType: 'blob' }).then((r) => r.data)
 export const abrirComprobante = (id, nombre) => abrirArchivo(`/anticipos/${id}/comprobante`, nombre)
 
 // Recepción y planificación

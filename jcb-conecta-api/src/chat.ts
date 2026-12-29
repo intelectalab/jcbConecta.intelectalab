@@ -89,7 +89,7 @@ export async function presentarHilo(r: FastifyRequest, h: Fila, u: Usuario) {
 /** Avisa antes de enviar, con el mismo filtro que retiene: qué se detectó y el texto sin ese dato. No guarda nada. */
 export async function revisarTexto(texto: string): Promise<{ motivo: string | null; limpio: string }> {
   const r = (await ajustes()).si('filtro_chat', true) ? filtrar(texto) : { motivo: null, texto }
-  return { motivo: r.motivo, limpio: r.motivo ? r.texto.replaceAll('[dato oculto]', '').replace(/[ \t]{2,}/g, ' ').trim() : texto }
+  return { motivo: r.motivo, limpio: r.motivo ? r.texto.replaceAll('[dato oculto]', '').replace(/[ \t]{2,}/g, ' ').replace(/ +([,.;:!?])/g, '$1').trim() : texto }
 }
 const avisarMensaje = (h: Fila, emisor: string) => {
   const tipo = emisor === 'comprador' ? 'fabricante' : 'comprador'

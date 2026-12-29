@@ -88,8 +88,8 @@ export function useSolicitarCotizacion() {
 export function useMuestras() {
   const r = useRecurso(api.listarMuestras)
   /** Ejecuta la acción sobre la muestra. Devuelve true si salió bien. */
-  const accion = async (id, a, guia) => {
-    try { toast.success((await api.accionMuestra(id, a, guia)).message); r.recargar(); return true } catch (e) { toast.error(mensajeError(e)); return false }
+  const accion = async (id, a, datos) => {
+    try { toast.success((await api.accionMuestra(id, a, datos)).message); await r.recargar(); return true } catch (e) { toast.error(mensajeError(e)); return false }
   }
   return { ...r, accion }
 }

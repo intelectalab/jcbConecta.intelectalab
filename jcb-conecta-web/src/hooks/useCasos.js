@@ -28,7 +28,10 @@ export function useCaso(id) {
     caso,
     responder: (datos) => accion(() => api.responderCaso(id, datos)),
     analizar: (areaId) => accion(() => api.analizarCaso(id, areaId)),
-    cerrar: (estado, resolucion) => accion(() => api.cerrarCaso(id, estado, resolucion)),
+    pedirSolucion: () => accion(() => api.analizarCaso(id, null, true)),
+    proponer: (propuesta, texto) => accion(() => api.proponerSolucion(id, propuesta, texto)),
+    /** datos: { estado, resolucion, solucion?, cantidad_afectada? } */
+    cerrar: (datos) => accion(() => api.cerrarCaso(id, datos)),
     responderCancelacion: (acepta, comentario) => accion(() => api.responderCancelacion(id, acepta, comentario)),
     aprobarCancelacion: (resolucion) => accion(() => api.aprobarCancelacion(id, resolucion)),
     rechazarCancelacion: (resolucion) => accion(() => api.rechazarCancelacion(id, resolucion)),

@@ -15,11 +15,15 @@ export const PUBLICIDAD = { SOLICITADO: 'Solicitado', APROBADO: 'Aprobado', ACTI
 export const CASO = { ABIERTO: 'Abierto', EN_ANALISIS: 'En análisis', RESUELTO: 'Resuelto', RECHAZADO: 'Rechazado' }
 /** D-27: sobre qué es el caso y su prioridad (Caso::ASUNTOS y PRIORIDADES). */
 export const CASO_ASUNTOS = ['Calidad de la mercadería', 'Cantidad incompleta', 'Producto dañado', 'Producto distinto al pedido', 'Demora', 'Pagos', 'Otro']
+/** D-58: soluciones de un reclamo (casos.ts). */
+export const SOLUCION = { REPONER: 'Reponer las unidades', DESCONTAR: 'Descontar su valor', NUEVA_FECHA: 'Nueva fecha de entrega', EXPLICAR: 'Explicar lo que pasó', NO_PROCEDE: 'No procede' }
+export const ASUNTO_DEMORA = 'Demora'
 export const PRIORIDADES = ['Baja', 'Media', 'Alta']
 export const TONO_PRIORIDAD = { Baja: 'neutro', Media: 'info', Alta: 'peligro' }
 export const CASO_TIPO = { RECLAMO: 'Reclamo', DEVOLUCION: 'Devolución', CANCELACION: 'Cancelación' }
 /** Etapa de la orden que ya está en el almacén de JCB (hito 5). */
 export const ETAPA_RECIBIDA = 'Recibido en JCB'
+export const ETAPA_ENTREGADA = 'Entregado al comprador'
 export const RECEPCION = { CONFORME: 'Conforme', CON_OBSERVACIONES: 'Con observaciones' }
 export const REFERIDO = { INVITADO: 'Invitado', REGISTRADO: 'Registrado', EN_EVALUACION: 'En evaluación', CALIFICADO: 'Calificado', RECHAZADO: 'Rechazado' }
 export const TICKET = { ABIERTO: 'Abierto', RESPONDIDO: 'Respondido', CERRADO: 'Cerrado' }

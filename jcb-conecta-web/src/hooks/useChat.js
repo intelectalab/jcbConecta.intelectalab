@@ -6,10 +6,9 @@ import useRecurso from './useRecurso'
 
 const INTERVALO_MS = 10000
 
-/** Conversaciones del usuario y la conversación abierta (se actualiza cada 10 s). */
-export default function useChat(hiloInicial) {
+/** Conversaciones del usuario y la conversación abierta (se actualiza cada 10 s). elegido: la que dice la dirección, o null para la primera. */
+export default function useChat(elegido) {
   const hilos = useRecurso(api.listarHilos)
-  const [elegido, setElegido] = useState(hiloInicial)
   const activo = elegido ?? hilos.datos?.[0]?.id ?? null
   // Conversación cargada: { id, datos, error }. Solo vale si es la conversación activa.
   const [carga, setCarga] = useState({ id: null, datos: null, error: null })
@@ -48,8 +47,24 @@ export default function useChat(hiloInicial) {
   }
 
   const vigente = carga.id === activo
-  return { hilos, activo, elegir: setElegido, hilo: vigente ? carga.datos : null,
+  return { hilos, activo, elegido, hilo: vigente ? carga.datos : null,
     errorHilo: vigente ? carga.error : null, recargarHilo: cargarHilo, enviar, apelar }
+}
+
+/**
+ * Aviso antes de enviar: la API revisa el texto con el mismo filtro que retiene, cuando la persona deja de escribir.
+ * Devuelve { motivo, limpio } solo si vale para el texto actual. Si no responde, no se avisa: al enviar se retiene igual.
+ */
+export function useAvisoContacto(texto) {
+  const [r, setR] = useState(null) // { texto, motivo, limpio }
+  const limpio = texto.trim()
+  useEffect(() => {
+    if (limpio.length < 6) return undefined
+    let vigente = true
+    const t = setTimeout(() => { api.revisarTexto(limpio).then((x) => vigente && setR({ texto: limpio, ...x })).catch(() => {}) }, 500)
+    return () => { vigente = false; clearTimeout(t) }
+  }, [limpio])
+  return r?.texto === limpio && r.motivo ? r : null
 }
 
 /** Revisión del chat (JCB): mensajes retenidos, apelaciones y conversaciones en supervisión. */

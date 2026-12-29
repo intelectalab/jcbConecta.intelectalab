@@ -10,9 +10,9 @@ export default function useAnticipos() {
   return useAccionesAnticipo(useRecurso(api.listarAnticipos))
 }
 
-/** ADVANCE CONTROL (JCB): los anticipos de todos los compradores, por páginas. */
-export function useAdvanceControl(config) {
-  return useAccionesAnticipo(useListaPaginada(api.listarAnticipos, config))
+/** ADVANCE CONTROL (JCB): los anticipos de todos los compradores, por páginas. abierto: el que se revisa, que puede no estar en la página. */
+export function useAdvanceControl(config, abierto) {
+  return useAccionesAnticipo(useListaPaginada(api.listarAnticipos, config, abierto ? { ver: abierto } : undefined))
 }
 
 function useAccionesAnticipo(lista) {

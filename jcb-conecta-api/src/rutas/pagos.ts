@@ -27,6 +27,7 @@ const COMPROBANTE = { 'comprobante.mimes': 'El comprobante debe ser PDF o imagen
 const enEstado = (...estados: string[]) => (a: Fila) => estados.includes(a.estado)
 const montoDe = (a: Fila) => Number(a.monto)
 const ANTICIPOS: Definicion<Fila> = {
+  clave: (a) => a.id,
   filtros: { estado: (a) => a.estado, comprador: (a) => a.comprador, orden: (a) => (a.orden ? 'con' : 'sin'), mes: (a) => a.fecha_pago?.slice(0, 7) },
   tarjetas: { por_verificar: { prueba: enEstado('Pendiente', 'En verificación'), suma: montoDe }, por_verificar_n: { prueba: enEstado('Pendiente', 'En verificación') }, disponibles: { prueba: enEstado('Confirmado'), suma: montoDe },
     comprometidos: { prueba: enEstado('Comprometido'), suma: montoDe }, aplicados: { prueba: enEstado('Aplicado'), suma: montoDe } },
@@ -59,17 +60,20 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
         WHERE o.deleted_at IS NULL AND o.cancelada_at IS NULL AND o.saldo_registrado_at IS NOT NULL AND o.saldo_pagado_at IS NULL ORDER BY o.saldo_registrado_at, o.id`),
       comprador ? sinPago(comprador) : null, comprador ? ordenes(base, 'o.comprador_id = $1 AND o.cancelada_at IS NULL AND o.hito_actual >= 1 AND o.saldo_pagado_at IS NULL', [comprador], [], 'o.hito_actual DESC, o.id') : null])
     const pagina = pedido && paginaDe(pedido, lista, ANTICIPOS)
-    const filas = pagina ? await listarAnticipos(comprador, pagina.filas.map((a) => a.id)) : lista
+    const elegida = pagina ? pagina.elegida : null
+    const filas = pagina ? await listarAnticipos(comprador, [...new Set([...pagina.filas, ...(elegida ? [elegida] : [])].map((a) => a.id))]) : lista
     // La orden de cada pago, con el anticipo que pide su condición de pago, para comparar los montos.
     const suyas = new Map((await base.filas(`SELECT o.id, o.condicion_pago, o.total_comprador, o.producto_id, p.nombre AS producto, (SELECT i.id FROM producto_imagenes i WHERE i.producto_id = p.id AND i.deleted_at IS NULL ORDER BY i.orden, i.id LIMIT 1) AS imagen_id
       FROM ordenes o JOIN productos p ON p.id = o.producto_id WHERE o.id = ANY($1) AND o.deleted_at IS NULL`, [filas.map((a) => a.orden_id ?? a.orden_sugerida_id).filter(Boolean)])).map((o) => [o.id, { producto: o.producto, producto_id: o.producto_id, imagen: imagenDe(r, o.imagen_id), acordado: aMonto(anticipoSugerido(o)), total_orden: Number(o.total_comprador) }]))
-    return {
-      ...(pagina && { lista: pagina.lista }), estados: ESTADOS_ANTICIPO, indicadores: indicadoresAnticipos(lista),
-      anticipos: filas.map((a) => ({ ...solo(a, ['id', 'codigo', 'comprador', 'comprador_id', 'moneda', 'referencia', 'fecha_pago', 'estado', 'orden', 'orden_id', 'orden_sugerida', 'orden_sugerida_id', 'comprobante_nombre', 'motivo_observacion']),
+    const presentar = (a: Fila) => (({ ...solo(a, ['id', 'codigo', 'comprador', 'comprador_id', 'moneda', 'referencia', 'fecha_pago', 'estado', 'orden', 'orden_id', 'orden_sugerida', 'orden_sugerida_id', 'comprobante_nombre', 'motivo_observacion']),
         ...(suyas.get(a.orden_id ?? a.orden_sugerida_id) ?? { producto: null, producto_id: null, imagen: null, acordado: null, total_orden: null }),
         monto: Number(a.monto), comprobante: a.comprobante_ruta !== null, comprobante_mime: a.comprobante_mime, acciones: comprador ? {} : accionesDe(a, usuario), fecha: a.created_at,
         // Quién revisó el pago lo ve solo JCB.
-        verificado_por: comprador ? null : a.verificador, confirmado_por: comprador ? null : a.confirmador })),
+        verificado_por: comprador ? null : a.verificador, confirmado_por: comprador ? null : a.confirmador }))
+    return {
+      ...(pagina && { lista: pagina.lista }), estados: ESTADOS_ANTICIPO, indicadores: indicadoresAnticipos(lista),
+      ...(pagina && { elegida: elegida ? presentar(filas.find((a) => a.id === elegida.id)!) : null }),
+      anticipos: (pagina ? filas.filter((a) => pagina.filas.some((x) => x.id === a.id)) : filas).map(presentar),
       // D-34: pagos del saldo que otra persona debe confirmar.
       saldos_por_confirmar: saldos?.map((o) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, monto: Number(o.saldo_monto), referencia: o.saldo_referencia, fecha: o.saldo_registrado_at, registrado_por: o.registro, motivo_no_puede: motivoNoPuedeSaldo(o, 'confirmar', usuario) })) ?? null,
       // El comprador elige a qué orden corresponde el pago; el monto se sugiere según la condición de pago.

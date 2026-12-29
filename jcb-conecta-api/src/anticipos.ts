@@ -16,10 +16,12 @@ import { esAdministrador, type Usuario } from './usuario.ts'
 export const ESTADOS_ANTICIPO = ['Pendiente', 'En verificación', 'Observado', 'Confirmado', 'Comprometido', 'Aplicado', 'Reembolsado', 'Cerrado']
 /** Acción de JCB: estados de origen, estado final y etiqueta. «Aplicado» lo pone la orden al entregarse (P-07). */
 export const ACCIONES_ANTICIPO: Record<string, [origen: string[], destino: string, etiqueta: string]> = {
-  verificar: [['Pendiente'], 'En verificación', 'Verificar pago'], confirmar: [['En verificación'], 'Confirmado', 'Confirmar'], observar: [['Pendiente', 'En verificación'], 'Observado', 'Pedir corrección'],
+  verificar: [['Pendiente'], 'En verificación', 'Verificar pago'], habilitar: [['En verificación'], 'Comprometido', 'Habilitar la orden'], confirmar: [['En verificación'], 'Confirmado', 'Confirmar'], observar: [['Pendiente', 'En verificación'], 'Observado', 'Pedir corrección'],
   vincular: [['Confirmado'], 'Comprometido', 'Vincular a orden'], reembolsar: [['Confirmado'], 'Reembolsado', 'Reembolsar'], cerrar_aplicado: [['Aplicado'], 'Cerrado', 'Cerrar'], cerrar_reembolsado: [['Reembolsado'], 'Cerrado', 'Cerrar'],
 }
-const DE_DOS_PERSONAS = ['confirmar', 'vincular']
+/** «Habilitar» confirma y vincula de una vez a la orden que indicó el comprador (o a la que se elija). */
+const DE_DOS_PERSONAS = ['habilitar', 'confirmar', 'vincular']
+const CON_ORDEN = ['habilitar', 'vincular']
 
 /**
  * D-31: por qué esta persona no puede hacer la acción (null si puede). Finanzas verifica y Gerencia confirma y vincula: nunca la misma
@@ -28,12 +30,12 @@ const DE_DOS_PERSONAS = ['confirmar', 'vincular']
 function motivoNoPuede(a: Fila, accion: string, u: Usuario): string | null {
   if (esAdministrador(u)) return null
   const aprueba = puede(u, 'advance', 'aprobar')
-  if (['confirmar', 'vincular', 'reembolsar'].includes(accion) && !aprueba) return 'Confirmar, vincular o reembolsar un anticipo requiere el nivel «Aprobar» en ADVANCE CONTROL.'
+  if (['habilitar', 'confirmar', 'vincular', 'reembolsar'].includes(accion) && !aprueba) return 'Confirmar, vincular o reembolsar un anticipo requiere el nivel «Aprobar» en ADVANCE CONTROL.'
   if (accion === 'verificar' && aprueba) return 'El pago lo verifica Finanzas; tú lo confirmas después.'
   if (!puede(u, 'advance', 'editar')) return 'Tu nivel en ADVANCE CONTROL es solo de consulta.'
   return DE_DOS_PERSONAS.includes(accion) && a.verificado_por === u.id ? 'Verificaste este pago: debe confirmarlo y vincularlo otra persona.' : null
 }
-export const accionesDe = (a: Fila, u: Usuario) => Object.fromEntries(Object.entries(ACCIONES_ANTICIPO).filter(([k, [origen]]) => origen.includes(a.estado) && motivoNoPuede(a, k, u) === null).map(([k, v]) => [k, v[2]]))
+export const accionesDe = (a: Fila, u: Usuario) => Object.fromEntries(Object.entries(ACCIONES_ANTICIPO).filter(([k, [origen]]) => origen.includes(a.estado) && (k !== 'habilitar' || a.orden_sugerida_id !== null) && motivoNoPuede(a, k, u) === null).map(([k, v]) => [k, v[2]]))
 
 export async function anticipo(id: number, tx: Base = base): Promise<Fila> {
   const a = await tx.una('SELECT * FROM anticipos WHERE id = $1 AND deleted_at IS NULL', [id])
@@ -95,11 +97,13 @@ export async function registrarAnticipo(c: Contexto, comprador: Fila, d: Record<
  * E52: la orden y el anticipo se bloquean y se leen de nuevo antes de decidir. Así un anticipo no habilita dos órdenes ni se reembolsa
  * mientras otra persona lo vincula. Orden de bloqueo: orden, luego anticipo (igual al cancelar).
  */
-export async function moverAnticipo(c: Contexto, id: number, accion: string, ordenId: number | null, motivo: string | null): Promise<string> {
+export async function moverAnticipo(c: Contexto, id: number, accion: string, elegida: number | null, motivo: string | null): Promise<string> {
   const [origen, destino] = ACCIONES_ANTICIPO[accion]!
   const u = c.usuario
+  const conOrden = CON_ORDEN.includes(accion)
   const { a, orden } = await transaccion(async (tx) => {
-    if (accion === 'vincular') await tx.una('SELECT id FROM ordenes WHERE id = $1 FOR UPDATE', [ordenId])
+    const ordenId = elegida ?? (accion === 'habilitar' ? (await anticipo(id, tx)).orden_sugerida_id : null)
+    if (conOrden) await tx.una('SELECT id FROM ordenes WHERE id = $1 FOR UPDATE', [ordenId])
     await tx.una('SELECT id FROM anticipos WHERE id = $1 FOR UPDATE', [id])
     const actual = await anticipo(id, tx)
     if (!origen.includes(actual.estado)) throw errorValidacion({ accion: `El anticipo está «${actual.estado}».` })
@@ -109,7 +113,7 @@ export async function moverAnticipo(c: Contexto, id: number, accion: string, ord
     const misma = DE_DOS_PERSONAS.includes(accion) && actual.verificado_por === u.id ? '. Verificó y habilitó la misma persona' : ''
     const ahora = paraBase()
     const comun = { estado: destino, updated_by: u.id }
-    if (accion !== 'vincular') {
+    if (!conOrden) {
       await actualizar(tx, 'anticipos', id, { ...comun, ...(accion === 'verificar' ? { verificado_por: u.id, verificado_at: ahora } : accion === 'confirmar' ? { confirmado_por: u.id, confirmado_at: ahora } : accion === 'observar' ? { motivo_observacion: motivo } : {}) })
       await anotar(tx, c, `ADVANCE CONTROL · ${actual.codigo} → ${destino}${accion === 'observar' ? ` (${motivo})` : ''}${misma}`, 'ADVANCE CONTROL', ['Anticipo', id])
       return { a: actual, orden: undefined }
@@ -117,7 +121,8 @@ export async function moverAnticipo(c: Contexto, id: number, accion: string, ord
     const o = (await vinculables(actual.comprador_id, tx)).find((x) => x.id === ordenId)
     if (!o) throw errorValidacion({ orden_id: 'Solo se vincula a una orden del mismo comprador, sin anticipo y sin iniciar.' })
     if (!cubre(actual, o)) throw errorValidacion({ orden_id: `El anticipo (${dolares(centavos(actual.monto))}) no cubre lo que pide la condición de pago de ${o.codigo} (${dolares(anticipoSugerido(o))}).` })
-    await actualizar(tx, 'anticipos', id, { ...comun, orden_id: o.id, vinculado_por: u.id, vinculado_at: ahora })
+    if (accion === 'habilitar') await anotar(tx, c, `ADVANCE CONTROL · ${actual.codigo} → Confirmado${misma}`, 'ADVANCE CONTROL', ['Anticipo', id])
+    await actualizar(tx, 'anticipos', id, { ...comun, ...(accion === 'habilitar' ? { confirmado_por: u.id, confirmado_at: ahora } : {}), orden_id: o.id, vinculado_por: u.id, vinculado_at: ahora })
     // Hito 1 «Anticipo confirmado»: lo registra JCB al comprometer el anticipo.
     await tx.ejecutar('UPDATE orden_hitos SET fecha_real = $2, registrado_por = $3, updated_at = $2 WHERE orden_id = $1 AND numero = 1', [o.id, ahora, u.id])
     await actualizar(tx, 'ordenes', o.id, { hito_actual: 1, updated_by: u.id })

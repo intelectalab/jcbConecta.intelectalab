@@ -1,12 +1,15 @@
 import { despachar, saldos } from './almacen.ts'
 import { adjuntar, conArchivos } from './archivos.ts'
 import { avisarEmpresa } from './avisos.ts'
+import type { FastifyRequest } from 'fastify'
 import { actualizar, base, insertar, transaccion, type Base, type Fila } from './base.ts'
 import { anotar } from './bitacora.ts'
+import { imagenDe } from './catalogo.ts'
+import { aMonto } from './dinero.ts'
 import { ErrorApi, errorValidacion } from './errores.ts'
 import { hoy } from './fechas.ts'
 import type { Archivo } from './formulario.ts'
-import { avisarHito, bloquearOrden, entregar, etapa, exigirSaldoPagado, exigirVigente, ordenes, saldoAlmacen, type Orden } from './ordenes.ts'
+import { avisarHito, bloquearOrden, entregar, etapa, exigirSaldoPagado, exigirVigente, ordenes, pendienteComprador, saldoAlmacen, type Orden } from './ordenes.ts'
 import type { Contexto } from './ruta.ts'
 import { codigo } from './secuencias.ts'
 
@@ -69,7 +72,7 @@ export const tramosDe = async (via: string, tx: Base = base): Promise<string[]> 
 /** Recibidas en JCB, vigentes, sin consolidado y sin envío propio que ya salió. */
 const DISPONIBLE = `o.cancelada_at IS NULL AND o.hito_actual = 5 AND NOT EXISTS (SELECT 1 FROM consolidado_orden x JOIN consolidados k ON k.id = x.consolidado_id AND k.deleted_at IS NULL WHERE x.orden_id = o.id)
   AND NOT EXISTS (SELECT 1 FROM envios e WHERE e.orden_id = o.id AND e.deleted_at IS NULL AND e.fecha_salida IS NOT NULL)`
-export const disponibles = () => ordenes(base, DISPONIBLE, [], ['envio'])
+export const disponibles = () => ordenes(base, DISPONIBLE, [], ['envio', 'recepcion'])
 const normalizar = (v: string | null) => (v ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
 
 export async function consolidado(id: number, tx: Base = base, bloquear = false): Promise<Fila> {
@@ -192,19 +195,22 @@ export async function subirDocumentoExportacion(c: Contexto, id: number, tipo: s
   }))
 }
 
-const filaExportacion = (o: Orden) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, fabricante: o.fabricante, fabricante_id: o.fabricante_id, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, etapa: etapa(o),
-  bultos: o.envio?.bultos ?? null, peso_kg: o.envio?.peso_kg ?? null, via: o.envio?.via ?? null })
-export async function pantallaExportacion() {
+const filaExportacion = (r: FastifyRequest) => (o: Orden) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, fabricante: o.fabricante, fabricante_id: o.fabricante_id, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, etapa: etapa(o),
+  bultos: o.envio?.bultos ?? null, peso_kg: o.envio?.peso_kg ?? null, via: o.envio?.via ?? null,
+  imagen: imagenDe(r, o.imagen_id), recibido: o.recepcion ? { bultos: o.recepcion.bultos, peso_kg: o.recepcion.peso_kg } : null,
+  // Con saldo pendiente la orden no sale de Lima (E57).
+  falta: aMonto(pendienteComprador(o)) })
+export async function pantallaExportacion(r: FastifyRequest) {
   const [libres, lista, enlaces, historial, documentos, tramos] = await Promise.all([disponibles(), base.filas('SELECT * FROM consolidados WHERE deleted_at IS NULL ORDER BY id DESC'), base.filas('SELECT consolidado_id, orden_id FROM consolidado_orden ORDER BY orden_id'),
     base.filas('SELECT t.*, u.name AS persona FROM consolidado_tramos t LEFT JOIN users u ON u.id = t.registrado_por AND u.deleted_at IS NULL ORDER BY t.indice, t.id'),
     base.filas('SELECT d.*, u.name AS persona FROM documentos_exportacion d LEFT JOIN users u ON u.id = d.subido_por AND u.deleted_at IS NULL ORDER BY d.id DESC'), Promise.all(VIAS.map(async (v) => [v, await tramosDe(v)]))])
   const porId = new Map((await ordenes(base, 'o.id = ANY($1)', [enlaces.map((x) => x.orden_id)], ['envio'])).map((o) => [o.id, o]))
   return {
-    vias: VIAS, estados: ESTADOS, tramos: Object.fromEntries(tramos), disponibles: libres.map(filaExportacion),
+    vias: VIAS, estados: ESTADOS, tramos: Object.fromEntries(tramos), disponibles: libres.map(filaExportacion(r)),
     consolidados: lista.map((k) => {
       const suyas = enlaces.filter((x) => x.consolidado_id === k.id).flatMap((x) => porId.get(x.orden_id) ?? [])
       return { id: k.id, codigo: k.codigo, via: k.via, destino: k.destino, estado: k.estado, bultos: k.bultos, peso_kg: k.peso_kg, volumen_m3: k.volumen_m3, transportista: k.transportista, guia: k.guia, observaciones: k.observaciones, creado: k.created_at,
-        tramos: k.tramos, tramo_actual: k.tramo_actual, tramo: k.tramos[k.tramo_actual] ?? '', ordenes: suyas.map(filaExportacion),
+        tramos: k.tramos, tramo_actual: k.tramo_actual, tramo: k.tramos[k.tramo_actual] ?? '', ordenes: suyas.map(filaExportacion(r)),
         historial: historial.filter((h) => h.consolidado_id === k.id).map((h) => ({ indice: h.indice, nombre: h.nombre, fecha: h.fecha, nota: h.nota, registrado_por: h.persona })),
         documentos: Object.entries(DOCUMENTOS).map(([tipo, titulo]) => {
           const d = documentos.find((x) => x.consolidado_id === k.id && x.tipo === tipo)
@@ -215,7 +221,7 @@ export async function pantallaExportacion() {
   }
 }
 /** Seguimiento del comprador: sus órdenes despachadas o recibidas en JCB. Nunca muestra datos de otros compradores (P-55). */
-export async function seguimiento(compradorId: number) {
+export async function seguimiento(r: FastifyRequest, compradorId: number) {
   const lista = await ordenes(base, 'o.comprador_id = $1 AND o.cancelada_at IS NULL AND o.hito_actual >= 4', [compradorId], ['envio'])
   const suyos = await consolidadosDe(lista.map((o) => o.id))
   const historial = await base.filas('SELECT consolidado_id, indice, fecha, nota FROM consolidado_tramos WHERE consolidado_id = ANY($1) ORDER BY indice, id', [[...suyos.values()].map((k) => k.id)])
@@ -225,7 +231,9 @@ export async function seguimiento(compradorId: number) {
     // Sin consolidado: la orden puede haber viajado con su propio envío.
     const propio = !k && e?.fecha_salida ? { via: e.via, transportista: e.transportista, guia: e.guia, salida: e.fecha_salida, entrega: e.fecha_entrega } : null
     const paso = (i: number) => historial.findLast((h) => h.consolidado_id === k!.id && h.indice === i)
-    return { id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, etapa: etapa(o), bultos: e?.bultos ?? null, estado: k?.estado ?? (o.hito_actual === 6 ? ESTADOS[2] : propio ? ESTADOS[1] : 'Por consolidar'), envio_propio: propio,
+    return { id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, imagen: imagenDe(r, o.imagen_id), hito: o.hito_actual, etapa: etapa(o), bultos: e?.bultos ?? null, estado: k?.estado ?? (o.hito_actual === 6 ? ESTADOS[2] : propio ? ESTADOS[1] : 'Por consolidar'), envio_propio: propio,
+      // Desde la salida: con quién viaja. No se dice que comparte el envío ni el total de bultos.
+      transportista: k ? (k.tramo_actual > 0 ? k.transportista : null) : propio?.transportista ?? null, guia: k ? (k.tramo_actual > 0 ? k.guia : null) : propio?.guia ?? null,
       consolidado: k ? { codigo: k.codigo, via: k.via, destino: k.destino, estado: k.estado, tramo_actual: k.tramo_actual, tramos: k.tramos.map((nombre: string, i: number) => ({ nombre, fecha: paso(i)?.fecha ?? null, nota: paso(i)?.nota ?? null })) } : null }
   })
 }

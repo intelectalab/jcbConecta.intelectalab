@@ -1,24 +1,29 @@
-import { BadgeCheck, CircleDollarSign, HandCoins, Paperclip, Wallet } from 'lucide-react'
+import { BadgeCheck, Check, CircleDollarSign, HandCoins, Lock, Paperclip, ShieldCheck, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import BotonActualizar from '../../components/common/BotonActualizar'
-import Cargando from '../../components/common/Cargando'
+import Cargando, { Esqueleto } from '../../components/common/Cargando'
 import Campo from '../../components/common/Campo'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
+import EstadoVacio from '../../components/common/EstadoVacio'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import CuentaBancaria from '../../components/empresas/CuentaBancaria'
 import Pestanas from '../../components/common/Pestanas'
-import Tabla from '../../components/common/Tabla'
+import Paginacion from '../../components/common/Paginacion'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalMotivo from '../../components/pagos/ModalMotivo'
 import { usePagosFabricante } from '../../hooks/useLogistica'
 import { AJUSTE, ESTADO_PAGO, SOLICITUD_PAGO } from '../../utils/estados'
 import { fecha, monto } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
-import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
+import Barra from '../../components/vida/Barra'
+import CifraViva from '../../components/vida/CifraViva'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
+import ImagenProducto from '../../components/vida/ImagenProducto'
+import { Frases } from '../../components/vida/Opciones'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const conSigno = (v) => (v > 0 ? `+ ${monto(v)}` : v < 0 ? `− ${monto(-v)}` : monto(0))
@@ -51,19 +56,6 @@ export default function PagosFabricante() {
   const listo = Boolean(d)
   const tarjeta = (clave, formato = (v) => v) => ({ valor: listo ? formato(f.conteos[clave]) : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
-  const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave">{o.etapa}</div></> },
-    { clave: 'fabricante', titulo: 'Fabricante', render: (o) => <NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> },
-    { clave: 'modalidad', titulo: 'Modalidad', render: (o) => <Insignia tono={o.modalidad === 'A' ? 'info' : 'aviso'}>{o.modalidad_nombre}</Insignia> },
-    { clave: 'total', titulo: 'A pagar', className: 'whitespace-nowrap text-right', render: (o) => (
-      <>{monto(o.total)}{o.ajustes_aprobados !== 0 && <div className="text-xs text-texto-suave">Ajustes {conSigno(o.ajustes_aprobados)}</div>}</>
-    ) },
-    { clave: 'pagado', titulo: 'Pagado', className: 'whitespace-nowrap text-right', render: (o) => monto(o.pagado) },
-    { clave: 'saldo', titulo: 'Saldo', className: 'whitespace-nowrap text-right', render: (o) => <b>{monto(o.saldo)}</b> },
-    { clave: 'estado', titulo: 'Estado del pago', render: (o) => <Insignia>{o.estado_pago}</Insignia> },
-    { clave: 'accion', titulo: '', className: 'text-right', render: (o) => <Boton tamano="sm" variante="secundario" onClick={() => setOrden(o.id)}>Ver</Boton> },
-  ]
-
   return (
     <div>
       <EncabezadoPagina titulo="Pagos y registro económico"
@@ -82,8 +74,12 @@ export default function PagosFabricante() {
               alAprobar={(x) => (x.tipo === 'pago' ? p.aprobar(x.id) : p.aprobarAjuste(x.id))} alRechazar={setRechazo} />
           )}
           <BarraFiltros f={f} placeholder="Buscar orden o fabricante" />
-          <Tabla columnas={columnas} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
-            vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes con anticipo confirmado.'} />
+          {!d ? <Esqueleto /> : !d.ordenes.length ? <EstadoVacio mensaje={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes con anticipo confirmado.'} /> : (
+            <ul className={`grid gap-3 xl:grid-cols-2 ${lista.cargando ? 'opacity-70' : ''}`}>
+              {d.ordenes.map((o, i) => <li key={o.id} className="entra min-w-0" style={{ '--i': i }}><TarjetaOrden o={o} puedeEditar={d.puede_editar} alVer={() => setOrden(o.id)} /></li>)}
+            </ul>
+          )}
+          <Paginacion paginacion={lista.paginacion} alCambiar={lista.irAPagina} />
         </>
       )}
       {orden && <ModalOrden id={orden} p={p} alCerrar={() => setOrden(null)} alRechazar={setRechazo} />}
@@ -97,6 +93,36 @@ export default function PagosFabricante() {
           }} />
       )}
     </div>
+  )
+}
+
+/** Una orden: lo pagado, lo que ya se puede pedir y lo que aún no tiene fondos. */
+function TarjetaOrden({ o, puedeEditar, alVer }) {
+  const bloqueo = o.cancelada ? 'La orden está cancelada' : o.saldo <= 0 ? null : o.motivo_no_pagable ?? (o.disponible <= 0 ? (o.comprometido > 0 ? 'Todo lo cobrado ya está solicitado' : 'Espera el pago del comprador') : null)
+  return (
+    <article className="flex h-full flex-col gap-4 rounded-tarjeta border border-borde bg-superficie p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <ImagenProducto src={o.imagen} nombre={o.producto} className="size-14 shrink-0 rounded-control" />
+        <div className="min-w-0 flex-1 text-sm">
+          <div><NombreOrden id={o.id} className="font-bold">{o.codigo}</NombreOrden> · <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto></div>
+          <div className="text-texto-suave"><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> · {o.etapa}</div>
+          <div className="text-xs text-texto-suave">{o.modalidad_nombre}{o.ajustes_aprobados !== 0 && ` · ajustes ${conSigno(o.ajustes_aprobados)}`}</div>
+        </div>
+        <Insignia>{o.estado_pago}</Insignia>
+      </div>
+      <Barra total={o.total} partes={[
+        { nombre: 'Pagado', valor: o.pagado, clase: 'bg-exito' },
+        ...(o.comprometido > 0 ? [{ nombre: 'Solicitado', valor: o.comprometido, clase: 'bg-info' }] : []),
+        { nombre: 'Puedes solicitar', valor: o.disponible, clase: 'bg-acento' },
+        { nombre: 'Aún no disponible', valor: Math.max(0, o.saldo - o.comprometido - o.disponible), clase: 'bg-borde' },
+      ]} />
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-3 text-sm">
+        <span className="min-w-0 flex-1 basis-48">Cobrado del comprador <b>{monto(o.cobrado)}</b> de {monto(o.total_comprador)}
+          {o.saldo <= 0 && !o.cancelada ? <span className="mt-0.5 flex items-center gap-1.5 text-exito"><Check className="size-4 shrink-0" aria-hidden />Pagado por completo</span>
+            : bloqueo && <span className="mt-0.5 flex items-start gap-1.5 text-texto-suave"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{bloqueo}</span>}</span>
+        <Boton tamano="sm" variante={o.disponible > 0 && puedeEditar ? 'primario' : 'secundario'} onClick={alVer}>{o.disponible > 0 && puedeEditar ? 'Solicitar pago' : 'Ver detalle'}</Boton>
+      </div>
+    </article>
   )
 }
 
@@ -245,24 +271,33 @@ function SeccionPagos({ d, alSolicitar, alAprobar, alPagar, alRechazar, alVerCom
   )
 }
 
+const PARTES = [['25 %', 0.25], ['50 %', 0.5], ['Todo lo disponible', 1]]
 function FormSolicitud({ d, alSolicitar }) {
   const [v, setV] = useState(() => ({ concepto: d.pagado > 0 || d.comprometido > 0 ? d.conceptos[1] : d.conceptos[0], monto: d.disponible, nota: '' }))
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
   const cambiar = (k) => (e) => setV((x) => ({ ...x, [k]: e.target.value }))
+  const importe = Number(v.monto) || 0
+  const poner = (n) => setV((x) => ({ ...x, monto: n.toFixed(2) }))
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
-    const r = await alSolicitar(v)
+    const r = await alSolicitar({ ...v, monto: importe })
     setEnviando(false)
     setErrores(r.errores)
   }
   return (
     <form onSubmit={enviar} className="grid gap-3 rounded-control border border-borde p-3 sm:grid-cols-2">
       <h3 className="text-sm font-semibold sm:col-span-2">Solicitar un pago</h3>
+      <div className="sm:col-span-2">
+        <div className="text-center text-sm text-texto-suave">Quedaría por pagar<div className="cifra text-2xl font-semibold text-texto"><CifraViva valor={monto(Math.max(0, d.saldo - d.comprometido - importe))} /></div></div>
+        <input type="range" className="regla" min="0" max={d.disponible} step="0.01" value={Math.min(importe, d.disponible)} aria-label="Importe del pago" onChange={(e) => poner(Number(e.target.value))} style={{ '--p': `${Math.min(100, (importe / d.disponible) * 100)}%` }} />
+        <Frases frases={PARTES.map(([t]) => t)} alElegir={(t) => poner(d.disponible * PARTES.find(([x]) => x === t)[1])} />
+      </div>
       <Campo etiqueta="Concepto" opciones={d.conceptos} value={v.concepto} onChange={cambiar('concepto')} error={errores.concepto} />
       <Campo etiqueta="Importe (US$)" type="number" min="0.01" step="0.01" max={d.disponible} required value={v.monto} onChange={cambiar('monto')} error={errores.monto}
         ayuda={`Hasta ${monto(d.disponible)}`} />
+      <p className="flex items-start gap-2 text-xs text-texto-suave sm:col-span-2"><ShieldCheck className="size-4 shrink-0 text-acento-fuerte" aria-hidden />El límite es lo que el comprador ya pagó y JCB confirmó.</p>
       <Campo className="sm:col-span-2" etiqueta="Nota para quien aprueba (opcional)" maxLength={300} value={v.nota} onChange={cambiar('nota')} error={errores.nota} />
       <div className="sm:col-span-2"><Boton type="submit" cargando={enviando}>Enviar a aprobación</Boton></div>
     </form>

@@ -1,16 +1,29 @@
+import { Banknote, CircleHelp, Clock3, Handshake, PackageMinus, PackageX, Paperclip, RotateCcw, Scissors, Shuffle, TriangleAlert, Undo2, X, XCircle } from 'lucide-react'
 import { useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useAbrirCaso, useOpcionesCasos } from '../../hooks/useCasos'
-import { CASO_ASUNTOS, CASO_TIPO, PRIORIDADES } from '../../utils/estados'
+import { ASUNTO_DEMORA, CASO_TIPO, PRIORIDADES, SOLUCION } from '../../utils/estados'
 import { ACEPTA_ARCHIVO, AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 import Boton from '../common/Boton'
 import Campo from '../common/Campo'
+import Cargando from '../common/Cargando'
+import EstadoVacio from '../common/EstadoVacio'
 import Modal from '../common/Modal'
+import ImagenProducto from '../vida/ImagenProducto'
+import Opciones from '../vida/Opciones'
 
-const AYUDA_TIPO = {
-  [CASO_TIPO.RECLAMO]: 'Diferencias de calidad o cantidad, demoras u otro problema con la orden.',
-  [CASO_TIPO.DEVOLUCION]: 'Devolver mercadería ya despachada o entregada.',
-  [CASO_TIPO.CANCELACION]: 'Cancelar la orden antes del despacho. Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo pagado al taller.',
+const TIPOS = {
+  [CASO_TIPO.RECLAMO]: { icono: TriangleAlert, detalle: 'Calidad, cantidad, demoras u otro problema con la orden.' },
+  [CASO_TIPO.DEVOLUCION]: { icono: Undo2, detalle: 'Devolver mercadería ya despachada o entregada.' },
+  [CASO_TIPO.CANCELACION]: { icono: XCircle, detalle: 'Antes del despacho. Si la producción ya empezó, el fabricante debe aceptar y se descuenta lo pagado al taller.' },
 }
+/** Los asuntos de la API (D-27), dichos como los diría quien recibe la mercadería. */
+const ASUNTOS = [
+  { valor: 'Calidad de la mercadería', titulo: 'Llegaron con fallas', icono: Scissors }, { valor: 'Cantidad incompleta', titulo: 'Falta mercadería', icono: PackageMinus },
+  { valor: 'Producto dañado', titulo: 'Llegaron dañadas', icono: PackageX }, { valor: 'Producto distinto al pedido', titulo: 'No es lo que pedí', icono: Shuffle },
+  { valor: ASUNTO_DEMORA, titulo: 'Se demora', icono: Clock3 }, { valor: 'Pagos', titulo: 'Un pago', icono: Banknote }, { valor: 'Otro', titulo: 'Otra cosa', icono: CircleHelp },
+]
+const CON_UNIDADES = ASUNTOS.slice(0, 4).map((a) => a.valor)
 
 /**
  * Nuevo caso (P-57). Con ordenFija ({ id, codigo, tipos }) se abre desde el expediente;
@@ -23,67 +36,106 @@ export default function ModalNuevoCaso(props) {
 }
 
 function Formulario({ ordenFija, alCerrar, alCreado }) {
+  const esComprador = useAuth().usuario?.empresa?.tipo === 'comprador'
   const opciones = useOpcionesCasos(!ordenFija)
   const abrir = useAbrirCaso()
-  const [ordenId, setOrdenId] = useState(ordenFija ? String(ordenFija.id) : '')
-  const [tipo, setTipo] = useState('')
-  const [asunto, setAsunto] = useState('')
+  const ordenes = ordenFija ? [ordenFija] : (opciones.datos ?? [])
+  const [paso, setPaso] = useState(0)
+  const [ordenId, setOrdenId] = useState(ordenFija?.id ?? null)
+  const [tipoElegido, setTipo] = useState(null)
+  const [asunto, setAsunto] = useState(null)
   const [prioridad, setPrioridad] = useState('Media')
-  const [cantidad, setCantidad] = useState('')
+  const [cantidad, setCantidad] = useState(1)
+  const [solucion, setSolucion] = useState(null)
   const [motivo, setMotivo] = useState('')
   const [evidencia, setEvidencia] = useState(null)
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
 
-  const ordenes = ordenFija ? [ordenFija] : (opciones.datos ?? [])
-  const orden = ordenes.find((o) => String(o.id) === ordenId)
+  const orden = ordenes.find((o) => o.id === (ordenId ?? (ordenes.length === 1 ? ordenes[0].id : null)))
   const tipos = orden?.tipos ?? {}
+  // Lo habitual es un reclamo: queda elegido si la orden lo admite.
+  const tipo = tipoElegido ?? (orden && tipos[CASO_TIPO.RECLAMO] === null ? CASO_TIPO.RECLAMO : null)
+  const cancelacion = tipo === CASO_TIPO.CANCELACION
+  const conUnidades = !cancelacion && CON_UNIDADES.includes(asunto)
+  const conSolucion = esComprador && tipo === CASO_TIPO.RECLAMO && conUnidades
+  const elegirOrden = (id) => { setOrdenId(id); setTipo(null); setCantidad(1) }
 
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
-    const r = await abrir(orden.id, { tipo, asunto: tipo === CASO_TIPO.CANCELACION ? null : asunto, prioridad, cantidad_afectada: tipo === CASO_TIPO.CANCELACION ? null : cantidad, motivo: motivo.trim(), evidencia })
+    const r = await abrir(orden.id, { tipo, asunto: cancelacion ? null : asunto, prioridad, cantidad_afectada: conUnidades ? cantidad : null, solucion_preferida: conSolucion ? solucion : null, motivo: motivo.trim(), evidencia })
     setEnviando(false)
     setErrores(r.errores)
+    if (r.errores.tipo) setPaso(0)
     if (r.ok) { alCerrar(); alCreado?.(r.id) }
   }
 
   return (
-    <Modal abierto titulo="Nuevo caso" alCerrar={alCerrar}
-      pie={<><Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton>
-        <Boton type="submit" form="nuevo-caso" cargando={enviando} disabled={!orden || !tipo || (tipo !== CASO_TIPO.CANCELACION && !asunto) || motivo.trim().length < 10}>Registrar</Boton></>}>
-      <form id="nuevo-caso" onSubmit={enviar} className="flex flex-col gap-4">
-        {ordenFija ? <p className="text-sm">Orden <b>{ordenFija.codigo}</b></p> : (
-          <Campo etiqueta="Orden" ayuda={opciones.cargando ? 'Cargando tus órdenes…' : (!ordenes.length ? 'No tienes órdenes en las que se pueda abrir un caso.' : null)}>
-            <select aria-label="Orden" className="rounded-control border border-borde bg-superficie px-3 py-2 text-sm outline-none focus:border-primario focus:ring-2 focus:ring-primario/20" value={ordenId}
-              onChange={(e) => { setOrdenId(e.target.value); setTipo('') }}>
-              <option value="">Elige la orden</option>
-              {ordenes.map((o) => <option key={o.id} value={o.id}>{o.codigo} · {o.producto} · {o.etapa}</option>)}
-            </select>
-          </Campo>
-        )}
-        {orden && (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium">Tipo de caso</legend>
-            {Object.entries(tipos).map(([t, motivoNo]) => (
-              <label key={t} className={`flex gap-3 rounded-control border p-3 text-sm ${tipo === t ? 'border-primario' : 'border-borde'} ${motivoNo ? 'opacity-60' : 'cursor-pointer'}`}>
-                <input type="radio" name="tipo" value={t} checked={tipo === t} disabled={Boolean(motivoNo)} onChange={() => setTipo(t)} className="mt-0.5" />
-                <span><b>{t}</b><span className="block text-xs text-texto-suave">{motivoNo ?? AYUDA_TIPO[t]}</span></span>
-              </label>
-            ))}
-            {errores.tipo && <p className="text-xs text-peligro">{errores.tipo}</p>}
-          </fieldset>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {tipo !== CASO_TIPO.CANCELACION && <Campo etiqueta="¿Sobre qué es?" opciones={[{ value: '', label: 'Elige…' }, ...CASO_ASUNTOS]} value={asunto} onChange={(e) => setAsunto(e.target.value)} error={errores.asunto} />}
-          <Campo etiqueta="Prioridad" opciones={PRIORIDADES} value={prioridad} onChange={(e) => setPrioridad(e.target.value)} error={errores.prioridad} />
-          {tipo !== CASO_TIPO.CANCELACION && <Campo etiqueta="Unidades afectadas (opcional)" type="number" min="1" value={cantidad} onChange={(e) => setCantidad(e.target.value)} error={errores.cantidad_afectada} />}
+    <Modal abierto icono={TriangleAlert} ancho="max-w-2xl" titulo="Cuéntanos qué pasó" alCerrar={alCerrar}
+      pie={<>{paso === 0 ? <Boton variante="secundario" onClick={alCerrar}>Cancelar</Boton> : <Boton variante="secundario" onClick={() => setPaso(0)}>Atrás</Boton>}
+        {paso === 0 ? <Boton key="seguir" disabled={!orden || !tipo || (!cancelacion && !asunto)} onClick={() => setPaso(1)}>Seguir</Boton>
+          : <Boton key="enviar" type="submit" form="nuevo-caso" cargando={enviando} disabled={motivo.trim().length < 10}>Enviar a JCB</Boton>}</>}>
+      {!ordenFija && !opciones.datos ? <Cargando texto="Cargando tus órdenes…" /> : !ordenes.length ? <EstadoVacio mensaje="No tienes órdenes en las que se pueda abrir un caso." /> : paso === 0 ? (
+        <div className="entra flex flex-col gap-5">
+          {ordenFija ? <p className="text-sm">Orden <b>{ordenFija.codigo}</b></p> : (
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">¿En qué orden?</legend>
+              <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto p-0.5 sm:grid-cols-2">
+                {ordenes.map((o) => (
+                  <button key={o.id} type="button" aria-pressed={orden?.id === o.id} onClick={() => elegirOrden(o.id)}
+                    className={`flex min-w-0 items-center gap-3 rounded-tarjeta border p-2 text-left text-sm transition hover:border-acento ${orden?.id === o.id ? 'border-acento bg-acento/10 ring-1 ring-acento' : 'border-borde'}`}>
+                    <ImagenProducto src={o.imagen} nombre={o.producto} className="size-12 shrink-0 rounded-control" />
+                    <span className="min-w-0"><b className="block truncate">{o.producto}</b><span className="block truncate text-xs text-texto-suave">{o.codigo} · {o.etapa}</span></span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {orden && <Opciones leyenda="¿Qué necesitas?" valor={tipo} alElegir={setTipo} opciones={Object.entries(tipos).map(([t, motivoNo]) => ({ valor: t, ...TIPOS[t], motivo: motivoNo }))} />}
+          {errores.tipo && <p className="text-xs text-peligro" role="alert">{errores.tipo}</p>}
+          {tipo && !cancelacion && <Opciones centrado columnas="sm:grid-cols-4" leyenda="¿Qué pasó?" valor={asunto} alElegir={setAsunto} opciones={ASUNTOS} />}
         </div>
-        <Campo como="textarea" rows={4} maxLength={2000} etiqueta="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} error={errores.motivo}
-          ayuda="Describe qué pasó (al menos 10 caracteres). No incluyas datos de contacto: la conversación sigue dentro del caso." />
-        <Campo type="file" accept={ACEPTA_ARCHIVO.evidencia} etiqueta="Evidencia (opcional)" ayuda={AYUDA_ARCHIVO.evidencia} error={errores.evidencia}
-          onChange={(e) => setEvidencia(e.target.files?.[0] ?? null)} />
-      </form>
+      ) : (
+        <form id="nuevo-caso" onSubmit={enviar} className="entra flex flex-col gap-4">
+          <p className="text-sm text-texto-suave">{tipo}{!cancelacion && ` · ${asunto}`} · {orden.codigo}{orden.producto && ` · ${orden.producto}`}</p>
+          {conUnidades && (
+            <div>
+              <div className="flex items-end justify-between gap-3">
+                <Campo etiqueta="¿Cuántas unidades?" type="number" min="1" max={orden.cantidad} required className="w-32" value={cantidad} onChange={(e) => setCantidad(e.target.value === '' ? '' : Number(e.target.value))} error={errores.cantidad_afectada} />
+                <span className="pb-2 text-sm text-texto-suave">de {orden.cantidad.toLocaleString('es-PE')}</span>
+              </div>
+              <input type="range" className="regla" min="1" max={orden.cantidad} value={cantidad || 1} aria-label="Unidades afectadas" onChange={(e) => setCantidad(Number(e.target.value))} style={{ '--p': `${((cantidad || 0) / orden.cantidad) * 100}%` }} />
+            </div>
+          )}
+          <Campo como="textarea" rows={4} maxLength={2000} etiqueta="Describe el problema" value={motivo} onChange={(e) => setMotivo(e.target.value)} error={errores.motivo}
+            placeholder={conUnidades ? 'Qué notaste y en qué tallas o colores' : undefined} ayuda="Al menos 10 caracteres. No incluyas datos de contacto: JCB ya tiene los tuyos." />
+          <Evidencia archivo={evidencia} alElegir={setEvidencia} error={errores.evidencia} />
+          {conSolucion && (
+            <Opciones leyenda="¿Qué solución prefieres? (opcional)" columnas="sm:grid-cols-2" valor={solucion} alElegir={(v) => setSolucion((x) => (x === v ? null : v))}
+              opciones={[{ valor: SOLUCION.REPONER, icono: RotateCcw, detalle: 'El fabricante las hace de nuevo' }, { valor: SOLUCION.DESCONTAR, icono: Handshake, detalle: 'JCB te dirá cómo se te compensa' }]} />
+          )}
+          <Campo className="max-w-52" etiqueta="Prioridad" opciones={PRIORIDADES} value={prioridad} onChange={(e) => setPrioridad(e.target.value)} error={errores.prioridad} />
+        </form>
+      )}
     </Modal>
+  )
+}
+
+function Evidencia({ archivo, alElegir, error }) {
+  return (
+    <div>
+      <div className="mb-1 text-sm font-medium">Foto, video o informe (opcional)</div>
+      {archivo ? (
+        <div className="flex items-center gap-3 rounded-tarjeta border border-exito/40 bg-exito-fondo p-3 text-sm"><Paperclip className="size-5 shrink-0 text-exito" aria-hidden /><span className="min-w-0 flex-1 truncate font-medium">{archivo.name}</span>
+          <Boton tamano="sm" variante="fantasma" icono={X} onClick={() => alElegir(null)}>Quitar</Boton></div>
+      ) : (
+        <label className="flex cursor-pointer items-center justify-center gap-3 rounded-tarjeta border border-dashed border-acento p-3 text-sm transition focus-within:outline-2 focus-within:outline-acento hover:bg-acento/5">
+          <Paperclip className="size-5 text-acento-fuerte" aria-hidden /><b>Agregar evidencia</b>
+          <input type="file" accept={ACEPTA_ARCHIVO.evidencia} className="sr-only" aria-label="Evidencia" onChange={(e) => alElegir(e.target.files?.[0] ?? null)} />
+        </label>
+      )}
+      {error ? <p className="mt-1 text-xs text-peligro" role="alert">{error}</p> : <p className="mt-1 text-xs text-texto-suave">{AYUDA_ARCHIVO.evidencia}</p>}
+    </div>
   )
 }

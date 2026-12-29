@@ -1,4 +1,5 @@
-import { CheckCircle2, Clock, MessageSquareWarning, ShieldBan } from 'lucide-react'
+import { CheckCircle2, Clock, MessageSquareWarning, Send, ShieldBan } from 'lucide-react'
+import { useState } from 'react'
 import BurbujaMensaje from '../../components/chat/BurbujaMensaje'
 import Boton from '../../components/common/Boton'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -11,6 +12,7 @@ import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import Tarjeta from '../../components/common/Tarjeta'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import { NombreEmpresa } from '../../components/vida/Enlaces'
 import { useRevisionChat } from '../../hooks/useChat'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { fechaHora } from '../../utils/formato'
@@ -56,7 +58,7 @@ export default function ChatRevision() {
   return (
     <div className="flex flex-col gap-5">
       <EncabezadoPagina titulo="Chat · revisión de mensajes"
-        descripcion="Mensajes retenidos automáticamente por contener datos de contacto directo. Aprobar publica el mensaje con los datos ocultos."
+        descripcion="Mensajes con datos de contacto. Quien los recibe no los ve hasta que decidas. Leer una conversación completa queda en la bitácora."
         acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error && <MensajeError mensaje={r.error} alReintentar={r.recargar} />}
       {!r.datos ? <Cargando /> : (
@@ -71,21 +73,7 @@ export default function ChatRevision() {
             <BarraFiltros f={f} placeholder="Buscar texto, empresa o referencia" />
             {!f.filtrados.length ? <EstadoVacio mensaje={f.activos ? 'Ningún mensaje coincide con los filtros' : 'Sin mensajes retenidos'} /> : (
               <ul className="divide-y divide-borde">
-                {f.filtrados.map((m) => (
-                  <li key={m.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs"><b className="text-sm">{m.emisor}</b><span>{m.empresa}</span><Insignia tono="aviso">{m.motivo}</Insignia><span className="text-texto-suave">{m.referencia} · {fechaHora(m.fecha)}</span></div>
-                      <p className="mt-1 text-sm">{m.texto}</p>
-                      {m.apelacion && <p className="mt-1 text-xs text-texto-suave">Apelación ({m.apelacion.estado}): «{m.apelacion.motivo}»</p>}
-                    </div>
-                    {m.estado === CHAT_MENSAJE.PENDIENTE ? (
-                      <div className="flex gap-2">
-                        <Boton tamano="sm" onClick={() => revisarMensaje(m.id, true)}>Aprobar ocultando</Boton>
-                        <Boton variante="secundario" tamano="sm" onClick={() => revisarMensaje(m.id, false)}>Bloquear</Boton>
-                      </div>
-                    ) : <Insignia>{m.estado}</Insignia>}
-                  </li>
-                ))}
+                {f.filtrados.map((m) => <Retenido key={m.id} m={m} alDecidir={(entregar) => revisarMensaje(m.id, entregar)} alLeer={() => verHilo(m.hilo_id)} />)}
               </ul>
             )}
           </Tarjeta>
@@ -133,5 +121,46 @@ export default function ChatRevision() {
         {hilo && !hilo.mensajes.length && <EstadoVacio mensaje="Sin mensajes" />}
       </Modal>
     </div>
+  )
+}
+
+/** El texto original con lo que el filtro ocultaría resaltado: se compara con la versión oculta, tramo por tramo. */
+function Resaltado({ texto, oculto }) {
+  const partes = oculto.split('[dato oculto]')
+  const trozos = []
+  let pos = 0
+  for (const [i, parte] of partes.entries()) {
+    const inicio = i === 0 ? 0 : i === partes.length - 1 ? texto.length - parte.length : texto.indexOf(parte, pos + 1)
+    if (inicio < pos || texto.slice(inicio, inicio + parte.length) !== parte) return texto
+    if (inicio > pos) trozos.push(<mark key={i} className="rounded bg-peligro-fondo px-1 font-semibold text-peligro">{texto.slice(pos, inicio)}</mark>)
+    trozos.push(parte)
+    pos = inicio + parte.length
+  }
+  return trozos
+}
+
+const contraria = (m) => (m.emisor === 'Comprador' ? 'fabricante' : 'comprador')
+/** Un mensaje retenido: lo que se escribió, lo que recibiría la otra parte y las dos decisiones. */
+function Retenido({ m, alDecidir, alLeer }) {
+  const [ocupado, setOcupado] = useState(null)
+  const decidir = async (entregar) => { setOcupado(entregar ? 'si' : 'no'); await alDecidir(entregar); setOcupado(null) }
+  const pendiente = m.estado === CHAT_MENSAJE.PENDIENTE
+  return (
+    <li className="entra py-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="min-w-0"><NombreEmpresa tipo={m.emisor.toLowerCase()} id={m.empresa_id} className="font-semibold">{m.empresa}</NombreEmpresa> escribe a <NombreEmpresa tipo={contraria(m)} id={m.para_id}>{m.para}</NombreEmpresa>
+          <span className="block text-xs text-texto-suave">{m.referencia} · {fechaHora(m.fecha)}</span></span>
+        <span className="flex flex-wrap gap-1.5"><Insignia tono="aviso">{m.motivo}</Insignia>{!pendiente && <Insignia>{m.estado}</Insignia>}</span>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <div className="min-w-0 rounded-tarjeta border border-borde p-4 text-sm"><h3 className="mb-1 text-xs font-semibold text-texto-suave">Lo que escribió</h3><p className="whitespace-pre-line break-words"><Resaltado texto={m.texto} oculto={m.texto_oculto} /></p></div>
+        <div className="min-w-0 rounded-tarjeta border border-dashed border-acento bg-acento/8 p-4 text-sm"><h3 className="mb-1 text-xs font-semibold text-texto-suave">{pendiente ? 'Lo que recibiría la otra parte' : m.estado === CHAT_MENSAJE.APROBADO ? 'Lo que recibió la otra parte' : 'No se entregó'}</h3>{m.estado !== CHAT_MENSAJE.BLOQUEADO && <p className="whitespace-pre-line break-words">{m.texto_oculto}</p>}</div>
+      </div>
+      {m.apelacion && <p className="mt-2 text-sm text-texto-suave">Quien lo escribió apeló ({m.apelacion.estado.toLowerCase()}): «{m.apelacion.motivo}»</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {pendiente && <><Boton icono={Send} cargando={ocupado === 'si'} disabled={ocupado !== null} onClick={() => decidir(true)}>Entregar con el dato oculto</Boton><Boton variante="secundario" cargando={ocupado === 'no'} disabled={ocupado !== null} onClick={() => decidir(false)}>No entregar</Boton></>}
+        <button type="button" className="nombre-vivo text-sm sm:ml-auto" onClick={alLeer}>Leer la conversación</button>
+      </div>
+    </li>
   )
 }

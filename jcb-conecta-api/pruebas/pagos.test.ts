@@ -149,3 +149,21 @@ test('el comprador ve qué le toca pagar y JCB compara cada pago con lo acordado
   const cobros = (await pedir('GET', 'mis-pagos', { token: e.fabricante })).datos.ordenes
   assert.ok(cobros[0].producto && !JSON.stringify(cobros).includes('total_comprador'))
 })
+
+test('«Habilitar» confirma y vincula en un paso, una sola vez y sin que verifique la misma persona', async () => {
+  const o = await crearOrden(e)
+  const registrar = async (monto: number, referencia: string) => { bien(await forma(e.comprador, 'anticipos', { monto: String(monto), referencia, fecha_pago: HOY, orden_id: String(o.id), comprobante: pdf() })); return ultimo('anticipos') }
+  const corto = await registrar(o.total / 2 - 1, 'H-1')
+  assert.equal((await mover(corto, 'habilitar')).estado, 422, 'falta verificarlo')
+  bien(await mover(corto, 'verificar', {}, e.finanzas))
+  assert.match((await mover(corto, 'habilitar')).datos.errors.orden_id[0], /no cubre/)
+  bien(await mover(corto, 'observar', { motivo: 'Falta completar el monto' }))
+  const id = await registrar(o.total / 2, 'H-2')
+  bien(await mover(id, 'verificar', {}, e.finanzas))
+  assert.equal((await mover(id, 'habilitar', {}, e.finanzas)).estado, 403)
+  const vista = (await pedir('GET', `anticipos?pagina=1&ver=${corto}&filtro_estado=${encodeURIComponent('En verificación')}`, { token: e.admin })).datos
+  assert.deepEqual([vista.elegida.id, vista.anticipos.map((a: any) => a.id), 'habilitar' in vista.anticipos[0].acciones], [corto, [id], true])
+  const r = await Promise.all([1, 2].map(() => mover(id, 'habilitar')))
+  assert.deepEqual(r.map((x) => x.estado).sort(), [200, 422], JSON.stringify(r.map((x) => x.datos)))
+  assert.deepEqual(await base.una('SELECT a.estado, a.orden_id = o.id AS suya, a.confirmado_por IS NOT NULL AS firmado, o.hito_actual FROM anticipos a JOIN ordenes o ON o.id = $2 WHERE a.id = $1', [id, o.id]), { estado: 'Comprometido', suya: true, firmado: true, hito_actual: 1 })
+})

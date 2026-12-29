@@ -3,13 +3,15 @@ import { conVariantes, decidirMovimiento, filasKardex, gruposKardex, indicadores
 import { entregar as entregarArchivo, FORMULARIO_DOCUMENTO, FORMULARIO_EXPORTACION, reglasExportacion, reglasImagen } from '../archivos.ts'
 import { actualizar, base, insertar, transaccion, type Fila } from '../base.ts'
 import { anotar } from '../bitacora.ts'
+import { imagenDe } from '../catalogo.ts'
+import { aMonto } from '../dinero.ts'
 import { pdfConsolidado } from '../documentos.ts'
 import { ErrorApi, errorValidacion } from '../errores.ts'
 import { desdeBase } from '../fechas.ts'
 import { cambiarConsolidado, consolidado, consolidadosDe, crearConsolidado, DOCUMENTOS, eliminarConsolidado, ENTREGADO, estadoEnvio, avanzarTramo, guardarEnvio, pantallaExportacion, seguimiento, subirDocumentoExportacion, VIAS } from '../exportacion.ts'
 import { conFormulario } from '../formulario.ts'
 import { mover } from '../listas.ts'
-import { cargar, etapa, filaOrden, LOGISTICA, ordenes, type Orden, propia, saldoAlmacen, fechaReal, visibles } from '../ordenes.ts'
+import { cargar, etapa, filaOrden, LOGISTICA, ordenes, type Orden, pendienteComprador, propia, saldoAlmacen, saldoPorConfirmar, fechaReal, visibles } from '../ordenes.ts'
 import { paginaDe, paginaPedida, type Definicion } from '../paginas.ts'
 import { entregarPdf } from '../pdf.ts'
 import { puede } from '../permisos.ts'
@@ -21,6 +23,14 @@ const variantes = (campo: string) => ({ [campo]: [lista, maximo(200)], [`${campo
 const LINEAS = { ...variantes('lineas'), cantidad: [obligatorioSin('lineas'), ...CANTIDAD] }
 const filas = (v: unknown): Fila[] | null => (v ? Object.values(v as object) : null)
 const numero = (v: unknown) => (v == null ? null : Number(v))
+
+/** Qué hay en cada ubicación y si ya puede salir: con saldo del comprador pendiente, no (E57). */
+async function mapaAlmacen(r: Contexto['r'], todas: Orden[], saldos: SaldoDeOrden[]) {
+  const guardadas = await cargar(base, todas.filter((o) => saldoAlmacen(o) > 0), ['anticipo'])
+  const [suyos, porId] = [await consolidadosDe(guardadas.map((o) => o.id)), new Map(saldos.map((s) => [s.id, s]))]
+  return guardadas.map((o) => ({ id: o.id, codigo: o.codigo, producto: o.producto, producto_id: o.producto_id, imagen: imagenDe(r, o.imagen_id), comprador: o.comprador, comprador_id: o.comprador_id, ubicacion: porId.get(o.id)?.ubicacion ?? null,
+    unidades: saldoAlmacen(o), bultos: o.envio?.bultos ?? o.recepcion?.bultos ?? null, falta: aMonto(pendienteComprador(o)), por_confirmar: saldoPorConfirmar(o), consolidado: suyos.get(o.id)?.codigo ?? null, con_envio: Boolean(o.envio) }))
+}
 
 const RECEPCION: Definicion<Orden> = {
   filtros: { logistica: (o) => LOGISTICA[o.hito_actual], recepcion: (o) => o.recepcion?.estado ?? 'Sin recepción', fabricante: (o) => o.fabricante, comprador: (o) => o.comprador },
@@ -94,7 +104,7 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
     const grupos = gruposKardex(todas)
     const p = paginaDe(pedido, saldos, SALDOS)
     const [suyas, porAprobar, movimientos] = await Promise.all([conVariantes(p.filas, todas), filasKardex(usuario, grupos.filter((g) => g.por_aprobar > 0)), movimientosRecientes(todas)])
-    return { ...comun, indicadores: { ...indicadoresKardex(todas, grupos), con_valor: grupos.some((g) => g.valor !== null) }, ordenes: suyas, lista: p.lista, por_aprobar: porAprobar, movimientos, admite_ingresos: ingresables.length > 0 }
+    return { ...comun, indicadores: { ...indicadoresKardex(todas, grupos), con_valor: grupos.some((g) => g.valor !== null) }, ordenes: suyas, mapa: await mapaAlmacen(r, todas, saldos), lista: p.lista, por_aprobar: porAprobar, movimientos, admite_ingresos: ingresables.length > 0 }
   })
   privada('almacen.ingreso', async (c) => {
     const d = await validar(c.r.body, { ...variantes('lineas'), orden_id: [obligatorio, entero], cantidad: LINEAS.cantidad, ubicacion_id: [obligatorio, entero], detalle: [texto, maximo(255)] }, { nombres: { orden_id: 'orden', ubicacion_id: 'ubicación', cantidad: 'unidades' } })
@@ -171,7 +181,7 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
   const IDS = [lista, minimo(1), maximo(200)]
   const tipos = Object.keys(DOCUMENTOS)
   const de = (claves: string[]) => ({ formas: { tipo: `^(?:${claves.join('|')})$` } })
-  privada('exportacion.index', async ({ usuario }) => ({ puede_editar: puede(usuario, 'exportacion', 'editar'), ...await pantallaExportacion() }))
+  privada('exportacion.index', async ({ r, usuario }) => ({ puede_editar: puede(usuario, 'exportacion', 'editar'), ...await pantallaExportacion(r) }))
   privada('exportacion.store', async (c) => {
     const { ordenes: ids, ...d } = await validar(c.r.body, { ...DATOS, via: [obligatorio, uno(VIAS)], destino: [obligatorio, texto, maximo(160)], ordenes: [obligatorio, ...IDS], 'ordenes.*': [entero] }, { mensajes: { 'ordenes.required': 'Selecciona al menos una orden.' }, nombres: { via: 'vía' } })
     const k = await crearConsolidado(c, d, filas(ids)!.map(Number))
@@ -207,7 +217,7 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
     if (!d) throw new ErrorApi(404, 'El documento aún no se carga.')
     return entregarArchivo(r, respuesta, d.ruta, d.mime, { nombre: d.nombre })
   }, de(tipos))
-  privada('seguimiento.index', async ({ usuario: u }) => ({ ordenes: u.empresa?.tipo === 'comprador' ? await seguimiento(u.empresa.id) : [] }))
+  privada('seguimiento.index', async ({ r, usuario: u }) => ({ ordenes: u.empresa?.tipo === 'comprador' ? await seguimiento(r, u.empresa.id) : [] }))
 
   // --- Tramos del tracking por vía y puntos de control, en Configuración. No se borran: se desactivan.
   privada('tramos-exportacion.index', async () => {
