@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, Receipt, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -43,10 +43,9 @@ export default function MiMembresia() {
   const pagado = d?.planes.find((p) => p.id === d.plan_pagado_id)
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Pago', render: (c) => <><div className="font-medium">{c.codigo}</div><div className="text-xs text-texto-suave">{fechaHora(c.fecha)}</div></> },
-    { clave: 'plan', titulo: 'Plan', render: (c) => <>{c.plan} · {c.meses === 1 ? '1 mes' : `${c.meses} meses`}{c.vigente_hasta && <div className="text-xs text-texto-suave">Del {fecha(c.vigente_desde)} al {fecha(c.vigente_hasta)}</div>}</> },
-    { clave: 'monto', titulo: 'Monto', render: (c) => <>{montoCobro(c)}{c.cupon && <div className="text-xs text-exito">Cupón {c.cupon}</div>}</> },
-    { clave: 'estado', titulo: 'Estado', render: (c) => <><Insignia>{c.estado}</Insignia>{c.nota && c.estado === COBRO.RECHAZADO && <div className="text-xs text-texto-suave">{c.nota}</div>}</> },
+    { clave: 'codigo', titulo: 'Pago', render: (c) => `Plan ${c.plan}` },
+    { clave: 'cupon', titulo: 'Cupón', render: (c) => c.cupon },
+    { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia>, nota: (c) => c.estado === COBRO.RECHAZADO && c.nota && <p className="text-peligro">{c.nota}</p> },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (c) => (
         <div className="flex justify-end gap-2">
@@ -95,7 +94,7 @@ export default function MiMembresia() {
               <TarjetaIndicador etiqueta="Rechazados" icono={XCircle} detalle="Con el motivo" {...tarjeta('rechazados')} />
             </div>
             <BarraFiltros f={f} placeholder="Buscar pago, plan, referencia o cupón" />
-            <Tabla columnas={columnas} filas={f.filtrados} cargando={r.cargando}
+            <Tabla portada={(c) => ({ icono: Receipt, cifra: montoCobro(c), detalle: `por ${c.meses === 1 ? '1 mes' : `${c.meses} meses`}`, frase: c.vigente_hasta ? `Te sirve del ${fecha(c.vigente_desde)} al ${fecha(c.vigente_hasta)}.` : c.estado === COBRO.PENDIENTE ? 'JCB va a comprobar tu pago.' : null, pie: `${c.codigo} · ${fechaHora(c.fecha)}` })} columnas={columnas} filas={f.filtrados} cargando={r.cargando}
               vacio={f.activos ? 'Ningún pago coincide con los filtros.' : 'Todavía no registraste pagos.'} />
           </Tarjeta>
         </>

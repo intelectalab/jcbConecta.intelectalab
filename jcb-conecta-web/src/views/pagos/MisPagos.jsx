@@ -13,11 +13,11 @@ import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import Barra from '../../components/vida/Barra'
 import CifraViva from '../../components/vida/CifraViva'
 import { NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useMisPagos } from '../../hooks/useLogistica'
 import { ESTADO_PAGO } from '../../utils/estados'
 import { fecha, monto } from '../../utils/formato'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 const conSigno = (v) => (v > 0 ? `+ ${monto(v)}` : v < 0 ? `− ${monto(-v)}` : monto(0))
 
@@ -47,7 +47,7 @@ export default function MisPagos() {
   return (
     <div>
       <EncabezadoPagina titulo="Mis pagos y saldos"
-        descripcion="JCB te paga el valor completo de la mercadería de cada orden, en uno o varios pagos. Los ajustes por diferencias, calidad o devoluciones suman o descuentan de ese valor."
+        descripcion="Lo que JCB ya te pagó y lo que falta de cada pedido."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -65,7 +65,7 @@ export default function MisPagos() {
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden" />
           {!listo ? <Esqueleto /> : !f.filtrados.length ? <EstadoVacio mensaje={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no tienes órdenes con anticipo confirmado. Los pagos empiezan desde esa etapa.'} /> : (
-            <ul className="flex flex-col gap-3">
+            <ul className={GRILLA_ANCHA}>
               {f.filtrados.map((o, i) => <li key={o.id} className="entra" style={{ '--i': i }}><Cobro o={o} alVer={() => setAbierta(o)} /></li>)}
             </ul>
           )}
@@ -107,27 +107,16 @@ export default function MisPagos() {
   )
 }
 
-/** Una orden: cuánto cobraste, cuánto falta y tus últimos pagos. No muestra lo que paga el comprador. */
+/** Una orden: cuánto falta cobrar y tus últimos pagos. No muestra lo que paga el comprador. */
 function Cobro({ o, alVer }) {
+  const cancelada = o.estado === ESTADO_PAGO.CANCELADA
+  const listo = cancelada || o.saldo <= 0
   return (
-    <article className="rounded-tarjeta border border-borde bg-superficie p-4 sm:p-5">
-      <div className="mb-3 flex items-start gap-3">
-        <ImagenProducto src={o.imagen} nombre={o.producto} className="size-14 shrink-0 rounded-control" />
-        <div className="min-w-0 flex-1 text-sm">
-          <div><NombreOrden id={o.id} className="font-bold">{o.codigo}</NombreOrden> · <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto></div>
-          <div className="text-texto-suave">{o.etapa}</div>
-          <div className="text-xs text-texto-suave">Valor {monto(o.valor)}{o.ajustes !== 0 && ` · ajustes ${conSigno(o.ajustes)}`}{o.orden_nacional && ` · orden de compra de JCB ${o.orden_nacional}`}</div>
-        </div>
-        <Insignia>{o.estado}</Insignia>
-      </div>
-      <Barra total={o.total} partes={[{ nombre: 'Cobrado', valor: o.pagado, clase: 'bg-exito' }, { nombre: 'Falta', valor: o.saldo, clase: 'bg-borde' }]} />
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-borde pt-3 text-sm">
-        <ul className="min-w-0 flex-1 basis-48">
-          {!o.pagos.length ? <li className="text-texto-suave">Aún no hay pagos de esta orden.</li>
-            : o.pagos.slice(-3).map((x) => <li key={x.id} className="flex justify-between gap-3 py-0.5"><span className="truncate text-texto-suave">{fecha(x.fecha)} · {x.referencia}</span><b className="cifra whitespace-nowrap">{monto(x.monto)}</b></li>)}
-        </ul>
-        <Boton tamano="sm" variante="secundario" onClick={alVer}>Ver detalle</Boton>
-      </div>
-    </article>
+    <TarjetaVisual portada={{ imagen: o.imagen, nombre: o.producto }} alAbrir={alVer} abrir="Ver mis pagos" insignias={<Insignia>{o.estado}</Insignia>} titulo={<NombreProducto id={o.producto_id}>{o.producto}</NombreProducto>}
+      sub={cancelada ? null : o.etapa} cifra={monto(listo ? o.pagado : o.saldo)} detalle={cancelada ? (o.pagado > 0 ? 'cobraste antes de cancelarse' : 'la orden se canceló: no hay nada por cobrar') : listo ? 'ya cobraste todo' : `te falta cobrar de ${monto(o.total)}`} acciones={<Boton className="w-full" variante="secundario" onClick={alVer}>Ver detalle</Boton>}>
+      {!cancelada && <Barra total={o.total} partes={[{ nombre: 'Cobrado', valor: o.pagado, clase: 'bg-exito' }, ...(listo ? [] : [{ nombre: 'Falta', valor: o.saldo, clase: 'bg-borde' }])]} />}
+      {o.pagos.length > 0 && <ul>{o.pagos.slice(-2).map((x) => <li key={x.id} className="flex justify-between gap-3 py-0.5"><span className="truncate text-texto-suave">Pago del {fecha(x.fecha)}</span><b className="cifra whitespace-nowrap">{monto(x.monto)}</b></li>)}</ul>}
+      <div className="border-t border-borde pt-2 text-xs text-texto-suave"><NombreOrden id={o.id}>{o.codigo}</NombreOrden>{o.ajustes !== 0 && ` · ajustes ${conSigno(o.ajustes)}`}{o.orden_nacional && ` · orden de compra de JCB ${o.orden_nacional}`}</div>
+    </TarjetaVisual>
   )
 }

@@ -1,4 +1,4 @@
-import { Ban, CalendarPlus, CheckCircle2, Clock, Eye, FileText } from 'lucide-react'
+import { Ban, CalendarPlus, CheckCircle2, Clock, Eye, FileText, ShoppingBag } from 'lucide-react'
 import { useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import ModalVerComo from '../../components/ModalVerComo'
@@ -40,6 +40,8 @@ const TARJETAS = [
 ]
 const TEXTO = (x) => [x.razon_social, x.rif, x.contacto, x.ciudad]
 
+const FRASE = { [COMPRADOR.PENDIENTE]: 'Espera tu aprobación para comprar.', [COMPRADOR.ACTIVO]: 'Ya puede comprar.', [COMPRADOR.SUSPENDIDO]: 'No puede entrar hasta que lo reactives.' }
+
 export default function Compradores() {
   const c = useCompradores()
   const f = useFiltrosLista(c.datos?.compradores, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
@@ -50,8 +52,7 @@ export default function Compradores() {
   const [planDe, setPlanDe] = useState(null)
 
   const columnas = [
-    { clave: 'c', titulo: 'Comprador', render: (x) => <><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">Alta {fecha(x.fecha_alta)}</div></> },
-    { clave: 'ciudad', titulo: 'Ciudad', render: (x) => `${x.ciudad}, ${x.pais}` },
+    { clave: 'c', titulo: 'Comprador', render: (x) => <><div className="font-medium">{x.razon_social}</div></> },
     { clave: 'contacto', titulo: 'Contacto', render: (x) => <>{x.contacto}{x.contacto_cargo && ` (${x.contacto_cargo})`}{x.telefono && <div className="text-xs text-texto-suave">{x.telefono}</div>}</> },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
@@ -81,7 +82,7 @@ export default function Compradores() {
     <div>
       {planDe && <ModalPlan empresa={planDe} planes={c.datos.planes} alCerrar={() => setPlanDe(null)} alGuardar={c.cambiarPlan} />}
       {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
-      <EncabezadoPagina titulo="Compradores" descripcion="Compradores venezolanos registrados. Los nuevos ingresan en estado pendiente hasta ser aprobados."
+      <EncabezadoPagina titulo="Compradores" descripcion="Las tiendas que compran. Las nuevas esperan tu aprobación."
         acciones={<BotonActualizar alActualizar={c.recargar} cargando={c.cargando} />} />
       {c.error ? <MensajeError mensaje={c.error} alReintentar={c.recargar} /> : (
         <>
@@ -92,7 +93,7 @@ export default function Compradores() {
             <TarjetaIndicador etiqueta="Altas del mes" icono={CalendarPlus} detalle="Registrados este mes" {...tarjeta('nuevos')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar comprador, RIF o contacto" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={c.cargando}
+          <Tabla portada={(x) => ({ icono: ShoppingBag, rol: 'comprador', sub: [x.ciudad, x.pais].filter(Boolean).join(', '), frase: FRASE[x.estado], pie: `Se registró el ${fecha(x.fecha_alta)}` })} columnas={columnas} filas={f.filtrados} cargando={c.cargando}
             vacio={f.activos ? 'Ningún comprador coincide con los filtros.' : 'Aún no hay compradores registrados.'} />
         </>
       )}

@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Gift, MailQuestion } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Gift, MailQuestion, UserPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -51,11 +51,9 @@ export default function ProgramaReferidos() {
   const { todas = 0, calificadas = 0 } = f.conteos
 
   const columnas = [
-    { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <><b>{r.nombre}</b><div className="text-xs text-texto-suave">{fecha(r.fecha)}{r.contacto ? ` · ${r.contacto}` : ''}</div></> },
+    { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <><b>{r.nombre}</b></> },
     { clave: 'referente', titulo: 'Recomendada por', render: (r) => <>{r.referente}<div className="text-xs text-texto-suave">{r.referente_tipo}</div></> },
-    { clave: 'tipo', titulo: 'Tipo', render: (r) => <>{r.tipo}{r.empresa_registrada && <div className="text-xs text-texto-suave">Registrada: {r.empresa_registrada}</div>}</> },
     { clave: 'estado', titulo: 'Avance', render: (r) => <AvanceReferido estado={r.estado} /> },
-    { clave: 'puntos', titulo: 'Puntos', className: 'text-right', render: (r) => (r.puntos ? `+${r.puntos}` : '—') },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (r) => (
         <div className="flex justify-end gap-1">
@@ -82,14 +80,15 @@ export default function ProgramaReferidos() {
           {pestana === 'lista' && (
             <>
               <BarraFiltros f={f} placeholder="Buscar empresa, contacto o quien recomienda" />
-              <Tabla columnas={columnas} filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no hay empresas recomendadas.'} />
+              <Tabla portada={(r) => ({ icono: UserPlus, sub: r.tipo, cifra: r.puntos ? `+${r.puntos} puntos` : null, detalle: r.puntos ? 'para quien la recomendó' : null,
+                pie: <><span>{fecha(r.fecha)}{r.contacto ? ` · ${r.contacto}` : ''}</span>{r.empresa_registrada && <span>Se registró como {r.empresa_registrada}</span>}</> })} columnas={columnas} filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no hay empresas recomendadas.'} />
             </>
           )}
           {pestana === 'canjes' && (
-            <Tabla filas={d.canjes} vacio="Aún no hay premios canjeados." columnas={[
-              { clave: 'empresa', titulo: 'Empresa' }, { clave: 'premio', titulo: 'Premio' },
+            <Tabla portada={(c) => ({ icono: Gift, sub: c.premio, cifra: `${c.puntos} puntos`, detalle: 'costó el premio' })} filas={d.canjes} vacio="Aún no hay premios canjeados." columnas={[
+              { clave: 'empresa', titulo: 'Empresa' },
               { clave: 'fecha', titulo: 'Fecha', render: (c) => fecha(c.fecha) }, { clave: 'vigente', titulo: 'Vigente hasta', render: (c) => fecha(c.vigente_hasta) },
-              { clave: 'puntos', titulo: 'Puntos', className: 'text-right', render: (c) => `−${c.puntos}` }, { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia> },
+              { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia> },
             ]} />
           )}
           {pestana === 'ranking' && (!d.ranking.length ? <EstadoVacio mensaje="Aún no hay empresas que recomienden." /> : (

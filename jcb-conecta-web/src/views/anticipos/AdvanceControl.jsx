@@ -99,7 +99,7 @@ export default function AdvanceControl() {
                         <button type="button" onClick={() => setElegido(y.id)} aria-pressed={y.id === visto?.id}
                           className={`flex w-full items-center gap-3 rounded-tarjeta border p-3 text-left text-sm transition hover:border-acento ${y.id === visto?.id ? 'border-acento bg-acento/10' : 'border-borde bg-superficie'}`}>
                           <ImagenProducto src={y.imagen} nombre={y.producto} className="size-11 shrink-0 rounded-control" />
-                          <span className="min-w-0 flex-1"><b className="cifra block">{monto(y.monto)}</b><span className="block truncate text-xs text-texto-suave">{y.codigo} · {y.orden ?? y.orden_sugerida ?? 'sin orden'} · {y.comprador}</span></span>
+                          <span className="min-w-0 flex-1"><b className="cifra block">{monto(y.monto)}</b><span className="block text-xs text-texto-suave">{y.codigo} · {y.orden ?? y.orden_sugerida ?? 'sin orden'} · {y.comprador}</span></span>
                           <Insignia>{y.estado}</Insignia>
                         </button>
                       </li>

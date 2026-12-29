@@ -40,7 +40,7 @@ export default function MisCotizaciones() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Mis cotizaciones" descripcion="Solicita, compara y acepta cotizaciones de los fabricantes."
+      <EncabezadoPagina titulo="Mis cotizaciones" descripcion="Aquí ves los precios que pediste. Compara, pide un mejor precio o acepta."
         acciones={<><BotonActualizar alActualizar={cot.lista.recargar} cargando={cot.lista.cargando} />{ofertas.length > 1 && <Boton variante="acento" icono={Scale} onClick={() => setComparar(true)}>Comparar {ofertas.length} ofertas</Boton>}<Boton icono={Plus} onClick={() => navegar('/catalogo')}>Nueva cotización</Boton></>} />
       {uso.datos && <p className="mb-3 text-sm text-texto-suave">Cotizaciones del mes: {uso.datos.usadas}{uso.datos.limite != null ? ` / ${uso.datos.limite}` : ''} · plan {uso.datos.plan}</p>}
       {cot.lista.error ? <MensajeError mensaje={cot.lista.error} alReintentar={cot.lista.recargar} /> : (

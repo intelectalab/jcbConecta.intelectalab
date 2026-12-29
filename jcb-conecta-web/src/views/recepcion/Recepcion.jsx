@@ -19,8 +19,8 @@ import useRecepcion from '../../hooks/useRecepcion'
 import { fecha, monto } from '../../utils/formato'
 import { RECEPCION } from '../../utils/estados'
 import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import Nota from '../../components/vida/Nota'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 
@@ -45,7 +45,7 @@ export default function Recepcion() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Recepción e inspección" descripcion="Cuenta, revisa y guarda. Al terminar, la orden avanza a «Recibido en JCB», se crea el lote y todos se enteran."
+      <EncabezadoPagina titulo="Recepción e inspección" descripcion="Cuenta, revisa y guarda lo que llega de Gamarra. Al terminar, avisamos a todos."
         acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error ? <MensajeError mensaje={r.error} alReintentar={r.recargar} /> : (
         <>
@@ -57,7 +57,7 @@ export default function Recepcion() {
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, empresa o producto" />
           {!r.datos ? <Esqueleto /> : !r.datos.ordenes.length ? <EstadoVacio mensaje={f.activos ? 'Ninguna orden coincide con los filtros.' : 'No hay mercadería en camino.'} detalle={f.activos ? undefined : 'Cuando un fabricante despache, aparecerá aquí.'} /> : (
-            <ul className={`grid gap-3 xl:grid-cols-2 ${r.cargando ? 'opacity-70' : ''}`}>
+            <ul className={`${GRILLA_ANCHA} ${r.cargando ? 'opacity-70' : ''}`}>
               {r.datos.ordenes.map((o, i) => <li key={o.id} className="entra min-w-0" style={{ '--i': i }}><TarjetaRecepcion o={o} alRecibir={() => setOrden(o)} /></li>)}
             </ul>
           )}
@@ -72,18 +72,16 @@ export default function Recepcion() {
 
 function TarjetaRecepcion({ o, alRecibir }) {
   return (
-    <article className="flex h-full gap-4 rounded-tarjeta border border-borde bg-superficie p-4 text-sm">
-      <ImagenProducto src={o.imagen} nombre={o.producto} className="size-20 shrink-0 rounded-control sm:size-24" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className={`flex items-center gap-2 ${o.puede_recibir ? 'text-acento-fuerte' : 'text-texto-suave'}`}><Truck className="size-4 shrink-0" aria-hidden /><span>{o.logistica}{o.puede_recibir && o.despacho && ` · despachado ${fecha(o.despacho)}`}</span></div>
-        <b className="text-lg leading-tight">{o.cantidad.toLocaleString('es-PE')} unidades</b>
-        <div className="text-texto-suave"><NombreOrden id={o.id} className="font-semibold text-texto">{o.codigo}</NombreOrden> · <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto></div>
-        <div className="text-texto-suave"><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> → <NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div>
-        <div className="text-xs text-texto-suave">Entrega prometida {fecha(o.entrega_prometida)}</div>
+    <TarjetaVisual portada={{ imagen: o.imagen, nombre: o.producto }} insignias={o.recepcion && <Insignia>{o.recepcion.estado}</Insignia>} aviso={o.puede_recibir ? 'Por recibir' : null} destacada={o.puede_recibir}
+      titulo={<NombreProducto id={o.producto_id}>{o.producto}</NombreProducto>} cifra={`${o.cantidad.toLocaleString('es-PE')} unidades`} detalle={`Entrega prometida: ${fecha(o.entrega_prometida)}`} frase={o.puede_recibir ? `Viene en camino desde Gamarra${o.despacho ? `, salió el ${fecha(o.despacho)}` : ''}.` : o.logistica}
+      acciones={o.puede_recibir && <Boton className="h-12 w-full" icono={PackageOpen} onClick={alRecibir}>Recibir ahora</Boton>}>
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        <span>Fabrica: <NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa></span>
+        <span>Compra: <NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></span>
+        <span><NombreOrden id={o.id}>{o.codigo}</NombreOrden></span>
         {o.recepcion && <div className="mt-1"><CeldaInspeccion recepcion={o.recepcion} inspeccion={o.inspeccion} /></div>}
-        {o.puede_recibir && <Boton className="mt-2 h-12 self-start" icono={PackageOpen} onClick={alRecibir}>Recibir ahora</Boton>}
       </div>
-    </article>
+    </TarjetaVisual>
   )
 }
 
@@ -91,7 +89,6 @@ function TarjetaRecepcion({ o, alRecibir }) {
 function CeldaInspeccion({ recepcion, inspeccion }) {
   return (
     <>
-      <Insignia>{recepcion.estado}</Insignia>
       <div className="text-xs text-texto-suave">{recepcion.lote ? `Lote ${recepcion.lote} · ` : ''}{fecha(recepcion.fecha)} · {recepcion.bultos} bultos · {Number(recepcion.peso_kg).toLocaleString('es-PE')} kg</div>
       {inspeccion && (
         <div className="text-xs text-texto-suave">

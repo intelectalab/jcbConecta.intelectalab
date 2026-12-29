@@ -15,7 +15,7 @@ import { useTrading } from '../../hooks/useLogistica'
 import useRutas from '../../hooks/useRutas'
 import { fecha, monto } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
-import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
 
 const TOTAL_PASOS = 5
 
@@ -43,20 +43,25 @@ export default function Trading() {
   const orden = abierta && [d?.elegida, ...(d?.ordenes ?? [])].find((o) => o?.id === abierta)
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave">{o.orden_nacional ?? 'Sin orden de compra nacional'}</div></> },
-    { clave: 'partes', titulo: 'Fabricante → comprador', render: (o) => <><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa><div className="text-xs text-texto-suave"><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div></> },
-    { clave: 'costo', titulo: 'Costo', className: 'whitespace-nowrap text-right', render: (o) => monto(o.costo) },
-    { clave: 'venta', titulo: 'Venta', className: 'whitespace-nowrap text-right', render: (o) => monto(o.venta) },
-    { clave: 'margen', titulo: 'Margen', className: 'whitespace-nowrap text-right', render: (o) => (o.cancelada ? '—' : <><b>{monto(o.margen)}</b><div className="text-xs text-texto-suave">{o.margen_pct}%</div></>) },
-    { clave: 'duenio', titulo: 'Dueño', render: (o) => <Insignia>{o.duenio}</Insignia> },
+    { clave: 'producto', titulo: 'Producto', render: (o) => <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto> },
+    { clave: 'costo', titulo: 'JCB paga', className: 'whitespace-nowrap text-right', render: (o) => monto(o.costo) },
+    { clave: 'venta', titulo: 'JCB cobra', className: 'whitespace-nowrap text-right', render: (o) => monto(o.venta) },
+    { clave: 'duenio', titulo: 'Es de', render: (o) => <Insignia>{o.duenio}</Insignia> },
     { clave: 'avance', titulo: 'Avance', render: (o) => <AvanceCadena o={o} /> },
-    { clave: 'accion', titulo: '', className: 'text-right', render: (o) => <Boton tamano="sm" variante="secundario" onClick={() => setAbierta(o.id)}>Ver cadena</Boton> },
+    { clave: 'accion', titulo: '', render: (o) => <Boton className="w-full" variante="secundario" onClick={() => setAbierta(o.id)}>Ver los pasos</Boton> },
   ]
+
+  const portada = (o) => ({
+    imagen: o.imagen, nombre: o.producto, sub: `${o.cantidad.toLocaleString('es-PE')} unidades`, cifra: monto(o.cancelada ? 0 : o.margen), detalle: o.cancelada ? 'sin ganancia: la orden se canceló' : `gana JCB (${o.margen_pct} %)`,
+    frase: o.cancelada ? null : o.siguiente ? `Sigue: ${o.siguiente}.` : 'Los cinco pasos están completos.',
+    pie: <><span>Fabrica: <NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa></span><span>Compra: <NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></span>
+      <span><NombreOrden id={o.id}>{o.codigo}</NombreOrden>{o.orden_nacional && ` · orden de compra ${o.orden_nacional}`}</span></>,
+  })
 
   return (
     <div>
       <EncabezadoPagina titulo="Compras y trading"
-        descripcion="Órdenes en modalidad B: JCB compra la mercadería al fabricante y la vende al comprador. Cada orden pasa por 5 pasos, y cada paso guarda quién lo hizo y su documento."
+        descripcion="Pedidos en los que JCB compra al fabricante y vende al comprador, en 5 pasos."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -67,7 +72,7 @@ export default function Trading() {
             <TarjetaIndicador etiqueta="Margen de JCB" icono={Percent} detalle="Venta menos costo, órdenes vigentes" {...tarjeta('margen', monto)} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, empresa o factura" />
-          <Tabla columnas={columnas} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
+          <Tabla ancha portada={portada} columnas={columnas} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
             vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes en modalidad B con anticipo confirmado.'} />
         </>
       )}
@@ -78,11 +83,11 @@ export default function Trading() {
 
 function AvanceCadena({ o }) {
   return (
-    <div className="w-36">
-      <div className="avance-pista h-1.5 overflow-hidden rounded-full" role="progressbar" aria-valuemin={0} aria-valuemax={TOTAL_PASOS} aria-valuenow={o.pasos_hechos} aria-label="Avance de la cadena">
+    <div>
+      <div className="avance-pista h-2 overflow-hidden rounded-full" role="progressbar" aria-valuemin={0} aria-valuemax={TOTAL_PASOS} aria-valuenow={o.pasos_hechos} aria-label="Avance de la cadena">
         <div className="h-full rounded-full bg-primario" style={{ width: `${(o.pasos_hechos / TOTAL_PASOS) * 100}%` }} />
       </div>
-      <div className="mt-1 text-xs text-texto-suave">{o.cancelada ? 'Orden cancelada' : `${o.pasos_hechos}/${TOTAL_PASOS}${o.siguiente ? ` · Sigue: ${o.siguiente}` : ' · Completa'}`}</div>
+      <div className="mt-1 text-xs text-texto-suave">{`Paso ${o.pasos_hechos} de ${TOTAL_PASOS}`}</div>
     </div>
   )
 }

@@ -156,7 +156,7 @@ export function rutasLogistica({ privada }: ReturnType<typeof creadorDeRutas>): 
     const pagina = pedido && paginaDe(pedido, lista, ENVIOS)
     const todas = await cargar(base, pagina ? pagina.filas : lista, ['movimientos'])
     const suyos = await consolidadosDe(todas.map((o) => o.id))
-    return { vias: VIAS, ...(pagina && { lista: pagina.lista }), ordenes: todas.map((o) => ({ id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, hito: o.hito_actual, etapa: etapa(o), saldo_almacen: saldoAlmacen(o),
+    return { vias: VIAS, ...(pagina && { lista: pagina.lista }), ordenes: todas.map((o) => ({ id: o.id, codigo: o.codigo, imagen: imagenDe(r, o.imagen_id), comprador: o.comprador, comprador_id: o.comprador_id, ciudad: o.ciudad, producto: o.producto, producto_id: o.producto_id, cantidad: o.cantidad, hito: o.hito_actual, etapa: etapa(o), saldo_almacen: saldoAlmacen(o),
       estado: estadoEnvio(o.envio), consolidado: suyos.get(o.id)?.codigo ?? null, envio: o.envio ? ficha(o.envio) : null })) }
   })
   privada('envios.guardar', async (c) => {

@@ -482,7 +482,7 @@ Este capítulo agrupa las pantallas por el área que las usa principalmente. Si 
 - **Requiere atención:** anticipos por verificar, cotizaciones sin responder, órdenes en riesgo o atrasadas, reclamos y casos en curso (las cancelaciones y los vencidos como alerta alta), mensajes del chat retenidos, pagos de membresía por verificar, publicidad por aprobar y productos por moderar. Se ordenan por severidad, de a ocho por página, y se filtran por **Severidad** y **Área**. El botón de cada fila (Verificar, Ver, Abrir, Revisar o Moderar) lleva a la pantalla donde se resuelve; solo aparece si tu rol tiene acceso a ella.
 - **Embudo comercial:** solicitudes, cotizadas, aceptadas, con anticipo confirmado, en producción o más y entregadas. Cada porcentaje compara una etapa con la anterior.
 - **Valor transado por mes.**
-- **Red de fabricantes:** carga frente a capacidad mensual, horas promedio de respuesta a cotizaciones («Resp. (h)») y porcentaje de hitos cumplidos a tiempo («Cumpl.»). **Ver planificación** abre el cronograma.
+- **Red de fabricantes:** carga frente a capacidad mensual, horas promedio de respuesta a cotizaciones («Responde en») y porcentaje de hitos cumplidos a tiempo («A tiempo»). **Ver planificación** abre el cronograma.
 - **Actividad reciente**, con **Ver bitácora**.
 
 ![Centro de control](../capturas/configuracion-y-diseno/05-centro-de-control.jpg)
@@ -696,7 +696,7 @@ Lista de la red de fabricantes con estado, plan, productos y calificación.
 
 #### 5.3.5 Evaluación de fabricantes
 
-1. Elige al fabricante en la tabla de la izquierda.
+1. Pulsa **Revisar** o **Ver documentos** en la tarjeta del fabricante.
 2. En **Documentos**, abre cada archivo con el ícono del ojo y activa el interruptor de los que verificaste.
 3. En **Evaluación (1 a 5)**, puntúa Capacidad productiva, Calidad de acabados, Cumplimiento legal y laboral, y Referencias del mercado. Revisa el **Puntaje promedio**.
 4. Decide con **Aprobar**, **Pedir más información** o **Rechazar**.
@@ -825,7 +825,7 @@ No aparecen las órdenes entregadas ni canceladas.
 
 Órdenes de **modalidad B** con anticipo confirmado: costo (lo que se le debe al fabricante), venta (total del comprador), margen y **dueño de la mercadería**.
 
-1. Pulsa **Ver cadena** en la orden. El paso que sigue muestra su botón o formulario:
+1. Pulsa **Ver los pasos** en la orden. El paso que sigue muestra su botón o formulario:
    1. **Orden de compra nacional:** pulsa **Emitir**; se genera ON-0001 por el valor de la mercadería.
    2. **Pago al proveedor:** se cumple solo cuando el saldo del fabricante llega a cero (en Pagos y registro económico).
    3. **Propiedad de JCB:** registra el número y el archivo de la factura del fabricante a JCB. Desde aquí el dueño es JCB.
@@ -961,7 +961,7 @@ Deja el saldo en cero: la fecha de entrega solo se acepta sin unidades de la ord
 
 #### 5.6.3 Embalaje y envío
 
-1. **Embalaje** (desde «Control de calidad»): pulsa **Registrar**, completa bultos, peso total y dimensiones, sube la foto y pulsa **Guardar**. El estado pasa a «Embalada».
+1. **Embalaje** (desde «Control de calidad»): pulsa **Preparar envío**, completa bultos, peso total y dimensiones, sube la foto y pulsa **Guardar**. El estado pasa a «Embalada».
 2. **Salida** (con la mercadería ya recibida en JCB): pulsa **Editar** y completa consignatario, destino, modalidad de transporte, transportista, número de guía y fecha de salida. Todos son obligatorios para guardar la salida, y el comprador debe haber pagado el saldo. El estado pasa a «En tránsito».
 3. **Entrega:** con todas las unidades despachadas del almacén, pulsa **Editar**, indica la fecha de entrega (no anterior a la salida ni futura) y pulsa **Guardar**. La orden pasa a «Entregado al comprador», el anticipo a «Aplicado» y la ficha queda cerrada.
 
@@ -1084,7 +1084,7 @@ Si un producto ya no está disponible o no llega al pedido mínimo, se indica y 
 
 - **Recomendados para mí:** productos ordenados según lo que ya cotizaste, la calificación del fabricante y el nivel de su plan. Tiene las mismas tarjetas que el catálogo.
 - **Mis favoritos:** los productos que guardaste. Tarjetas: Con video, Pedido mínimo bajo y Hasta US$ 5. Toca el corazón relleno para quitarlo. El fabricante no sabe que lo guardaste. Si un producto se pausa o se retira, deja de aparecer.
-- **Fabricantes verificados:** fabricantes aprobados por JCB con rubro, plan, productos y calificación. Tarjetas: Bien calificados (4 o más), Con pedidos entregados, Con productos publicados y Sin opiniones aún. **Ver perfil** muestra sus opiniones (con estrellas, comentario, ciudad y fecha, sin la razón social de quien opinó) y sus productos; **Chat** abre una conversación.
+- **Fabricantes verificados:** fabricantes aprobados por JCB con rubro, plan, productos y calificación. Tarjetas: Bien calificados (4 o más), Con pedidos entregados, Con productos publicados y Sin opiniones aún. **Ver el taller** muestra sus opiniones (con estrellas, comentario, ciudad y fecha, sin la razón social de quien opinó) y sus productos; **Escribirle** abre una conversación.
 
 ![Perfil público del fabricante](../capturas/e2/07-perfil-fabricante.jpg)
 
@@ -1222,8 +1222,8 @@ Cargos de tus órdenes, abonos de anticipos y pagos de saldo, y tu **Saldo por p
 
 Fabricantes con los que ya compraste, con calificación, órdenes y total. **Tarjetas:** Para recomprar y Bien calificados.
 
-- **Recomprar:** pulsa **Recomprar**, revisa el mensaje y pulsa **Enviar cotización**. Se crea una cotización nueva con la misma cantidad, tallas e Incoterm; cuenta en tu límite mensual. Si el producto ya no está publicado, el botón se deshabilita.
-- **Escribir** abre el chat con el fabricante.
+- **Recomprar:** pulsa **Recomprar**, revisa el mensaje y pulsa **Enviar cotización**. Se crea una cotización nueva con la misma cantidad, tallas e Incoterm; cuenta en tu límite mensual. Si el producto ya no está publicado, dice «Ya no se vende».
+- **Escribirle** abre el chat con el fabricante.
 
 ![Mis proveedores](../capturas/e5/01-mis-proveedores.jpg)
 

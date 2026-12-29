@@ -1,13 +1,13 @@
 import { ArrowRight } from 'lucide-react'
 import { fecha, monto } from '../../utils/formato'
+import Boton from '../common/Boton'
 import { Esqueleto } from '../common/Cargando'
 import EstadoVacio from '../common/EstadoVacio'
-import Insignia from '../common/Insignia'
 import Paginacion from '../common/Paginacion'
 import { OrdenarPor } from '../common/Tabla'
-import { NombreEmpresa, NombreProducto } from '../vida/Enlaces'
-import ImagenProducto from '../vida/ImagenProducto'
-import { BarraAvance, InsigniaRiesgo } from './Avance'
+import { NombreEmpresa } from '../vida/Enlaces'
+import TarjetaVisual, { GRILLA } from '../vida/TarjetaVisual'
+import { InsigniaRiesgo } from './Avance'
 
 const ORDEN = [['codigo', 'Orden'], ['producto', 'Producto'], ['cantidad', 'Cantidad'], ['total', 'Monto'], ['avance', 'Avance'], ['entrega', 'Entrega prometida'], ['riesgo', 'Riesgo']]
   .map(([clave, titulo]) => ({ clave, titulo, ordenable: true }))
@@ -20,32 +20,29 @@ export default function ListaOrdenes({ o, parte, alAbrir }) {
   return (
     <>
       <OrdenarPor columnas={ORDEN} orden={o.lista.orden} alOrdenar={o.lista.ordenar} />
-      <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 ${o.lista.cargando ? 'opacity-70' : ''}`}>{filas.map((x, i) => <TarjetaOrden key={x.id} x={x} parte={parte} indice={i} alAbrir={() => alAbrir(x.id)} />)}</div>
+      <div className={`${GRILLA} ${o.lista.cargando ? 'opacity-70' : ''}`}>{filas.map((x, i) => <TarjetaOrden key={x.id} x={x} parte={parte} indice={i} alAbrir={() => alAbrir(x.id)} />)}</div>
       <Paginacion paginacion={o.lista.paginacion} alCambiar={o.lista.irAPagina} />
     </>
   )
 }
 
+/** Qué pasa ahora con la orden, sin nombres internos. */
+const FRASE = ['Falta confirmar el anticipo para empezar.', 'El dinero está confirmado. Ya se puede producir.', 'El fabricante está produciendo.', 'Se está revisando la calidad.', 'Va camino al almacén de JCB.', 'Está en el almacén de JCB, lista para el envío.', 'El comprador ya la recibió.']
+
 function TarjetaOrden({ x, parte, indice, alAbrir }) {
   return (
-    <article style={{ '--i': indice }} className="producto entra flex min-w-0 flex-col rounded-xl border border-borde bg-superficie p-4">
-      <div className="flex gap-3">
-        <button type="button" onClick={alAbrir} className="size-16 shrink-0 overflow-hidden rounded-control" aria-label={`Abrir ${x.codigo}`}><ImagenProducto src={x.imagen} nombre={x.producto} className="producto-foto size-full" /></button>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2"><button type="button" onClick={alAbrir} className="nombre-vivo whitespace-nowrap text-sm font-semibold">{x.codigo}</button><InsigniaRiesgo riesgo={x.riesgo} /></div>
-          <NombreProducto id={x.producto_id} className="mt-1 line-clamp-1 font-medium">{x.producto}</NombreProducto>
-          <div className="text-xs text-texto-suave">
-            {parte !== 'comprador' && <NombreEmpresa tipo="comprador" id={x.comprador_id}>{x.comprador}</NombreEmpresa>}{!parte && ' con '}{parte !== 'fabricante' && <NombreEmpresa tipo="fabricante" id={x.fabricante_id}>{x.fabricante}</NombreEmpresa>}
-          </div>
-        </div>
+    <TarjetaVisual indice={indice} portada={{ imagen: x.imagen, nombre: x.producto }} alAbrir={alAbrir} abrir="Abrir orden" insignias={<InsigniaRiesgo riesgo={x.riesgo} />}
+      titulo={x.producto} sub={`${x.cantidad.toLocaleString('es-PE')} unidades`} cifra={monto(x.total)} detalle={parte === 'fabricante' ? 'Valor de tu mercadería' : 'Total de la orden'} frase={x.cancelada ? 'Esta orden se canceló.' : FRASE[x.hito]}
+      acciones={<Boton className="w-full" variante="secundario" onClick={alAbrir}>Ver la orden<ArrowRight className="size-4" aria-hidden /></Boton>}>
+      {!x.cancelada && <div>
+        <div className="flex gap-1" role="img" aria-label={`Paso ${x.hito} de 6: ${x.etapa}`}>{[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className={`h-2 flex-1 rounded-full ${n <= x.hito ? 'bg-acento' : 'bg-borde'}`} />)}</div>
+        <div className="mt-1 text-xs text-texto-suave">Paso {x.hito} de 6 · {x.etapa}</div>
+      </div>}
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        {parte !== 'comprador' && <span>Compra: <NombreEmpresa tipo="comprador" id={x.comprador_id}>{x.comprador}</NombreEmpresa></span>}
+        {parte !== 'fabricante' && <span>Fabrica: <NombreEmpresa tipo="fabricante" id={x.fabricante_id}>{x.fabricante}</NombreEmpresa></span>}
+        <span>{x.codigo}{!x.cancelada && x.hito < 6 && ` · entrega el ${fecha(x.entrega_prometida)}`}</span>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-3 border-t border-borde pt-3">
-        <div><div className="cifra text-xl font-semibold">{monto(x.total)}</div><div className="text-xs text-texto-suave">{x.cantidad.toLocaleString('es-PE')} unidades</div></div>
-        <Insignia tono={x.modalidad === 'A' ? 'info' : 'aviso'}>Modalidad {x.modalidad}</Insignia>
-      </div>
-      <div className="mt-3 flex-1"><BarraAvance hito={x.hito} etapa={x.etapa} ancho="w-full" /></div>
-      <p className="mt-2 text-xs text-texto-suave">Entrega prometida: <b className="text-texto">{fecha(x.entrega_prometida)}</b></p>
-      <button type="button" onClick={alAbrir} className="mt-3 inline-flex items-center justify-center gap-2 rounded-control bg-primario/8 py-2 text-sm font-medium text-primario transition hover:bg-primario/15 active:scale-[.98]">Ver la orden<ArrowRight className="size-4" aria-hidden /></button>
-    </article>
+    </TarjetaVisual>
   )
 }

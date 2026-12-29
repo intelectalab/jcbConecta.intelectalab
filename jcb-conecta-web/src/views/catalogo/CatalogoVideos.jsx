@@ -51,7 +51,7 @@ export default function CatalogoVideos() {
 
   return (
     <div className="flex flex-col gap-5">
-      <EncabezadoPagina titulo="Catálogo y videos" descripcion="Moderación de productos y videos antes de publicarlos a los compradores."
+      <EncabezadoPagina titulo="Catálogo y videos" descripcion="Revisa las prendas que suben los fabricantes antes de mostrarlas a los compradores."
         acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error && <MensajeError mensaje={r.error} alReintentar={r.recargar} />}
       <Tarjeta titulo="Pendientes de moderación" acciones={<Insignia tono="aviso">{r.datos?.pendientes.length ?? 0}</Insignia>}>

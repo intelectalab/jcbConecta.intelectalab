@@ -32,7 +32,7 @@ export default function TarjetaProducto({ producto: p, alAbrir, alFavorito, conE
       </div>
       <button type="button" onClick={() => alAbrir(p.id)} className="flex flex-1 flex-col gap-1 p-3 text-left sm:p-4">
         <span className="line-clamp-2 font-medium leading-snug">{p.nombre}</span>
-        <span className="truncate text-xs text-texto-suave">{[p.categoria, fabricante].filter(Boolean).join(' · ')}</span>
+        <span className="break-words text-xs text-texto-suave">{[p.categoria, fabricante].filter(Boolean).join(' · ')}</span>
         <span className="mt-auto flex flex-wrap items-end justify-between gap-1 pt-2">
           <span className="cifra text-lg font-semibold">{monto(p.precio)}</span>
           {p.puntaje != null && <span className="inline-flex items-center gap-1 text-xs font-medium text-acento-fuerte" title="Qué tan afín es a lo que buscas y compras"><Star className="size-3.5 fill-current" aria-hidden />{p.puntaje} % para ti</span>}
@@ -40,7 +40,7 @@ export default function TarjetaProducto({ producto: p, alAbrir, alFavorito, conE
         <span className="text-xs text-texto-suave">por unidad, desde {p.pedido_minimo} u.</span>
         {conEstado && p.motivo_rechazo && <span className="mt-1 rounded-control bg-peligro-fondo px-2 py-1 text-xs text-peligro">Por corregir: {p.motivo_rechazo}</span>}
       </button>
-      {acciones && <div className="flex gap-1 border-t border-borde px-2 py-2">{acciones}</div>}
+      {acciones && <div className="flex items-center gap-1 border-t border-borde px-2 py-2 [&>button]:px-2 max-sm:flex-wrap">{acciones}</div>}
     </article>
   )
 }

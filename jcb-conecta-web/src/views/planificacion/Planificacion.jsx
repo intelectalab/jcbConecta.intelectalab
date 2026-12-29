@@ -49,7 +49,7 @@ export default function Planificacion() {
 
   return (
     <div>
-      <EncabezadoPagina titulo={esFabricante ? 'Planificación y capacidad' : 'Planificación'} descripcion="Cronograma de las órdenes activas por hito, capacidad del mes y próximas entregas."
+      <EncabezadoPagina titulo={esFabricante ? 'Planificación y capacidad' : 'Planificación'} descripcion="Qué se produce, para cuándo y qué se entrega pronto."
         acciones={<BotonActualizar alActualizar={r.recargar} cargando={r.cargando} />} />
       {r.error ? <MensajeError mensaje={r.error} alReintentar={r.recargar} /> : !d ? <Cargando /> : (
         <div className="flex flex-col gap-4">

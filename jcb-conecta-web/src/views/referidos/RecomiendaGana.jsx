@@ -1,4 +1,4 @@
-import { CheckCircle2, Copy, Crown, Gift, Hourglass, Plus, Share2, Star, Users, XCircle } from 'lucide-react'
+import { CheckCircle2, Copy, Crown, Gift, Hourglass, Plus, Share2, Star, UserPlus, Users, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -101,11 +101,9 @@ export default function RecomiendaGana() {
               <BarraFiltros f={f} placeholder="Buscar empresa o contacto" />
             </>
           )}
-          <Tabla filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no recomiendas a nadie. Pulsa «Recomendar empresa» o comparte tu enlace.'} columnas={[
-            { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <b>{r.nombre}</b> }, { clave: 'tipo', titulo: 'Tipo' },
+          <Tabla portada={(r) => ({ icono: UserPlus, sub: r.tipo, cifra: r.puntos ? `+${r.puntos} puntos` : null, detalle: r.puntos ? 'ganaste por recomendarla' : null, pie: `La recomendaste el ${fecha(r.fecha)}` })} filas={f.filtrados} vacio={f.activos ? 'Ningún referido coincide con los filtros.' : 'Aún no recomiendas a nadie. Pulsa «Recomendar empresa» o comparte tu enlace.'} columnas={[
+            { clave: 'nombre', titulo: 'Empresa recomendada', render: (r) => <b>{r.nombre}</b> },
             { clave: 'estado', titulo: 'Avance', render: (r) => <AvanceReferido estado={r.estado} /> },
-            { clave: 'fecha', titulo: 'Fecha', render: (r) => fecha(r.fecha) },
-            { clave: 'puntos', titulo: 'Puntos', className: 'text-right', render: (r) => (r.puntos ? <b>+{r.puntos}</b> : '—') },
           ]} />
           <p className="mt-2 text-xs text-texto-suave">Un referido suma puntos cuando JCB lo califica: queda aprobado y cumple su primera condición de actividad.</p>
         </>

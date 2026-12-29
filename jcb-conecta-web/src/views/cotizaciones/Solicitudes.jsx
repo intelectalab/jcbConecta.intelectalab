@@ -34,7 +34,7 @@ export default function Solicitudes() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Solicitudes de cotización" descripcion="Responde con tu precio y plazo. El comprador decide la aceptación."
+      <EncabezadoPagina titulo="Solicitudes de cotización" descripcion="Los compradores quieren tus prendas. Diles tu precio y en cuántos días las entregas."
         acciones={<BotonActualizar alActualizar={cot.lista.recargar} cargando={cot.lista.cargando} />} />
       {cot.lista.error ? <MensajeError mensaje={cot.lista.error} alReintentar={cot.lista.recargar} /> : (
         <>

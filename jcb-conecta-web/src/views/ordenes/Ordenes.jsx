@@ -28,7 +28,7 @@ const LISTA = {
     { clave: 'riesgo', etiqueta: 'Riesgo', todos: 'Todos los riesgos', opciones: RIESGOS },
   ],
   tarjetas: ['en_curso', 'activas', 'atrasadas', 'entregadas', 'con_reclamo'],
-  porPagina: 9,
+  porPagina: 12,
   orden: { clave: 'codigo', dir: 'desc' },
 }
 
@@ -82,7 +82,7 @@ export default function Ordenes() {
 
   return (
     <div>
-      <EncabezadoPagina titulo={titulo} descripcion="Órdenes con avance, entrega prometida y riesgo. Haz clic en una para abrir su expediente 360°."
+      <EncabezadoPagina titulo={titulo} descripcion="Cada tarjeta es un pedido. Mira en qué paso va y tócala para ver todo."
         acciones={<><BotonActualizar alActualizar={o.lista.recargar} cargando={o.lista.cargando} /><Boton variante="secundario" icono={Download} cargando={exportando} disabled={!f.coincidencias} onClick={exportar}>Exportar</Boton></>} />
       {o.lista.error ? <MensajeError mensaje={o.lista.error} alReintentar={o.lista.recargar} /> : (
         <>

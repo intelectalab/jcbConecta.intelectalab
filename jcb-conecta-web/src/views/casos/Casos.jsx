@@ -17,7 +17,7 @@ import { useCasos } from '../../hooks/useCasos'
 import { CASO, CASO_TIPO, PRIORIDADES, TONO_PRIORIDAD } from '../../utils/estados'
 import { fecha } from '../../utils/formato'
 import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
-import ImagenProducto from '../../components/vida/ImagenProducto'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 /* Filtros y tarjetas dinámicas: la API envía los casos visibles (los últimos 300) y se filtran en el navegador. */
 const opciones = (o) => Object.values(o).map((v) => ({ value: v, label: v }))
@@ -79,7 +79,7 @@ export default function Casos() {
           <BarraFiltros f={f} placeholder="Buscar caso, orden o empresa" />
           {!c.lista.datos ? <Esqueleto /> : !f.filtrados.length
             ? <EstadoVacio mensaje={f.tarjeta === 'en_curso' && f.activos === 1 ? 'No hay casos en curso. Pulsa «En curso» para ver todos los casos.' : f.activos ? 'Ningún caso coincide con los filtros.' : 'No hay casos.'} /> : (
-              <ul className="grid gap-3 xl:grid-cols-2">
+              <ul className={GRILLA_ANCHA}>
                 {f.filtrados.map((x, i) => <li key={x.id} className="entra min-w-0" style={{ '--i': i }}><TarjetaCaso x={x} tipoEmpresa={tipoEmpresa} alAbrir={() => navegar(String(x.id))} /></li>)}
               </ul>
             )}
@@ -93,26 +93,20 @@ export default function Casos() {
 /** Un caso: qué pasó, de quién es el turno y cuánto queda para responder. */
 function TarjetaCaso({ x, tipoEmpresa, alAbrir }) {
   const abierto = enCurso(x)
+  const conAsunto = Boolean(x.asunto) && x.asunto !== x.tipo
+  const plazo = x.vencido ? `Plazo vencido el ${fecha(x.plazo)}` : x.dias_habiles === 0 ? 'Vence hoy' : `${x.dias_habiles === 1 ? 'Queda 1 día hábil' : `Quedan ${x.dias_habiles} días hábiles`} para responder`
+  const frase = !abierto ? x.solucion ?? 'JCB ya respondió este caso.' : x.te_toca ? 'Te toca responder.' : x.espera === 'fabricante' ? 'Le toca responder al fabricante.' : 'JCB lo está revisando.'
   return (
-    <article className={`producto flex h-full cursor-pointer gap-3 rounded-tarjeta border bg-superficie p-4 text-sm ${x.te_toca ? 'border-acento' : 'border-borde'}`} onClick={alAbrir}>
-      <ImagenProducto src={x.imagen} nombre={x.producto} className="size-16 shrink-0 rounded-control" />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <button type="button" className="text-left text-base font-semibold hover:underline" onClick={(e) => { e.stopPropagation(); alAbrir() }}>{x.asunto ?? x.tipo}</button>
-          <span className="flex flex-wrap gap-1.5">{x.te_toca && <Insignia tono="aviso">Te toca</Insignia>}<Insignia>{x.estado}</Insignia></span>
-        </div>
-        <div className="text-texto-suave">{x.codigo} · {x.tipo} · <NombreOrden id={x.orden.id}>{x.orden.codigo}</NombreOrden>{x.orden.cancelada && ' (cancelada)'} · {x.producto}</div>
-        <div className="text-texto-suave">
-          {tipoEmpresa !== 'comprador' && <NombreEmpresa tipo="comprador" id={x.comprador_id}>{x.comprador}</NombreEmpresa>}{!tipoEmpresa && ' → '}{tipoEmpresa !== 'fabricante' && <NombreEmpresa tipo="fabricante" id={x.fabricante_id}>{x.fabricante}</NombreEmpresa>}
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-suave">
-          {abierto ? <span className={x.vencido || x.dias_habiles <= 1 ? 'font-semibold text-peligro' : 'font-medium text-texto'}>{x.vencido ? `Plazo vencido el ${fecha(x.plazo)}` : x.dias_habiles === 0 ? 'Vence hoy' : `${x.dias_habiles} ${x.dias_habiles === 1 ? 'día hábil' : 'días hábiles'} para responder`}</span>
-            : x.solucion && <span className="font-medium text-texto">{x.solucion}</span>}
-          {x.cantidad_afectada > 0 && <span>{x.cantidad_afectada.toLocaleString('es-PE')} de {x.cantidad.toLocaleString('es-PE')} u.</span>}
-          {x.prioridad !== PRIORIDADES[0] && <Insignia tono={TONO_PRIORIDAD[x.prioridad]}>Prioridad {x.prioridad.toLowerCase()}</Insignia>}
-          {!tipoEmpresa && x.area && <span>{x.area}</span>}
-        </div>
+    <TarjetaVisual portada={{ imagen: x.imagen, nombre: x.producto }} alAbrir={alAbrir} abrir="Abrir caso" insignias={<Insignia>{x.estado}</Insignia>} aviso={x.te_toca ? 'Te toca' : null} destacada={x.te_toca} titulo={conAsunto ? x.asunto : x.producto}
+      sub={<>{x.tipo}{conAsunto && ` · ${x.producto}`}{x.cantidad_afectada > 0 && ` · ${x.cantidad_afectada.toLocaleString('es-PE')} de ${x.cantidad.toLocaleString('es-PE')} unidades`}</>} frase={frase}
+      acciones={<Boton className="w-full" variante={x.te_toca ? 'primario' : 'secundario'} onClick={alAbrir}>{x.te_toca ? 'Responder' : 'Ver el caso'}</Boton>}>
+      {abierto && <p className={`flex items-center gap-2 font-medium ${x.vencido || x.dias_habiles <= 1 ? 'text-peligro' : ''}`}><AlarmClock className="size-4 shrink-0" aria-hidden />{plazo}</p>}
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        {tipoEmpresa !== 'comprador' && <span>Compra: <NombreEmpresa tipo="comprador" id={x.comprador_id}>{x.comprador}</NombreEmpresa></span>}
+        {tipoEmpresa !== 'fabricante' && <span>Fabrica: <NombreEmpresa tipo="fabricante" id={x.fabricante_id}>{x.fabricante}</NombreEmpresa></span>}
+        <span>{x.codigo} · <NombreOrden id={x.orden.id}>{x.orden.codigo}</NombreOrden>{x.orden.cancelada && ' (cancelada)'}{!tipoEmpresa && x.area && ` · ${x.area}`}</span>
+        {x.prioridad === 'Alta' && <span><Insignia tono={TONO_PRIORIDAD.Alta}>Prioridad alta</Insignia></span>}
       </div>
-    </article>
+    </TarjetaVisual>
   )
 }

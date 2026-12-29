@@ -1,6 +1,6 @@
 # Interfaz viva: la demostración de Máximo en la plataforma
 
-Fecha: 29/12/2026. Error E101 y decisiones D-56 a D-59. **Publicado en el servidor el 29/12/2026** (`docs/DESPLIEGUE.md`).
+Fecha: 29/12/2026. Error E101 y decisiones D-56 a D-61. **Publicado en el servidor el 29/12/2026** (`docs/DESPLIEGUE.md`), salvo D-61, que aún no se publica.
 
 La gerencia validó `CONECTA-PERU-demostracion.html`. Aquí está qué quedó en la plataforma, qué es distinto a propósito y qué falta decidir.
 
@@ -39,6 +39,24 @@ Las capturas están en `docs/capturas/interfaz-viva`.
 
 Las listas de los tres roles van en tarjetas. La pieza común es `components/common/Tabla.jsx`: el primer dato es el título, el estado va arriba a la derecha y las acciones, abajo. Con `tabular` sigue siendo una tabla: solo en el estado de cuenta y el detalle del Kardex.
 
+### Tarjetas grandes con imagen (D-61)
+
+Las tarjetas de D-60 seguían pareciendo fichas de sistema. Ahora siguen el modelo de «Mis productos» de la demostración: imagen grande con el estado encima, nombre, dato principal en grande, una frase que dice qué pasa y botones con texto. Capturas 09, 11 a 13 y 23 a 26.
+
+| Pantallas | Qué se ve primero |
+|---|---|
+| Cotizaciones y órdenes | El monto y qué pasa ahora |
+| Muestras y Mis anticipos | Los pasos, sin cortarse |
+| Pagos al fabricante y Mis pagos | Lo que falta, o lo cobrado si ya está pagado. Una orden cancelada lo dice y no muestra la barra |
+| Compras y trading | Lo que gana JCB y el paso que sigue |
+| Embalaje y envío | La ciudad de destino y dónde está el paquete |
+| Almacén (saldo y Kardex) | Las unidades guardadas |
+| Compradores, fabricantes, clientes y proveedores | Un icono con el color de su rol y si ya puede comprar o vender |
+| Evaluación de fabricantes | Tarjetas en lugar de la tabla; en el celular, el expediente se abre arriba |
+| Membresías, publicidad y referidos | El monto o los puntos |
+
+Los datos vacíos ya no se muestran. En el Centro de control, «Red de fabricantes» pasa de tabla a lista. La API agrega la foto del producto en los envíos y, en trading, también el producto y la cantidad.
+
 ## 3. API
 
 - Migración `0007_interfaz_viva.sql`: la nota de la muestra y, en los reclamos, la solución preferida, la propuesta y la solución.
@@ -63,6 +81,8 @@ Las listas de los tres roles van en tarjetas. La pieza común es `components/com
 - **Catálogo de medios de pago**: falta que JCB confirme cuáles acepta y los datos de cada cuenta.
 
 ## 6. Pruebas
+
+De la primera entrega (las de D-61 están en `docs/NOTAS_VERSION.md`):
 
 - 159 pruebas de la API aprobadas. Tipos, lint y compilación de la web sin errores.
 - En una copia de la base, 48 pantallas de los tres roles a 1280 y a 360 px, sobre la versión compilada: sin errores de consola, respuestas fallidas ni contenido cortado.

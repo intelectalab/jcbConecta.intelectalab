@@ -1,4 +1,4 @@
-import { Repeat, UserCheck, UserX, Wallet } from 'lucide-react'
+import { Repeat, ShoppingBag, UserCheck, UserX, Wallet } from 'lucide-react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
@@ -32,14 +32,10 @@ export default function MisClientes() {
   const tarjeta = (clave) => ({ valor: lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
   const columnas = [
     { clave: 'razon_social', titulo: 'Cliente', render: (c) => <b>{c.razon_social}</b> },
-    { clave: 'ciudad', titulo: 'Ciudad', render: (c) => c.ciudad ?? '—' },
-    { clave: 'ordenes', titulo: 'Órdenes', className: 'text-right' },
-    { clave: 'valor', titulo: 'Valor', className: 'whitespace-nowrap text-right', render: (c) => monto(c.valor) },
-    { clave: 'ultima', titulo: 'Última orden', render: (c) => fecha(c.ultima_orden) },
   ]
   return (
     <div>
-      <EncabezadoPagina titulo="Mis clientes" descripcion="Compradores con los que tienes operaciones. El valor es el de tu mercadería."
+      <EncabezadoPagina titulo="Mis clientes" descripcion="Las tiendas que ya te compraron y cuánto suman sus pedidos."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -50,7 +46,7 @@ export default function MisClientes() {
             <TarjetaIndicador etiqueta="Valor de tu mercadería" icono={Wallet} detalle="Según los filtros elegidos" valor={lista.datos ? monto(f.conteos.valor) : '—'} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar cliente o ciudad" />
-          <Tabla columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
+          <Tabla portada={(c) => ({ icono: ShoppingBag, rol: 'comprador', sub: c.ciudad, cifra: monto(c.valor), detalle: `en ${c.ordenes} ${Number(c.ordenes) === 1 ? 'pedido' : 'pedidos'}`, frase: c.ultima_orden && `Su último pedido fue el ${fecha(c.ultima_orden)}.` })} columnas={columnas} filas={f.filtrados} cargando={lista.cargando}
             vacio={f.activos ? 'Ningún cliente coincide con los filtros.' : 'Sin clientes aún.'} />
         </>
       )}

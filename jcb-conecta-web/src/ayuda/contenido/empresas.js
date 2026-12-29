@@ -79,8 +79,8 @@ export default {
   fabricantes_verificados: {
     proposito: 'Lista los fabricantes revisados y aprobados por JCB, con su rubro, plan, productos publicados y calificación.',
     tareas: [
-      { titulo: 'Ver el perfil de un fabricante', pasos: ['Pulsa «Ver perfil» en su tarjeta.', 'Revisa sus opiniones y productos publicados.', 'Pulsa un producto para abrir su ficha.'] },
-      { titulo: 'Hacer una consulta', pasos: ['Pulsa «Chat» en la tarjeta del fabricante.', 'Escribe tu consulta en el chat protegido.', 'Pulsa «Enviar».'] },
+      { titulo: 'Ver el perfil de un fabricante', pasos: ['Pulsa «Ver el taller» en su tarjeta.', 'Revisa sus opiniones y productos publicados.', 'Pulsa un producto para abrir su ficha.'] },
+      { titulo: 'Hacer una consulta', pasos: ['Pulsa «Escribirle» en la tarjeta del fabricante.', 'Escribe tu consulta en el chat protegido.', 'Pulsa «Enviar».'] },
     ],
     preguntas: [
       { pregunta: '¿Qué significa verificado?', respuesta: 'JCB revisó los documentos del fabricante y evaluó su capacidad, calidad, cumplimiento y referencias antes de aprobarlo.' },
@@ -303,12 +303,12 @@ export default {
     proposito: 'Reúne los fabricantes con los que ya compraste y te permite repetir una compra con la misma cantidad y tallas.',
     tareas: [
       { titulo: 'Recomprar un producto', pasos: ['Busca el fabricante y el producto.', 'Pulsa «Recomprar».', 'Revisa el mensaje y pulsa «Enviar cotización».', 'Sigue la nueva cotización en «Mis cotizaciones».'] },
-      { titulo: 'Escribir a un proveedor', pasos: ['Pulsa «Escribir» en la tarjeta del fabricante.', 'Escribe tu mensaje en el chat protegido.'] },
+      { titulo: 'Escribir a un proveedor', pasos: ['Pulsa «Escribirle» en la tarjeta del fabricante.', 'Escribe tu mensaje en el chat protegido.'] },
     ],
     preguntas: [
       { pregunta: '¿La recompra crea una orden directamente?', respuesta: 'No. Envía una nueva cotización con la misma cantidad, tallas e Incoterm. El fabricante responde y tú decides si la aceptas.' },
       { pregunta: '¿La recompra cuenta en mi límite mensual?', respuesta: 'Sí. Cuenta como una cotización más del mes según tu plan.' },
-      { pregunta: '¿Por qué «Recomprar» está deshabilitado?', respuesta: 'El producto ya no está publicado en el catálogo.' },
+      { pregunta: '¿Por qué un producto dice «Ya no se vende»?', respuesta: 'El fabricante ya no lo tiene publicado en el catálogo, así que no se puede recomprar.' },
       { pregunta: '¿Cuándo aparece un proveedor aquí?', respuesta: 'Cuando aceptas una cotización suya y se crea una orden.' },
     ],
   },

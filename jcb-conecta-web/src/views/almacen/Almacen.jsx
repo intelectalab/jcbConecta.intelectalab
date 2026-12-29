@@ -73,26 +73,20 @@ export default function Almacen() {
   const conValor = ind?.con_valor
 
   const columnasSaldo = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><b className="whitespace-nowrap">{o.codigo}</b>{o.lote && <div className="text-xs text-texto-suave">Lote {o.lote}</div>}</> },
     { clave: 'producto', titulo: 'Producto' },
     { clave: 'ubicacion', titulo: 'Ubicación', render: (o) => o.ubicacion ?? '—' },
-    { clave: 'ingresado', titulo: 'Ingresado', className: 'text-right' },
-    { clave: 'despachado', titulo: 'Despachado', className: 'text-right' },
-    { clave: 'saldo', titulo: 'Saldo', className: 'text-right', render: (o) => <b>{o.saldo}</b> },
+    { clave: 'ingresado', titulo: 'Entraron', className: 'text-right' },
+    { clave: 'despachado', titulo: 'Salieron', className: 'text-right' },
     {
-      clave: 'accion', titulo: '', className: 'text-right', render: (o) => (o.saldo > 0
-        ? <Boton tamano="sm" variante="secundario" onClick={() => setModal({ tipo: 'salida', orden: o })}>Registrar salida</Boton>
-        : o.ingresado > 0 ? <Insignia>Despachada</Insignia> : <span className="text-xs text-texto-suave">Sin ingreso registrado</span>),
+      clave: 'accion', titulo: '', className: 'text-right', render: (o) => o.saldo > 0 && <Boton tamano="sm" variante="secundario" onClick={() => setModal({ tipo: 'salida', orden: o })}>Registrar salida</Boton>,
     },
   ]
   const columnasKardex = [
-    { clave: 'orden', titulo: 'Pedido', render: (k) => <NombreOrden id={k.orden_id} className="whitespace-nowrap font-bold">{k.orden}</NombreOrden> },
-    { clave: 'producto', titulo: 'Producto', render: (k) => <><NombreProducto id={k.producto_id}>{k.producto}</NombreProducto><div className="text-xs text-texto-suave"><NombreEmpresa tipo="fabricante" id={k.fabricante_id}>{k.fabricante}</NombreEmpresa></div></> },
-    { clave: 'variante', titulo: 'Talla y color' },
+    { clave: 'producto', titulo: 'Producto', render: (k) => <NombreProducto id={k.producto_id}>{k.producto}</NombreProducto> },
     { clave: 'lote', titulo: 'Lote', render: (k) => k.lote ?? '—' },
-    { clave: 'ingresos', titulo: 'Ingresos', className: 'text-right' },
-    { clave: 'salidas', titulo: 'Salidas', className: 'text-right' },
-    { clave: 'saldo', titulo: 'Saldo', className: 'text-right', render: (k) => <><b>{k.saldo}</b>{k.por_aprobar > 0 && <div><Insignia>Por aprobar</Insignia></div>}</> },
+    { clave: 'ingresos', titulo: 'Entraron', className: 'text-right' },
+    { clave: 'salidas', titulo: 'Salieron', className: 'text-right' },
+    { clave: 'por_aprobar', titulo: 'Por aprobar', render: (k) => k.por_aprobar > 0 && <b className="text-aviso">{k.por_aprobar}</b> },
     ...(conValor ? [{ clave: 'valor', titulo: 'Valor JCB', className: 'whitespace-nowrap text-right', render: (k) => (k.valor === null ? '—' : monto(k.valor)) }] : []),
     {
       clave: 'accion', titulo: '', className: 'whitespace-nowrap text-right', render: (k) => (
@@ -117,7 +111,7 @@ export default function Almacen() {
   return (
     <div>
       <EncabezadoPagina titulo="Almacén e inventario"
-        descripcion="Mercadería recibida en JCB por pedido, talla, color y lote. Cada movimiento queda en el Kardex; los ajustes piden motivo y se pueden revertir, y los aprueba otra persona con nivel «Aprobar»."
+        descripcion="Qué hay guardado, dónde está y qué puede salir."
         acciones={<><BotonActualizar alActualizar={alm.recargar} cargando={lista.cargando} />
           <Boton icono={Plus} disabled={!d?.admite_ingresos} onClick={() => setModal({ tipo: 'ingreso' })}>Registrar ingreso</Boton></>} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
@@ -140,7 +134,7 @@ export default function Almacen() {
           {pestana === 'saldo' && (
             <Tarjeta titulo="Saldo por orden">
               <BarraFiltros f={f} placeholder="Buscar orden, producto, ubicación o lote" />
-              <Tabla columnas={columnasSaldo} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
+              <Tabla portada={(o) => ({ nombre: o.producto, cifra: `${Number(o.saldo).toLocaleString('es-PE')} unidades`, detalle: 'guardadas ahora', frase: o.saldo > 0 ? null : o.ingresado > 0 ? 'Ya salió todo del almacén.' : 'Aún no se registra su ingreso.', pie: `${o.codigo}${o.lote ? ` · lote ${o.lote}` : ''}` })} columnas={columnasSaldo} filas={d?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
                 vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Sin mercadería en almacén.'} />
             </Tarjeta>
           )}
@@ -149,7 +143,8 @@ export default function Almacen() {
               {kardex.error ? <MensajeError mensaje={kardex.error} alReintentar={kardex.recargar} /> : (
                 <>
                   <BarraFiltros f={fk} placeholder="Buscar pedido, producto, talla, color o lote" />
-                  <Tabla columnas={columnasKardex} filas={kardex.datos?.kardex} claveFila="clave" cargando={kardex.cargando || !kardex.datos} paginacion={kardex.paginacion} alCambiarPagina={kardex.irAPagina}
+                  <Tabla portada={(k) => ({ nombre: k.producto, sub: k.variante, cifra: `${Number(k.saldo).toLocaleString('es-PE')} unidades`, detalle: 'guardadas ahora',
+                    pie: <><span>Fabrica: <NombreEmpresa tipo="fabricante" id={k.fabricante_id}>{k.fabricante}</NombreEmpresa></span><span>Pedido <NombreOrden id={k.orden_id}>{k.orden}</NombreOrden></span></> })} columnas={columnasKardex} filas={kardex.datos?.kardex} claveFila="clave" cargando={kardex.cargando || !kardex.datos} paginacion={kardex.paginacion} alCambiarPagina={kardex.irAPagina}
                     vacio={fk.activos ? 'Ninguna variante coincide con los filtros.' : 'Aún no hay movimientos en el Kardex.'} />
                 </>
               )}

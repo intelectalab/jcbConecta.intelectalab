@@ -45,7 +45,7 @@ export default function Cotizaciones() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Cotizaciones" descripcion="Seguimiento del motor comercial: cotización, aceptación y orden con la modalidad A o B bloqueada."
+      <EncabezadoPagina titulo="Cotizaciones" descripcion="Pedidos de precio de los compradores. Mira cuáles esperan respuesta y cuáles ya son una orden."
         acciones={<><BotonActualizar alActualizar={cot.lista.recargar} cargando={cot.lista.cargando} /><Boton variante="secundario" icono={Download} cargando={exportando} disabled={!f.coincidencias} onClick={exportar}>Exportar Excel</Boton></>} />
       {cot.lista.error ? <MensajeError mensaje={cot.lista.error} alReintentar={cot.lista.recargar} /> : (
         <>

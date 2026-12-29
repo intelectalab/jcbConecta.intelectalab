@@ -96,10 +96,8 @@ export default function MiPublicidad() {
   const sinProductos = d && d.categorias.length === 0
 
   const columnas = [
-    { clave: 'espacio', titulo: 'Espacio', render: (c) => <><div className="font-medium">{c.espacio}</div><div className="text-xs text-texto-suave">{c.codigo}{c.categoria && ` · ${c.categoria}`} · {fechaHora(c.fecha)}</div></> },
-    { clave: 'fechas', titulo: 'Fechas', render: (c) => <>{fecha(c.desde)} – {fecha(c.hasta)}<div className="text-xs text-texto-suave">{c.dias} días</div></> },
-    { clave: 'pago', titulo: 'Pago', render: (c) => (c.cobro ? <>{montoCobro(c.cobro)}<div className="text-xs text-texto-suave">{c.cobro.estado}</div></> : '—') },
-    { clave: 'estado', titulo: 'Estado', render: (c) => <><Insignia>{c.estado}</Insignia>{c.nota && c.estado === PUBLICIDAD.RECHAZADO && <div className="text-xs text-texto-suave">{c.nota}</div>}</> },
+    { clave: 'espacio', titulo: 'Espacio', render: (c) => c.espacio },
+    { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia>, nota: (c) => c.estado === PUBLICIDAD.RECHAZADO && c.nota && <p className="text-peligro">{c.nota}</p> },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (c) => (
         <div className="flex justify-end gap-2">
@@ -137,7 +135,8 @@ export default function MiPublicidad() {
               <TarjetaIndicador etiqueta="Terminadas" icono={XCircle} detalle="Vencidas, rechazadas o canceladas" {...tarjeta('terminadas')} />
             </div>
             <BarraFiltros f={f} placeholder="Buscar código, espacio o categoría" />
-            <Tabla columnas={columnas} filas={f.filtrados} cargando={r.cargando}
+            <Tabla portada={(c) => ({ icono: Megaphone, rol: 'fabricante', sub: c.categoria, cifra: c.cobro ? montoCobro(c.cobro) : null, detalle: `por ${c.dias} ${c.dias === 1 ? 'día' : 'días'}`,
+              frase: `Del ${fecha(c.desde)} al ${fecha(c.hasta)}.`, pie: <><span>{c.codigo} · {fechaHora(c.fecha)}</span>{c.cobro && <span>Pago: {c.cobro.estado.toLowerCase()}</span>}</> })} columnas={columnas} filas={f.filtrados} cargando={r.cargando}
               vacio={f.activos ? 'Ninguna contratación coincide con los filtros.' : 'Todavía no contrataste publicidad.'} />
           </Tarjeta>
         </>

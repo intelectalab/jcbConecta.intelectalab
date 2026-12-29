@@ -1,4 +1,4 @@
-import { Ban, CheckCircle2, ClipboardCheck, Eye, MailQuestion, Plus } from 'lucide-react'
+import { Ban, CheckCircle2, ClipboardCheck, Eye, Factory, MailQuestion, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from '@/navegacion'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -35,6 +35,11 @@ const TARJETAS = [
 ]
 const TEXTO = (x) => [x.razon_social, x.ruc, x.rubro, x.punto_produccion]
 
+const FRASE = {
+  [FABRICANTE.INVITADO]: 'Falta que complete su registro.', [FABRICANTE.EN_REVISION]: 'Espera que revises sus documentos.', [FABRICANTE.APROBADO]: 'Ya puede publicar y vender.',
+  [FABRICANTE.SUSPENDIDO]: 'No puede vender hasta que lo reactives.', [FABRICANTE.RECHAZADO]: 'JCB no aprobó su ingreso.',
+}
+
 export default function Fabricantes() {
   const f = useFabricantes()
   const fl = useFiltrosLista(f.datos?.fabricantes, { filtros: FILTROS, tarjetas: TARJETAS, texto: TEXTO })
@@ -61,8 +66,7 @@ export default function Fabricantes() {
   }
 
   const columnas = [
-    { clave: 'f', titulo: 'Fabricante', render: (x) => <><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">RUC {x.ruc ?? '—'}{x.punto_produccion ? ` · ${x.punto_produccion}` : ''}</div></> },
-    { clave: 'rubro', titulo: 'Rubro' },
+    { clave: 'f', titulo: 'Fabricante', render: (x) => <><div className="font-medium">{x.razon_social}</div></> },
     {
       clave: 'plan', titulo: 'Plan', render: (x) => (
         <>
@@ -82,7 +86,7 @@ export default function Fabricantes() {
     <div>
       {planDe && <ModalPlan empresa={planDe} planes={f.datos.planes} alCerrar={() => setPlanDe(null)} alGuardar={f.cambiarPlan} />}
       {verComo && <ModalVerComo buscar={verComo} alCerrar={() => setVerComo(null)} />}
-      <EncabezadoPagina titulo="Fabricantes" descripcion="Se registran con sus documentos, por su cuenta o con una invitación, y JCB los aprueba. El fabricante solo publica una vez aprobado."
+      <EncabezadoPagina titulo="Fabricantes" descripcion="Los talleres que venden. Pueden publicar cuando JCB los aprueba."
         acciones={<><BotonActualizar alActualizar={f.recargar} cargando={f.cargando} /><Boton icono={Plus} onClick={() => setInvitando(true)}>Invitar fabricante</Boton></>} />
       {f.error ? <MensajeError mensaje={f.error} alReintentar={f.recargar} /> : (
         <>
@@ -93,7 +97,7 @@ export default function Fabricantes() {
             <TarjetaIndicador etiqueta="Suspendidos o rechazados" icono={Ban} detalle="Sin acceso" {...tarjeta('fuera')} />
           </div>
           <BarraFiltros f={fl} placeholder="Buscar fabricante, RUC o rubro" />
-          <Tabla columnas={columnas} filas={fl.filtrados} cargando={f.cargando}
+          <Tabla portada={(x) => ({ icono: Factory, rol: 'fabricante', sub: x.rubro, frase: FRASE[x.estado], pie: x.ruc && `RUC ${x.ruc}${x.punto_produccion ? ` · ${x.punto_produccion}` : ''}` })} columnas={columnas} filas={fl.filtrados} cargando={f.cargando}
             vacio={fl.activos ? 'Ningún fabricante coincide con los filtros.' : 'Aún no hay fabricantes. Invita al primero.'} />
         </>
       )}

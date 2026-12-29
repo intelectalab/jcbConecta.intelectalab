@@ -2,20 +2,24 @@ import { ChevronDown, ChevronsUpDown, ChevronUp } from 'lucide-react'
 import { Esqueleto } from './Cargando'
 import EstadoVacio from './EstadoVacio'
 import Paginacion from './Paginacion'
+import TarjetaVisual, { GRILLA, GRILLA_ANCHA } from '../vida/TarjetaVisual'
 
 /** Textos largos: van debajo de su nombre, a todo el ancho de la tarjeta. */
-const ANCHAS = new Set(['detalle', 'respuesta', 'texto', 'accion', 'pregunta'])
+const ANCHAS = new Set(['detalle', 'respuesta', 'texto', 'accion', 'pregunta', 'transportista', 'fechas', 'referente', 'avance'])
 const celda = (c, f) => (c.render ? c.render(f) : f[c.clave])
+/** Lo que una tarjeta grande no repite: un dato sin llenar no ayuda a nadie. */
+const VACIOS = new Set([null, undefined, false, '', '—'])
 const esAccion = (c) => c.titulo === '' || c.clave === 'acciones'
 
 /**
  * Lista de datos en tarjetas, para todos los roles (D-60). tabular: tabla de filas y columnas, solo para las cuentas con saldo acumulado.
  * columnas: [{ clave, titulo, render?: (fila) => node, className?, ordenable? }]. La primera es el título de la tarjeta; «Estado» va arriba
- * a la derecha y las acciones, sin título, abajo.
+ * a la derecha, con su nota (fila) aparte, y las acciones, sin título, abajo.
  * paginacion: { current_page, last_page, total } y alCambiarPagina. orden: { clave, dir: 'asc' | 'desc' } y alOrdenar(clave).
- * alFila: la tarjeta entera abre el detalle.
+ * alFila: la tarjeta entera abre el detalle. portada: (fila) => { imagen, nombre } o { icono, rol }: dibuja la tarjeta grande (D-61) y puede traer además
+ * lo que se ve primero: sub, cifra, detalle, frase, pie y aviso. En ella los datos vacíos no se muestran. ancha: tres por fila.
  */
-export default function Tabla({ columnas, filas, cargando, vacio = 'No hay registros.', claveFila = 'id', paginacion, alCambiarPagina, orden, alOrdenar, alFila, tabular = false }) {
+export default function Tabla({ columnas, filas, cargando, vacio = 'No hay registros.', claveFila = 'id', paginacion, alCambiarPagina, orden, alOrdenar, alFila, tabular = false, portada, ancha = false }) {
   if (cargando && !filas?.length) return <Esqueleto />
   if (!filas?.length) return <EstadoVacio mensaje={vacio} />
   if (tabular) return <Filas {...{ columnas, filas, cargando, claveFila, paginacion, alCambiarPagina, orden, alOrdenar, alFila }} />
@@ -23,6 +27,27 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
   const estado = resto.find((c) => c.clave === 'estado' && c.titulo === 'Estado')
   const acciones = resto.filter(esAccion)
   const datos = resto.filter((c) => c !== estado && !esAccion(c))
+  if (portada) {
+    return (
+      <div>
+        {alOrdenar && <OrdenarPor columnas={columnas} orden={orden} alOrdenar={alOrdenar} />}
+        <ul className={`${ancha ? GRILLA_ANCHA : GRILLA} ${cargando ? 'opacity-60' : ''}`}>
+          {filas.map((f, i) => {
+            const { sub, cifra, detalle, frase, pie, aviso, ...imagen } = portada(f)
+            const llenos = datos.filter((c) => !VACIOS.has(celda(c, f)))
+            const nota = estado?.nota?.(f)
+            return <li key={f[claveFila]} className="min-w-0">
+              <TarjetaVisual indice={i} portada={imagen} {...{ sub, cifra, detalle, frase, pie, aviso }} alAbrir={alFila ? () => alFila(f) : undefined} insignias={estado && <span className="pointer-events-auto">{celda(estado, f)}</span>} titulo={celda(titulo, f)}
+                acciones={acciones.map((c) => { const nodo = celda(c, f); return nodo && <div key={c.clave} className="w-full empty:hidden [&>div]:flex-wrap [&>div]:justify-start">{nodo}</div> })}>
+                {llenos.length > 0 || nota ? <>{llenos.length > 0 && <Datos datos={llenos} f={f} />}{nota}</> : null}
+              </TarjetaVisual>
+            </li>
+          })}
+        </ul>
+        <Paginacion paginacion={paginacion} alCambiar={alCambiarPagina} />
+      </div>
+    )
+  }
   return (
     <div>
       {alOrdenar && <OrdenarPor columnas={columnas} orden={orden} alOrdenar={alOrdenar} />}
@@ -34,16 +59,7 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
               <div className="min-w-0 flex-1 break-words text-base font-semibold [&_.text-xs]:font-normal">{celda(titulo, f)}</div>
               {estado && <div className="max-w-[55%] shrink-0 text-right">{celda(estado, f)}</div>}
             </div>
-            {datos.length > 0 && (
-              <dl className="mt-3 flex flex-col gap-2 border-t border-borde pt-3">
-                {datos.map((c) => (
-                  <div key={c.clave} className={ANCHAS.has(c.clave) ? '' : 'flex items-start justify-between gap-3'}>
-                    <dt className="shrink-0 text-texto-suave">{c.titulo}</dt>
-                    <dd className={`min-w-0 break-words ${ANCHAS.has(c.clave) ? '' : 'text-right'}`}>{celda(c, f) ?? '—'}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            {datos.length > 0 && <div className="mt-3 border-t border-borde pt-3"><Datos datos={datos} f={f} /></div>}
             {acciones.map((c) => {
               const nodo = celda(c, f)
               return nodo && <div key={c.clave} className="mt-auto pt-3 [&>div]:flex-wrap empty:hidden">{nodo}</div>
@@ -53,6 +69,20 @@ export default function Tabla({ columnas, filas, cargando, vacio = 'No hay regis
       </ul>
       <Paginacion paginacion={paginacion} alCambiar={alCambiarPagina} />
     </div>
+  )
+}
+
+/** Cada dato con su nombre. */
+function Datos({ datos, f }) {
+  return (
+    <dl className="flex flex-col gap-2 text-sm">
+      {datos.map((c) => (
+        <div key={c.clave} className={ANCHAS.has(c.clave) ? '' : 'flex items-start justify-between gap-3'}>
+          <dt className="shrink-0 text-texto-suave">{c.titulo}</dt>
+          <dd className={`min-w-0 break-words ${ANCHAS.has(c.clave) ? '' : 'text-right'}`}>{celda(c, f) ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

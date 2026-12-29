@@ -1,4 +1,4 @@
-import { Mail, Plus, ShieldAlert, UserCheck, UserRoundX, UserX } from 'lucide-react'
+import { Mail, Plus, ShieldAlert, UserCheck, UserRound, UserRoundX, UserX } from 'lucide-react'
 import { useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import BotonActualizar from '../../components/common/BotonActualizar'
@@ -76,7 +76,7 @@ export default function EquipoPermisos() {
               <TarjetaIndicador etiqueta="Nunca ingresaron" icono={UserRoundX} detalle="Activos sin primer ingreso" {...tarjeta('sin_ingreso')} />
             </div>
             <BarraFiltros f={f} placeholder="Buscar nombre o correo" />
-            <Tabla columnas={columnas} filas={f.filtrados} cargando={equipo.cargando}
+            <Tabla portada={() => ({ icono: UserRound })} columnas={columnas} filas={f.filtrados} cargando={equipo.cargando}
               vacio={f.activos ? 'Ningún usuario coincide con los filtros.' : 'Aún no hay usuarios internos.'} />
           </div>
           <MatrizPermisos matriz={equipo.matriz} editable={administra} alCambiar={equipo.cambiarNivel} />

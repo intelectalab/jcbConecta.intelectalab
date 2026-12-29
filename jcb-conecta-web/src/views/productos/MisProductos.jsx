@@ -52,7 +52,7 @@ export default function MisProductos() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Mis productos" descripcion="Los productos nuevos pasan por revisión de JCB antes de publicarse."
+      <EncabezadoPagina titulo="Mis productos" descripcion="Las prendas que vendes. JCB revisa cada una antes de mostrarla a los compradores."
         acciones={<><BotonActualizar alActualizar={m.recargar} cargando={m.cargando} /><Boton icono={Plus} disabled={!uso || lleno} onClick={() => setForm({ id: null })}>Subir producto</Boton></>} />
       {uso && (
         <p className="mb-3 text-sm text-texto-suave">

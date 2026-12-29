@@ -115,25 +115,19 @@ export default function CentroControl() {
             </Tarjeta>
             <Tarjeta titulo="Red de fabricantes" acciones={puedeIr('/planificacion') && <Boton tamano="sm" variante="fantasma" onClick={() => navegar('/planificacion')}>Ver planificación</Boton>}>
               {!d.red.length ? <EstadoVacio mensaje="Aún no hay fabricantes aprobados." /> : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-texto-suave"><tr><th className="py-1 font-medium">Fabricante</th><th className="py-1 font-medium">Carga / capacidad</th><th className="py-1 text-right font-medium">Resp. (h)</th><th className="py-1 text-right font-medium">Cumpl.</th></tr></thead>
-                    <tbody>
-                      {d.red.map((f) => (
-                        <tr key={f.fabricante} className="border-t border-borde">
-                          <td className="py-2 font-medium"><NombreEmpresa tipo="fabricante" id={f.fabricante_id}>{f.fabricante}</NombreEmpresa></td>
-                          <td className="w-2/5 py-2">
-                            <div className="h-1.5 rounded-full bg-superficie-alt"><div className={`h-full rounded-full ${COLOR_NIVEL[f.nivel] ?? 'bg-primario'}`} style={{ width: `${Math.min(100, f.uso ?? 0)}%` }} /></div>
-                            <div className="text-xs text-texto-suave">{f.carga.toLocaleString('es-PE')} / {f.capacidad ? f.capacidad.toLocaleString('es-PE') : '—'} u./mes</div>
-                          </td>
-                          <td className="py-2 text-right">{f.respuesta_horas ?? '—'}</td>
-                          <td className="py-2 text-right">{f.cumplimiento != null ? `${f.cumplimiento} %` : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="mt-2 text-xs text-texto-suave">Resp.: horas promedio para responder cotizaciones. Cumpl.: hitos registrados en o antes de su fecha plan.</p>
-                </div>
+                <ul className="flex flex-col divide-y divide-borde text-sm">
+                  {d.red.map((f) => (
+                    <li key={f.fabricante} className="py-3">
+                      <div className="font-medium"><NombreEmpresa tipo="fabricante" id={f.fabricante_id}>{f.fabricante}</NombreEmpresa></div>
+                      <div className="mt-2 h-2 rounded-full bg-superficie-alt"><div className={`h-full rounded-full ${COLOR_NIVEL[f.nivel] ?? 'bg-primario'}`} style={{ width: `${Math.min(100, f.uso ?? 0)}%` }} /></div>
+                      <div className="mt-1 text-xs text-texto-suave">Produce {f.carga.toLocaleString('es-PE')} {f.capacidad ? `de ${f.capacidad.toLocaleString('es-PE')} ` : ''}unidades al mes</div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 text-xs text-texto-suave">
+                        {f.respuesta_horas != null && <span>Responde en <b className="text-texto">{f.respuesta_horas} h</b></span>}
+                        {f.cumplimiento != null && <span>A tiempo <b className="text-texto">{f.cumplimiento} %</b></span>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
               )}
             </Tarjeta>
           </div>

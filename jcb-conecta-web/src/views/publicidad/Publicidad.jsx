@@ -68,11 +68,8 @@ export default function Publicidad() {
   const tarjeta = (clave) => ({ valor: p.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'fabricante', titulo: 'Fabricante', render: (c) => <><div className="font-medium">{c.fabricante}</div><div className="text-xs text-texto-suave">{c.codigo} · {fechaHora(c.fecha)}</div></> },
-    { clave: 'espacio', titulo: 'Espacio', render: (c) => <>{c.espacio}{c.categoria && <div className="text-xs text-texto-suave">Categoría {c.categoria}</div>}</> },
-    { clave: 'fechas', titulo: 'Fechas', render: (c) => <>{fecha(c.desde)} – {fecha(c.hasta)}<div className="text-xs text-texto-suave">{c.dias} días · {monto(c.precio_dia)} por día</div></> },
-    { clave: 'pago', titulo: 'Pago', render: (c) => (c.cobro ? <>{montoCobro(c.cobro)}<div className="text-xs text-texto-suave">Ref. {c.cobro.referencia ?? '—'}</div></> : '—') },
-    { clave: 'estado', titulo: 'Estado', render: (c) => <><Insignia>{c.estado}</Insignia>{c.nota && <div className="text-xs text-texto-suave">{c.nota}</div>}</> },
+    { clave: 'fabricante', titulo: 'Fabricante', render: (c) => <><div className="font-medium">{c.fabricante}</div></> },
+    { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia>, nota: (c) => c.nota && <p className="text-texto-suave">{c.nota}</p> },
     { clave: 'orden', titulo: 'Orden', render: (c) => ([PUBLICIDAD.ACTIVO, PUBLICIDAD.APROBADO].includes(c.estado)
       ? <button type="button" className="inline-flex items-center gap-1 rounded-control px-2 py-1 text-sm hover:bg-superficie-alt" onClick={() => { setOrden(c.orden ?? ''); setOrdenando(c) }}
         aria-label={`Cambiar el orden de ${c.codigo}`}>{c.orden ?? 'Rota'}<Pencil className="size-3.5 text-texto-suave" /></button> : '—') },
@@ -124,7 +121,8 @@ export default function Publicidad() {
               <TarjetaIndicador etiqueta="Vencidas" icono={XCircle} detalle="Terminaron sus días" {...tarjeta('vencidas')} />
             </div>
             <BarraFiltros f={f} placeholder="Buscar código, fabricante, espacio o referencia" />
-            <Tabla columnas={columnas} filas={f.filtrados} cargando={p.cargando}
+            <Tabla portada={(c) => ({ icono: Megaphone, rol: 'fabricante', sub: `${c.espacio}${c.categoria ? ` · ${c.categoria}` : ''}`, cifra: c.cobro ? montoCobro(c.cobro) : null, detalle: `por ${c.dias} ${c.dias === 1 ? 'día' : 'días'}, a ${monto(c.precio_dia)} cada uno`,
+              frase: `Del ${fecha(c.desde)} al ${fecha(c.hasta)}.`, pie: <><span>{c.codigo} · {fechaHora(c.fecha)}</span>{c.cobro?.referencia && <span>Operación {c.cobro.referencia}</span>}</> })} columnas={columnas} filas={f.filtrados} cargando={p.cargando}
               vacio={f.activos ? 'Ninguna contratación coincide con los filtros.' : 'Todavía no hay contrataciones de publicidad.'} />
             <p className="mt-3 text-xs text-texto-suave">Orden: las marcas con número se muestran primero, de menor a mayor. Las que dicen «Rota» cambian de lugar en cada carga.</p>
           </Tarjeta>

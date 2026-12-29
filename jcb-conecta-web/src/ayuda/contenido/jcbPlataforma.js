@@ -81,7 +81,7 @@ export default {
       {
         titulo: 'Verificar los documentos de un fabricante',
         pasos: [
-          'Selecciona al fabricante en la tabla de la izquierda.',
+          'Pulsa «Revisar» o «Ver documentos» en la tarjeta del fabricante.',
           'En «Documentos», haz clic en el ícono del ojo para abrir cada archivo.',
           'Compara el archivo con «Qué debe tener», debajo de su nombre.',
           'Activa el interruptor del documento que hayas revisado para marcarlo como verificado.',

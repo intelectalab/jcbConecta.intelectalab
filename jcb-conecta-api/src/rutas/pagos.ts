@@ -203,9 +203,10 @@ export function rutasPagos({ privada }: ReturnType<typeof creadorDeRutas>): void
     const pedido = await paginaPedida(r, TRADING)
     const comun = { puede_editar: puede(usuario, 'trading', 'editar'), pasos: PASOS }
     const todas = await resumenTrading(await enTrading())
-    if (!pedido) return { ...comun, ordenes: todas }
+    const conFoto = ({ imagen_id: foto, ...o }: Cadena) => ({ ...o, imagen: imagenDe(r, foto) })
+    if (!pedido) return { ...comun, ordenes: todas.map(conFoto) }
     const { filas, lista, elegida } = paginaDe(pedido, todas, TRADING)
-    return { ...comun, ordenes: filas, lista, elegida }
+    return { ...comun, ordenes: filas.map(conFoto), lista, elegida: elegida && conFoto(elegida) }
   })
   privada('trading.emitir', async (c) => {
     await ordenTrading(c.id)

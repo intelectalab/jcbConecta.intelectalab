@@ -1,5 +1,19 @@
 # JCB CONECTA - Notas de versión
 
+## Tarjetas grandes con imagen (29/12/2026) - sin publicar
+
+Cambian la web y tres consultas de la API. Sin migraciones: se publican juntas. La app no cambia.
+
+- **Tarjetas grandes (D-61):** cotizaciones, órdenes, muestras, reclamos, pagos, anticipos, recepción, envíos, trading, almacén, empresas, membresías, publicidad y referidos se ven como «Mis productos» de la demostración: imagen grande con el estado encima, nombre, el dato principal en grande, una frase simple y botones con texto.
+- **Evaluación de fabricantes y «Red de fabricantes»** dejan la tabla.
+- **Pagos:** una orden pagada muestra lo pagado y una cancelada lo dice. Antes se leía «falta pagarle US$ 0.00» o «ya cobraste todo».
+- **Textos más simples** en 17 pantallas y botones que dicen qué hacen: «Preparar envío», «Ver los pasos», «Ver el taller», «Escribirle».
+- **API:** envíos y trading incluyen la foto del producto; trading, además, el producto y la cantidad. Solo se agregan campos.
+
+**Pruebas:** 159 de la API aprobadas; tipos, lint y compilación sin errores. 68 pantallas de los tres roles a 1280 y 360 px sobre la versión compilada, sin errores de consola. No se probó en un celular real.
+
+**Por corregir, de antes (E103):** en el celular, el filtro de grupos de «Configuración» y los gráficos de «Reportes» se salen por la derecha.
+
 ## Todo en tarjetas y botón «Diseño» (29/12/2026) - publicado en licoria
 
 Solo cambia la web.

@@ -1,4 +1,4 @@
-import { MessageSquare, Package, Sparkles, Star, Truck } from 'lucide-react'
+import { Factory, MessageSquare, Package, Sparkles, Star, Truck } from 'lucide-react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
 import Cargando from '../../components/common/Cargando'
@@ -9,6 +9,7 @@ import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import ModalesExploracion from '../../components/catalogo/ModalesExploracion'
+import TarjetaVisual, { GRILLA } from '../../components/vida/TarjetaVisual'
 import useAbrirChat from '../../hooks/useAbrirChat'
 import useExploracion from '../../hooks/useExploracion'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
@@ -49,15 +50,13 @@ export default function FabricantesVerificados() {
           {!r.datos ? <Cargando /> : !f.filtrados.length ? (
             <EstadoVacio mensaje={f.activos ? 'Ningún fabricante coincide con los filtros.' : 'Aún no hay fabricantes verificados.'} />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {f.filtrados.map((x) => (
-                <div key={x.id} className="producto entra flex flex-col gap-2 rounded-xl border border-borde bg-superficie p-4">
-                  <div className="flex items-center justify-between gap-2"><button type="button" onClick={() => exp.verFabricante(x.id)} className="nombre-vivo font-semibold">{x.razon_social}</button><Insignia tono="info">{x.plan}</Insignia></div>
-                  <div className="text-sm text-texto-suave">{x.rubro}</div>
-                  <div className="text-sm">{x.productos_publicados} productos publicados</div>
+            <div className={GRILLA}>
+              {f.filtrados.map((x, i) => (
+                <TarjetaVisual key={x.id} indice={i} portada={{ icono: Factory, rol: 'fabricante', nombre: x.razon_social }} alAbrir={() => exp.verFabricante(x.id)} abrir="Ver el taller" insignias={<Insignia tono="info">{x.plan}</Insignia>}
+                  titulo={x.razon_social} sub={x.rubro} cifra={`${x.productos_publicados} ${x.productos_publicados === 1 ? 'producto' : 'productos'}`} detalle="para comprar hoy"
+                  acciones={<><Boton variante="secundario" tamano="sm" onClick={() => exp.verFabricante(x.id)}>Ver el taller</Boton><Boton variante="fantasma" tamano="sm" icono={MessageSquare} onClick={() => abrirChat({ fabricante_id: x.id })}>Escribirle</Boton></>}>
                   <Calificacion datos={x.calificacion} />
-                  <div className="flex gap-2"><Boton variante="secundario" tamano="sm" onClick={() => exp.verFabricante(x.id)}>Ver perfil</Boton><Boton variante="fantasma" tamano="sm" icono={MessageSquare} onClick={() => abrirChat({ fabricante_id: x.id })}>Chat</Boton></div>
-                </div>
+                </TarjetaVisual>
               ))}
             </div>
           )}

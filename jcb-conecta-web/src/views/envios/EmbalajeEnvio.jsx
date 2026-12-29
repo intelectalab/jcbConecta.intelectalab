@@ -13,7 +13,7 @@ import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { useEnvios } from '../../hooks/useLogistica'
 import { fecha } from '../../utils/formato'
 import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
-import { NombreEmpresa, NombreOrden } from '../../components/vida/Enlaces'
+import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 /* Filtros y tarjetas dinámicas: los aplica y los cuenta la API sobre todas las órdenes vigentes desde control de calidad. */
@@ -27,6 +27,11 @@ const LISTA = {
   tarjetas: ['sin_ficha', 'por_despachar', 'en_transito', 'entregadas'],
 }
 
+/** Qué pasa ahora con el paquete, según el estado que calcula la API. */
+const FRASE = {
+  'Sin datos': (o) => (o.hito < 6 ? 'Falta anotar cómo va embalado.' : 'Se entregó sin ficha de envío.'), Embalada: () => 'Está listo. Falta que salga.',
+  'En tránsito': () => 'Va en camino al comprador.', Entregada: (o) => `El comprador lo recibió el ${fecha(o.envio.fecha_entrega)}.`,
+}
 const CAMPOS = ['bultos', 'peso_kg', 'dimensiones', 'observaciones', 'consignatario', 'destino', 'ruta', 'via', 'transportista', 'guia', 'fecha_salida', 'fecha_entrega']
 
 /** Embalaje y envío (JCB): ficha por orden. La fecha de entrega marca «Entregado al comprador» (P-20). */
@@ -37,28 +42,31 @@ export default function EmbalajeEnvio() {
   const tarjeta = (clave) => ({ valor: lista.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'codigo', titulo: 'Orden', render: (o) => <><NombreOrden id={o.id} className="whitespace-nowrap font-bold">{o.codigo}</NombreOrden><div className="text-xs text-texto-suave"><NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></div>
-      {o.consolidado && <div className="text-xs text-texto-suave">Consolidado {o.consolidado}</div>}</> },
-    { clave: 'etapa', titulo: 'Etapa', render: (o) => <span className="text-xs">{o.etapa}</span> },
-    { clave: 'destino', titulo: 'Destino', render: (o) => o.envio?.destino || '—' },
-    { clave: 'via', titulo: 'Vía', render: (o) => o.envio?.via || '—' },
-    { clave: 'transportista', titulo: 'Transportista · guía', render: (o) => (o.envio?.transportista ? `${o.envio.transportista} · ${o.envio.guia ?? ''}` : '—') },
-    { clave: 'bultos', titulo: 'Bultos / kg', className: 'text-right whitespace-nowrap', render: (o) => (o.envio?.bultos ? `${o.envio.bultos} / ${Number(o.envio.peso_kg).toLocaleString('es-PE')}` : '—') },
-    { clave: 'salida', titulo: 'Salida', render: (o) => fecha(o.envio?.fecha_salida) },
+    { clave: 'producto', titulo: 'Producto', render: (o) => <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto> },
+    { clave: 'via', titulo: 'Viaja por', render: (o) => o.envio?.via || '—' },
+    { clave: 'transportista', titulo: 'Transportista y guía', render: (o) => [o.envio?.transportista, o.envio?.guia].filter(Boolean).join(' · ') },
+    { clave: 'bultos', titulo: 'Bultos', className: 'text-right whitespace-nowrap', render: (o) => (o.envio?.bultos ? `${o.envio.bultos} (${Number(o.envio.peso_kg).toLocaleString('es-PE')} kg)` : '—') },
+    { clave: 'salida', titulo: 'Salió', render: (o) => fecha(o.envio?.fecha_salida) },
     { clave: 'estado', titulo: 'Estado', render: (o) => <Insignia>{o.estado}</Insignia> },
     {
       clave: 'accion', titulo: '', className: 'text-right', render: (o) => (
         <div className="flex justify-end gap-1">
-          {o.envio?.foto && <Boton tamano="sm" variante="fantasma" icono={Image} aria-label="Ver foto del embalaje" onClick={() => verFoto(o.id)} />}
-          {o.hito < 6 && <Boton tamano="sm" variante="secundario" onClick={() => setOrden(o)}>{o.envio ? 'Editar' : 'Registrar'}</Boton>}
+          {o.envio?.foto && <Boton tamano="sm" variante="fantasma" icono={Image} onClick={() => verFoto(o.id)}>Ver foto</Boton>}
+          {o.hito < 6 && <Boton tamano="sm" variante={o.envio ? 'secundario' : 'primario'} onClick={() => setOrden(o)}>{o.envio ? 'Editar envío' : 'Preparar envío'}</Boton>}
         </div>
       ),
     },
   ]
 
+  const portada = (o) => ({
+    imagen: o.imagen, nombre: o.producto, sub: `${o.cantidad.toLocaleString('es-PE')} unidades`, cifra: o.envio?.destino || o.ciudad || null, detalle: (o.envio?.destino || o.ciudad) && 'es su destino',
+    frase: FRASE[o.estado]?.(o),
+    pie: <><span>Compra: <NombreEmpresa tipo="comprador" id={o.comprador_id}>{o.comprador}</NombreEmpresa></span><span><NombreOrden id={o.id}>{o.codigo}</NombreOrden> · {o.etapa}</span>{o.consolidado && <span>Viaja con otros pedidos en {o.consolidado}</span>}</>,
+  })
+
   return (
     <div>
-      <EncabezadoPagina titulo="Embalaje y envío" descripcion="Embalaje por orden (bultos, peso, dimensiones y foto) y ficha de envío con transportista, guía y fechas. La fecha de entrega registra «Entregado al comprador»."
+      <EncabezadoPagina titulo="Embalaje y envío" descripcion="Prepara cada pedido para el viaje: bultos, peso, foto, transportista y guía."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -69,7 +77,7 @@ export default function EmbalajeEnvio() {
             <TarjetaIndicador etiqueta="Entregadas" icono={PackageCheck} detalle="Con fecha de entrega" {...tarjeta('entregadas')} />
           </div>
           <BarraFiltros f={f} placeholder="Buscar orden, comprador, destino o guía" />
-          <Tabla columnas={columnas} filas={lista.datos?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
+          <Tabla ancha portada={portada} columnas={columnas} filas={lista.datos?.ordenes} cargando={lista.cargando} paginacion={lista.paginacion} alCambiarPagina={lista.irAPagina}
             vacio={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes en control de calidad o despachadas.'} />
         </>
       )}

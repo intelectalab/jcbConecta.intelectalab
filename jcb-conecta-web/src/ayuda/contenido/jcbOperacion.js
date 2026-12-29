@@ -26,7 +26,7 @@ export default {
         pasos: [
           'Ubica la tarjeta «Red de fabricantes».',
           'Compara la barra de carga con la capacidad mensual de cada fabricante.',
-          'Revisa las columnas «Resp. (h)» y «Cumpl.» para ver respuesta y cumplimiento.',
+          'Debajo de la barra ves en cuántas horas responde y qué parte de sus pasos cumplió a tiempo.',
           'Pulsa «Ver planificación» si necesitas el cronograma de sus órdenes.',
         ],
       },
@@ -516,7 +516,7 @@ export default {
       {
         titulo: 'Avanzar la cadena de una orden',
         pasos: [
-          'Pulsa «Ver cadena» en la tarjeta de la orden.',
+          'Pulsa «Ver los pasos» en la tarjeta de la orden.',
           'El paso que sigue muestra su botón o su formulario.',
           '1. Emite la orden de compra nacional.',
           '2. El pago al proveedor se cumple solo cuando el saldo del fabricante llega a cero (se paga en «Pagos y registro económico»).',
@@ -689,7 +689,7 @@ export default {
       {
         titulo: 'Registrar el embalaje',
         pasos: [
-          'Pulsa «Registrar» en la tarjeta de la orden.',
+          'Pulsa «Preparar envío» en la tarjeta de la orden.',
           'Completa bultos, peso total y dimensiones en la sección «Embalaje».',
           'Sube la foto del embalaje.',
           'Pulsa «Guardar».',
@@ -698,7 +698,7 @@ export default {
       {
         titulo: 'Registrar la salida del envío',
         pasos: [
-          'Pulsa «Editar» en la tarjeta de la orden.',
+          'Pulsa «Editar envío» en la tarjeta de la orden.',
           'Completa consignatario, destino, modalidad de transporte, transportista y número de guía.',
           'Indica la fecha de salida.',
           'Pulsa «Guardar».',
@@ -708,7 +708,7 @@ export default {
         titulo: 'Registrar la entrega al comprador',
         pasos: [
           'Registra antes la salida de todas las unidades en Almacén.',
-          'Pulsa «Editar» en la tarjeta de la orden.',
+          'Pulsa «Editar envío» en la tarjeta de la orden.',
           'Indica la fecha de entrega.',
           'Pulsa «Guardar».',
         ],

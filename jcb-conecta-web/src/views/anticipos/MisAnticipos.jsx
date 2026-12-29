@@ -21,6 +21,7 @@ import useAnticipos from '../../hooks/useAnticipos'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { ANTICIPO, ETAPA_ENTREGADA } from '../../utils/estados'
 import { fecha, mes, monto } from '../../utils/formato'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 /* Filtros y tarjetas dinámicas: la API envía todos los anticipos del comprador. Las tarjetas suman montos. */
 const mesPago = (a) => a.fecha_pago?.slice(0, 7)
@@ -86,7 +87,7 @@ export default function MisAnticipos() {
           <h2 className="mb-2 text-base font-semibold">Tus pagos</h2>
           <BarraFiltros f={f} placeholder="Buscar anticipo, referencia u orden" />
           {!lista.length ? <EstadoVacio mensaje={f.activos ? 'Ningún anticipo coincide con los filtros.' : 'Aún no registraste anticipos.'} /> : (
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className={GRILLA_ANCHA}>
               {lista.map((x, i) => <li key={x.id} className="entra min-w-0" style={{ '--i': i }}><TarjetaPago x={x} senalado={x.id === senalado} alComprobante={a.verComprobante} alCorregir={() => setRegistrando({ orden: pendientes.some((o) => o.id === x.orden_sugerida_id) ? x.orden_sugerida_id : undefined })} /></li>)}
             </ul>
           )}
@@ -114,22 +115,23 @@ function PorPagar({ o, i, tipo, monto: valor, motivo, accion }) {
   )
 }
 
+const FRASE = {
+  [ANTICIPO.PENDIENTE]: 'JCB va a comprobar que el dinero llegó.', [ANTICIPO.EN_VERIFICACION]: 'El dinero llegó. Falta que JCB habilite tu orden.', [ANTICIPO.CONFIRMADO]: 'El dinero llegó. JCB lo unirá a tu orden.',
+  [ANTICIPO.COMPROMETIDO]: 'Tu orden está habilitada: ya se puede producir.', [ANTICIPO.APLICADO]: 'Este pago ya se usó en tu orden.', Reembolsado: 'JCB te devolvió este dinero.',
+}
 function TarjetaPago({ x, senalado, alComprobante, alCorregir }) {
   const orden = x.orden ?? x.orden_sugerida
   return (
-    <article className={`flex h-full flex-col gap-4 rounded-tarjeta border bg-superficie p-4 ${senalado ? 'border-acento ring-1 ring-acento' : 'border-borde'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="cifra text-xl font-semibold">{monto(x.monto)}</div>
-          <div className="text-sm text-texto-suave">{x.codigo}{orden ? <> · <NombreOrden id={x.orden_id ?? x.orden_sugerida_id}>{orden}</NombreOrden></> : ' · sin orden'}{x.producto && <> · <NombreProducto id={x.producto_id}>{x.producto}</NombreProducto></>}</div>
-          <div className="text-xs text-texto-suave">Operación {x.referencia} · {fecha(x.fecha_pago)}</div>
-        </div>
-        <Insignia>{x.estado}</Insignia>
-      </div>
+    <TarjetaVisual portada={x.producto ? { imagen: x.imagen, nombre: x.producto } : { icono: Banknote, rol: 'comprador' }} destacada={senalado} insignias={<Insignia>{x.estado}</Insignia>}
+      titulo={<span className="cifra text-xl">{monto(x.monto)}</span>} sub={x.producto ? <>Anticipo de <NombreProducto id={x.producto_id}>{x.producto}</NombreProducto></> : 'Anticipo sin orden'} frase={FRASE[x.estado]}
+      acciones={x.comprobante && <Boton tamano="sm" variante="fantasma" icono={Paperclip} onClick={() => alComprobante(x)}>Ver comprobante</Boton>}>
       {x.estado === ANTICIPO.OBSERVADO
         ? <Nota tono="peligro"><b>JCB pide corregir:</b> {x.motivo_observacion} <button type="button" onClick={alCorregir} className="nombre-vivo font-semibold">Registrarlo de nuevo</button></Nota>
         : <PasosPago estado={x.estado} />}
-      {x.comprobante && <Boton className="mt-auto self-start" tamano="sm" variante="fantasma" icono={Paperclip} onClick={() => alComprobante(x)}>Ver comprobante</Boton>}
-    </article>
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        {orden && <span>Orden <NombreOrden id={x.orden_id ?? x.orden_sugerida_id}>{orden}</NombreOrden></span>}
+        <span>Operación {x.referencia} · {fecha(x.fecha_pago)}</span>
+      </div>
+    </TarjetaVisual>
   )
 }

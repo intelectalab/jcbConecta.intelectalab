@@ -61,7 +61,7 @@ export default function EstadoCuenta() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Estado de cuenta" descripcion="Movimientos de tus órdenes y anticipos con el saldo por pagar. Los anticipos suman cuando JCB los confirma. La columna Saldo es el saldo acumulado de la cuenta."
+      <EncabezadoPagina titulo="Estado de cuenta" descripcion="Lo que compraste, lo que pagaste y cuánto falta."
         acciones={<><BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />
           <Boton variante="secundario" icono={Download} disabled={!f.filtrados.length} onClick={exportar}>Exportar</Boton>
           <Boton variante="secundario" icono={Printer} disabled={!filas?.length} onClick={imprimir} title="El PDF incluye todos los movimientos">Imprimir (PDF)</Boton></>} />

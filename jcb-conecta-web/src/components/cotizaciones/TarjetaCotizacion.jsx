@@ -3,42 +3,34 @@ import { COTIZACION } from '../../utils/estados'
 import { fecha, monto } from '../../utils/formato'
 import { resumenCotizacion } from '../../utils/ayudaCotizacion'
 import { turnoCotizacion } from '../../utils/turnos'
+import Boton from '../common/Boton'
 import Insignia from '../common/Insignia'
-import { NombreEmpresa, NombreOrden, NombreProducto } from '../vida/Enlaces'
-import ImagenProducto from '../vida/ImagenProducto'
+import { NombreEmpresa } from '../vida/Enlaces'
+import TarjetaVisual from '../vida/TarjetaVisual'
 
 /** Se puede anular mientras no sea orden (D-25). */
 const anulable = (q) => (q.estado === COTIZACION.SOLICITADA || q.estado === COTIZACION.RESPONDIDA) && !q.orden
-const ICONO = 'grid size-10 shrink-0 place-items-center rounded-control border transition active:scale-95'
-const ACCION = { comprador: 'Revisar y decidir', fabricante: 'Responder' }
+const ACCION = { comprador: 'Revisar y decidir', fabricante: 'Poner mi precio' }
 
-/** Cotización en tarjeta: quién tiene el turno, qué conviene saber y el siguiente paso. rol: quien mira. */
+/** Cotización en tarjeta: qué prenda, cuánto cuesta, qué pasa ahora y el siguiente paso. rol: quien mira. */
 export default function TarjetaCotizacion({ q, rol, alAbrir, alPdf, alAnular, indice }) {
-  const turno = turnoCotizacion(q)
-  const mio = turno?.rol === rol
-  const otra = rol === 'comprador' ? 'fabricante' : 'comprador'
+  const mio = turnoCotizacion(q)?.rol === rol
+  const abrir = () => alAbrir(q.id)
+  const texto = mio ? ACCION[rol] ?? 'Atender' : 'Ver detalle'
   return (
-    <article style={{ '--i': indice }} className={`producto entra flex min-w-0 flex-col rounded-xl border bg-superficie p-4 ${mio ? 'border-acento' : 'border-borde'}`}>
-      <div className="flex gap-3">
-        <button type="button" onClick={() => alAbrir(q.id)} className="size-16 shrink-0 overflow-hidden rounded-control" aria-label={`Abrir ${q.codigo}`}><ImagenProducto src={q.imagen} nombre={q.producto} className="producto-foto size-full" /></button>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2"><button type="button" onClick={() => alAbrir(q.id)} className="nombre-vivo whitespace-nowrap text-sm font-semibold">{q.codigo}</button><Insignia>{q.estado}</Insignia></div>
-          <NombreProducto id={q.producto_id} className="mt-1 line-clamp-1 font-medium">{q.producto}</NombreProducto>
-          <div className="text-xs text-texto-suave"><NombreEmpresa tipo={otra} id={q[`${otra}_id`]}>{q[otra]}</NombreEmpresa>{rol === 'jcb' && <> con <NombreEmpresa tipo="fabricante" id={q.fabricante_id}>{q.fabricante}</NombreEmpresa></>}</div>
-        </div>
+    <TarjetaVisual indice={indice} destacada={mio} portada={{ imagen: q.imagen, nombre: q.producto, categoria: q.categoria }} alAbrir={abrir} abrir="Abrir cotización"
+      insignias={<Insignia>{q.estado}</Insignia>} aviso={mio ? 'Te toca' : null} titulo={q.producto} sub={`${q.cantidad.toLocaleString('es-PE')} unidades${q.solicita_muestra ? ' · con muestra' : ''}`}
+      cifra={q.precio != null ? monto(q.total) : 'Sin precio aún'} detalle={q.precio != null ? `${monto(q.precio)} por unidad` : rol === 'fabricante' ? 'Falta que pongas tu precio' : 'Falta la respuesta del fabricante'} frase={resumenCotizacion(q, rol)}
+      acciones={<>
+        <Boton className="w-full" variante={mio ? 'primario' : 'secundario'} onClick={abrir}>{texto}<ArrowRight className="size-4" aria-hidden /></Boton>
+        {alPdf && q.precio != null && <Boton tamano="sm" variante="fantasma" className="px-2" icono={FileDown} onClick={() => alPdf(q)} aria-label={`Descargar ${q.codigo} en PDF`}>PDF</Boton>}
+        {alAnular && anulable(q) && <Boton tamano="sm" variante="fantasma" className="px-2 text-peligro" icono={Ban} onClick={() => alAnular(q)} aria-label={`Anular ${q.codigo}`}>Anular</Boton>}
+      </>}>
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        {rol !== 'comprador' && <span>Compra: <NombreEmpresa tipo="comprador" id={q.comprador_id}>{q.comprador}</NombreEmpresa></span>}
+        {rol !== 'fabricante' && <span>Fabrica: <NombreEmpresa tipo="fabricante" id={q.fabricante_id}>{q.fabricante}</NombreEmpresa></span>}
+        <span>{q.codigo} · {fecha(q.fecha)}</span>
       </div>
-      <div className="mt-3 flex items-end justify-between gap-3 border-t border-borde pt-3">
-        <div><div className="cifra text-xl font-semibold">{q.precio != null ? monto(q.total) : 'Sin precio aún'}</div><div className="text-xs text-texto-suave">{q.cantidad.toLocaleString('es-PE')} u.{q.precio != null ? ` a ${monto(q.precio)}` : ''}{q.solicita_muestra ? ' · con muestra' : ''}</div></div>
-        <div className="shrink-0 text-right text-xs text-texto-suave">{fecha(q.fecha)}{q.orden && <div>Orden <NombreOrden id={q.orden_id}>{q.orden}</NombreOrden></div>}</div>
-      </div>
-      <p className="mt-2 flex-1 text-sm">{resumenCotizacion(q, rol)}</p>
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => alAbrir(q.id)} className={`inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-control py-2 text-sm font-medium transition active:scale-[.98] ${mio ? 'bg-primario text-primario-texto hover:bg-primario-hover' : 'bg-primario/8 text-primario hover:bg-primario/15'}`}>
-          {mio ? ACCION[rol] ?? 'Atender' : q.estado === COTIZACION.ACEPTADA ? 'Ver el acuerdo' : 'Ver detalle'}<ArrowRight className="size-4" aria-hidden />
-        </button>
-        {alPdf && q.precio != null && <button type="button" title="Descargar en PDF" aria-label={`Descargar ${q.codigo} en PDF`} onClick={() => alPdf(q)} className={`${ICONO} border-primario/15 bg-primario/8 text-primario hover:bg-primario/15`}><FileDown className="size-4" aria-hidden /></button>}
-        {alAnular && anulable(q) && <button type="button" title="Anular" aria-label={`Anular ${q.codigo}`} onClick={() => alAnular(q)} className={`${ICONO} border-peligro/20 bg-peligro/8 text-peligro hover:bg-peligro/15`}><Ban className="size-4" aria-hidden /></button>}
-      </div>
-    </article>
+    </TarjetaVisual>
   )
 }

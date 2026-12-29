@@ -12,6 +12,8 @@ import { Calificacion } from '../../components/common/Estrellas'
 import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
+import { NombreEmpresa, NombreProducto } from '../../components/vida/Enlaces'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 import useAbrirChat from '../../hooks/useAbrirChat'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { useMisProveedores } from '../../hooks/useLogistica'
@@ -52,7 +54,7 @@ export default function MisProveedores() {
 
   return (
     <div>
-      <EncabezadoPagina titulo="Mis proveedores y recompra" descripcion="Fabricantes con los que ya operaste. Repite una compra: se envía una nueva cotización con la misma cantidad y tallas."
+      <EncabezadoPagina titulo="Mis proveedores y recompra" descripcion="Los talleres a los que ya compraste. Repite un pedido con un toque."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : !lista.datos ? <Cargando /> : !lista.datos.length
         ? <EstadoVacio mensaje="Aún no tienes proveedores. Aparecen aquí cuando aceptas una cotización." /> : (
@@ -65,22 +67,20 @@ export default function MisProveedores() {
             </div>
             <BarraFiltros f={f} placeholder="Buscar fabricante, producto u orden" />
             {!f.filtrados.length ? <EstadoVacio mensaje="Ningún proveedor coincide con los filtros." /> : (
-              <div className="grid gap-3 lg:grid-cols-2">
-                {f.filtrados.map((p) => (
-                  <section key={p.id} className="flex flex-col gap-2 rounded-tarjeta border border-borde bg-superficie p-4">
-                    <div className="flex items-center justify-between gap-2"><b>{p.razon_social}</b>{p.plan && <Insignia tono="info">{p.plan}</Insignia>}</div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">{p.rubro}<Calificacion datos={p.calificacion} compacta />· {p.ordenes} orden(es) · {monto(p.total)}</div>
-                    <ul className="flex flex-col divide-y divide-borde">
+              <div className={GRILLA_ANCHA}>
+                {f.filtrados.map((p, i) => (
+                  <TarjetaVisual key={p.id} indice={i} portada={{ icono: Factory, rol: 'fabricante' }} insignias={p.plan && <Insignia tono="info">{p.plan}</Insignia>} titulo={<NombreEmpresa tipo="fabricante" id={p.id}>{p.razon_social}</NombreEmpresa>}
+                    sub={<span className="flex flex-wrap items-center gap-2">{p.rubro}<Calificacion datos={p.calificacion} compacta /></span>} cifra={monto(p.total)} detalle={`le compraste en ${p.ordenes} ${p.ordenes === 1 ? 'pedido' : 'pedidos'}`}
+                    acciones={<Boton className="w-full" variante="secundario" icono={MessageSquare} onClick={() => abrirChat({ fabricante_id: p.id })}>Escribirle</Boton>}>
+                    <ul className="flex flex-col divide-y divide-borde border-t border-borde">
                       {p.detalle.map((o) => (
-                        <li key={o.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                          <div>{o.producto}<div className="text-xs text-texto-suave">{o.codigo} · {o.cantidad.toLocaleString('es-PE')} u. · {monto(o.precio)} por unidad</div></div>
-                          <Boton tamano="sm" icono={RefreshCcw} disabled={!o.puede_recomprar} title={o.puede_recomprar ? undefined : 'El producto ya no está publicado.'}
-                            onClick={() => setOrden(o)}>Recomprar</Boton>
+                        <li key={o.id} className="flex items-center justify-between gap-2 py-2">
+                          <div className="min-w-0"><NombreProducto id={o.producto_id}>{o.producto}</NombreProducto><div className="text-xs text-texto-suave">{o.cantidad.toLocaleString('es-PE')} unidades · {monto(o.precio)} cada una</div></div>
+                          {o.puede_recomprar ? <Boton tamano="sm" className="shrink-0" icono={RefreshCcw} onClick={() => setOrden(o)}>Recomprar</Boton> : <span className="shrink-0 text-xs text-texto-suave">Ya no se vende</span>}
                         </li>
                       ))}
                     </ul>
-                    <div><Boton tamano="sm" variante="secundario" icono={MessageSquare} onClick={() => abrirChat({ fabricante_id: p.id })}>Escribir</Boton></div>
-                  </section>
+                  </TarjetaVisual>
                 ))}
               </div>
             )}

@@ -8,11 +8,11 @@ import Campo from '../../components/common/Campo'
 import { Esqueleto } from '../../components/common/Cargando'
 import EncabezadoPagina from '../../components/common/EncabezadoPagina'
 import EstadoVacio from '../../components/common/EstadoVacio'
+import Insignia from '../../components/common/Insignia'
 import MensajeError from '../../components/common/MensajeError'
 import Modal from '../../components/common/Modal'
 import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import { NombreEmpresa, NombreProducto } from '../../components/vida/Enlaces'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import Nota from '../../components/vida/Nota'
 import Recorrido from '../../components/vida/Recorrido'
 import { useAuth } from '../../context/AuthContext'
@@ -21,6 +21,7 @@ import { useMuestras } from '../../hooks/useCotizaciones'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { celebrar } from '../../utils/celebrar'
 import { COTIZACION, MUESTRA } from '../../utils/estados'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 /* Tarjetas dinámicas por estado (la API envía todas las muestras visibles para el usuario; se filtran en el navegador). */
 const TARJETAS = [MUESTRA.SOLICITADA, MUESTRA.ENVIADA, MUESTRA.RECIBIDA, MUESTRA.APROBADA].map((e) => ({ clave: e, prueba: (m) => m.estado === e }))
@@ -66,7 +67,7 @@ export default function Muestras() {
           </div>
           <BarraFiltros f={f} placeholder="Buscar muestra, producto, cotización o guía" />
           {!r.datos ? <Esqueleto /> : !lista.length ? <EstadoVacio mensaje={f.activos ? 'Ninguna muestra coincide con los filtros.' : 'Aún no hay muestras.'} detalle={f.activos ? undefined : 'Se piden al solicitar una cotización.'} /> : (
-            <ul className="grid gap-3 xl:grid-cols-2">
+            <ul className={GRILLA_ANCHA}>
               {lista.map((m, i) => (
                 <li key={m.id} className="entra min-w-0" style={{ '--i': i }}>
                   <TarjetaMuestra m={m} tipo={tipo} senalada={m.id === senalada} alEnviar={() => setEnvio(m)} alRecibir={() => r.accion(m.id, 'recibir')} alRevisar={() => setRevision(m)} />
@@ -85,35 +86,26 @@ export default function Muestras() {
 function TarjetaMuestra({ m, tipo, senalada, alEnviar, alRecibir, alRevisar }) {
   const navegar = useNavigate()
   const [ocupado, setOcupado] = useState(false)
-  const accion = tipo === 'fabricante' && m.estado === MUESTRA.SOLICITADA ? <Boton icono={Send} onClick={alEnviar}>Enviar la muestra</Boton>
-    : tipo === 'comprador' && m.estado === MUESTRA.ENVIADA ? <Boton icono={PackageCheck} cargando={ocupado} onClick={async () => { setOcupado(true); await alRecibir(); setOcupado(false) }}>Ya la tengo</Boton>
-      : tipo === 'comprador' && m.estado === MUESTRA.RECIBIDA ? <Boton variante="acento" icono={ClipboardCheck} onClick={alRevisar}>Revisar y decidir</Boton> : null
+  const accion = tipo === 'fabricante' && m.estado === MUESTRA.SOLICITADA ? <Boton className="w-full" icono={Send} onClick={alEnviar}>Enviar la muestra</Boton>
+    : tipo === 'comprador' && m.estado === MUESTRA.ENVIADA ? <Boton className="w-full" icono={PackageCheck} cargando={ocupado} onClick={async () => { setOcupado(true); await alRecibir(); setOcupado(false) }}>Ya la tengo</Boton>
+      : tipo === 'comprador' && m.estado === MUESTRA.RECIBIDA ? <Boton className="w-full" variante="acento" icono={ClipboardCheck} onClick={alRevisar}>Revisar y decidir</Boton> : null
   return (
-    <article className={`flex h-full flex-col gap-4 rounded-tarjeta border bg-superficie p-4 sm:p-5 ${senalada ? 'border-acento ring-1 ring-acento' : 'border-borde'}`}>
-      <div className="flex items-center gap-4">
-        <ImagenProducto src={m.imagen} nombre={m.producto} className="size-20 shrink-0 rounded-control sm:size-24" />
-        <div className="min-w-0 flex-1 text-sm">
-          <NombreProducto id={m.producto_id} className="text-base font-semibold">{m.producto}</NombreProducto>
-          <div className="text-texto-suave">{m.codigo} · {m.cotizacion} · para {m.cantidad.toLocaleString('es-PE')} unidades</div>
-          <div className="text-texto-suave">
-            {tipo !== 'comprador' && <NombreEmpresa tipo="comprador" id={m.comprador_id}>{m.comprador}</NombreEmpresa>}
-            {!tipo && ' → '}
-            {tipo !== 'fabricante' && <NombreEmpresa tipo="fabricante" id={m.fabricante_id}>{m.fabricante}</NombreEmpresa>}
-          </div>
-        </div>
-      </div>
-      <Recorrido etiqueta={`Avance de ${m.codigo}`} hechos={HECHOS[m.estado]} pasos={[
-        { nombre: 'Pedida', fecha: m.fechas.Solicitada }, { nombre: 'Enviada', fecha: m.fechas.Enviada }, { nombre: 'Recibida', fecha: m.fechas.Recibida },
-        { nombre: m.estado === MUESTRA.RECHAZADA ? 'No aprobada' : 'Aprobada', fecha: m.fechas.Resuelta }]} />
-      {m.guia && [MUESTRA.ENVIADA, MUESTRA.RECIBIDA].includes(m.estado) && <p className="flex items-center gap-2 text-sm"><Truck className="size-4 shrink-0 text-acento-fuerte" aria-hidden /><span>Seguimiento: <b>{m.guia}</b></span></p>}
+    <TarjetaVisual portada={{ imagen: m.imagen, nombre: m.producto }} insignias={<Insignia>{m.estado}</Insignia>} aviso={accion ? 'Te toca' : null} destacada={senalada || Boolean(accion)}
+      titulo={<NombreProducto id={m.producto_id}>{m.producto}</NombreProducto>} sub={`Para un pedido de ${m.cantidad.toLocaleString('es-PE')} unidades`} frase={accion ? null : ESPERA[m.estado]} acciones={accion}>
+      <Recorrido etiqueta={`Avance de ${m.codigo}`} hechos={HECHOS[m.estado]} pasos={['Pedida', 'Enviada', 'Recibida', m.estado === MUESTRA.RECHAZADA ? 'No aprobada' : 'Aprobada']} />
+      {m.guia && [MUESTRA.ENVIADA, MUESTRA.RECIBIDA].includes(m.estado) && <p className="flex items-center gap-2"><Truck className="size-4 shrink-0 text-acento-fuerte" aria-hidden /><span>Seguimiento: <b>{m.guia}</b></span></p>}
       {m.estado === MUESTRA.APROBADA && (
         <Nota tono="exito" icono={ThumbsUp}>{tipo === 'comprador' ? 'La aprobaste.' : 'El comprador la aprobó.'}{m.nota && ` ${m.nota}`}
           {tipo === 'comprador' && m.cotizacion_estado === COTIZACION.RESPONDIDA && <> La oferta sigue vigente. <button type="button" className="nombre-vivo font-semibold" onClick={() => navegar(`/mis-cotizaciones?abrir=${m.cotizacion_id}`)}>Decidir {m.cotizacion}</button></>}
         </Nota>
       )}
       {m.estado === MUESTRA.RECHAZADA && <Nota tono="peligro" icono={ThumbsDown}>{m.nota ?? (tipo === 'comprador' ? 'No la aprobaste.' : 'El comprador no la aprobó.')}</Nota>}
-      {accion ? <div className="mt-auto">{accion}</div> : ESPERA[m.estado] && <p className="mt-auto flex items-center gap-2 text-sm text-texto-suave"><Clock className="size-4 shrink-0" aria-hidden />{ESPERA[m.estado]}</p>}
-    </article>
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        {tipo !== 'comprador' && <span>Compra: <NombreEmpresa tipo="comprador" id={m.comprador_id}>{m.comprador}</NombreEmpresa></span>}
+        {tipo !== 'fabricante' && <span>Fabrica: <NombreEmpresa tipo="fabricante" id={m.fabricante_id}>{m.fabricante}</NombreEmpresa></span>}
+        <span>{m.codigo} · {m.cotizacion}</span>
+      </div>
+    </TarjetaVisual>
   )
 }
 

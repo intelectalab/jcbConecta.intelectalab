@@ -1,4 +1,4 @@
-import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, Pencil, Plus, Tag, Trash2, XCircle } from 'lucide-react'
+import { CalendarClock, CheckCircle2, Clock, Link2, Paperclip, Pencil, Plus, Receipt, Tag, Ticket, Trash2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from '@/navegacion'
 import BarraFiltros from '../../components/common/BarraFiltros'
@@ -55,10 +55,11 @@ function Cobros({ m }) {
   const tarjeta = (clave) => ({ valor: m.cobros.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
 
   const columnas = [
-    { clave: 'empresa', titulo: 'Empresa', render: (c) => <><div className="font-medium">{c.empresa}</div><div className="text-xs text-texto-suave">{c.codigo} · {c.tipo} · {fechaHora(c.fecha)}</div></> },
-    { clave: 'plan', titulo: 'Plan', render: (c) => <><Par desde={c.plan_actual} hasta={c.plan} tipo="hacia" /><div className="text-xs text-texto-suave">{c.meses === 1 ? '1 mes' : `${c.meses} meses`}{c.vigente_hasta && ` · hasta el ${fecha(c.vigente_hasta)}`}</div></> },
-    { clave: 'monto', titulo: 'Monto', render: (c) => <>{montoCobro(c)}{c.cupon && <div className="text-xs text-exito">Cupón {c.cupon}: − {monto(c.descuento)}</div>}<div className="text-xs text-texto-suave">Ref. {c.referencia ?? '—'}{c.fecha_pago && ` · ${fecha(c.fecha_pago)}`}</div></> },
-    { clave: 'estado', titulo: 'Estado', render: (c) => <><Insignia>{c.estado}</Insignia>{c.nota && <div className="text-xs text-texto-suave">{c.nota}</div>}{c.resuelto_por && <div className="text-xs text-texto-suave">{c.resuelto_por}</div>}</> },
+    { clave: 'empresa', titulo: 'Empresa', render: (c) => <><div className="font-medium">{c.empresa}</div></> },
+    { clave: 'plan', titulo: 'Plan', render: (c) => <><Par desde={c.plan_actual} hasta={c.plan} tipo="hacia" />{c.vigente_hasta && <div className="text-xs text-texto-suave">Hasta el {fecha(c.vigente_hasta)}</div>}</> },
+    { clave: 'cupon', titulo: 'Cupón', render: (c) => c.cupon && <>{c.cupon}<div className="text-xs text-exito">− {monto(c.descuento)}</div></> },
+    { clave: 'fecha_pago', titulo: 'Pagó el', render: (c) => c.fecha_pago && fecha(c.fecha_pago) },
+    { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{c.estado}</Insignia>, nota: (c) => c.nota && <p className="text-texto-suave">{c.nota}</p> },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (c) => (
         <div className="flex justify-end gap-2">
@@ -89,7 +90,8 @@ function Cobros({ m }) {
           detalle={`De ${m.cobros.datos?.vigentes ?? '—'} planes pagados con fecha`} />
       </div>
       <BarraFiltros f={f} placeholder="Buscar cobro, empresa, plan, referencia o cupón" />
-      <Tabla columnas={columnas} filas={f.filtrados} cargando={m.cobros.cargando}
+      <Tabla portada={(c) => ({ icono: Receipt, sub: c.tipo, cifra: montoCobro(c), detalle: `por ${c.meses === 1 ? '1 mes' : `${c.meses} meses`} del plan ${c.plan}`,
+        pie: <><span>{c.codigo} · {fechaHora(c.fecha)}</span>{c.referencia && <span>Operación {c.referencia}</span>}{c.resuelto_por && <span>Lo revisó {c.resuelto_por}</span>}</> })} columnas={columnas} filas={f.filtrados} cargando={m.cobros.cargando}
         vacio={f.activos ? 'Ningún cobro coincide con los filtros.' : 'Todavía no hay cobros de membresía.'} />
       <Modal abierto={Boolean(resolviendo)} titulo={resolviendo?.tipo === 'aprobar' ? 'Aprobar cobro' : 'Rechazar cobro'} alCerrar={() => setResolviendo(null)}
         pie={<><Boton variante="secundario" onClick={() => setResolviendo(null)}>Cancelar</Boton>
@@ -203,16 +205,15 @@ function Cupones({ m }) {
   const f = useFiltrosLista(m.cupones.datos, { filtros: FILTROS_CUPONES, tarjetas: TARJETAS_CUPONES, texto: TEXTO_CUPONES })
   const tarjeta = (clave) => ({ valor: m.cupones.datos ? f.conteos[clave] : '—', activa: f.tarjeta === clave, alSeleccionar: () => f.elegirTarjeta(clave) })
   const columnas = [
-    { clave: 'codigo', titulo: 'Cupón', render: (c) => <><div className="font-mono font-medium">{c.codigo}</div><div className="text-xs text-texto-suave">{c.descripcion}</div></> },
-    { clave: 'porcentaje', titulo: 'Descuento', render: (c) => <>{c.porcentaje} %<div className="text-xs text-texto-suave">{c.todos_los_cobros ? 'En todos los pagos' : 'Una vez por empresa'}</div></> },
-    { clave: 'vigencia', titulo: 'Vigencia', render: (c) => (c.desde || c.hasta ? `${c.desde ? fecha(c.desde) : 'Hoy'} – ${c.hasta ? fecha(c.hasta) : 'sin fin'}` : 'Sin fechas') },
-    { clave: 'usos', titulo: 'Usos', render: (c) => <>{c.usos_maximos ? `${c.empresas} de ${c.usos_maximos} empresas` : `${c.empresas} ${c.empresas === 1 ? 'empresa' : 'empresas'}`}<div className="text-xs text-texto-suave">{APLICA[c.aplica_a]}</div></> },
+    { clave: 'codigo', titulo: 'Cupón', render: (c) => <><div className="font-mono font-medium">{c.codigo}</div></> },
+        { clave: 'fechas', titulo: 'Sirve', render: (c) => (c.desde || c.hasta ? `${c.desde ? fecha(c.desde) : 'Hoy'} – ${c.hasta ? fecha(c.hasta) : 'sin fin'}` : 'Sin fechas') },
+    { clave: 'usos', titulo: 'Lo usaron', render: (c) => <>{c.usos_maximos ? `${c.empresas} de ${c.usos_maximos} empresas` : `${c.empresas} ${c.empresas === 1 ? 'empresa' : 'empresas'}`}<div className="text-xs text-texto-suave">{APLICA[c.aplica_a]}</div></> },
     { clave: 'estado', titulo: 'Estado', render: (c) => <Insignia>{vigente(c) ? 'Activo' : 'Inactivo'}</Insignia> },
     {
       clave: 'acciones', titulo: '', className: 'text-right', render: (c) => (
         <div className="flex justify-end gap-1">
-          <button type="button" onClick={() => setEditando(c)} className="rounded-control p-1.5 text-texto-suave hover:bg-superficie-alt" aria-label={`Editar cupón ${c.codigo}`}><Pencil className="size-4" /></button>
-          {!c.usado && <button type="button" onClick={() => setBorrando(c)} className="rounded-control p-1.5 text-texto-suave hover:bg-superficie-alt" aria-label={`Eliminar cupón ${c.codigo}`}><Trash2 className="size-4" /></button>}
+          <Boton tamano="sm" variante="fantasma" icono={Pencil} onClick={() => setEditando(c)} aria-label={`Editar cupón ${c.codigo}`}>Editar</Boton>
+          {!c.usado && <button type="button" onClick={() => setBorrando(c)} className="ml-auto rounded-control p-1.5 text-texto-suave hover:bg-superficie-alt" aria-label={`Eliminar cupón ${c.codigo}`}><Trash2 className="size-4" /></button>}
         </div>
       ),
     },
@@ -227,7 +228,7 @@ function Cupones({ m }) {
       </div>
       <div className="mb-3 flex justify-end"><Boton icono={Plus} onClick={() => setEditando('nuevo')}>Nuevo cupón</Boton></div>
       <BarraFiltros f={f} placeholder="Buscar código o descripción" />
-      <Tabla columnas={columnas} filas={f.filtrados} cargando={m.cupones.cargando}
+      <Tabla portada={(c) => ({ icono: Ticket, sub: c.descripcion, cifra: `${c.porcentaje} % menos`, detalle: c.todos_los_cobros ? 'en todos los pagos' : 'una vez por empresa' })} columnas={columnas} filas={f.filtrados} cargando={m.cupones.cargando}
         vacio={f.activos ? 'Ningún cupón coincide con los filtros.' : 'Todavía no hay cupones.'} />
       {editando && <ModalCupon cupon={editando === 'nuevo' ? null : editando} alGuardar={m.guardarCupon} alCerrar={() => setEditando(null)} />}
       <ConfirmarAccion abierto={Boolean(borrando)} titulo="Eliminar cupón" peligro textoConfirmar="Eliminar"

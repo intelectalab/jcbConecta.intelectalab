@@ -1,5 +1,5 @@
-import { CheckCircle2, ClipboardCheck, FileWarning, Star } from 'lucide-react'
-import { useMemo } from 'react'
+import { CheckCircle2, ClipboardCheck, Factory, FileWarning, Star } from 'lucide-react'
+import { useMemo, useRef } from 'react'
 import { useLocation } from '@/navegacion'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -14,6 +14,7 @@ import TarjetaIndicador from '../../components/common/TarjetaIndicador'
 import DatosPersona from '../../components/empresas/DatosPersona'
 import CuentaBancaria from '../../components/empresas/CuentaBancaria'
 import ExpedienteDocumentos from '../../components/empresas/ExpedienteDocumentos'
+import TarjetaVisual from '../../components/vida/TarjetaVisual'
 import useEvaluacion from '../../hooks/useEvaluacion'
 import useFiltrosLista from '../../hooks/useFiltrosLista'
 import { FABRICANTE } from '../../utils/estados'
@@ -29,12 +30,15 @@ const enRevision = (x) => x.estado === FABRICANTE.EN_REVISION
 const ETIQUETA_DECISION = { aprobar: 'Aprobar', pedir_informacion: 'Pedir más información', rechazar: 'Rechazar' }
 
 function Barra({ valor, total }) {
-  return <div className="h-1.5 w-24 rounded-full bg-borde"><div className="h-1.5 rounded-full bg-primario" style={{ width: `${(valor / total) * 100}%` }} /></div>
+  return <div className="h-2 rounded-full bg-borde"><div className="h-2 rounded-full bg-acento" style={{ width: `${(valor / total) * 100}%` }} /></div>
 }
 
 export default function EvaluacionFabricantes() {
   const { state } = useLocation()
   const ev = useEvaluacion(state?.id)
+  const expediente = useRef(null)
+  // En pantallas angostas el expediente queda arriba de las tarjetas: se lleva la vista hasta él.
+  const abrir = (id) => { ev.seleccionar(id); if (window.innerWidth < 1280) requestAnimationFrame(() => expediente.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
   const reglas = ev.lista.datos?.reglas
   const d = ev.detalle
   // Las tarjetas dependen de las reglas de aprobación que envía la API.
@@ -51,7 +55,7 @@ export default function EvaluacionFabricantes() {
   return (
     <div>
       <EncabezadoPagina titulo="Evaluación de fabricantes"
-        descripcion="Verifica el expediente de cada proveedor y decide su ingreso. Para aprobar: todos los documentos obligatorios verificados y puntaje promedio mínimo de 3,0."
+        descripcion="Revisa los documentos de cada taller y decide si puede vender. Se aprueba con todos los obligatorios verificados y 3,0 de puntaje o más."
         acciones={<BotonActualizar alActualizar={ev.lista.recargar} cargando={ev.lista.cargando} />} />
       {ev.lista.error && <MensajeError mensaje={ev.lista.error} alReintentar={ev.lista.recargar} />}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -62,34 +66,28 @@ export default function EvaluacionFabricantes() {
       </div>
       <BarraFiltros f={f} placeholder="Buscar fabricante o rubro" />
       <div className="grid gap-4 xl:grid-cols-2">
-        <div className="overflow-x-auto rounded-tarjeta border border-borde bg-superficie">
+        <div className="min-w-0">
           {ev.lista.cargando && !ev.lista.datos ? <Cargando /> : !f.filtrados.length ? <EstadoVacio mensaje={f.activos ? 'Ningún fabricante coincide con los filtros.' : 'Aún no hay fabricantes.'} /> : (
-            <table className="w-full text-left text-sm">
-              <thead className="bg-superficie-alt text-xs text-texto-suave">
-                <tr><th className="px-3 py-2 font-medium">Fabricante</th><th className="px-3 py-2 font-medium">Estado</th><th className="px-3 py-2 font-medium">Expediente</th><th className="px-3 py-2 font-medium">Puntaje</th></tr>
-              </thead>
-              <tbody>
-                {f.filtrados.map((x) => (
-                  <tr key={x.id} onClick={() => ev.seleccionar(x.id)} aria-selected={ev.seleccionado === x.id}
-                    className={`cursor-pointer border-t border-borde ${ev.seleccionado === x.id ? 'bg-superficie-alt' : 'hover:bg-superficie-alt'}`}>
-                    <td className="px-3 py-2"><div className="font-medium">{x.razon_social}</div><div className="text-xs text-texto-suave">{x.rubro}</div></td>
-                    <td className="px-3 py-2"><Insignia>{x.estado}</Insignia></td>
-                    <td className="px-3 py-2"><Barra valor={x.documentos_verificados} total={reglas.total_documentos} /><div className="text-xs text-texto-suave">{x.documentos_verificados}/{reglas.total_documentos} documentos</div></td>
-                    <td className="px-3 py-2">{x.puntaje ?? '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="grid gap-3 min-[480px]:grid-cols-2">
+              {f.filtrados.map((x, i) => (
+                <TarjetaVisual key={x.id} indice={i} destacada={ev.seleccionado === x.id} portada={{ icono: Factory, rol: 'fabricante', nombre: x.razon_social }} alAbrir={() => abrir(x.id)} abrir="Ver sus documentos" insignias={<Insignia>{x.estado}</Insignia>}
+                  titulo={x.razon_social} sub={x.rubro} cifra={x.puntaje != null ? `${x.puntaje} de 5` : 'Sin puntaje'} detalle={x.puntaje != null ? 'puntaje de la evaluación' : 'falta evaluarlo'}
+                  acciones={<Boton className="w-full" variante={enRevision(x) ? 'primario' : 'secundario'} onClick={() => abrir(x.id)}>{enRevision(x) ? 'Revisar' : 'Ver documentos'}</Boton>}>
+                  <div><Barra valor={x.documentos_verificados} total={reglas.total_documentos} /><div className="mt-1 text-xs text-texto-suave">{x.documentos_verificados} de {reglas.total_documentos} documentos verificados</div></div>
+                </TarjetaVisual>
+              ))}
+            </div>
           )}
         </div>
 
+        <div ref={expediente} className={`min-w-0 scroll-mt-20 ${ev.seleccionado ? 'max-xl:order-first' : ''}`}>
         {!ev.seleccionado ? <Tarjeta><EstadoVacio mensaje="Selecciona un fabricante para ver su expediente" /></Tarjeta> : !d ? <Tarjeta><Cargando /></Tarjeta> : (
           <Tarjeta titulo={`Expediente · ${d.fabricante.razon_social}`} acciones={<Insignia>{d.fabricante.estado}</Insignia>}>
             <p className="mb-3 text-sm text-texto-suave">RUC {d.fabricante.ruc ?? '—'} · {d.fabricante.punto_produccion ?? d.fabricante.ciudad ?? 'Sin punto de producción'}</p>
             <dl className="mb-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
               <div><dt className="text-xs text-texto-suave">Contacto</dt><dd>{d.fabricante.contacto ?? '—'}{d.fabricante.contacto_cargo && ` (${d.fabricante.contacto_cargo})`}</dd></div>
               <div><dt className="text-xs text-texto-suave">Teléfono</dt><dd>{d.fabricante.telefono ? <a className="text-acento-fuerte hover:underline" href={`tel:${d.fabricante.telefono.replace(/[^+\d]/g, '')}`}>{d.fabricante.telefono}</a> : '—'}</dd></div>
-              <div className="min-w-0"><dt className="text-xs text-texto-suave">Correo</dt><dd className="truncate">{d.fabricante.correo ?? '—'}</dd></div>
+              <div className="min-w-0"><dt className="text-xs text-texto-suave">Correo</dt><dd className="break-words">{d.fabricante.correo ?? '—'}</dd></div>
             </dl>
             <DatosPersona persona={d.fabricante.persona} />
             <div className="mb-3"><CuentaBancaria cuenta={d.fabricante.cuenta} /></div>
@@ -121,6 +119,7 @@ export default function EvaluacionFabricantes() {
             </div>
           </Tarjeta>
         )}
+        </div>
       </div>
     </div>
   )

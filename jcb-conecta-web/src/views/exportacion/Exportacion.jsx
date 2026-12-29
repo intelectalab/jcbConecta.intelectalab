@@ -63,7 +63,7 @@ export default function Exportacion() {
   return (
     <div>
       <EncabezadoPagina titulo="Consolidación y exportación"
-        descripcion="Reúne la mercadería de varios fabricantes en una sola expedición a Venezuela, con sus documentos de exportación y el tracking por tramos. Cada comprador sigue solo sus órdenes."
+        descripcion="Junta pedidos que van a la misma ciudad y sigue el viaje hasta la entrega."
         acciones={<><BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />
           {d?.puede_editar && <Boton icono={Plus} disabled={!d.disponibles.length} onClick={() => setPestana('disponibles')}>Armar un envío</Boton>}</>} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (

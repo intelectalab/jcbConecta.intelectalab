@@ -43,7 +43,7 @@ export async function resumenTrading(lista: Orden[]) {
     const costo = totalFabricante(o)
     const venta = centavos(o.total_comprador)
     const pasos = pasosDe(o, nombres)
-    return { id: o.id, codigo: o.codigo, comprador: o.comprador, comprador_id: o.comprador_id, fabricante: o.fabricante, fabricante_id: o.fabricante_id, etapa: etapa(o), cancelada: Boolean(o.cancelada_at), costo: aMonto(costo), venta: aMonto(venta),
+    return { id: o.id, codigo: o.codigo, producto: o.producto as string, producto_id: o.producto_id as number, cantidad: o.cantidad, imagen_id: o.imagen_id as number | null, comprador: o.comprador, comprador_id: o.comprador_id, fabricante: o.fabricante, fabricante_id: o.fabricante_id, etapa: etapa(o), cancelada: Boolean(o.cancelada_at), costo: aMonto(costo), venta: aMonto(venta),
       margen: aMonto(venta - costo), margen_pct: venta > 0 ? cociente((venta - costo) * 100, venta, 1) : 0, pagado: aMonto(pagadoFabricante(o)), saldo_fabricante: aMonto(saldoFabricante(o)), duenio: o.nacional?.propiedad_at ? 'JCB' : 'Fabricante',
       orden_nacional: o.nacional?.codigo ?? null, pasos_hechos: pasos.filter((p) => p.hecho).length, siguiente: o.cancelada_at ? null : pasos.find((p) => !p.hecho)?.nombre ?? null, pasos,
       factura_fabricante: factura(o.nacional, 'factura_fabricante'), factura_exportacion: factura(o.nacional, 'factura_exportacion') }

@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, CircleDollarSign, HandCoins, Lock, Paperclip, ShieldCheck, Wallet } from 'lucide-react'
+import { BadgeCheck, CircleDollarSign, HandCoins, Lock, Paperclip, ShieldCheck, Wallet } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import BarraFiltros from '../../components/common/BarraFiltros'
 import Boton from '../../components/common/Boton'
@@ -22,8 +22,8 @@ import { AYUDA_ARCHIVO } from '../../utils/limitesArchivo'
 import Barra from '../../components/vida/Barra'
 import CifraViva from '../../components/vida/CifraViva'
 import { NombreEmpresa, NombreOrden, NombreProducto } from '../../components/vida/Enlaces'
-import ImagenProducto from '../../components/vida/ImagenProducto'
 import { Frases } from '../../components/vida/Opciones'
+import TarjetaVisual, { GRILLA_ANCHA } from '../../components/vida/TarjetaVisual'
 
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' })
 const conSigno = (v) => (v > 0 ? `+ ${monto(v)}` : v < 0 ? `− ${monto(-v)}` : monto(0))
@@ -59,7 +59,7 @@ export default function PagosFabricante() {
   return (
     <div>
       <EncabezadoPagina titulo="Pagos y registro económico"
-        descripcion="Cada pago al fabricante se solicita, lo aprueba otra persona con nivel «Aprobar» y después se registra con su comprobante. El saldo es el valor de la mercadería, más o menos los ajustes aprobados, menos lo pagado. Nunca se paga más de lo que el comprador ya pagó."
+        descripcion="Cuánto falta pagar a cada fabricante. Una persona pide el pago, otra lo aprueba y luego se registra."
         acciones={<BotonActualizar alActualizar={lista.recargar} cargando={lista.cargando} />} />
       {lista.error ? <MensajeError mensaje={lista.error} alReintentar={lista.recargar} /> : (
         <>
@@ -75,7 +75,7 @@ export default function PagosFabricante() {
           )}
           <BarraFiltros f={f} placeholder="Buscar orden o fabricante" />
           {!d ? <Esqueleto /> : !d.ordenes.length ? <EstadoVacio mensaje={f.activos ? 'Ninguna orden coincide con los filtros.' : 'Aún no hay órdenes con anticipo confirmado.'} /> : (
-            <ul className={`grid gap-3 xl:grid-cols-2 ${lista.cargando ? 'opacity-70' : ''}`}>
+            <ul className={`${GRILLA_ANCHA} ${lista.cargando ? 'opacity-70' : ''}`}>
               {d.ordenes.map((o, i) => <li key={o.id} className="entra min-w-0" style={{ '--i': i }}><TarjetaOrden o={o} puedeEditar={d.puede_editar} alVer={() => setOrden(o.id)} /></li>)}
             </ul>
           )}
@@ -99,30 +99,24 @@ export default function PagosFabricante() {
 /** Una orden: lo pagado, lo que ya se puede pedir y lo que aún no tiene fondos. */
 function TarjetaOrden({ o, puedeEditar, alVer }) {
   const bloqueo = o.cancelada ? 'La orden está cancelada' : o.saldo <= 0 ? null : o.motivo_no_pagable ?? (o.disponible <= 0 ? (o.comprometido > 0 ? 'Todo lo cobrado ya está solicitado' : 'Espera el pago del comprador') : null)
+  const listo = o.cancelada || o.saldo <= 0
+  const solicita = o.disponible > 0 && puedeEditar
   return (
-    <article className="flex h-full flex-col gap-4 rounded-tarjeta border border-borde bg-superficie p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <ImagenProducto src={o.imagen} nombre={o.producto} className="size-14 shrink-0 rounded-control" />
-        <div className="min-w-0 flex-1 text-sm">
-          <div><NombreOrden id={o.id} className="font-bold">{o.codigo}</NombreOrden> · <NombreProducto id={o.producto_id}>{o.producto}</NombreProducto></div>
-          <div className="text-texto-suave"><NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa> · {o.etapa}</div>
-          <div className="text-xs text-texto-suave">{o.modalidad_nombre}{o.ajustes_aprobados !== 0 && ` · ajustes ${conSigno(o.ajustes_aprobados)}`}</div>
-        </div>
-        <Insignia>{o.estado_pago}</Insignia>
-      </div>
-      <Barra total={o.total} partes={[
+    <TarjetaVisual portada={{ imagen: o.imagen, nombre: o.producto }} alAbrir={alVer} abrir="Ver los pagos" insignias={<Insignia>{o.estado_pago}</Insignia>} titulo={<NombreProducto id={o.producto_id}>{o.producto}</NombreProducto>}
+      sub={<NombreEmpresa tipo="fabricante" id={o.fabricante_id}>{o.fabricante}</NombreEmpresa>} cifra={monto(listo ? o.pagado : o.saldo)} detalle={o.cancelada ? (o.pagado > 0 ? 'se le pagó antes de cancelarse' : 'no hay nada que pagar') : listo ? 'pagado por completo' : `falta pagarle de ${monto(o.total)}`}
+      acciones={<Boton className="w-full" variante={solicita ? 'primario' : 'secundario'} onClick={alVer}>{solicita ? 'Solicitar pago' : 'Ver detalle'}</Boton>}>
+      {!o.cancelada && <Barra total={o.total} partes={[
         { nombre: 'Pagado', valor: o.pagado, clase: 'bg-exito' },
         ...(o.comprometido > 0 ? [{ nombre: 'Solicitado', valor: o.comprometido, clase: 'bg-info' }] : []),
         { nombre: 'Puedes solicitar', valor: o.disponible, clase: 'bg-acento' },
         { nombre: 'Aún no disponible', valor: Math.max(0, o.saldo - o.comprometido - o.disponible), clase: 'bg-borde' },
-      ]} />
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-borde pt-3 text-sm">
-        <span className="min-w-0 flex-1 basis-48">Cobrado del comprador <b>{monto(o.cobrado)}</b> de {monto(o.total_comprador)}
-          {o.saldo <= 0 && !o.cancelada ? <span className="mt-0.5 flex items-center gap-1.5 text-exito"><Check className="size-4 shrink-0" aria-hidden />Pagado por completo</span>
-            : bloqueo && <span className="mt-0.5 flex items-start gap-1.5 text-texto-suave"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{bloqueo}</span>}</span>
-        <Boton tamano="sm" variante={o.disponible > 0 && puedeEditar ? 'primario' : 'secundario'} onClick={alVer}>{o.disponible > 0 && puedeEditar ? 'Solicitar pago' : 'Ver detalle'}</Boton>
+      ].filter((x) => x.valor > 0 || x.nombre === 'Pagado')} />}
+      {bloqueo && <p className="flex items-start gap-1.5 text-texto-suave"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{bloqueo}</p>}
+      <div className="flex flex-col gap-0.5 border-t border-borde pt-2 text-xs text-texto-suave">
+        <span>El comprador pagó {monto(o.cobrado)} de {monto(o.total_comprador)}</span>
+        <span><NombreOrden id={o.id}>{o.codigo}</NombreOrden> · {o.etapa}{o.ajustes_aprobados !== 0 && ` · ajustes ${conSigno(o.ajustes_aprobados)}`}</span>
       </div>
-    </article>
+    </TarjetaVisual>
   )
 }
 
@@ -134,7 +128,7 @@ function Bandeja({ pendientes, puedeEditar, alVer, alAprobar, alRechazar }) {
       <ul className="divide-y divide-borde text-sm">
         {pendientes.map((x) => (
           <li key={`${x.tipo}-${x.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-64">
               <b>{x.codigo}</b> · {x.tipo === 'pago' ? `Pago: ${x.concepto.toLowerCase()}` : `Ajuste: ${x.motivo.toLowerCase()}`} · {x.codigo_orden} · {x.fabricante}
               <div className="text-xs text-texto-suave">Solicitó {x.solicitado_por ?? '—'} el {fecha(x.fecha)}{x.propia ? ' (tú: otra persona debe aprobarlo)' : ''}</div>
             </div>
