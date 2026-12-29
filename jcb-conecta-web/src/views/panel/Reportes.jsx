@@ -64,13 +64,13 @@ export default function Reportes() {
             <TarjetaIndicador etiqueta="Reclamos en curso" icono={AlertTriangle} valor={d.indicadores.reclamos_en_curso} detalle={`${d.indicadores.canceladas} órdenes canceladas en el periodo`} a="/casos" />
           </div>
           <IndicadoresFase2 f={d.fase2} />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Tarjeta titulo="Órdenes por mes"><GraficoBarras datos={serieMensual(d.ordenes_por_mes)} /></Tarjeta>
             <Tarjeta titulo="Fabricantes por plan"><GraficoBarras datos={d.fabricantes_por_plan.map((x) => ({ etiqueta: x.plan, valor: x.cantidad }))} /></Tarjeta>
             <Tarjeta titulo="Modalidad comercial">
               {!d.indicadores.ordenes ? <EstadoVacio mensaje="Sin órdenes en el período." /> : (
-                <div className="flex items-center gap-6">
-                  <div className="h-44 w-44">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:flex-nowrap">
+                  <div className="h-44 w-44 shrink-0">
                     <ResponsiveContainer>
                       <PieChart>
                         <Pie data={modalidad} dataKey="valor" nameKey="nombre" innerRadius={45} outerRadius={70} isAnimationActive={false}>

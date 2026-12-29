@@ -1,5 +1,12 @@
 # JCB CONECTA - Notas de versión
 
+## E103: Configuración y Reportes en el celular (29/12/2026) - sin publicar
+
+Solo cambia la web.
+
+- El filtro de grupos de «Configuración» y los gráficos de «Reportes» ya no se salen por la derecha.
+- **Pruebas:** 67 pantallas de los tres roles a 360 px sin contenido cortado ni errores de consola. En escritorio, las dos pantallas corregidas se ven igual que antes. No se probó en un celular real.
+
 ## Tarjetas grandes con imagen (29/12/2026) - publicado en licoria
 
 Cambian la web y tres consultas de la API. Sin migraciones. La app no cambia.
@@ -12,7 +19,7 @@ Cambian la web y tres consultas de la API. Sin migraciones. La app no cambia.
 
 **Pruebas:** 159 de la API aprobadas; tipos, lint y compilación sin errores. 68 pantallas de los tres roles a 1280 y 360 px sobre la versión compilada, sin errores de consola. No se probó en un celular real.
 
-**Por corregir, de antes (E103):** en el celular, el filtro de grupos de «Configuración» y los gráficos de «Reportes» se salen por la derecha.
+**E103**, que venía de antes, se corrigió después: ver arriba.
 
 ## Todo en tarjetas y botón «Diseño» (29/12/2026) - publicado en licoria
 

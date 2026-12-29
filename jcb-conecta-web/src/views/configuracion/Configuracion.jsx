@@ -55,7 +55,7 @@ export default function Configuracion() {
             <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-texto-suave" aria-hidden />
             <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar un parámetro" aria-label="Buscar un parámetro" className={`${CONTROL} w-full pl-8`} />
           </label>
-          <select value={grupo} onChange={(e) => setGrupo(e.target.value)} aria-label="Grupo" className={`${CONTROL} ${grupo ? 'border-primario font-medium' : 'text-texto-suave'}`}>
+          <select value={grupo} onChange={(e) => setGrupo(e.target.value)} aria-label="Grupo" className={`${CONTROL} w-full sm:w-auto ${grupo ? 'border-primario font-medium' : 'text-texto-suave'}`}>
             <option value="">Todos los grupos</option>
             {c.datos.map((g) => <option key={g.grupo} value={g.grupo}>{g.grupo}</option>)}
           </select>
@@ -74,7 +74,7 @@ export default function Configuracion() {
           <button type="button" onClick={() => cambiarModo('avanzada')} className="font-medium text-acento-fuerte underline underline-offset-2">Ver todo</button>
         </p>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {grupos.map((g) => (
           <Tarjeta key={g.grupo} titulo={g.grupo}>
             <div className="flex flex-col gap-3">
