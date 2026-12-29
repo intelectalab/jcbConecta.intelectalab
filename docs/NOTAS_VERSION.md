@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Interfaz viva (29/12/2026) - sin publicar
+## Interfaz viva (29/12/2026) - publicado en licoria
 
 La plataforma se ve y se usa como la demostración validada por la gerencia (E101). Cambian la API y la web, con la migración `0007_interfaz_viva.sql`. La app no cambia. Detalle: `cambios/CAMBIOS_INTERFAZ_VIVA.md`.
 
