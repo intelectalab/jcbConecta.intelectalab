@@ -1,6 +1,6 @@
 # JCB CONECTA - Notas de versión
 
-## Todo en tarjetas y botón «Diseño» (29/12/2026) - sin publicar
+## Todo en tarjetas y botón «Diseño» (29/12/2026) - publicado en licoria
 
 Solo cambia la web.
 
